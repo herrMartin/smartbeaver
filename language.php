@@ -1,6 +1,7 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
+function sb_i($de,$en){return sb_languages()['admin']==='en'?$en:$de;}
 function sb_languages(){
     return get_option('ps_language',[])+['admin'=>'de','site'=>'en'];
 }

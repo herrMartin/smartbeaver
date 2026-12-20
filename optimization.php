@@ -89,13 +89,6 @@ function sb_opt_panel(){
     </div>
     <?php
 }
-function sb_local_path($file,$root=''){
-    if(!$file||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
-    $root=realpath($root?:wp_get_upload_dir()['basedir']);
-    $real=realpath($file);
-    if(!$root||!$real||!str_starts_with(wp_normalize_path($real),trailingslashit(wp_normalize_path($root))))return false;
-    return $real;
-}
 function sb_files($id){
     $main=get_attached_file($id,true);
     if(!$main)return [];

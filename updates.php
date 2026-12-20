@@ -131,6 +131,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '1.15.0'=>sb_i('Galerien und Bildprüfungen benötigen weniger Arbeit pro Foto. Das Studio lädt die Schriftauswahl bei Bedarf und nutzt Vorschauen mehrfach.','Galleries and media checks do less work per photo. Studio reuses thumbnails and builds font suggestions on demand.'),
         '1.14.1'=>sb_i('Der freie Leuchttisch behält beim Verkleinern oder Vergrößern des Desktopfensters die Anordnung und den sichtbaren Bereich bei.','The free light table keeps its arrangement and horizontal position as you resize the desktop window.'),
         '1.14.0'=>sb_i('Auf dem Handy und iPad im Hochformat wechselt der Schalter unten rechts zwischen Leuchttisch und Einzelbildern.','Switch between the light table and a single column at the bottom right on phones and portrait iPads.'),
         '1.13.1'=>sb_i('Die Vorschau zeigt bei einer vorhandenen Menübeschriftung den bisherigen Seitentitel und den neuen Namen.','When a menu already has a custom label, the preview shows the previous page title and the new name.'),

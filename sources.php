@@ -13,6 +13,13 @@ add_action('wp_loaded',static function(){
     if(is_array($_wp_additional_image_sizes))$_wp_additional_image_sizes=sb_proportional_sizes($_wp_additional_image_sizes);
 },PHP_INT_MAX);
 foreach(['medium','medium_large','large'] as $name)add_filter('pre_option_'.$name.'_crop','__return_zero');
+function sb_local_path($file,$root=''){
+    if(!$file||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
+    $root=realpath($root?:wp_get_upload_dir()['basedir']);
+    $real=realpath($file);
+    if(!$root||!$real||!str_starts_with(wp_normalize_path($real),trailingslashit(wp_normalize_path($root))))return false;
+    return $real;
+}
 function sb_ratio_ok($meta,$w,$h){
     $width=(int)($meta['width']??0);$height=(int)($meta['height']??0);
     return $width>0&&$height>0&&abs($w*$height-$h*$width)<=max($width,$height);
@@ -24,14 +31,17 @@ function sb_sources($id,$allowed=null){
     if(!$main||empty($meta['sizes']))return [];
     $result=[];
     $limited=sb_sized($id,$meta);
+    $filename=wp_basename($main);
+    $dir=dirname($main);
+    $root=wp_get_upload_dir()['basedir'];
     foreach($meta['sizes'] as $name=>$size){
         if($allowed!==null&&!in_array((string)$name,$allowed,true))continue;
         if(!preg_match('/^[a-zA-Z0-9_-]+$/D',(string)$name)||in_array($name,['full','auto'],true))continue;
         $file=$size['file']??'';
         $w=(int)($size['width']??0);$h=(int)($size['height']??0);
-        if(!$file||wp_basename($file)!==$file||$file===wp_basename($main)||$file===($meta['original_image']??'')||$w<1||$h<1||($limited&&$h>SB_HEIGHT))continue;
+        if(!$file||wp_basename($file)!==$file||$file===$filename||$file===($meta['original_image']??'')||$w<1||$h<1||($limited&&$h>SB_HEIGHT))continue;
         if($name!=='thumbnail'&&!sb_ratio_ok($meta,$w,$h))continue;
-        if(!sb_local_path(dirname($main).'/'.$file))continue;
+        if(!sb_local_path($dir.'/'.$file,$root))continue;
         $result[$name]=[$file,$w,$h];
     }
     return $result;
@@ -78,12 +88,33 @@ function sb_source_image($id,$settings,$alt,$index){
     foreach($files as $w=>[$u])$set[]=$u.' '.$w.'w';
     return '<img alt="'.esc_attr($alt).'" width="'.$width.'" height="'.$height.'" decoding="async" loading="'.($index<8?'eager':'lazy').'" sizes="'.esc_attr($settings[1]).'" srcset="'.implode(', ',$set).'" src="'.$src.'">';
 }
+function sb_webp_links($html){
+    if(!is_string($html)||stripos($html,'.jp')===false)return $html;
+    $map=get_option('ps_webp_urls',[]);
+    if(!$map)return $html;
+    $base=trailingslashit(wp_get_upload_dir()['baseurl']);
+    $relative=wp_parse_url($base,PHP_URL_PATH);
+    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')([^"<>\s?#\']+?\.jpe?g)(?=["\'\s?,#)]|$)~iu';
+    return preg_replace_callback($regex,static function($m)use($map){
+        $key=rawurldecode($m[1]);
+        return isset($map[$key])?preg_replace('/\.jpe?g$/iD','.webp',$m[0]):$m[0];
+    },$html)??$html;
+}
+add_filter('the_content',__NAMESPACE__.'\\sb_webp_links',9);
+add_filter('render_block',__NAMESPACE__.'\\sb_webp_links',99);
+add_action('template_redirect',static function(){
+    if(!is_404())return;
+    $url=wp_parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+    $new=sb_webp_links($url);
+    if($new!==$url){wp_safe_redirect($new,302);exit;}
+});
+
 // Share the per-request catalogue across the selection editor and the size controls.
 function sb_admin_variants($id){
     static $cache=[];
     return $cache[$id]??=array_keys(sb_sources($id));
 }
-function sb_source_controls($global,$scope,$prefix='',$custom=[]){
+function sb_source_controls($global,$scope,$prefix='',$custom=[],&$previews=[]){
     $home=$scope==='home';
     $key=$home?'grid_home_files':'grid_files';
     $name=$prefix?$prefix.'['.$key.']':$key;
@@ -99,7 +130,13 @@ function sb_source_controls($global,$scope,$prefix='',$custom=[]){
     $labels=['thumbnail'=>sb_i('Vorschaubild','Thumbnail'),'medium'=>sb_i('Mittel','Medium'),'medium_large'=>sb_i('Mittelgroß','Medium large'),'large'=>sb_i('Groß','Large')];
     $names=array_unique(array_merge(array_keys($registered),array_keys($catalog),explode(',',$selected),explode(',',$global[$key])));
     $preview=[];
-    foreach($ids as $id)$preview[]=[(int)$id,esc_url_raw(wp_get_attachment_image_url($id,'thumbnail')?:''),wp_basename((string)get_attached_file($id,true))];
+    $reuse=sb_standard_image_urls();
+    foreach($ids as $id){
+        if(!$reuse||!isset($previews[$id])){
+            $previews[$id]=[(int)$id,esc_url_raw(wp_get_attachment_image_url($id,'thumbnail')?:''),wp_basename((string)get_attached_file($id,true))];
+        }
+        $preview[]=$previews[$id];
+    }
     ?>
     <div class="sb-sources" data-total="<?php echo count($ids); ?>" data-pictures="<?php echo esc_attr(wp_json_encode($preview)); ?>">
     <div class="sb-devices">
@@ -170,13 +207,20 @@ function sb_rebuild($id,$keys,$force){
     $sizes=sb_proportional_sizes(wp_get_registered_image_subsizes());
     $existing=sb_sources($id);
     $made=0;
+    $original=null;
+    $fits=static fn($dim,$spec)=>image_resize_dimensions($dim['width'],$dim['height'],$spec['width'],$spec['height'],$spec['crop']);
     foreach(array_unique($keys) as $key){
         if(!isset($sizes[$key])||$key==='full'||(!$force&&isset($existing[$key])))continue;
         $spec=$sizes[$key];
+        // Use the editor's oriented source dimensions. Skip impossible sizes before
+        // decoding the original again. Each generated file still starts from the original.
+        if($original!==null&&!$fits($original,$spec))continue;
         $editor=wp_get_image_editor($source);
         if(is_wp_error($editor)||is_wp_error($editor->maybe_exif_rotate()))return false;
-        $dim=$editor->get_size();
-        if(!image_resize_dimensions($dim['width'],$dim['height'],$spec['width'],$spec['height'],$spec['crop'])){unset($editor);continue;}
+        if($original===null){
+            $original=$editor->get_size();
+            if(!$fits($original,$spec)){unset($editor);continue;}
+        }
         if(is_wp_error($editor->resize($spec['width'],$spec['height'],$spec['crop'])))return false;
         $dir=dirname($main);
         $tmp=$dir.'/sb-gen-'.wp_generate_password(24,false).'.'.pathinfo($source,PATHINFO_EXTENSION);

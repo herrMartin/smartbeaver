@@ -151,13 +151,27 @@ jQuery(function($){
   let target;
   const status=picker.querySelector('[role=status]');
   const forms=picker.querySelectorAll('form');
+  let familiesByName;
+  function googleFamilies(list){
+   if(!familiesByName){
+    // Build the suggestions once, only when this picker is opened.
+    const names=list.dataset.families;
+    familiesByName=new Set(names?names.split('\n'):Array.from(list.options,o=>o.value));
+    if(names){
+     const fragment=document.createDocumentFragment();
+     for(const name of familiesByName)fragment.append(new Option('',name));
+     list.replaceChildren(fragment);
+    }
+   }
+   return familiesByName;
+  }
   $('#hs-type [data-import]').on('click',function(){
    target=this.closest('.hs-type-row').querySelector('select');
    status.hidden=true;
    forms.forEach(form=>{
     form.hidden=form.dataset.source!==this.dataset.import;
     form.reset();
-    if(form.dataset.source==='google'&&Array.from(form.elements.family.list.options).some(o=>o.value===target.value))form.elements.family.value=target.value;
+    if(!form.hidden&&form.dataset.source==='google'&&googleFamilies(form.elements.family.list).has(target.value))form.elements.family.value=target.value;
    });
    picker.showModal();
    picker.querySelector('form:not([hidden]) input[name=family]').focus();

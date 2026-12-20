@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Fotogalerien, Typografie, Menü und Kontakt für GeneratePress und GenerateBlocks.
- * Version: 1.14.1
+ * Version: 1.15.0
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -31,12 +31,15 @@ function sb_saved($url){
 require_once __DIR__.'/language.php';
 require_once __DIR__.'/fonts.php';
 require_once __DIR__.'/studio-options.php';
-require_once __DIR__.'/tools.php';
 require_once __DIR__.'/images.php';
 require_once __DIR__.'/layout.php';
 require_once __DIR__.'/sources.php';
-require_once __DIR__.'/optimization.php';
-require_once __DIR__.'/webp.php';
+// Public requests only need the shared media helpers and URL filters.
+if(is_admin()||wp_doing_ajax()||(defined('WP_CLI')&&WP_CLI)){
+    require_once __DIR__.'/tools.php';
+    require_once __DIR__.'/optimization.php';
+    require_once __DIR__.'/webp.php';
+}
 require_once __DIR__.'/updates.php';
 function panel_controls() {
     return [
@@ -159,6 +162,7 @@ function gallery($key,$fallback) {
     $ids=gallery_ids($key);
     $settings=sb_source_settings($key,$sizes,null,count($ids));
     sb_prime_photos($ids);
+    $variants=sb_variants();
     $shown=0;
     foreach ($ids as $i=>$id) {
         $src=sb_full($id);
@@ -169,7 +173,7 @@ function gallery($key,$fallback) {
         $shown++;
         $sample = !$settings&&$key==='home' ? wp_get_attachment_image_url($id,'medium') : '';
         $hint = $sample ? ' data-sample="'.esc_url(wp_make_link_relative($sample)).'"' : '';
-        $hint.=sb_candidates($id);
+        $hint.=sb_candidates($id,$variants);
         $caption=photo_caption($id,$fields,$titles);
         if ($caption!=='') $hint.=' data-caption="'.esc_attr($caption).'"';
         $point=get_post_meta($id,'_ps_focus',true);

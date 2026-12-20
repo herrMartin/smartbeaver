@@ -248,26 +248,6 @@ function readfile_to_stream_sb($tmp,$out){
     try{return stream_copy_to_stream($in,$out)===filesize($tmp);}finally{fclose($in);}
 }
 
-function sb_webp_links($html){
-    if(!is_string($html)||stripos($html,'.jp')===false)return $html;
-    $map=get_option('ps_webp_urls',[]);
-    if(!$map)return $html;
-    $base=trailingslashit(wp_get_upload_dir()['baseurl']);
-    $relative=wp_parse_url($base,PHP_URL_PATH);
-    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')([^"<>\s?#\']+?\.jpe?g)(?=["\'\s?,#)]|$)~iu';
-    return preg_replace_callback($regex,static function($m)use($map){
-        $key=rawurldecode($m[1]);
-        return isset($map[$key])?preg_replace('/\.jpe?g$/iD','.webp',$m[0]):$m[0];
-    },$html)??$html;
-}
-add_filter('the_content',__NAMESPACE__.'\\sb_webp_links',9);
-add_filter('render_block',__NAMESPACE__.'\\sb_webp_links',99);
-add_action('template_redirect',static function(){
-    if(!is_404())return;
-    $url=wp_parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
-    $new=sb_webp_links($url);
-    if($new!==$url){wp_safe_redirect($new,302);exit;}
-});
 add_action('wp_ajax_ps_webp',static function(){
     check_ajax_referer('ps_webp','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
@@ -275,9 +255,13 @@ add_action('wp_ajax_ps_webp',static function(){
     if($mode==='list'){
         $ids=get_posts(['post_type'=>'attachment','post_mime_type'=>'image/jpeg','post_status'=>'inherit','numberposts'=>-1,'fields'=>'ids','orderby'=>'ID','order'=>'ASC']);
         $items=[];
-        foreach($ids as $id){
-            if(!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id))continue;
-            $items[]=['id'=>$id,'name'=>wp_basename((string)get_attached_file($id,true))];
+        // Batch lookups and only load file metadata for permitted attachments.
+        foreach(array_chunk($ids,100) as $batch){
+            _prime_post_caches($batch,false,false);
+            $visible=array_filter($batch,static fn($id)=>current_user_can('edit_post',$id)&&current_user_can('delete_post',$id));
+            if(!$visible)continue;
+            update_meta_cache('post',$visible);
+            foreach($visible as $id)$items[]=['id'=>$id,'name'=>wp_basename((string)get_attached_file($id,true))];
         }
         wp_send_json_success(['items'=>$items,'batch'=>wp_generate_password(20,false),'private'=>(bool)sb_webp_root()]);
     }

@@ -248,6 +248,15 @@ function sb_font_list(){
     static $list;
     return $list??=json_decode(file_get_contents(__DIR__.'/google-fonts.json'),true)?:[];
 }
+// The picker only needs names. Ignore a missing or outdated index after a catalogue change.
+function sb_font_names(){
+    $file=__DIR__.'/font-families.json';
+    $index=is_readable($file)?json_decode(file_get_contents($file),true):null;
+    if(is_array($index['names']??null)&&($index['catalogue']??'')===hash_file('sha256',__DIR__.'/google-fonts.json')){
+        return $index['names'];
+    }
+    return array_keys(sb_font_list());
+}
 function sb_google_import($family){
     if(!current_user_can('upload_files'))wp_die(sb_text('Keine Berechtigung.'));
     $sources=sb_font_list()[$family]??[];
@@ -407,7 +416,7 @@ function type_panel(){
     <?php wp_nonce_field('ps_fonts','_wpnonce',false); ?>
     <p>Wähle eine Schrift aus der Liste. Der Server lädt die verfügbaren Schnitte einmalig von Google herunter. Erst „Schriften speichern“ übernimmt die Zuordnung.</p>
     <label>Schrift suchen<input type="search" list="sb-google-list" name="family" required autocomplete="off"></label>
-    <datalist id="sb-google-list"><?php foreach(array_keys(sb_font_list()) as $family)echo '<option value="'.esc_attr($family).'"></option>'; ?></datalist>
+    <datalist id="sb-google-list" data-families="<?php echo esc_attr(implode("\n",sb_font_names())); ?>"></datalist>
     <button class="button button-primary">Lokal installieren</button>
     </form>
     <form data-source="upload" method="post" enctype="multipart/form-data" action="<?php echo $action; ?>">

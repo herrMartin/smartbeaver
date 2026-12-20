@@ -391,15 +391,23 @@ function panel(){
     <?php
     $galleries=sb_gallery_snapshot();
     sb_prime_photos(array_merge(...array_values($galleries)));
+    // A photo can appear in several series and on the homepage. Scope reuse to this panel.
+    $thumbs=[];
+    $reuse=sb_standard_image_urls()&&!has_filter('wp_get_attachment_image')&&!has_filter('wp_get_attachment_image_attributes')
+        &&!has_filter('wp_calculate_image_srcset')&&!has_filter('wp_calculate_image_sizes')&&!has_filter('wp_get_loading_optimization_attributes');
     foreach($galleries as $k=>$ids){
         echo '<section class="hs-set" data-gallery="'.esc_attr($k).'"><h2>'.esc_html($k==='home'?'Startseite':get_the_title(pages()[$k])).'</h2><div class="hs-sort" style="display:flex;flex-wrap:wrap;gap:8px">';
         foreach(array_unique($ids) as $id){
             $variants=implode(',',sb_admin_variants($id));
-            $image=wp_get_attachment_image($id,[75,75],false,['loading'=>'lazy','sizes'=>'75px']);
+            if(!$reuse||!isset($thumbs[$id])){
+                $thumbs[$id]=wp_get_attachment_image($id,[75,75],false,['loading'=>'lazy','sizes'=>'75px']);
+            }
+            $image=$thumbs[$id];
             echo '<label style="cursor:move" data-variants="'.esc_attr($variants).'" data-focused="'.(int)is_array(get_post_meta($id,'_ps_focus',true)).'"><input type="checkbox" checked value="'.absint($id).'">'.($image?:'#'.absint($id)).'</label>';
         }
         echo '</div><input type="hidden" name="photos['.esc_attr($k).']" value="'.esc_attr(implode(',',$ids)).'"><button type="button" class="button hs-add">Fotos hinzufügen</button> <label><input type="checkbox" name="reset['.esc_attr($k).']" value="1"> Galerie leeren</label></section>';
     }
+    unset($thumbs);
     echo '<input type="hidden" name="gallery_revision" value="'.esc_attr(sb_gallery_revision($galleries)).'">';
     submit_button(sb_i('Galerien und Bildunterschriften speichern','Save galleries and captions'));
     echo '</form></div>';

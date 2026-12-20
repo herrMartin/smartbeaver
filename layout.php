@@ -204,7 +204,9 @@ function sb_grid_panel(){
     </fieldset>
     <?php endforeach; ?></div>
     </details>
-    <?php sb_source_controls($vals,'*'); sb_page_table(); ?>
+    <?php $previews=[];
+    sb_source_controls($vals,'*','',[],$previews);
+    sb_page_table($previews); ?>
     </div><div class="sb-area-body" id="sb-home-panel">
     <div class="sb-tools">
     <label><strong><?php echo sb_i('Desktop und iPad im Querformat','Desktop and landscape iPad'); ?></strong>
@@ -269,7 +271,7 @@ function sb_grid_panel(){
     <?php sb_ranges_ui($vals,'',[],true,$device); ?>
     </section>
     <?php endforeach; ?>
-    <?php sb_source_controls($vals,'home'); ?>
+    <?php sb_source_controls($vals,'home','',[],$previews); ?>
     </div>
     <p><button class="button button-primary"><?php echo sb_i('Galerieeinstellungen speichern','Save gallery settings'); ?></button></p>
     </form></div>
@@ -454,7 +456,7 @@ function sb_custom($input,$global){
     foreach(array_keys($custom) as $key)if(str_starts_with($key,'grid_home_'))unset($custom[$key]);
     return array_intersect_key(sb_layout_values($custom+array_intersect_key($global,array_flip(['grid_phone_unit','grid_wide_unit'])),'grid'),$custom);
 }
-function sb_page_table(){
+function sb_page_table(&$previews=[]){
     $global=get_option('ps_grid',[])+sb_grid_defaults();
     ?>
     <h3><?php echo sb_i('Serien und Abweichungen','Series and overrides'); ?></h3>
@@ -475,7 +477,7 @@ function sb_page_table(){
     <option value=""><?php echo sb_i('Standard','Default'); ?></option>
     <?php foreach(['masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.$value.'" '.selected($custom['grid_layout']??'',$value,false).'>'.$label.'</option>'; ?>
     </select></label>
-    <?php sb_ranges_ui($global,$prefix,$custom); sb_source_controls($global,role($id),$prefix,$custom); ?>
+    <?php sb_ranges_ui($global,$prefix,$custom); sb_source_controls($global,role($id),$prefix,$custom,$previews); ?>
     <?php foreach(['wide'=>'Desktop','phone'=>sb_i('Handy','Phone')] as $device=>$name):
     $stem="grid_{$device}_"; ?>
     <div class="sb-custom"><strong><?php echo $name; ?></strong>

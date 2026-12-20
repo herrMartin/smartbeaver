@@ -275,7 +275,7 @@ function labelLayout(style){
 const maps=new WeakMap();
 const targets=all('#hs-nav,.hs-logo,.hs-actions>div,.hs-mode');
 const arrows=actions?.querySelector('div'),[prev,next]=all('.hs-actions [data-move]');
-let frame=0,until=0;
+let frame=0,until=0,meterFrames=null;
 function measureFor(ms=0){
  if(!actions||actions.hidden||site.dataset.phone)return;
  until=Math.max(until,performance.now()+ms);
@@ -324,8 +324,21 @@ function measure(now){
  }
  const controls=targets.map(el=>({el,b:el.getBoundingClientRect()})).filter(t=>t.b.width);
  const layers=[];
- for(const a of shots){
-  const r=a.getBoundingClientRect();
+ // Only skip prints whose entire rotated frame is clear of every control.
+ // During a transition their current position can differ from the target.
+ const bounds=meterFrames&&!layoutAnimations.size?gallery.getBoundingClientRect():null;
+ const origin=bounds?bounds.left-gallery.scrollLeft:0;
+ const left=bounds?Math.min(...controls.map(t=>t.b.left)):0;
+ const right=bounds?Math.max(...controls.map(t=>t.b.right)):0;
+ for(let i=0;i<shots.length;i++){
+  if(bounds){
+   const {x,w,h}=meterFrames[i];
+   const center=origin+(x+w/2)*bounds.width/100;
+   // Half the sum of both sides covers any rotation. Allow for hover scale and rounding.
+   const radius=.54*(w*bounds.width+h*bounds.height)/100+4;
+   if(center+radius<left||center-radius>right)continue;
+  }
+  const a=shots[i],r=a.getBoundingClientRect();
   if(!controls.some(({b})=>r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom))continue;
   const css=getComputedStyle(a),m=new DOMMatrixReadOnly(css.transform==='none'?undefined:css.transform).inverse();
   layers.push({x:r.left+r.width/2,y:r.top+r.height/2,w:a.offsetWidth,h:a.offsetHeight,m,scale:parseFloat(css.scale)||1,z:parseInt(css.zIndex)||0,fx:(parseFloat(css.getPropertyValue('--sb-fx'))||0)/100,fy:(parseFloat(css.getPropertyValue('--sb-fy'))||0)/100,map:lightMap(a)})
@@ -752,13 +765,16 @@ function arrange(animate=false,keepScroll=false){
  site.classList.toggle('hs-offset',!mobile&&!clean&&currentStyle==='offset');
  const rows=Number(css.getPropertyValue('--sb-rows'))||4,factor=Number(css.getPropertyValue('--sb-scale'))||1;
  if(clean&&animate)offset=scroll;
+ meterFrames=!mobile&&!art&&!prints&&!custom&&shots.length>16?[]:null;
  if(vertical&&!ordered)verticalTable(choice,number(device+'gap',100)/100,number(device+'tilt',7),tablet?number('tabletdensity',4):number('density',3));
  else if(art)exhibit(css,number,mobile);
  else if(prints)placePrints(factor,gap,tilt);
  else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8));
  else shots.forEach((a,i)=>{
   if(mobile){clearPosition(a);a.removeAttribute('tabindex');return}
-  const {x,y,w,h,r}=tableFrame(i,shots.length,rows,factor,clean,gap,tilt);
+  const print=tableFrame(i,shots.length,rows,factor,clean,gap,tilt);
+  if(meterFrames)meterFrames.push(print);
+  const {x,y,w,h,r}=print;
   Object.assign(a.style,{left:x+'%',top:y+'%',width:'calc('+w+'% + 0.6px)',height:'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
  });
  freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;

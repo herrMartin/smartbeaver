@@ -109,14 +109,35 @@ function sb_build_sizes($id){
     if(!wp_update_attachment_metadata($id,$meta)&&wp_get_attachment_metadata($id)['sizes']!=$meta['sizes'])return false;
     return count($made)===count($pending)?count($made):false;
 }
-function sb_candidates($id){
+// Respect size-specific URL filters (CDNs, offloaded media, custom derivatives).
+function sb_standard_image_urls(){
+    foreach(['image_downsize','image_get_intermediate_size','wp_get_attachment_image_src',
+             'wp_get_attachment_url','wp_get_attachment_metadata','get_post_metadata'] as $hook){
+        if(has_filter($hook))return false;
+    }
+    return true;
+}
+function sb_candidates($id,$variants=null){
     $meta=wp_get_attachment_metadata($id);
     if(!$meta||empty($meta['width'])||empty($meta['height']))return '';
     $list=[];
-    foreach(sb_variants() as $size=>$args){
+    $base=null;
+    foreach($variants??sb_variants() as $size=>$args){
         $h=$args['height'];
         if(!isset($meta['sizes'][$size])||$h>=$meta['height']||($h>SB_HEIGHT&&sb_sized($id,$meta)))continue;
-        $src=wp_get_attachment_image_url($id,$size);
+        // Match image_downsize() for ordinary, named WordPress image sizes.
+        // Resolve once per attachment. Never construct signed or filtered URLs.
+        if($base===null){
+            $url=sb_standard_image_urls()&&wp_attachment_is_image($id)?wp_get_attachment_url($id):false;
+            $base=$url&&strpbrk($url,'?#')===false?wp_basename($url):'';
+        }
+        $entry=$meta['sizes'][$size];
+        $name=$entry['file']??'';
+        if($base!==''&&!empty($entry['width'])&&!empty($entry['height'])&&is_string($name)&&$name!==''&&wp_basename($name)===$name){
+            $src=str_replace($base,$name,$url);
+        }else{
+            $src=wp_get_attachment_image_url($id,$size);
+        }
         if($src)$list[$h]=esc_url_raw($src);
     }
     if(!$list)return '';
@@ -249,7 +270,7 @@ add_action('wp_ajax_ps_image_check',static function(){
         $total=count($all);
         $ids=array_slice($all,($page-1)*$chunk,$chunk);
     }
-    if($ids)update_meta_cache('post',$ids);
+    sb_prime_photos($ids);
     $list=array_values(array_filter(array_map(__NAMESPACE__.'\\sb_report_image',$ids)));
     wp_send_json_success(['list'=>$list,'total'=>$total,'done'=>min($total,$page*$chunk)]);
 });

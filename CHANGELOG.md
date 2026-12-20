@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 1.15.0 · 21.12.2026
+
+- Die Galerie ermittelt Vollbildvarianten gemeinsam und berücksichtigt weiterhin individuelle WordPress-Bildfilter.
+- Bildgrößen-Check und WebP-Auswahl laden Mediendaten in Gruppen. Zu große Zielmaße werden bei der Neuberechnung früher übersprungen.
+- Das Studio nutzt wiederkehrende Vorschaubilder mehrfach. Die Schriftauswahl erstellt ihre Vorschläge erst beim Öffnen.
+- Auf dem Leuchttisch werden beim Prüfen des Kontrasts weniger Bildpositionen abgefragt. Die Anordnung bleibt erhalten.
+
 ## 1.14.1 · 20.12.2026
 
 - Der freie Leuchttisch behält am Desktop beim Ändern der Fenstergröße seine Anordnung und die horizontale Position bei. Bis 700 px gilt weiterhin die Handyansicht.
