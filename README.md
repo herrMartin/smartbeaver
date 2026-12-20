@@ -1,0 +1,62 @@
+# SmartBeaver
+
+**A WordPress portfolio plugin for photographers.** Arrange photographs from your Media Library on a light table, group them into series, and choose how visitors explore them on a phone, tablet or desktop.
+
+**[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
+
+![The same six landscape illustrations arranged as overlapping prints on a free light table, as a masonry gallery and as a square grid.](gallery-layouts.svg)
+
+## Choose how to show your work
+
+| Where | What you can do |
+| --- | --- |
+| **Homepage** | Layer photographs on a free light table, leave space between them with the staggered layout, hang them on a clothesline or display them as framed prints in Exhibition. |
+| **Series** | Preserve each image’s proportions with Masonry or use square crops in Grid. Set the column count for each screen size and override it for individual series. |
+| **Phones and portrait tablets** | Set the density of each vertical light table separately. Visitors can tap **Clean up** for a single column and **Shuffle** to return to the same arrangement. |
+| **Full screen** | Show optional series and model names. Set a focal point for cropped previews while keeping the full photograph intact. |
+
+## Install
+
+You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. SmartBeaver is designed for [GeneratePress](https://generatepress.com/). You can build a gallery without installing a form plugin.
+
+1. Download the attached **`smartbeaver-<version>.zip`** from [Releases](https://github.com/herrMartin/smartbeaver/releases/latest). GitHub also lists automatic source archives. Use the plugin ZIP so WordPress installs it in the `smartbeaver` folder.
+2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Select the ZIP, install it and activate SmartBeaver.
+3. Open **SmartBeaver** in the dashboard. The editor starts in German. Select **English** under **Studio** to follow the steps below. Use **Website** to set the language visitors see. Your page content stays in its original language.
+
+## Build your first portfolio
+
+1. **Assign a page.** Create a blank WordPress page and select it under **Website → Setup → Portfolio homepage**. Choose **Save assignments**. This leaves your WordPress front page setting unchanged.
+2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
+3. **Try a layout.** Open **Design → Gallery layouts → Homepage**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
+4. **Add a series.** In **Portfolio → Series**, create a draft. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
+5. **Go live.** Publish the portfolio page when you are ready. To make it your site’s front page, select it as the static homepage under **Settings → Reading** in WordPress.
+
+> [!TIP]
+> On the portfolio homepage, the gallery takes the place of the page content once it has photos to show. On a series page, write an introduction in the WordPress editor and the gallery will appear below it.
+
+## Before changing an existing site
+
+- **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
+- **Navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
+- **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **System → Optimization** can replace or delete files. Back up your uploads and database before using them.
+- **Updates.** To update manually, upload the newer plugin ZIP and review the versions in WordPress before replacing the installed copy. The optional signed updater requires a single-site installation, OpenSSL and a configured source or signed update file.
+
+## Optional integrations
+
+**Typography.** Use the theme’s fonts, upload a static WOFF2 file or install a font from the bundled catalogue. When you import a Google font, your server downloads files from `fonts.gstatic.com` and serves them locally. Synchronizing typography with GeneratePress can change fonts across the site.
+
+**Contact forms.** To embed a form, enable Forms in [GenerateBlocks Pro](https://generateblocks.com/), publish a form and set up a published privacy page. Check recipients and test delivery before sharing the page.
+
+## Contributing
+
+[Open an issue](https://github.com/herrMartin/smartbeaver/issues) with your SmartBeaver, WordPress and PHP versions, the steps to reproduce the problem and what you expected to see. For layout issues, include the browser, viewport size and selected layout. Remove private details from screenshots.
+
+For development, clone the repository into `wp-content/plugins/smartbeaver` on a local WordPress site. The plugin loads its PHP, CSS and JavaScript directly. No build step is required. Test changes with a mix of portrait and landscape photographs, then check the editor preview and the public page.
+
+## License and credits
+
+SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
+
+The project includes the [SmartBeaver icon](studio-icon.svg), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
+
+The [font catalogue](google-fonts.json) is derived from the [WordPress Google Fonts collection](https://s.w.org/images/fonts/wp-7.2/collections/google-fonts-with-preview.json). The plugin ZIP contains no font binaries. Imported fonts retain their own licenses. See the [SIL Open Font License for Lexend Deca](Lexend-Deca-OFL.txt).

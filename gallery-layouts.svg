@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 286" width="1080" height="286" role="img" aria-labelledby="title description">
+  <title id="title">Three ways to arrange six photographs</title>
+  <desc id="description">Free light table overlaps the prints, Masonry preserves their proportions, and Grid crops each image to a square.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#567482"/><stop offset="1" stop-color="#f8d7b6"/>
+    </linearGradient>
+    <symbol id="ridge" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="url(#sky)" d="M0 0h120v120H0z"/>
+      <circle cx="74" cy="40" r="15" fill="#fff3d4"/>
+      <path fill="#64737a" d="M0 73 42 46 103 80 120 57V120H0Z"/>
+      <path fill="#253945" d="M0 92 44 75 78 87 120 65V120H0Z"/>
+    </symbol>
+    <symbol id="dune" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="#eaad80" d="M0 0h120v120H0z"/>
+      <path fill="#b95032" d="M0 77Q35 16 120 41V120H0Z"/>
+      <path fill="#6a3028" d="M0 120V79Q72 96 120 56V120Z"/>
+    </symbol>
+    <symbol id="sea" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="#233943" d="M0 0h120v120H0z"/>
+      <circle cx="47" cy="54" r="21" fill="#ffb57e"/>
+      <path fill="#799298" d="M0 62h120v58H0z"/>
+      <path stroke="#fdd1ac" stroke-width="2" d="M28 64h40M36 68h24M41 72h17M25 77h28M39 81h17M43 89h8"/>
+    </symbol>
+    <symbol id="arch" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="#f3cfb2" d="M0 0h120v120H0z"/>
+      <path fill="#b4573a" d="M0 0h120v120H0zM34 120V52a26 26 0 0 1 52 0v68Z" fill-rule="evenodd"/>
+      <path fill="#602f28" d="M0 120 120 49v71Z"/>
+    </symbol>
+    <symbol id="cliff" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="#a3b7b7" d="M0 0h120v120H0z"/>
+      <path fill="#5a7575" d="M0 61h120v59H0z"/>
+      <path fill="#253c3c" d="M0 16 35 33 46 69 102 98 0 108Z"/>
+      <path fill="#cad2c4" d="M0 108 102 98 36 109 73 120H0z"/>
+    </symbol>
+    <symbol id="hills" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
+      <path fill="#ebd5b6" d="M0 0h120v120H0z"/>
+      <circle cx="68" cy="48" r="20" fill="#cf6545"/>
+      <path fill="#94816b" d="M0 62Q43 48 120 74V120H0Z"/>
+      <path fill="#403b34" d="M0 82Q40 93 120 54V120H0Z"/>
+    </symbol>
+  </defs>
+  <rect width="1080" height="286" rx="14" fill="#f5f3ed"/>
+  <path stroke="#d7d4ca" d="M360 28v230m360 0V28"/>
+  <g transform="translate(30 22)">
+    <use xlink:href="#ridge" x="14" y="12" width="108" height="132" transform="rotate(-6 68 78)"/>
+    <use xlink:href="#dune" x="26" y="130" width="100" height="64" transform="rotate(4 76 162)"/>
+    <use xlink:href="#cliff" x="191" y="87" width="91" height="110" transform="rotate(-4 236 142)"/>
+    <use xlink:href="#hills" x="172" y="8" width="116" height="89" transform="rotate(4 230 52)"/>
+    <use xlink:href="#arch" x="116" y="74" width="88" height="115" transform="rotate(5 160 131)"/>
+    <use xlink:href="#sea" x="97" y="35" width="95" height="64" transform="rotate(-4 144 67)"/>
+  </g>
+  <g transform="translate(390 24)">
+    <use xlink:href="#ridge" width="96" height="118"/>
+    <use xlink:href="#dune" y="124" width="96" height="74"/>
+    <use xlink:href="#sea" x="102" width="96" height="67"/>
+    <use xlink:href="#arch" x="102" y="73" width="96" height="125"/>
+    <use xlink:href="#hills" x="204" width="96" height="79"/>
+    <use xlink:href="#cliff" x="204" y="85" width="96" height="113"/>
+  </g>
+  <g transform="translate(750 24)">
+    <use xlink:href="#ridge" width="96" height="96"/>
+    <use xlink:href="#dune" x="102" width="96" height="96"/>
+    <use xlink:href="#sea" x="204" width="96" height="96"/>
+    <use xlink:href="#arch" y="102" width="96" height="96"/>
+    <use xlink:href="#hills" x="102" y="102" width="96" height="96"/>
+    <use xlink:href="#cliff" x="204" y="102" width="96" height="96"/>
+  </g>
+  <g fill="#283634" font-family="system-ui, sans-serif" font-size="21" font-weight="600" text-anchor="middle">
+    <text x="180" y="260">Free light table</text>
+    <text x="540" y="260">Masonry</text>
+    <text x="900" y="260">Grid</text>
+  </g>
+</svg>
