@@ -253,13 +253,13 @@ function sb_grid_panel(){
     <div class="sb-tools">
     <label><strong><?php echo $tablet?sb_i('iPad im Hochformat','Portrait iPad'):sb_i('Handy','Phone'); ?></strong>
     <select name="<?php echo $field; ?>">
-    <?php foreach(['auto'=>$tablet?sb_i('Wie Desktop','Use desktop layout'):sb_i('Wie bisher','Default'),'table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered')] as $value=>$label): ?>
+    <?php foreach(['auto'=>$tablet?sb_i('Wie Desktop','Use desktop layout'):sb_i('Einzelbilder untereinander','Single column'),'table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered')] as $value=>$label): ?>
     <option value="<?php echo $value; ?>" <?php selected($vals[$field],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>
     <button type="button" class="button" id="sb-<?php echo $device; ?>-preview" hidden><?php echo $tablet?sb_i('iPad-Vorschau','iPad preview'):sb_i('Handy-Vorschau','Phone preview'); ?></button>
     </div>
-    <p data-layout-note aria-live="polite"><?php echo sb_i('Beide Leuchttische laufen von oben nach unten. Tippe auf ein Foto für die Vollbildansicht.','Both light tables scroll vertically. Tap any photo for full screen.'); ?></p>
+    <p data-layout-note aria-live="polite"><?php echo sb_i('Scrolle nach unten. Unten rechts wechselst du zwischen Leuchttisch und Einzelbildern.','Scroll down. Use the bottom-right button to switch between the light table and a single column.'); ?></p>
     <label class="sb-density"><strong><?php echo sb_i('Bildgröße','Photo size'); ?></strong>
     <select name="<?php echo $density; ?>">
     <?php foreach($sizes as $i=>$value): ?>

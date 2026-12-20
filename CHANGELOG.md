@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 1.14.0 · 20.12.2026
+
+- „Einzelbilder untereinander“ beschreibt die einspaltige Ansicht auf dem Handy.
+- Auf beiden senkrechten Leuchttischen wechseln Besucher unten rechts zwischen Leuchttisch und Einzelbildern. Das funktioniert auch in der Handy- und iPad-Vorschau. Die gespeicherte Anordnung bleibt erhalten.
+
 ## 1.13.1 · 20.12.2026
 
 - Beim Übernehmen eines vorhandenen Menünamens zeigt die Vorschau den aktuellen Seitentitel als Ausgangswert.

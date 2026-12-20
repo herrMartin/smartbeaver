@@ -27,7 +27,8 @@ jQuery(function($){
   const layoutName=en=>style==='line'?(en?'Clothesline':'Wäscheleine'):style==='exhibition'?'Exhibition':'Shuffle';
   $('[data-start-layout]').text(layoutName(isEnglish));
   $('[data-layout-action]').prop('hidden',!fixed).text((isEnglish?'From the grid to ':'Vom Raster zu ')+layoutName($('.sb-language select[name=site]').val()==='en'));
-  $('[data-action-key=shuffle]').prop('hidden',fixed);
+  const vertical=$('[name=grid_home_phone],[name=grid_home_tablet]').is(function(){return this.value!=='auto'});
+  $('[data-action-key=shuffle]').prop('hidden',fixed&&!vertical);
   $('.sb-switch').each(function(){
    const row=$(this),language=$('.sb-language select[name=site]').val();
    const icon=row.find('select option:selected');
@@ -44,7 +45,7 @@ jQuery(function($){
    out.append(document.createTextNode(row.find('input[name$="_'+language+']"]').val()));
   });
  }
- $('.sb-switch input,.sb-switch select,.sb-language select,[name=grid_home_style]').on('change input',updateSwitch);
+ $('.sb-switch input,.sb-switch select,.sb-language select,[name=grid_home_style],[name=grid_home_phone],[name=grid_home_tablet]').on('change input',updateSwitch);
  updateSwitch();
  const cover=$('#hs-cover-preview'),coverImage=cover.find('img');
  $('#hs-color').on('input change',function(){cover.css('background',this.value)});

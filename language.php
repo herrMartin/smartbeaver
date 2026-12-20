@@ -19,8 +19,8 @@ function sb_dock_fields($cfg){
     $defaults=sb_dock_defaults();
     $corners=['tl'=>'↖ '.sb_i('Oben links','Top left'),'tr'=>'↗ '.sb_i('Oben rechts','Top right'),'bl'=>'↙ '.sb_i('Unten links','Bottom left'),'br'=>'↘ '.sb_i('Unten rechts','Bottom right')];
     ?>
-    <h3><?php echo sb_i('Position auf der Startseite','Homepage position'); ?></h3>
-    <p><?php echo sb_i('Pfeile und Umschalter bleiben innerhalb der Breite aus „Website → Navigation“. Mit 3 % liegen sie auf Höhe der seitlichen Kopfzeilenränder. Größere Werte rücken sie weiter nach innen. Der obere Abstand beginnt unter der Kopfzeile. Auf dem Handy scrollst du direkt durch die Fotos.','Arrows and switch stay within the width set in Website → Navigation. At 3% they align with the header edges. Higher values move them inward. Top offsets start below the header. On phones, scroll down through the photos.'); ?></p>
+    <h3><?php echo sb_i('Position am Desktop','Desktop position'); ?></h3>
+    <p><?php echo sb_i('Pfeile und Umschalter bleiben innerhalb der Breite aus „Website → Navigation“. Mit 3 % liegen sie auf Höhe der seitlichen Kopfzeilenränder. Größere Werte rücken sie weiter nach innen. Der obere Abstand beginnt unter der Kopfzeile. Auf dem Handy und dem iPad im Hochformat sitzt der Schalter bei beiden Leuchttischen immer unten rechts.','Arrows and switch stay within the width set in Website → Navigation. At 3% they align with the header edges. Higher values move them inward. Top offsets start below the header. Both vertical light tables keep the switch at the bottom right on phones and portrait iPads.'); ?></p>
     <?php foreach(['mode'=>sb_i('Galerieschalter','Gallery switch'),'arrows'=>sb_i('Galeriepfeile','Gallery arrows')] as $group=>$label):
       $key=$group.'_corner'; ?>
       <fieldset class="sb-dock"><legend><?php echo $label; ?></legend>
@@ -127,13 +127,13 @@ function sb_switch_fields(){
     $cfg=sb_buttons();
     ?>
     <div class="sb-card">
-    <span class="sb-mark">03 · <?php echo sb_i('Startseite ab 701 px Breite','Homepage from 701 px wide'); ?></span><h2>Galerieschalter</h2>
-    <p><label><?php echo sb_i('Startansicht','Initial view'); ?> <select name="switch[start]">
+    <span class="sb-mark">03 · <?php echo sb_i('Startseite','Homepage'); ?></span><h2>Galerieschalter</h2>
+    <p><label><?php echo sb_i('Startansicht am Desktop','Desktop start view'); ?> <select name="switch[start]">
     <option value="shuffle" data-start-layout <?php selected($cfg['start'],'shuffle'); ?>><?php echo sb_i('Gewähltes Layout','Selected layout'); ?></option>
     <option value="clean" <?php selected($cfg['start'],'clean'); ?>><?php echo sb_i('Clean up · Raster','Clean up · grid'); ?></option>
     </select></label></p>
     <?php sb_dock_fields($cfg); ?>
-    <p><?php echo sb_i('Der Schalter zeigt die nächste Ansicht. „Fotos ordnen“ führt ins Raster. Für den Rückweg verwenden Wäscheleine und Exhibition automatisch ihren Namen.','The switch shows the next view. Clean up takes you to the grid. For the return trip, Clothesline and Exhibition automatically use their names.'); ?></p>
+    <p><?php echo sb_i('Der Schalter zeigt die nächste Ansicht. „Ordnen“ öffnet am Desktop das Raster und am senkrechten Leuchttisch eine Spalte mit Einzelbildern. „Mischen“ bringt dich zum gewählten Leuchttisch zurück.','The switch shows the next view. Clean up opens the grid on desktop and a single column on vertical light tables. Shuffle returns to your selected light table.'); ?></p>
     <p data-layout-action hidden></p>
     <?php foreach(['clean'=>sb_i('Fotos ordnen · alle vier Layouts','Clean up · all four layouts'),'shuffle'=>sb_i('Fotos mischen · nur Leuchttisch (frei und versetzt)','Shuffle · light table only (free and staggered)')] as $key=>$name): ?>
     <fieldset class="sb-switch" data-action-key="<?php echo $key; ?>"><legend><?php echo esc_html($name); ?></legend>

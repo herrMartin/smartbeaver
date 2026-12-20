@@ -103,7 +103,9 @@ jQuery(function(){
    const vertical=device==='smartphone'?view.phone:device==='tablet'&&!landscape?view.tablet:null;
    if(['table','offset'].includes(vertical)){
     const name=vertical==='table'?t('Leuchttisch · frei','Light table · Free'):t('Leuchttisch · versetzt','Light table · Staggered');
-    preview({...view,style:'phone'},home+name);
+    const verticalView={...view,style:'phone'};
+    preview(verticalView,home+name);
+    preview(verticalView,home+'Clean up · '+t('Einzelbilder','Single column'));
     continue;
    }
    const labels={table:t('Leuchttisch','Light table'),offset:t('Versetzt','Staggered'),line:t('Wäscheleine','Clothesline'),exhibition:'Exhibition'};

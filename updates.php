@@ -131,6 +131,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '1.14.0'=>sb_i('Auf dem Handy und iPad im Hochformat wechselt der Schalter unten rechts zwischen Leuchttisch und Einzelbildern.','Switch between the light table and a single column at the bottom right on phones and portrait iPads.'),
         '1.13.1'=>sb_i('Die Vorschau zeigt bei einer vorhandenen Menübeschriftung den bisherigen Seitentitel und den neuen Namen.','When a menu already has a custom label, the preview shows the previous page title and the new name.'),
         '1.13.0'=>sb_i('Mehrere Fotos per Klick auswählen, verknüpfte Titel vor dem Umbenennen prüfen und die Anleitung direkt in der Pluginliste öffnen.','Select multiple photos with simple clicks, review linked titles before renaming and open this guide from the Plugins screen.'),
         '1.12.0'=>sb_i('Vertikaler Leuchttisch mit eigenen Einstellungen für Handy und iPad im Hochformat.','Vertical light tables with separate settings for phones and portrait iPads.'),

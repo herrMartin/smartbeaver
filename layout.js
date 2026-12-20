@@ -280,12 +280,12 @@ jQuery(function($){
    for(const slider of section.querySelectorAll('.sb-slider'))slider.hidden=automatic&&slider.dataset.key!=='grid_home_mobile';
    const note=section.querySelector('[data-layout-note]');
    const text=automatic?(select===phone
-    ?(english?'Single column. Clothesline and Exhibition follow the layout above.':'Einzelbilder untereinander. Wäscheleine und Exhibition übernehmen die Gestaltung von oben.')
+    ?(english?'One photo per row. Clothesline and Exhibition keep their styling.':'Ein Foto pro Zeile. Wäscheleine und Exhibition behalten ihren Stil.')
     :(english?'Both orientations use the desktop layout. Choose a vertical light table for portrait only.':'Beide Ausrichtungen folgen dem Desktop. Wähle hier einen senkrechten Leuchttisch nur fürs Hochformat.'))
     :(select.value==='table'
       ?(english?'Mixed sizes, tilted and layered at the edges.':'Unterschiedlich große Fotos liegen schräg und leicht übereinander.')
       :(english?'Staggered columns keep every photo visible.':'In versetzten Spalten bleibt jedes Foto vollständig sichtbar.'))+
-     (english?' Scroll down and tap a photo for full screen.':' Scrolle nach unten. Tippe auf ein Foto für die Vollbildansicht.');
+     (english?' Tap a photo for full screen. Use the bottom-right button to switch to a single column and back.':' Ein Tipp öffnet das Foto im Vollbild. Unten rechts wechselst du zu Einzelbildern und zurück.');
    if(note.textContent!==text)note.textContent=text;
   }
   grid.querySelector('[data-key=grid_home_mobile] strong').textContent=phone.value==='auto'?(english?'Width':'Breite'):(english?'Table width':'Leuchttischbreite');
