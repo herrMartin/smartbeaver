@@ -107,7 +107,7 @@ Unter **Gestaltung → Galerielayouts → Startseite → Handy** kannst du das m
 
 In der **Handy-Vorschau** stehen zwei, drei oder vier Fotos nebeneinander. „Kompakt“ beginnt mit drei. Die Handyansicht gilt bis 700 Pixel Breite und auf Touchgeräten im Querformat bis 960 × 500 Pixel.
 
-Unter **iPad im Hochformat** wählst du unabhängig davon einen Leuchttisch mit drei, vier oder fünf Fotos nebeneinander. Probiere in der **iPad-Vorschau** zuerst „Kompakt“ mit vier aus. Die Auswahl gilt für hochkant gehaltene Tablets von 701 bis 1.100 Pixeln Breite. Im Querformat kehrt die Desktopansicht zurück.
+Unter **iPad im Hochformat** wählst du unabhängig davon einen Leuchttisch mit drei, vier oder fünf Fotos nebeneinander. Probiere in der **iPad-Vorschau** zuerst „Kompakt“ mit vier aus. Die Auswahl gilt im Hochformat von 701 bis 1.100 Pixeln Breite, wenn der Browser einen Touchscreen als primäres Eingabegerät meldet. Bei Maus oder Trackpad bleibt der freie Leuchttisch oberhalb von 700 Pixeln in der Desktopansicht. Die iPad-Vorschau simuliert die Touchansicht. Im Querformat kehrt die Desktopansicht zurück.
 
 Breite, Abstand und Neigung kannst du pro Gerät anpassen. Mit „Ins Formular übernehmen“ kopierst du die Vorschauwerte. Speichere anschließend die Galerieeinstellungen. Auf beiden Leuchttischen scrollst du nach unten. **Clean up** unten rechts zeigt die Fotos einzeln untereinander. **Shuffle** bringt dich zum gewählten Leuchttisch zurück. In beiden Ansichten öffnet ein Tipp das Foto im Vollbild. Das Umschalten ändert die gespeicherte Startansicht nicht.
 

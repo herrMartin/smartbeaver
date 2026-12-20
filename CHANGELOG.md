@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 1.14.1 · 20.12.2026
+
+- Der freie Leuchttisch behält am Desktop beim Ändern der Fenstergröße seine Anordnung und die horizontale Position bei. Bis 700 px gilt weiterhin die Handyansicht.
+- Die Tabletansicht richtet sich nach dem primären Eingabegerät. In der Studio-Vorschau lässt sich das Tablet weiterhin mit der Maus testen.
+
 ## 1.14.0 · 20.12.2026
 
 - „Einzelbilder untereinander“ beschreibt die einspaltige Ansicht auf dem Handy.

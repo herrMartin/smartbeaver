@@ -44,7 +44,7 @@ function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     $names=$grid[$home?'grid_home_files':'grid_files'];
     $vw=static fn($device)=>ceil(100/max(1,(int)$grid['grid_cols_'.$device])).'vw';
     $width=match($grid['grid_home_style']){'line'=>62,'offset'=>43,'exhibition'=>76,default=>ceil(38*(int)$grid['grid_home_scale']/100)};
-    $tablet=$grid['grid_home_style']==='table'?'(max-width: 1180px) '.ceil(47*(int)$grid['grid_home_scale']/100).'vw, ':'';
+    $tablet=$grid['grid_home_style']==='table'?'(max-width: 1366px) and (pointer: coarse) '.ceil(47*(int)$grid['grid_home_scale']/100).'vw, ':'';
     // Conservative upper bound for the widest print, including free overlaps.
     $vertical=static function($layout,$density,$width)use($grid,$count){
         $columns=max(1,min($count,(int)$grid[$density]));
@@ -53,7 +53,7 @@ function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     };
     $mobile=$vertical('grid_home_phone','grid_home_density','grid_home_mobile');
     if($grid['grid_home_tablet']!=='auto'){
-        $tablet='(min-width: 701px) and (max-width: 1100px) and (orientation: portrait) '.
+        $tablet='(min-width: 701px) and (max-width: 1100px) and (orientation: portrait) and (pointer: coarse) '.
             $vertical('grid_home_tablet','grid_home_tabletdensity','grid_home_tabletwidth').$tablet;
     }
     $sideways=$grid['grid_home_phone']==='auto'?'':'(max-width: 960px) and (max-height: 500px) and (pointer: coarse) '.$mobile;

@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Fotogalerien, Typografie, Menü und Kontakt für GeneratePress und GenerateBlocks.
- * Version: 1.14.0
+ * Version: 1.14.1
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later

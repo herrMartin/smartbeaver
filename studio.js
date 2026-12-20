@@ -2,8 +2,8 @@
 'use strict';
 // The focus dialog and the gallery use exactly the same photo frames.
 const layout=[[0,-2,19,46,-2],[16,23,19,43,2],[25,61,19,34,-1.6],[38,9,24,61,1.6],[58,49,15,31,-2.4],[79,55,21,48,-2.4],[62,-5,38,47,2],[5,62,12,26,-2]];
-function tabletTable(w,h,coarse){
- return w<=1180||(w<=1366&&(h>=w*.72||coarse));
+function tabletTable(width,touch){
+ return touch&&width<=1366;
 }
 function tableFrame(i,count,limit,factor,clean,gap=1,tilt=3){
  if(clean){
@@ -23,7 +23,7 @@ if(!site){
  const focus=document.getElementById('sb-focus');
  if(focus)focus.frameRatio=(view,width,height,clean,coarse)=>{
   if(view.style==='grid')return 1;
-  if(width<=700||(!clean&&(view.style!=='table'||tabletTable(width,height,coarse))))return null;
+  if(width<=700||(!clean&&(view.style!=='table'||tabletTable(width,coarse))))return null;
   const {w,h}=tableFrame(view.index,view.count,view.rows||4,view.scale||1,clean);
   return (width*w/100+.6)/(height*h/100+.6);
  };
@@ -32,6 +32,8 @@ if(!site){
 const q=s=>site.querySelector(s),all=s=>[...site.querySelectorAll(s)];
 const small=matchMedia('(max-width:700px)'),less=matchMedia('(prefers-reduced-motion: reduce)');
 const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (pointer:coarse)');
+// A narrow desktop window is still a desktop. The Studio iframe simulates touch devices.
+const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
 const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('details');
 // The privacy block can be narrower than the page. Follow its heading
@@ -629,6 +631,8 @@ function clearPosition(a){
  for(const prop of ['left','top','width','height','transform'])a.style.removeProperty(prop);
 }
 let currentStyle='table',layoutFrame=0;
+// Free layout positions are percentages. Preserve the same horizontal section on resize.
+let freeWidth=0,freePage=0;
 const layoutAnimations=new Set();
 function clearMotion(){
  site.classList.remove('hs-changing');
@@ -695,7 +699,7 @@ function toggleView(){
 function arrange(animate=false,keepScroll=false){
  if(!actions||!shots.length)return;
  const css=getComputedStyle(site);
- const tablet=tabletPortrait.matches;
+ const tablet=tabletInput.matches&&tabletPortrait.matches;
  const device=tablet?'tablet':'phone';
  const choice=css.getPropertyValue('--sb-'+device).trim();
  const vertical=(tablet||small.matches||phoneLandscape.matches)&&(choice==='table'||choice==='offset');
@@ -739,7 +743,7 @@ function arrange(animate=false,keepScroll=false){
   gallery.style.removeProperty('--mount');
  }
  const custom=!clean&&!mobile&&(currentStyle==='offset'||line);
- const prints=!mobile&&!clean&&currentStyle==='table'&&tabletTable(gallery.clientWidth,gallery.clientHeight,matchMedia('(any-pointer:coarse)').matches);
+ const prints=!mobile&&!clean&&currentStyle==='table'&&tabletTable(gallery.clientWidth,tabletInput.matches);
  site.classList.toggle('hs-prints',prints);
  gallery.querySelector('.hs-string')?.remove();
  site.classList.toggle('hs-line',line);
@@ -757,8 +761,9 @@ function arrange(animate=false,keepScroll=false){
   const {x,y,w,h,r}=tableFrame(i,shots.length,rows,factor,clean,gap,tilt);
   Object.assign(a.style,{left:x+'%',top:y+'%',width:'calc('+w+'% + 0.6px)',height:'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
  });
+ freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
  if(mobile)return;
- gallery.scrollLeft=keepScroll?scroll:(clean?0:offset);
+ gallery.scrollLeft=freeWidth?freePage*freeWidth:keepScroll?scroll:(clean?0:offset);
  if(motion&&(art||leaving)){
   trackLayout(gallery.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'cubic-bezier(.2,.6,.35,1)'}));
  }else if(before)movePhotos(before);
@@ -792,6 +797,7 @@ if(actions&&shots.length){
  });
  let scrollFrame=0;
  gallery.addEventListener('scroll',()=>{
+  if(freeWidth&&gallery.clientWidth===freeWidth)freePage=gallery.scrollLeft/freeWidth;
   if(!small.matches&&!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;update()});
  },{passive:true});
  gallery.addEventListener('wheel',e=>{
@@ -822,10 +828,10 @@ if(actions&&shots.length){
 }
 small.addEventListener('change',()=>{
  clearTimeout(hoverTimer);mobileMenu(false,true);
- if(!(site.dataset.phone&&(small.matches||phoneLandscape.matches||tabletPortrait.matches)))dialog.close();
+ if(!(site.dataset.phone&&(small.matches||phoneLandscape.matches||(tabletInput.matches&&tabletPortrait.matches))))dialog.close();
  if(actions&&shots.length)arrange();else syncPhotoLinks();
 });
-if(actions)for(const query of [phoneLandscape,tabletPortrait])query.addEventListener('change',()=>{
+if(actions)for(const query of [phoneLandscape,tabletPortrait,tabletInput])query.addEventListener('change',()=>{
  if(!small.matches)reflow();
 });
 })();
