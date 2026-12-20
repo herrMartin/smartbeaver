@@ -1,0 +1,383 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH')||exit;
+function sb_core(){
+    $saved=get_option('ps_last_sizes',[]);
+    $out=[];
+    foreach(['thumbnail'=>sb_i('Vorschaubild','Thumbnail'),'medium'=>sb_i('Mittel','Medium'),'large'=>sb_i('Groß','Large')] as $key=>$label){
+        $w=(int)get_option($key.'_size_w');$h=(int)get_option($key.'_size_h');
+        $out[$key]=['name'=>$label,'active'=>($w||$h),'w'=>$w,'h'=>$h];
+        if(!$w&&!$h&&isset($saved[$key]))$out[$key]=array_merge($out[$key],$saved[$key]);
+    }
+    return $out;
+}
+function sb_core_rev(){return hash('sha256',serialize([sb_core(),get_option('thumbnail_crop')]));}
+function sb_core_form(){
+    ?>
+    <h2><?php echo sb_i('WordPress-Standardgrößen','WordPress default sizes'); ?></h2>
+    <p><?php echo sb_i('Dieselben Werte findest du unter Einstellungen → Medien. Eine deaktivierte Größe wird bei neuen Uploads nicht erzeugt. SmartBeaver merkt sich die Maße. Gespeicherte Dateien kannst du getrennt unter Optimierung prüfen.','These values are shared with Settings → Media. Disabled sizes are skipped on new uploads. SmartBeaver remembers their dimensions. Review existing files separately under Optimization.'); ?></p>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+    <?php wp_nonce_field('ps_core'); ?>
+    <input type="hidden" name="action" value="ps_core"><input type="hidden" name="revision" value="<?php echo sb_core_rev(); ?>">
+    <?php foreach(sb_core() as $key=>$size): ?>
+    <div class="sb-core">
+    <label><input type="checkbox" name="active[<?php echo $key; ?>]" value="1" <?php checked($size['active']); ?>> <strong><?php echo esc_html($size['name']); ?></strong></label>
+    <?php foreach(['w'=>sb_i('Breite','Width'),'h'=>sb_i('Höhe','Height')] as $axis=>$label): ?>
+    <label><?php echo $label; ?> <input type="number" min="0" max="32768" required name="<?php echo $axis.'['.$key.']'; ?>" value="<?php echo intval($size[$axis]); ?>"> px</label>
+    <?php endforeach; ?>
+    <?php if($key==='thumbnail'): ?><label><input type="checkbox" name="crop" value="1" <?php checked(get_option('thumbnail_crop')); ?>> <?php echo sb_i('Exakt zuschneiden','Crop to exact size'); ?></label><?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+    <p><button class="button button-primary"><?php echo sb_i('Standardgrößen speichern','Save default sizes'); ?></button></p></form><hr>
+    <?php
+}
+function sb_save_core(){
+    if(!current_user_can('manage_options'))wp_die('403');
+    check_admin_referer('ps_core');
+    if(($_POST['revision']??'')!==sb_core_rev())wp_die(sb_i('Bitte neu laden.','Please reload.'));
+    $saved=[];
+    foreach(sb_core() as $key=>$size){
+        foreach(['w','h'] as $axis){
+            $value=filter_var($_POST[$axis][$key]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>32768]]);
+            if($value===false)wp_die('0–32768 px');
+            $saved[$key][$axis]=$value;
+        }
+        if(isset($_POST['active'][$key])&&!array_sum($saved[$key]))wp_die(sb_i('Bitte eine Breite oder Höhe eingeben.','Enter a width or height.'));
+    }
+    update_option('ps_last_sizes',$saved,false);
+    foreach($saved as $key=>$dims)foreach($dims as $axis=>$value)update_option($key.'_size_'.$axis,isset($_POST['active'][$key])?$value:0);
+    update_option('thumbnail_crop',isset($_POST['crop'])?1:0);
+    do_action('breeze_clear_all_cache');
+    sb_saved(admin_url('admin.php?page=ps-studio&sizes_saved=1#images'));
+}
+add_action('admin_post_ps_core',__NAMESPACE__.'\\sb_save_core');
+function sb_disabled(){
+    $out=[];
+    foreach(sb_core() as $key=>$cfg)if(!$cfg['active'])$out[$key]=$cfg['name'];
+    $all=sb_heights()+get_option('ps_retired',[]);
+    foreach($all as $height=>$active)if(!$active)$out['sb-height-'.$height]='SmartBeaver · '.(int)$height.' px';
+    return $out;
+}
+function sb_opt_panel(){
+    ?>
+    <div class="hs-section" data-tab="optimize" id="sb-opt" data-action="ps_opt" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_opt')); ?>">
+    <h2><?php echo sb_i('Optimierung','Optimization'); ?></h2>
+    <p><?php echo sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.'); ?></p>
+    <button class="button button-primary" data-mode="storage"><?php echo sb_i('Speicher berechnen','Calculate storage'); ?></button>
+    <div id="sb-totals"></div>
+    <?php sb_webp_panel(); ?>
+    <h3><?php echo sb_i('Verwendung prüfen','Check usage'); ?></h3>
+    <p><?php echo sb_i('Geprüft werden unter anderem Seiten, Beiträge, Metadaten, Einstellungen und Galerien. Direkte Links von außen, individueller Code und eigene Plugin-Tabellen können fehlen. Prüfe jeden Treffer und erstelle vor dem Löschen ein Backup.','Checks include pages, posts, metadata, settings and galleries. External links, custom code and plugin tables may be missed. Review each result and make a backup before deleting.'); ?></p>
+    <div class="sb-tools">
+    <?php foreach(['unused'=>sb_i('Ungenutzte Medien','Unused media'),'pdf'=>'PDF','font'=>sb_i('Lokale Schriften','Local fonts'),'formats'=>sb_i('Andere Bildformate','Other image formats')] as $k=>$label): ?>
+    <button type="button" class="button" data-mode="<?php echo $k; ?>"><?php echo $label; ?></button>
+    <?php endforeach; ?>
+    </div>
+    <p><?php echo sb_i('Andere Bildformate zeigt alle Bilder außer JPG/JPEG, WebP und AVIF. Die Löschoption erscheint nur bei fehlendem Verwendungsnachweis. Bei Schriften bleiben aktive Familien sowie Theme- und Plugin-Dateien geschützt.','Other image formats lists images except JPG/JPEG, WebP and AVIF. Only items with no detected use can be deleted. Active font families and theme and plugin files are protected.'); ?></p>
+    <h3><?php echo sb_i('Deaktivierte Größen bereinigen','Clean up disabled sizes'); ?></h3>
+    <?php if(sb_disabled()): ?>
+    <select aria-label="<?php echo sb_i('Deaktivierte Größe','Disabled size'); ?>"><?php foreach(sb_disabled() as $k=>$label)echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>'; ?></select>
+    <button class="button" data-mode="size"><?php echo sb_i('Kopien prüfen','Review copies'); ?></button>
+    <?php else: ?><p><?php echo sb_i('Keine deaktivierten Größen. Ändere die Auswahl unter Bildgrößen.','No disabled sizes. Change your selection under Image sizes.'); ?></p><?php endif; ?>
+    <p id="sb-opt-info" role="status" hidden></p>
+    <button class="button" id="sb-halt" hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    <div class="sb-tools" id="sb-selection" hidden>
+    <label><input type="checkbox"> <?php echo sb_i('Alle verfügbaren Treffer auswählen','Select all eligible results'); ?></label>
+    <button type="button" class="button sb-danger" disabled><?php echo sb_i('Auswahl löschen','Delete selected'); ?></button>
+    <strong></strong></div>
+    <div id="sb-opt-list"></div>
+    </div>
+    <?php
+}
+function sb_local_path($file,$root=''){
+    if(!$file||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
+    $root=realpath($root?:wp_get_upload_dir()['basedir']);
+    $real=realpath($file);
+    if(!$root||!$real||!str_starts_with(wp_normalize_path($real),trailingslashit(wp_normalize_path($root))))return false;
+    return $real;
+}
+function sb_files($id){
+    $main=get_attached_file($id,true);
+    if(!$main)return [];
+    $meta=wp_get_attachment_metadata($id,true)?:[];
+    $files=[$main=>'main'];
+    $add=static function($name,$kind)use(&$files,$main){
+        if($name&&wp_basename($name)===$name)$files[dirname($main).'/'.$name]??=$kind;
+    };
+    $add($meta['original_image']??'','original');
+    foreach($meta['sizes']??[] as $size)$add($size['file']??'','variants');
+    foreach((array)get_post_meta($id,'_wp_attachment_backup_sizes',true) as $size)$add($size['file']??'','backup');
+    return $files;
+}
+function sb_match_sql($sql,...$args){
+    global $wpdb;
+    $hit=$wpdb->get_var($wpdb->prepare($sql,...$args));
+    return $wpdb->last_error!==''||$hit!==null;
+}
+function sb_used($term,$id=0,$number=false,$font=false){
+    global $wpdb;
+    $pattern=$number?'(^|[^0-9])'.intval($term).'([^0-9]|$)':'%'.$wpdb->esc_like((string)$term).'%';
+    $op=$number?'REGEXP':'LIKE';
+    $exclude=$font?" AND post_type NOT IN ('wp_font_face','wp_font_family')":'';
+    if(sb_match_sql("SELECT ID FROM $wpdb->posts WHERE ID<>%d AND post_type<>'revision' $exclude AND (post_content $op %s OR post_excerpt $op %s) LIMIT 1",$id,$pattern,$pattern))return true;
+    $skip=$font?" AND meta_key<>'_wp_font_face_file'":'';
+    if(sb_match_sql("SELECT meta_id FROM $wpdb->postmeta WHERE post_id<>%d $skip AND meta_key NOT IN ('_edit_lock','_edit_last') ".($number?"AND meta_key NOT IN ('_wp_attachment_metadata','_wp_attachment_backup_sizes') ":'')."AND meta_value $op %s LIMIT 1",$id,$pattern))return true;
+    if(sb_match_sql("SELECT option_id FROM $wpdb->options WHERE option_name NOT LIKE %s AND option_name NOT LIKE %s AND option_name NOT IN ('ps_local_faces','hs_local_faces','ps_local_faces') AND option_value $op %s LIMIT 1",'_transient_%','_site_transient_%',$pattern))return true;
+    foreach([$wpdb->termmeta,$wpdb->usermeta] as $table)if(sb_match_sql("SELECT 1 FROM $table WHERE meta_value $op %s LIMIT 1",$pattern))return true;
+    return false;
+}
+function sb_shared($path,$id){
+    global $wpdb;
+    return sb_match_sql("SELECT meta_id FROM $wpdb->postmeta WHERE post_id<>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND meta_value LIKE %s LIMIT 1",$id,'%'.$wpdb->esc_like(wp_basename($path)).'%');
+}
+function sb_stamp($type,$id,$key,$paths){
+    $list=[];
+    foreach($paths as $f){
+        clearstatcache(true,$f);
+        $list[]=[$f,filesize($f),filemtime($f)];
+    }
+    return wp_create_nonce('ps-opt-'.hash('sha256',serialize([$type,$id,$key,$list])));
+}
+function sb_info($id){
+    return ['id'=>$id,'label'=>get_the_title($id)?:'#'.$id,'edit'=>get_edit_post_link($id,'raw'),'file'=>wp_basename((string)get_attached_file($id,true))];
+}
+function sb_opt_item($mode,$id,$key=''){
+    $post=get_post($id);
+    if(!$post||$post->post_type!=='attachment'||$post->post_status!=='inherit'||!current_user_can('edit_post',$id))return null;
+    $mime=$post->post_mime_type;
+    if($mode==='pdf'&&$mime!=='application/pdf')return null;
+    if($mode==='formats'&&(!str_starts_with($mime,'image/')||in_array($mime,['image/jpeg','image/jpg','image/webp','image/avif'],true)))return null;
+    $main=sb_local_path(get_attached_file($id,true));
+    if(!$main)return null;
+    $meta=wp_get_attachment_metadata($id,true)?:[];
+    $info=sb_info($id);
+    $allowed=current_user_can('delete_post',$id);
+    if($mode==='size'){
+        if(!isset(sb_disabled()[$key]))return null;
+        $file=$meta['sizes'][$key]['file']??'';
+        if(!$file||wp_basename($file)!==$file||!preg_match('/-\d+x\d+\.(?:jpe?g|png|gif|webp|avif)$/iD',$file))return null;
+        $copy=sb_local_path(dirname($main).'/'.$file);
+        if(!$copy||$copy===$main||realpath(dirname($main))!==dirname($copy))return null;
+        $source=pathinfo($main,PATHINFO_FILENAME);
+        $stem=preg_replace('/-(scaled|rotated)$/','',$source);
+        if(!str_starts_with($file,$stem.'-'))return null;
+        if(($meta['original_image']??'')===$file)return null;
+        foreach($meta['sizes'] as $k=>$s)if($k!==$key&&($s['file']??'')===$file)$allowed=false;
+        foreach((array)get_post_meta($id,'_wp_attachment_backup_sizes',true) as $s)if(($s['file']??'')===$file)$allowed=false;
+        if(sb_used($file,$id))$allowed=false;
+        $paths=[$copy];$info['file']=$file;
+    }else{
+        $paths=[];
+        if($post->post_parent||sb_used($id,$id,true))$allowed=false;
+        if(in_array(strtolower(pathinfo($main,PATHINFO_EXTENSION)),['woff','woff2','ttf','otf','eot'],true))$allowed=false;
+        foreach(sb_files($id) as $file=>$kind){
+            $path=sb_local_path($file);
+            if(!$path){$allowed=false;continue;}
+            if($allowed&&sb_used(wp_basename($path),$id))$allowed=false;
+            $paths[]=$path;
+        }
+        if(!$allowed&&$mode==='unused')return null;
+    }
+    $info['bytes']=array_sum(array_map('filesize',$paths));
+    $info['ticket']=$allowed?sb_stamp($mode,$id,$key,$paths):'';
+    return $info;
+}
+
+function sb_font_inventory(){
+    $uploads=wp_get_upload_dir();
+    $base=trailingslashit($uploads['baseurl']);
+    $items=[];
+    foreach(get_option('ps_local_faces',[]) as $family=>$faces){
+        foreach($faces as $weight=>$url){
+            if(!str_starts_with($url,$base))continue;
+            $file=sb_local_path($uploads['basedir'].'/'.rawurldecode(substr($url,strlen($base))));
+            if($file&&preg_match('/\.woff2$/iD',$file))$items[$file][]=[$family,$weight,0];
+        }
+    }
+    $dirs=[$uploads['basedir'].'/smartbeaver-fonts'];
+    if(function_exists('wp_get_font_dir')){
+        $dir=wp_get_font_dir()['basedir'];
+        $dirs[]=$dir;
+        foreach(get_posts(['post_type'=>'wp_font_face','post_status'=>'any','numberposts'=>-1]) as $face){
+            $values=get_post_meta($face->ID,'_wp_font_face_file',false);
+            $settings=json_decode($face->post_content,true);
+            $family=trim($settings['fontFamily']??''," \"'");
+            foreach($values as $relative){
+                $file=sb_local_path($dir.'/'.$relative,$dir);
+                if($file)$items[$file][]=[$family,$settings['fontWeight']??'',count($values)===1?$face->ID:-1];
+            }
+        }
+    }
+    foreach($dirs as $dir)if(is_dir($dir)){
+        foreach(glob($dir.'/*')?:[] as $f){
+            if(!preg_match('/\.(woff2?|otf|ttf)$/iD',$f))continue;
+            $file=sb_local_path($f,$dir);
+            if($file&&!isset($items[$file]))$items[$file]=[['','',-1]];
+        }
+    }
+    $fontposts=get_posts(['post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>['font/woff','font/woff2','font/ttf','font/otf','application/font-woff','application/x-font-ttf','application/x-font-opentype'],'numberposts'=>-1,'fields'=>'ids']);
+    foreach($fontposts as $attachment){
+        $file=sb_local_path(get_attached_file($attachment,true));
+        if($file&&preg_match('/\.(woff2?|otf|ttf)$/iD',$file))$items[$file][]= [pathinfo($file,PATHINFO_FILENAME),'',-1*$attachment-1];
+    }
+    $result=[];
+    foreach($items as $file=>$owners){
+        [$family,$weight,$face]=$owners[0];
+        $id=hash('sha256',$file);
+        $safe=count($owners)===1&&$face!==-1&&$family!==''&&current_user_can('edit_theme_options')
+
+            &&!sb_used($family,$face < -1?-$face-1:0,false,true)&&!sb_used(wp_basename($file),$face < -1?-$face-1:0,false,true);
+        if($face < -1){
+            $media=-$face-1;
+            if(!current_user_can('delete_post',$media)||wp_get_post_parent_id($media)||sb_used($media,$media,true))$safe=false;
+        }
+        if($face>0){
+            $parent=wp_get_post_parent_id($face);
+            if(!current_user_can('delete_post',$face)||sb_used($face,$face,true,true)||($parent&&sb_used($parent,$parent,true,true)))$safe=false;
+        }
+        $result[$id]=['id'=>$id,'label'=>($family?:sb_i('Nicht zugeordnet','Unassigned')).' '.$weight,'file'=>wp_basename($file),'bytes'=>filesize($file),
+            'ticket'=>$safe?sb_stamp('font',$id,'',[$file]):'','path'=>$file,'owner'=>$owners[0]];
+    }
+    return $result;
+}
+function sb_opt_remove($mode,$id,$key,$ticket){
+    if(!is_string($ticket)||$ticket==='')return false;
+    if($mode==='font'){
+        $item=sb_font_inventory()[$id]??null;
+        if(!$item||!hash_equals($item['ticket'],$ticket))return false;
+        [$family,$weight,$face]=$item['owner'];
+        if($face < -1)return (bool)wp_delete_attachment(-$face-1,false);
+        if($face>0)return (bool)wp_delete_post($face,true);
+        $faces=get_option('ps_local_faces',[]);
+        $before=$faces;
+        unset($faces[$family][$weight]);
+        if(empty($faces[$family]))unset($faces[$family]);
+        if(!update_option('ps_local_faces',$faces,false))return false;
+        if(wp_delete_file_from_directory($item['path'],dirname($item['path'])))return true;
+        update_option('ps_local_faces',$before,false);
+        return false;
+    }
+    $id=absint($id);
+    $item=sb_opt_item($mode,$id,$key);
+    if(!$item||!hash_equals($item['ticket'],$ticket))return false;
+    if($mode!=='size')return (bool)wp_delete_attachment($id,false);
+    $main=sb_local_path(get_attached_file($id,true));
+    $meta=wp_get_attachment_metadata($id,true);
+    if(!$main||($meta['sizes'][$key]['file']??'')!==$item['file'])return false;
+    $new=$meta;
+    unset($new['sizes'][$key]);
+    if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),wp_slash($meta)))return false;
+    if(wp_delete_file_from_directory(dirname($main).'/'.$item['file'],dirname($main)))return true;
+    update_post_meta($id,'_wp_attachment_metadata',wp_slash($meta),wp_slash($new));
+    return false;
+}
+add_action('wp_ajax_ps_opt',static function(){
+    check_ajax_referer('ps_opt','nonce');
+    if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
+    $mode=sanitize_key($_POST['mode']??'');
+    $key=sanitize_key($_POST['key']??'');
+    if(!in_array($mode,['unused','pdf','formats','storage','font','size'],true))wp_send_json_error('invalid',400);
+    if(isset($_POST['remove'])){
+        if($mode==='storage'||($_POST['confirm']??'')!=='delete'||!sb_opt_remove($mode,sanitize_key($_POST['remove']),$key,$_POST['ticket']??''))wp_send_json_error('protected',409);
+        if(!empty($_POST['last']))do_action('breeze_clear_all_cache');
+        wp_send_json_success(true);
+    }
+    if($mode==='font'){
+        $rows=array_values(sb_font_inventory());
+        foreach($rows as &$row)unset($row['path'],$row['owner']);
+        unset($row);
+        wp_send_json_success(['list'=>$rows,'done'=>count($rows),'total'=>count($rows)]);
+    }
+    $page=max(1,absint($_POST['page']??1));
+    $limit=$mode==='storage'?100:15;
+    $args=['post_type'=>'attachment','post_status'=>'inherit','posts_per_page'=>$limit,'paged'=>$page,'fields'=>'ids','orderby'=>'ID','order'=>'ASC'];
+    if($mode==='pdf')$args['post_mime_type']='application/pdf';
+    if($mode==='formats')$args['post_mime_type']='image';
+    $q=new \WP_Query($args);
+    $list=[];$totals=['main'=>0,'original'=>0,'variants'=>0,'backup'=>0,'missing'=>0];
+    if($q->posts)update_meta_cache('post',$q->posts);
+    foreach($q->posts as $id){
+        if($mode==='storage'){
+            foreach(sb_files($id) as $path=>$kind){
+                $real=sb_local_path($path);
+                if(!$real){$totals['missing']++;continue;}
+                $totals[$kind]+=filesize($real);
+            }
+        }else{
+            $info=sb_opt_item($mode,$id,$key);
+            if($info)$list[]=$info;
+        }
+    }
+    wp_send_json_success(['totals'=>$totals,'list'=>$list,'total'=>(int)$q->found_posts,'done'=>min((int)$q->found_posts,$page*$limit)]);
+});
+
+
+function sb_large_sources($id){
+    if(!current_user_can('delete_post',$id)||!current_user_can('edit_post',$id)||get_post_type($id)!=='attachment')return [];
+    $main=sb_local_path(get_attached_file($id,true));
+    if(!$main)return [];
+    $files=['main'=>$main];
+    $meta=wp_get_attachment_metadata($id,true);
+    if(!empty($meta['original_image'])){
+        $original=sb_local_path(wp_get_original_image_path($id,true));
+        if($original&&$original!==$main&&dirname($original)===dirname($main))$files['original']=$original;
+    }
+    $large=[];
+    foreach($files as $kind=>$file){
+        $dim=wp_getimagesize($file);
+        if(!$dim||$dim[1]<=SB_HEIGHT||!in_array($dim['mime'],['image/jpeg','image/webp','image/avif','image/png'],true))continue;
+        if(!wp_is_writable(dirname($file))||sb_shared($file,$id))continue;
+        if(!wp_image_editor_supports(['mime_type'=>$dim['mime']]))continue;
+        $head=file_get_contents($file,false,null,0,4096);
+        if(!$head||($dim['mime']==='image/png'&&str_contains($head,'acTL'))||($dim['mime']==='image/webp'&&str_contains($head,'ANIM'))||($dim['mime']==='image/avif'&&str_contains($head,'avis')))continue;
+        $large[$kind]=$file;
+    }
+    return $large;
+}
+function sb_replace_large($id,$ticket){
+    $files=sb_large_sources($id);
+    if(!$files||!is_string($ticket)||!hash_equals(sb_stamp('large',$id,'',$files),$ticket))return false;
+    $meta=wp_get_attachment_metadata($id,true);
+    $new=$meta;
+    $pending=[];$moved=[];$ok=false;
+    try{
+        foreach($files as $kind=>$file){
+            $mime=wp_getimagesize($file)['mime'];
+            $editor=wp_get_image_editor($file);
+            if(is_wp_error($editor))return false;
+            if($mime==='image/jpeg'&&is_wp_error($editor->maybe_exif_rotate()))return false;
+            $before=$editor->get_size();
+            if($before['height']<=SB_HEIGHT||is_wp_error($editor->resize(null,SB_HEIGHT,false)))return false;
+            $out=$editor->save(dirname($file).'/sb-'.wp_generate_password(24,false).'.'.pathinfo($file,PATHINFO_EXTENSION),$mime);
+            if(is_wp_error($out)||empty($out['path'])||!is_file($out['path']))return false;
+            $pending[$kind]=$out['path'];
+            $check=wp_getimagesize($out['path']);
+            if(!$check||$check[1]!==SB_HEIGHT||$check['mime']!==$mime||abs($check[0]-$before['width']*SB_HEIGHT/$before['height'])>1)return false;
+            if($kind==='main'){
+                $new['width']=$check[0];$new['height']=$check[1];$new['filesize']=filesize($out['path']);
+                if(isset($new['image_meta']))$new['image_meta']['orientation']=1;
+            }
+            unset($editor);
+        }
+        if(!hash_equals(sb_stamp('large',$id,'',$files),$ticket))return false;
+        foreach($files as $kind=>$file){
+            $bak=$file.'.'.wp_generate_password(24,false).'.bak';
+            if(!rename($file,$bak))return false;
+            $moved[$kind]=$bak;
+            if(!rename($pending[$kind],$file))return false;
+            unset($pending[$kind]);
+        }
+        if($new!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),wp_slash($meta)))return false;
+        $ok=true;
+        if(isset($files['main']))delete_post_meta($id,'_ps_2880');
+        return true;
+    }finally{
+        foreach($moved as $kind=>$bak){
+            if($ok)wp_delete_file_from_directory($bak,dirname($bak));
+            else rename($bak,$files[$kind]);
+        }
+        foreach($pending as $file)wp_delete_file_from_directory($file,dirname($file));
+    }
+}
+
+

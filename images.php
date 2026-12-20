@@ -1,0 +1,256 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH')||exit;
+const SB_HEIGHT=2880;
+function sb_sized($id,$meta=null){
+    if(!get_post_meta($id,'_ps_2880',true))return false;
+    $meta??=wp_get_attachment_metadata($id);
+    $size=$meta['sizes']['smartbeaver-2880']??[];
+    return ($meta['height']??0)>SB_HEIGHT && (int)($size['height']??0)===SB_HEIGHT && !empty($size['file']);
+}
+function sb_full($id){
+    if(sb_sized($id)){
+        $url=wp_get_attachment_image_url($id,'smartbeaver-2880');
+        if($url)return $url;
+    }
+    return wp_get_attachment_image_url($id,'full');
+}
+function sb_grid_image($id,$attrs){
+    if(!sb_sized($id))return wp_get_attachment_image($id,'large',false,$attrs);
+    $filter=static function($sources,$size,$url,$meta,$attachment)use($id){
+        if((int)$attachment!==(int)$id)return $sources;
+        $max=$meta['sizes']['smartbeaver-2880']['width']??0;
+        return array_filter($sources,static fn($s)=>$s['descriptor']!=='w'||$s['value']<=$max);
+    };
+    add_filter('wp_calculate_image_srcset',$filter,99,5);
+    try{
+        $large=wp_get_attachment_image_src($id,'large');
+        return wp_get_attachment_image($id,($large&&$large[2]<=SB_HEIGHT)?'large':'smartbeaver-2880',false,$attrs);
+    }finally{remove_filter('wp_calculate_image_srcset',$filter,99);}
+}
+function sb_heights(){
+    return get_option('ps_heights',[512=>true,1080=>true,1440=>true,1920=>true,1964=>true]);
+}
+function sb_variants(){
+    $sizes=[];
+    foreach(sb_heights() as $height=>$enabled)if($enabled)$sizes['sb-height-'.$height]=['width'=>0,'height'=>(int)$height,'crop'=>false];
+    return $sizes;
+}
+add_action('init',static function(){
+    foreach(sb_variants() as $name=>$args)add_image_size($name,0,$args['height'],false);
+});
+add_filter('image_size_names_choose',static function($names){
+    foreach(sb_variants() as $name=>$args)$names[$name]='SmartBeaver · '.$args['height'].' px '.sb_i('Höhe','high');
+    return $names;
+});
+add_action('admin_post_ps_heights',static function(){
+    if(!current_user_can('manage_options'))wp_die('403');
+    check_admin_referer('ps_heights');
+    $items=$_POST['height']??[];
+    if(!is_array($items)||count($items)>20)wp_die('Invalid sizes');
+    $sizes=[];
+    foreach($items as $index=>$value){
+        if($value==='')continue;
+        $height=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>64,'max_range'=>8192]]);
+        if(!$height)wp_die('64 – 8192 px');
+        $sizes[$height]=!empty($sizes[$height])||isset($_POST['enabled'][$index]);
+    }
+    ksort($sizes,SORT_NUMERIC);
+    $retired=get_option('ps_retired',[]);
+    foreach(sb_heights() as $old=>$state)if(!isset($sizes[$old]))$retired[$old]=false;
+    update_option('ps_retired',$retired,false);
+    update_option('ps_heights',$sizes,false);
+    do_action('breeze_clear_all_cache');
+    sb_saved(admin_url('admin.php?page=ps-studio&sizes_saved=1#images'));
+});
+function sb_height_fields(){
+    ?>
+    <h3><?php echo sb_i('Zusätzliche Bildhöhen','Additional image heights'); ?></h3>
+    <?php if(isset($_GET['sizes_saved']))echo '<p role="status">'.sb_i('Bildgrößen gespeichert.','Image sizes saved.').'</p>'; ?>
+    <div class="sb-form-guide">
+    <svg viewBox="0 0 165 74" width="165" height="74" aria-hidden="true" fill="currentColor">
+    <path d="M4 4h44v66H4z"/><path d="M79 16h36v54H79z" opacity=".7"/><path d="M129 34h24v36h-24z" opacity=".45"/>
+    <path d="M54 38h17l-5-5m5 5-5 5m-6 28h102" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <div><strong data-height-count></strong><p><?php echo sb_i('Pro aktiver Höhe entsteht beim Upload eine kleinere Kopie im Originalformat, sofern das Foto groß genug ist. Jede Kopie braucht Speicherplatz.','Each enabled height creates a smaller copy with the original proportions if the upload is large enough. Each copy uses storage.'); ?></p></div></div>
+    <form id="sb-heights" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+    <?php wp_nonce_field('ps_heights'); ?><input type="hidden" name="action" value="ps_heights">
+    <div class="sb-height-list">
+    <?php foreach(array_values(array_keys(sb_heights())) as $index=>$h): ?>
+    <label><input type="checkbox" name="enabled[<?php echo $index; ?>]" value="1" <?php checked(sb_heights()[$h]); ?>>
+    <input type="number" min="64" max="8192" name="height[<?php echo $index; ?>]" value="<?php echo (int)$h; ?>" aria-label="<?php echo sb_i('Höhe','Height').' '.($index+1); ?>"> px <small></small></label>
+    <?php endforeach; ?>
+    </div>
+    <p><button class="button" type="button" id="sb-new-height"><?php echo sb_i('Höhe hinzufügen','Add height'); ?></button>
+    <button class="button button-primary"><?php echo sb_i('Bildgrößen speichern','Save image sizes'); ?></button></p></form>
+    <p><?php echo sb_i('Leere ein Feld, um eine Höhe zu entfernen. Für bereits hochgeladene Fotos zuerst speichern und dann fehlende Kopien ergänzen.','Clear a field to remove a height. For existing photos save first, then generate missing copies.'); ?></p>
+    <button type="button" class="button" id="sb-build"><?php echo sb_i('Fehlende Galeriegrößen erstellen','Generate missing gallery sizes'); ?></button>
+    <button type="button" class="button" id="sb-stop" hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    <output id="sb-progress" aria-live="polite"></output><hr>
+    <?php
+}
+function sb_build_sizes($id){
+    if(!wp_attachment_is_image($id)||!current_user_can('edit_post',$id)||!in_array(get_post_mime_type($id),['image/jpeg','image/webp','image/avif','image/png'],true))return false;
+    $meta=wp_get_attachment_metadata($id);
+    $file=get_attached_file($id);
+    if(!$meta||!$file||!is_file($file))return false;
+    $pending=[];
+    foreach(sb_variants() as $key=>$args){
+        if($args['height']>=$meta['height'])continue;
+        if(!empty($meta['sizes'][$key]['file'])&&is_file(dirname($file).'/'.basename($meta['sizes'][$key]['file'])))continue;
+        $pending[$key]=$args;
+    }
+    if(!$pending)return 0;
+    $editor=wp_get_image_editor($file);
+    if(is_wp_error($editor))return false;
+    $made=$editor->multi_resize($pending);
+    if(!$made)return false;
+    $meta=wp_get_attachment_metadata($id);
+    $meta['sizes']=$made+($meta['sizes']??[]);
+    if(!wp_update_attachment_metadata($id,$meta)&&wp_get_attachment_metadata($id)['sizes']!=$meta['sizes'])return false;
+    return count($made)===count($pending)?count($made):false;
+}
+function sb_candidates($id){
+    $meta=wp_get_attachment_metadata($id);
+    if(!$meta||empty($meta['width'])||empty($meta['height']))return '';
+    $list=[];
+    foreach(sb_variants() as $size=>$args){
+        $h=$args['height'];
+        if(!isset($meta['sizes'][$size])||$h>=$meta['height']||($h>SB_HEIGHT&&sb_sized($id,$meta)))continue;
+        $src=wp_get_attachment_image_url($id,$size);
+        if($src)$list[$h]=esc_url_raw($src);
+    }
+    if(!$list)return '';
+    return ' data-variants="'.esc_attr(wp_json_encode($list)).'" data-ratio="'.esc_attr($meta['width']/$meta['height']).'"';
+}
+
+
+function sb_image_panel(){
+    ?>
+    <div class="hs-section" data-tab="images" id="sb-images" data-action="ps_image_check" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_check')); ?>">
+    <div id="sb-delivery" hidden>
+    <h2><?php echo sb_i('Auslieferung','Delivery'); ?></h2>
+    <p><?php echo sb_i('Wähle die Größen, die Besucher in der Galerie laden können. Das Vollbild bleibt separat.','Choose the sizes visitors can load in the gallery. Full screen stays separate.'); ?></p>
+    <div data-delivery-list></div>
+    <button class="button button-primary" type="submit" form="sb-grid" name="sb_delivery" value="1"><?php echo sb_i('Auslieferung speichern','Save delivery settings'); ?></button>
+    </div>
+    <details class="sb-size-task" <?php if(isset($_GET['sizes_saved'])||isset($_GET['core_saved']))echo 'open'; ?>>
+    <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights'); ?></summary>
+    <?php sb_core_form(); sb_height_fields(); ?>
+    </details>
+    <details class="sb-size-task">
+    <summary><span aria-hidden="true" class="dashicons dashicons-images-alt2"></span> <?php echo sb_i('Vorhandene Fotos · Kopien erstellen','Existing photos · Generate copies'); ?></summary>
+    <?php sb_rebuild_panel(); ?>
+    </details>
+    <details class="sb-size-task">
+    <summary><span aria-hidden="true" class="dashicons dashicons-search"></span> <?php echo sb_i('Große Originale prüfen','Check large originals'); ?></summary>
+    <h2><?php echo sb_i('Bildgrößen-Check','Image size check'); ?></h2>
+    <p><?php echo sb_i('Die Prüfung zeigt Bilder über 2.880 px Höhe. Sie ändert keine Dateien. Beide Varianten behalten die Proportionen bei.','The scan lists images taller than 2,880 px without changing any files. Both options preserve proportions.'); ?></p>
+    <button class="button" type="button" data-scope="gallery"><?php echo sb_i('Galerien prüfen','Check galleries'); ?></button>
+    <button class="button" type="button" data-scope="library"><?php echo sb_i('Mediathek prüfen','Check media library'); ?></button>
+    <p role="status" hidden></p><div class="sb-results"></div>
+    </details>
+    </div>
+    <?php
+}
+function sb_report_image($id){
+    if(!wp_attachment_is_image($id)||!current_user_can('edit_post',$id))return null;
+    $meta=wp_get_attachment_metadata($id);
+    $height=(int)($meta['height']??0);
+    $original=$height;
+    if(!empty($meta['original_image'])){
+        $path=wp_get_original_image_path($id);
+        if($path&&is_file($path))$original=(int)(wp_getimagesize($path)[1]??$height);
+    }
+    if(max($height,$original)<=SB_HEIGHT)return null;
+    $sources=sb_large_sources($id);
+    return ['largeNames'=>array_values(array_map('wp_basename',$sources)),'largeCount'=>count($sources),'largeTicket'=>$sources?sb_stamp('large',$id,'',$sources):'','id'=>$id,'name'=>get_the_title($id)?:'#'.$id,'thumb'=>wp_get_attachment_image_url($id,'thumbnail'),
+        'height'=>$height,'original'=>$original,'active'=>sb_sized($id,$meta),'edit'=>get_edit_post_link($id,'raw'),
+        'can'=>in_array(get_post_mime_type($id),['image/jpeg','image/png','image/webp','image/avif'],true)];
+}
+function sb_resize($id){
+    $meta=wp_get_attachment_metadata($id);
+    if(($meta['height']??0)<=SB_HEIGHT)return false;
+    $file=get_attached_file($id);
+    if(!$file||!is_file($file))return false;
+    if(!wp_image_editor_supports(['mime_type'=>get_post_mime_type($id)]))return false;
+    $dir=dirname($file);
+    $existing=$meta['sizes']['smartbeaver-2880']??[];
+    if(($existing['height']??0)==SB_HEIGHT && !empty($existing['file']) && is_file($dir.'/'.basename($existing['file'])))return true;
+    $editor=wp_get_image_editor($file);
+    if(is_wp_error($editor)||$editor->get_size()['height']<=SB_HEIGHT)return false;
+    $ok=$editor->resize(null,SB_HEIGHT,false);
+    if(is_wp_error($ok)||!$ok||$editor->get_size()['height']!==SB_HEIGHT)return false;
+    $path=pathinfo($file);
+    $target=wp_unique_filename($dir,$path['filename'].'-sb2880.'.$path['extension']);
+    $out=$editor->save($dir.'/'.$target,get_post_mime_type($id));
+    if(is_wp_error($out)||empty($out['file'])||(int)$out['height']!==SB_HEIGHT)return false;
+    $meta=wp_get_attachment_metadata($id);
+    $meta['sizes']['smartbeaver-2880']=array_intersect_key($out,array_flip(['file','width','height','mime-type','filesize']));
+    wp_update_attachment_metadata($id,$meta);
+    return (wp_get_attachment_metadata($id)['sizes']['smartbeaver-2880']['file']??'')===$out['file'];
+}
+add_action('wp_ajax_ps_image_check',static function(){
+    check_ajax_referer('ps_image_check','nonce');
+    if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
+    $scope=$_POST['scope']??'';
+    if($scope==='replace'){
+        $id=absint($_POST['id']??0);
+        if(!sb_replace_large($id,$_POST['ticket']??''))wp_send_json_error('protected',409);
+        wp_send_json_success(sb_report_image($id));
+    }
+    if($scope==='rebuild-list'){
+        $target=sanitize_key($_POST['target']??'');
+        if($target==='library')wp_send_json_success(get_posts(['post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>['image/jpeg','image/webp','image/avif','image/png'],'fields'=>'ids','numberposts'=>-1]));
+        if($target==='gallery')$scope='gallery-ids';
+        elseif(in_array($target,array_merge(['home'],series_keys()),true))wp_send_json_success(array_values(wp_parse_id_list(gallery_ids($target))));
+        else wp_send_json_error('invalid',400);
+    }
+    if($scope==='rebuild'){
+        $keys=explode(',',sanitize_text_field(wp_unslash($_POST['keys']??'')));
+        $made=sb_rebuild(absint($_POST['id']??0),$keys,($_POST['mode']??'')==='all');
+        if($made===false)wp_send_json_error('generation',422);
+        wp_send_json_success($made);
+    }
+    if($scope==='gallery-ids'){
+        $ids=[];
+        foreach(array_merge(['home'],series_keys()) as $key)$ids=array_merge($ids,gallery_ids($key));
+        wp_send_json_success(array_values(wp_parse_id_list($ids)));
+    }
+    if($scope==='generate'){
+        $n=sb_build_sizes(absint($_POST['id']??0));
+        if($n===false)wp_send_json_error('generation',422);
+        wp_send_json_success($n);
+    }
+    if($scope==='refresh'){
+        do_action('breeze_clear_all_cache');
+        wp_send_json_success(true);
+    }
+    if(in_array($scope,['resize','restore'],true)){
+        $id=absint($_POST['id']??0);
+        $info=sb_report_image($id);
+        if(!$info||!$info['can']||$info['height']<=SB_HEIGHT)wp_send_json_error('invalid',400);
+        if($scope==='resize'){
+            if(!sb_resize($id))wp_send_json_error('resize',422);
+            update_post_meta($id,'_ps_2880',1);
+        }else delete_post_meta($id,'_ps_2880');
+        do_action('breeze_clear_all_cache');
+        wp_send_json_success(sb_report_image($id));
+    }
+    $page=max(1,absint($_POST['page']??1));
+    $chunk=40;
+    if($scope==='library'){
+        $query=new \WP_Query(['post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>'image','posts_per_page'=>$chunk,'paged'=>$page,'fields'=>'ids','orderby'=>'ID','order'=>'ASC']);
+        $ids=$query->posts;
+        $total=(int)$query->found_posts;
+    }else{
+        $all=[];
+        foreach(array_merge(['home'],series_keys()) as $key)$all=array_merge($all,gallery_ids($key));
+        $all=wp_parse_id_list($all);
+        $total=count($all);
+        $ids=array_slice($all,($page-1)*$chunk,$chunk);
+    }
+    if($ids)update_meta_cache('post',$ids);
+    $list=array_values(array_filter(array_map(__NAMESPACE__.'\\sb_report_image',$ids)));
+    wp_send_json_success(['list'=>$list,'total'=>$total,'done'=>min($total,$page*$chunk)]);
+});
+

@@ -1,0 +1,214 @@
+<?php
+/**
+ * Plugin Name: SmartBeaver
+ * Description: Fotogalerien, Typografie, Menü und Kontakt für GeneratePress und GenerateBlocks.
+ * Version: 1.13.1
+ * Update URI: https://smartbeaver.invalid/smartbeaver/
+ * Requires PHP: 8.0
+ */
+namespace PortfolioStudio;
+defined('ABSPATH') || exit;
+require_once __DIR__.'/setup.php';
+const BASE = 'smartbeaver';
+// Use the WordPress plugin header for the admin badge and all asset versions.
+function sb_version(){
+    static $version;
+    return $version ??= get_file_data(__FILE__,['version'=>'Version'])['version'];
+}
+function sb_saved($url){
+    // Avoid rendering the complete admin screen on every background save.
+    if(($_SERVER['HTTP_X_SMARTBEAVER_SAVE']??'')==='1'){
+        wp_send_json_success(['saved'=>true]);
+    }
+    wp_safe_redirect($url);
+    exit;
+}
+require_once __DIR__.'/language.php';
+require_once __DIR__.'/fonts.php';
+require_once __DIR__.'/studio-options.php';
+require_once __DIR__.'/tools.php';
+require_once __DIR__.'/images.php';
+require_once __DIR__.'/layout.php';
+require_once __DIR__.'/sources.php';
+require_once __DIR__.'/optimization.php';
+require_once __DIR__.'/webp.php';
+require_once __DIR__.'/updates.php';
+function panel_controls() {
+    return [
+        'blur'=>['Unschärfe (Blur)',40,13,'px'],
+        'spread'=>['Größe · Abstand zum Inhalt',32,8,'px'],
+        'opacity'=>['Deckkraft',100,0,'%'],
+        'contrast'=>['Farbwechsel',2000,300,'ms'],
+        'submenu'=>['Untermenü öffnen / schließen',2000,300,'ms'],
+        'mobilemenu'=>['Mobiles Hauptmenü öffnen / schließen',2000,300,'ms'],
+        'pagefade'=>['Seitenwechsel',1200,320,'ms'],
+        'photofade'=>['Vollbildfotos',1200,150,'ms'],
+        'studiofade'=>['Reiterwechsel',1200,150,'ms']
+    ];
+}
+function panel_values() {
+    $values=get_option('ps_background',[]);
+    $values['blur']??=get_option('ps_blur_px',13);
+    foreach(panel_controls() as $key=>[$label,$max,$default]) {
+        $values[$key]=max(0,min($max,(int)($values[$key]??$default)));
+    }
+    return $values;
+}
+function panel_page_css(){
+    $v=panel_values();
+    $css='#hs-site{'.panel_vars($v).'}';
+    if(!$v['pagefade'])return $css;
+    // Both documents must opt in. Direct visits and older browsers use a content fade.
+    return $css.'@media (prefers-reduced-motion:no-preference){#hs-site{--hs-enter:sb-page-in}@view-transition{navigation:auto}'.
+        '::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:'.$v['pagefade'].'ms;animation-timing-function:ease-in-out}}';
+}
+function panel_vars($v=null) {
+    $v??=panel_values();
+    $motion=sprintf('--hs-pagefade:%dms;--hs-photofade:%dms;',$v['pagefade'],$v['photofade']);
+    return sprintf('--hs-contrast:%dms;--hs-submenu:%dms;--hs-mobilemenu:%dms;',$v['contrast'],$v['submenu'],$v['mobilemenu']).sprintf('--hs-blur:%dpx;--hs-spread:%dpx;--hs-opacity:%d%%;--hs-panel:%s;',
+        $v['blur'],$v['spread'],$v['opacity'],($v['blur']||$v['opacity'])?'block':'none').$motion;
+}
+function url($key) {
+    $id = pages()[$key] ?? 0;
+    if (!$id || role($id)!==$key) return '';
+    if (get_post_status($id)==='publish') return get_permalink($id);
+    return current_user_can('edit_post',$id) ? get_preview_post_link($id) : '';
+}
+function link_to($key,$label='',$top=false) {
+    $href = url($key);
+    $current=($href && get_queried_object_id()===pages()[$key]) ? ' aria-current="page"' : '';
+    if($top)$current.=' data-label="'.esc_attr($label).'"';
+    if ($href) echo '<a href="'.esc_url($href).'"'.$current.'>'.esc_html($label!==''?$label:get_the_title(pages()[$key])).'</a>';
+}
+function gallery_ids($key) {
+    $saved=get_option('ps_photos',[]);
+    if (isset($saved[$key])) return $saved[$key];
+    return [];
+}
+function series_keys() {
+    return array_filter(array_keys(pages()),static fn($k)=>str_starts_with($k,'series-'));
+}
+function navigation_items() {
+    $old=get_option('ps_series',series_keys());
+    $base=['series'=>'main'];
+    foreach(['news','about','contact'] as $slug)if(isset(pages()[$slug]))$base[$slug]='main';
+    $series=array_fill_keys(series_keys(),true);
+    $visible=array_fill_keys($old,true);
+    foreach($visible+$series as $key=>$_){
+        if(isset($series[$key])) $base[$key]=isset($visible[$key])?'sub':'off';
+    }
+    $saved=get_option('ps_navigation',[]);
+    $items=[];
+    foreach($saved+$base as $key=>$place){
+        if(!isset($base[$key])) continue;
+        $items[$key]=str_starts_with($key,'series-') && in_array($place,['main','sub','off'],true)?$place:$base[$key];
+    }
+    return $items;
+}
+function navigation_label($key){
+    return $key==='series'?'Series':get_the_title(pages()[$key]);
+}
+function menu_series() {
+    $keys=[];
+    foreach(array_unique(array_merge(nav_active('main'),nav_active('sub'))) as $key){
+        if(str_starts_with($key,'series-') && url($key)) $keys[]=$key;
+    }
+    return $keys;
+}
+function caption_settings() {
+    return get_option('ps_caption_fields',['series'=>true,'model'=>false]);
+}
+function caption_series($key) {
+    $titles=[];
+    foreach ($key==='home' ? menu_series() : [$key] as $k) {
+        if (!in_array($k,series_keys(),true)) continue;
+        $page=get_post(pages()[$k]);
+        if (!$page || $page->post_status!=='publish' || $page->post_password!=='') continue;
+        foreach (gallery_ids($k) as $id) $titles[$id] ??= $page->post_title;
+    }
+    return $titles;
+}
+function photo_caption($id,$fields,$titles) {
+    $parts=[];
+    foreach (['series','model'] as $key) {
+        $mode=get_post_meta($id,'_ps_'.$key.'_display',true);
+        if (in_array($mode,['show','hide'],true)) $fields[$key]=$mode==='show';
+    }
+    if (!empty($fields['series'])) {
+        $series=get_post_meta($id,'_ps_series_label',true);
+        $parts[]=$series!=='' ? $series : ($titles[$id]??'');
+    }
+    if (!empty($fields['model'])) $parts[]=get_post_meta($id,'_ps_model_label',true);
+    return implode(' · ',array_unique(array_filter($parts,'strlen')));
+}
+function sb_prime_photos($ids){
+    if($ids)_prime_post_caches(array_unique($ids),false,true);
+}
+function sb_gallery_image($id,$settings,$sizes,$alt,$shown){
+    return $settings?sb_source_image($id,$settings,$alt,$shown):sb_grid_image($id,['alt'=>$alt,'loading'=>$shown<8?'eager':'lazy','sizes'=>$sizes]);
+}
+function gallery($key,$fallback) {
+    $fields=caption_settings();
+    $titles=caption_series($key);
+    $images='';
+    $ids=gallery_ids($key);
+    $settings=sb_source_settings($key,$sizes,null,count($ids));
+    sb_prime_photos($ids);
+    $shown=0;
+    foreach ($ids as $i=>$id) {
+        $src=sb_full($id);
+        if (!$src || !wp_attachment_is_image($id)) continue;
+        $alt=get_post_meta($id,'_wp_attachment_image_alt',true) ?: get_bloginfo('name').' · '.($i+1);
+        $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown);
+        if(!$img)continue;
+        $shown++;
+        $sample = !$settings&&$key==='home' ? wp_get_attachment_image_url($id,'medium') : '';
+        $hint = $sample ? ' data-sample="'.esc_url(wp_make_link_relative($sample)).'"' : '';
+        $hint.=sb_candidates($id);
+        $caption=photo_caption($id,$fields,$titles);
+        if ($caption!=='') $hint.=' data-caption="'.esc_attr($caption).'"';
+        $point=get_post_meta($id,'_ps_focus',true);
+        if(is_array($point)&&isset($point[0],$point[1])){
+            $hint.=' style="--sb-fx:'.min(100,absint($point[0])).'%;--sb-fy:'.min(100,absint($point[1])).'%"';
+        }
+        $images.='<a class="hs-shot"'.$hint.' href="'.esc_url($src).'">'.$img.'</a>';
+    }
+    if (!$settings && !$images && !isset(get_option('ps_photos',[])[$key])) return $fallback;
+    return '<div class="hs-gallery">'.$images.'</div>';
+}
+function keys_ready() {
+    return is_callable(['GenerateBlocks_Pro_Form_Turnstile','get_site_key'])
+        && is_callable(['GenerateBlocks_Pro_Form_Turnstile','get_secret_key'])
+        && \GenerateBlocks_Pro_Form_Turnstile::get_site_key() && \GenerateBlocks_Pro_Form_Turnstile::get_secret_key();
+}
+function contact_privacy_url(){
+    foreach(array_filter([pages()['privacy']??0,(int)get_option('wp_page_for_privacy_policy')]) as $id){
+        $page=get_post($id);
+        if($page && $page->post_type==='page' && $page->post_status==='publish' && $page->post_password===''){
+            return get_permalink($id);
+        }
+    }
+    return '';
+}
+function render_part($html,$block) {
+    $part=$block['attrs']['htmlAttributes']['data-hs']??'';
+    $key=role(get_queried_object_id());
+    if ($key==='contact' && $part==='form') {
+        if(has_block('generateblocks-pro/form-render',get_queried_object_id()))return str_contains($html,'<form')?$html:'';
+        if(form_binding()['page']!==get_queried_object_id())return '';
+        $native=bound_form();
+        if($native)return $native;
+        $email=configuration()['email'];
+        return $email?'<div class="hs-fallback"><a href="mailto:'.esc_attr($email).'">'.esc_html($email).'</a></div>':'';
+    }
+    return $html;
+}
+add_filter('template_include',static function($file) {
+    if (!is_page() || post_password_required() || !role(get_queried_object_id())) return $file;
+    wp_enqueue_style(BASE,plugins_url('studio.css',__FILE__),[],sb_version());
+    wp_add_inline_style(BASE,panel_page_css().site_type_css().sb_layout_css().(configuration()['invert']?'':'#hs-site.hs-ready .hs-logo[data-ink] img{filter:none}'));
+    wp_enqueue_script(BASE,plugins_url('studio.js',__FILE__),[],sb_version(),true);
+    return __DIR__.'/portfolio.php';
+},99);
+if (is_admin()) require __DIR__.'/admin.php';
+

@@ -1,0 +1,136 @@
+# SmartBeaver · Portable
+
+Die aktuelle Versionsnummer steht in der WordPress-Pluginliste und oben in SmartBeaver. Das Installationspaket verwendet den Ordner `smartbeaver`.
+
+## Installation und erste Schritte
+
+1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade smartbeaver.zip unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website.
+2. Unter Dashboard → SmartBeaver → Einrichtung eine leere Seite als Portfolio-Startseite auswählen. Eigene Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Jede Seite hat genau eine Rolle. Das Plugin ersetzt die Darstellung zugeordneter Seiten mit einem eigenen Layout. Beim Entfernen der Zuordnung erscheint wieder das Theme-Layout.
+3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
+4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten folgt sie dem Seiteninhalt. Vorhandene Galerien im Inhalt bleiben erhalten. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
+5. Unter Navigation je Ebene Haken setzen. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
+6. Erst wenn die Vorschau stimmt, unter Einstellungen → Lesen die gewünschte Seite als statische Startseite auswählen. Die Aktivierung veröffentlicht keine Seiten und ändert die WordPress-Startseite nicht.
+
+## Einstellungen
+
+- Sprache oben im Kopfbereich getrennt für SmartBeaver und die Bedienelemente der Website einstellen und speichern. Inhalte, Seitentitel und die Texte des GenerateBlocks-Formulars bleiben unverändert. Im Bereich Galerieschalter lassen sich für jede Aktion deutsche und englische Texte sowie ein Symbol wählen. Änderungen an den Schaltern gemeinsam mit dem Hintergrund speichern.
+
+- Hintergrund & Übergänge steuert alle Studio-Seiten. Weiß ist die Ausgangsfarbe. Ein optionales Cover liegt darüber. Bildunschärfe und Bilddeckkraft sind getrennt von der Hinterlegung der Startseitenbedienung. Desktop-„Series“ reagiert auf die Maus. Bis 700 px erscheinen Fotos untereinander ohne Lightbox. Reduzierte Bewegung wird berücksichtigt.
+- Schriften zeigt lokale Studio-Schriften, verfügbare WordPress-Schriftfamilien und die dynamischen Typografieregeln von GeneratePress. Die aktivierte Übernahme schreibt beim Speichern websiteweit die gewählten Familien und die Google-Font-Anzeige in GeneratePress. Für eine reine Studio-Änderung den Haken vorher entfernen. Lokale statische WOFF2-Dateien werden mit font-display swap eingebunden. Das ZIP enthält keine Schriftdateien. Lexend Deca ist vorausgewählt. Erst beim Speichern der Auswahl oder bei „Lokal installieren“ werden die Schriftdateien heruntergeladen. Bis dahin gilt die Schrift des Themes. Der Lizenztext steht in Lexend-Deca-OFL.txt. Die Studio-Schriftdateien werden durch das aktive Plugin geladen. Vor der Deaktivierung bei Bedarf auf eine unabhängig geladene Familie umstellen. Extern definierte Schriftdateien, eingebettete Logos und individuelle Blockstile bleiben separat.
+- Bildunterschriften steuert Serie und Model im Vollbild. Pro Foto lassen sich Namen in der Mediathek sowie Namen und Sichtbarkeit im Beitragseditor ändern. Änderungen gelten überall, wo dasselbe Foto im Studio erscheint.
+- Kontaktformular benötigt GenerateBlocks Pro mit aktivem Forms-Modul, ein veröffentlichtes Formular und eine veröffentlichte Datenschutzseite. Wähle eine Zielseite und ein Formular. „Formular bearbeiten“ öffnet die Einstellungen für Felder, Empfänger und Versand. Turnstile setzt beide Schlüssel voraus. Der Spam-Schutz betrifft alle Einbindungen desselben Formulars. Prüfe eigene Datenschutzhinweise, Zustellung und Fehlerfälle vor der Veröffentlichung.
+- Vorschau und Bearbeitung führt zu den zugeordneten Seiten.
+
+## Grenzen
+
+Das Paket enthält keine Inhalte, Medien, Passwörter oder Pro-Lizenzen der Ausgangswebsite. Es erstellt keine Formulare oder Rechtstexte. Das Frontend startet auf Englisch, das Backend auf Deutsch. Die Typografie-Synchronisation benötigt die dynamische Typografie des GeneratePress-Themes. Ohne sie lassen sich die Portfolio-Schriften separat setzen. Ein separates Cache-Plugin oder CDN kann nach Änderungen eine manuelle Aktualisierung benötigen.
+
+## Galerieschalter
+Unter „Hintergrund & Übergänge“ pro Aktion ein Symbol wählen, die Größe (12–48 px) einstellen und speichern. Für eigene Zeichen ein einzelnes Symbol wie ✦ einfügen. Die Vorschau folgt der Website-Sprache.
+
+## Schriften lokal einbinden
+Neben jeder Zeile steht „Google Fonts“ für die Suche im mitgelieferten WordPress-Katalog und „Hochladen“ für eigene statische WOFF2-Dateien. Der Import speichert die Dateien auf dem Server. Danach „Schriften speichern“ wählen. Für die Übernahme ins Theme die Synchronisierung aktivieren. Individuelle Blockstile und externe Einbindungen anderer Plugins bleiben separat. Quelle des Katalogs https://s.w.org/images/fonts/wp-7.2/collections/google-fonts-with-preview.json
+
+Pro Zeile kannst du das Gewicht auswählen und die flexible Schriftgröße aktivieren. Handy und Desktop definieren die Größen bei 360 und 1440 px Breite. Die Vorschau zeigt den zuletzt bewegten Regler. Bei aktivierter Synchronisierung übernimmt GeneratePress die CSS-Größe. Deaktivieren und erneut synchronisieren stellt die vorherigen Größen wieder her, sofern sie zwischenzeitlich unverändert geblieben sind.
+
+Unter Navigation ist „Menü beim Scrollen oben halten“ standardmäßig aktiv. Ändere das Häkchen und klicke auf „Menü speichern“, um die Position für alle SmartBeaver-Seiten anzupassen.
+
+## Live-Vorschau und Designvorlagen
+Die Live-Vorschau öffnet zugewiesene Seiten auf derselben Domain mit den aktuellen Eingaben im Backend. Desktop verwendet 1440 px, Handy 390 px. Die Vorschau speichert nichts. Sie berücksichtigt die Bildauswahl, Menüposition und Reihenfolge, Farben, Übergänge und die Portfolio-Schriftregeln. Der Formularversand ist gesperrt.
+Unter Designvorlagen exportierst du ein JSON. Beim Einlesen werden passende Felder im aktuellen Fenster befüllt. Kontrolliere sie vor „Vorlage anwenden“. So übernimmst du die vier Hauptschriftregeln, Farben, Deckkraft, Blur, Übergänge, Galerieschalter und Menüposition. Die Übernahme wechselt die Portfolio-Schriften auf lokale Steuerung, ohne GeneratePress zu ändern. Schriftdateien, Formular- und Zugangsdaten sowie Menüpunkte und Medien werden nicht übertragen. Fehlende Schriften zuerst lokal installieren und die Vorlage erneut laden.
+
+## Bildgrößen
+Beim Öffnen des Reiters werden alle gespeicherten Galerien geprüft. „Mediathek prüfen“ prüft zusätzlich weitere Bilder. Die Grenze ist 2.880 Pixel Höhe. Die Kopie gilt für alle SmartBeaver-Galerien und die Lightbox dieses Bildes. Die Originaldatei bleibt gespeichert. Mit „Original verwenden“ wechselst du zurück. WordPress kann beim Upload bereits kleinere Versionen erzeugt haben. Die Funktion ist für statische JPEG-, PNG-, WebP- und AVIF-Dateien mit passender Serverunterstützung gedacht.
+
+WordPress legt bei neuen Uploads Varianten mit 512, 1080, 1440, 1920 und 1964 px Höhe an, soweit die Quelle groß genug ist. Passe die Höhen bei Bedarf an. Entfernen einer Größe löscht keine existierenden Dateien. „Fehlende Galeriegrößen erstellen“ ergänzt Varianten für gespeicherte Galerien. Die Lightbox berücksichtigt die verfügbare Fläche, das Seitenverhältnis und die Pixeldichte. Der 2880-px-Check ist davon unabhängig.
+
+## Bereiche
+
+| Bereich | Werkzeuge |
+| --- | --- |
+| Portfolio | Serien, Galerien und Reihenfolge, Bildunterschriften, Galerie-Check |
+| Gestaltung | Galerielayouts, Hintergrund und Übergänge, Schriften, Designbibliothek |
+| Website | Navigation, Seiten, Kontaktformulare, Bildgrößen, Einrichtung in der portablen Ausgabe |
+| System | Optimierung, Verlauf, Updates |
+
+Unter **Portfolio → Galerien & Reihenfolge** zeigt jede Serie, wie viele ihrer markierten Fotos auf der Startseite stehen. **Alle auf Startseite zeigen** ergänzt fehlende Fotos am Ende. **Von Startseite nehmen** entfernt sie nur aus der Startseitenauswahl. Ein Foto mit derselben Medien-ID in mehreren Serien steht dort nur einmal. Speichern oder ein Reiterwechsel übernimmt die Auswahl.
+
+## Menü und Seiten
+
+Unter **Website → Navigation** direkt in eine Menüzeile schreiben. Prüfe den Pfad und die ID der Seite. „Menü speichern“ übernimmt den Namen für beide Ebenen, die Seite und direkt mit ihr verknüpfte Einträge in klassischen WordPress-Menüs. Eine einzelne, einfache H1 mit dem bisherigen Titel wird ebenfalls geändert. Eine abweichende Überschrift bleibt stehen. Ein Beitrag aus einem WordPress-Menü lässt sich für diese Änderung ausdrücklich auswählen. Gleiche Namen allein verknüpfen keine Inhalte.
+
+„Zurücksetzen“ entfernt die eigene Menübeschriftung und lässt den aktuellen Seitentitel bestehen. Der Schalter zum Öffnen des Untermenüs hat keine eigene Seite. Individuelle Links, Permalinks und der Veröffentlichungsstatus bleiben erhalten.
+
+Unter **Portfolio → Galerien & Reihenfolge → Fotos hinzufügen** mehrere Bilder nacheinander anklicken oder antippen. Ein zweiter Klick hebt die Auswahl auf. „Auswahl hinzufügen“ übernimmt die Fotos in die jeweilige Galerie. Bereits enthaltene Fotos behalten ihren Platz.
+
+„Automatisch“ erhält die bisherige Darstellung. Für einen hellen, dezenten Hintergrund wähle „Mattglas“. Über „Eigener Stil“ lassen sich Farben, Rand, Abstände und Deckkraft anpassen. Das geöffnete Handymenü und das Untermenü bleiben für die Lesbarkeit mindestens zu 92 % deckend. Die Designbibliothek übernimmt den Stil. Menünamen gehören zur jeweiligen Website.
+
+Unter **Website → Seiten** führt die Fotozahl zur Bildauswahl. „Ausschnitt“ zeigt am Beispiel von Quadrat, Hochformat und Querformat, wie ein Foto beschnitten wird. Ziehe den Kreis auf das Motiv und speichere den Ausschnitt. Das Original bleibt erhalten.
+
+## Formulare auf mehreren Seiten
+
+Unter **Website → Kontaktformulare** ein veröffentlichtes GenerateBlocks-Formular wählen. Die Suche und der Filter grenzen die Liste ein. Markierungen bleiben beim Filtern erhalten. **Formular am Ende einfügen** zeigt die gewählten Ziele zur Bestätigung. Veröffentlichte Inhalte ändern sich sofort, Entwürfe bleiben Entwürfe.
+
+Der native GenerateBlocks-Block lässt sich im Seiten- oder Beitragseditor verschieben und entfernen. **Formular bearbeiten** öffnet die gemeinsam verwendeten Felder und Empfänger. Eine bestehende automatische Einbindung desselben Formulars wird bei der Umstellung durch den Block ersetzt. Bestehende Formularblöcke direkt im Editor bearbeiten.
+
+## Serienvorschau
+
+Unter **Gestaltung → Galerielayouts → Serien → Layout ausprobieren** kannst du den Standard mit den Fotos verschiedener Serien prüfen. Wähle die Serie im Vorschaufenster aus. Tablet und Desktop teilen sich die Abstände. Die Spaltenzahl lässt sich je Gerät ändern.
+
+Öffne unter **Serien und Abweichungen** eine Serie und wähle **Diese Serie ausprobieren**, um nur für diese Serie Werte zu ändern. **Ins Formular übernehmen** überträgt die Änderungen. Schließen verwirft den Versuch.
+
+**Standard auf alle Serien anwenden** setzt alle individuellen Layouts, Abstände, Spalten und Bildgrößen auf den Standard zurück. Mit **Rückgängig** lässt sich der vorherige Stand sofort wiederherstellen. Speichern oder ein Reiterwechsel übernimmt die Änderungen auf der Website.
+
+## Exhibition
+
+Öffne **Gestaltung → Galerielayouts → Startseite → Layout ausprobieren**. Wähle im Vorschaufenster **Exhibition**. Wechsel zwischen Desktop, Tablet und Handy. Auf dem Desktop und Tablet kannst du mit dem Mausrad oder den Pfeilen durch die Bilder blättern. Mit der Tabulatortaste kannst du ein Bild fokussieren und dann mit den Pfeiltasten wechseln. Die Eingabetaste öffnet das Foto.
+
+Die Vorgabe verwendet eine warmweiße Wand, Papier mit einem weichen Schatten, 32 px Passepartout und 120 px Abstand. Die Bildhöhe orientiert sich an 66 % der verfügbaren Fensterhöhe. Die Darstellung hält Platz für Menü und Beschriftung frei und berücksichtigt das Bildformat. Auf schmalen Geräten wird das Passepartout kleiner.
+
+„Nr. und Bildunterschrift“ nutzt die vorhandenen Beschriftungen. Für eine ruhigere Darstellung wähle „Nur Nummer“ oder „Keine“. Auf dem Handy stehen die Fotos untereinander.
+
+**Schließen** verwirft den Versuch im Vorschaufenster. **Ins Formular übernehmen** überträgt ihn in den Reiter. **Galerieeinstellungen speichern** oder ein Reiterwechsel speichert die Werte für die Website. Als Startansicht muss unter **Gestaltung → Hintergrund & Übergänge** der Modus Shuffle gewählt sein, damit Exhibition sofort erscheint.
+
+## Shuffle auf der Startseite
+
+Unter **Gestaltung → Galerielayouts → Startseite** öffnet **Layout ausprobieren** eine Vorschau mit den vorhandenen Fotos. Beim Ausprobieren startet die Vorschau immer im Shuffle-Modus. Die öffentliche Startansicht bleibt separat unter „Hintergrund & Übergänge“ einstellbar.
+
+| Anordnung | Bildgröße | Abstand | Neigung | Durchhang |
+| --- | ---: | ---: | ---: | ---: |
+| Leuchttisch · frei, bisherige Vorgabe | 100 % | 100 % | 3° | — |
+| Leuchttisch · versetzt, Vorschlag für mehr Freiraum | 95 % | 125 % | 4° | — |
+| Wäscheleine, Vorschlag für große Abzüge | 105 % | 110 % | 4° | 8 % |
+
+Der freie Leuchttisch erlaubt Überlappungen. Bei den versetzten Reihen bleiben die Fotos getrennt. An der Wäscheleine folgen die Klammern dem Durchhang. Die Neigung bestimmt, wie stark sich die Bilder insgesamt drehen. Mit 0° stehen alle gerade. Die Prozentangabe für den Abstand ist relativ zum jeweiligen Ausgangslayout.
+
+Unter **Gestaltung → Galerielayouts → Startseite → Handy** kannst du das mobile Layout unabhängig von Desktop und Tablet wählen. „Wie bisher“ zeigt Einzelbilder, eine Wäscheleine pro Foto oder die mobile Exhibition. „Leuchttisch · frei“ kombiniert verschiedene Bildgrößen und leichte Überlagerungen. „Leuchttisch · versetzt“ lässt Platz zwischen allen Bildern.
+
+In der **Handy-Vorschau** stehen zwei, drei oder vier Fotos nebeneinander. „Kompakt“ beginnt mit drei. Die Handyansicht gilt bis 700 Pixel Breite und auf Touchgeräten im Querformat bis 960 × 500 Pixel.
+
+Unter **iPad im Hochformat** wählst du unabhängig davon einen Leuchttisch mit drei, vier oder fünf Fotos nebeneinander. Probiere in der **iPad-Vorschau** zuerst „Kompakt“ mit vier aus. Die Auswahl gilt für hochkant gehaltene Tablets von 701 bis 1.100 Pixeln Breite. Im Querformat kehrt die Desktopansicht zurück.
+
+Breite, Abstand und Neigung kannst du pro Gerät anpassen. Mit „Ins Formular übernehmen“ kopierst du die Vorschauwerte. Speichere anschließend die Galerieeinstellungen. Auf beiden Leuchttischen scrollst du nach unten. Ein Tipp öffnet das Foto im Vollbild.
+
+**Schließen** verwirft den Versuch. **Ins Formular übernehmen** kopiert die Werte in den Reiter. **Galerieeinstellungen speichern** oder ein Reiterwechsel speichert sie für die Website. Die Designbibliothek übernimmt die Shuffle-Einstellungen mit dem übrigen Design. Bildauswahl, Reihenfolge und Originaldateien bleiben erhalten.
+
+## Galerielayouts
+Das Originalformat ist der Standard. Im Raster sind die Vorschaubilder quadratisch. Die vier Außenränder und die Abstände zwischen Spalten und Bildern sind unabhängig. Leere Felder in einer Serie erben den zentralen Wert. 0 steht für keinen Abstand. Die Übersicht markiert eigene Werte. Erst Speichern veröffentlicht die Änderung.
+## Startseite und Links
+Im Galerieschalter wählst du die Startansicht für Desktop und Tablet. Die beiden mobilen Leuchttische haben eine eigene Startansicht. Navigation bietet getrennte Einstellungen für aktuelle Links und Hover im Menü sowie für andere Textlinks.
+## Optimierung
+Die Größen Vorschaubild, Mittel und Groß unter Bildgrößen teilen ihre Werte mit Einstellungen → Medien. Deaktivierte Größen werden für neue Uploads auf 0 gesetzt. Die bisherigen Maße bleiben im Plugin abrufbar. Die Übersicht unter Optimierung erfasst lokale Dateien aus der Mediathek, einschließlich der in den Metadaten verzeichneten Varianten. Diese Summe ist kein Maß für die gesamte WordPress-Installation. Entferne nicht mehr benötigte Varianten erst nach Prüfung der Liste.
+Die Prüfungen für Medien, PDF, Schriften und andere Bildformate sind Hinweise. Externe Links, Theme-Code, eigene Tabellen, Cache-Dateien und dynamische Verwendungen sind nicht vollständig erkennbar. Sichere Dateien und Datenbank. Die Löschaktion für Mediathek-Einträge betrifft das gesamte Medium, die Bereinigung deaktivierter Größen nur die gewählte Variante. Schriften im Theme und Plugin werden nicht gelöscht.
+Bei der Bildhöhenprüfung kannst du Kopien mit 2.880 px erzeugen. Die separate Löschaktion ersetzt Dateien über 2.880 px am selben Pfad dauerhaft durch verkleinerte Fassungen. Die Bildadresse und der Eintrag bleiben erhalten. Metadaten der ursprünglichen Datei können beim Neuberechnen entfallen.
+
+## Spalten und Startseite
+Unter Galerielayouts gelten zunächst 3/3/1 Spalten für Desktop, Tablet und Mobil. Pro Serie oder im Seiteneditor überschreibt jeder Regler nur sein Gerät. Standard stellt die Vererbung wieder her. Auf der Startseite ändern Shuffle (50–140 %), Clean up (1–8 Reihen) und Mobil (50–100 % Breite) die Anzeige. Dateien bleiben unverändert. Einstellungen werden beim Reiterwechsel gespeichert. Vorlagen und Dateiaktionen separat bestätigen.
+
+## JPEG → WebP
+Unter Optimierung JPEGs prüfen, Bild auswählen und Vorschau testen. Der Vergleich zeigt Hauptdatei und Summe der JPEGs. Qualität 82 ist voreingestellt. Ersetzen betrifft alle registrierten JPEG-Varianten des gewählten Fotos oder aller geprüften Fotos. Vorher sichern. Private ZIP-Sicherungen benötigen ein beschreibbares Verzeichnis außerhalb des Webroots (optional SMARTBEAVER_PRIVATE_DIR). Den Reiter während des Laufs geöffnet lassen. Externe Links, CSS und EXIF prüfen.
+
+## Geladene Bildgrößen
+Unter **Website → Bildgrößen → Auslieferung** sind die Größen für Serien und Startseite getrennt wählbar. Jede Serie kann abweichen. In den Galerielayouts führt „Ändern“ direkt zur passenden Auswahl. Bei eingeschränkter Auswahl lädt die Galerie nur freigegebene lokale Varianten. Fotos ohne passende Datei entfallen. „Fotos anzeigen“ zeigt die betroffenen Bilder. Die Vollbildansicht ist unabhängig. Nur das Thumbnail darf zugeschnitten werden.
+Unter Bildgrößen lassen sich fehlende Varianten ergänzen oder ausgewählte Größen neu erstellen. Die Quelle ist das WordPress-Original, ersatzweise die Hauptdatei. Bei Änderungen der Maße bleiben ältere Dateien unter anderen Namen zur Sicherheit erhalten. Nach dem Lauf neu laden.
+
+## Position der Galerieschalter
+Unter Hintergrund → Galerieschalter für Shuffle / Clean up und Galeriepfeile jeweils die Ecke wählen. Horizontaler Abstand in Prozent der Fensterbreite, vertikaler Abstand in Pixeln. Die Standardwerte sind unten rechts bzw. unten links mit 3 % und 22 px. Bei Konflikten haben Menü und Logo Vorrang. Bis 700 px bleibt die Bilderliste ohne Schalter.

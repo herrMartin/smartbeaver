@@ -1,0 +1,302 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH') || exit;
+function backdrop(){
+    return get_option('ps_backdrop',[])+['color'=>'#ffffff','image'=>0,'alpha'=>100,'blur'=>0];
+}
+function backdrop_element(){
+    $b=backdrop();
+    $url=$b['image']?wp_get_attachment_image_url($b['image'],'full'):'';
+    $sample=$url?wp_get_attachment_image_url($b['image'],'medium'):'';
+    $rgb=sscanf($b['color'],'#%02x%02x%02x');
+    $dark=($rgb[0]*54+$rgb[1]*183+$rgb[2]*19)<32768;
+    echo '<div class="hs-backdrop" aria-hidden="true" style="background:'.esc_attr($b['color']).'">';
+    if($url)echo '<img alt="" src="'.esc_url($url).'" data-sample="'.esc_url(wp_make_link_relative($sample?:$url)).'" style="opacity:'.intval($b['alpha']).'%;filter:blur('.intval($b['blur']).'px)">';
+    echo '</div>';
+    if($dark)echo '<style>#hs-site{color:white}#hs-site .hs-top{color:black} @media(min-width:701px){#hs-site:not(.hs-ready) .hs-top{color:white}#hs-site:not(.hs-ready) .hs-logo img{filter:invert(1)}}#hs-site .hs-form :is(input,textarea){background:transparent;color:inherit;border-color:currentColor}</style>';
+}
+function backdrop_fields(){
+    $b=backdrop();
+    $url=$b['image']?wp_get_attachment_image_url($b['image'],'large'):'';
+    ?>
+    <h2 style="margin-top:0">Seitenhintergrund</h2>
+    <p><strong><?php echo sb_i('Startseite, Serien und weitere SmartBeaver-Seiten','Homepage, series and other SmartBeaver pages'); ?></strong><br>
+    <?php echo sb_i('Die Grundfarbe liegt hinter dem Inhalt. Ein optionales Foto füllt den Bildschirm aus. Im Raster siehst du den Hintergrund nur in freien Bereichen.','The base color sits behind the content. An optional photo fills the screen. In the grid, the background is visible only in gaps.'); ?></p>
+    <p><strong><?php echo sb_i('Ausnahme für Exhibition','Exhibition exception'); ?></strong><br>
+    <?php echo sb_i('Exhibition verwendet die Wandfarbe aus Gestaltung → Galerielayouts. Die mobile Kopfzeile und die Vollbildansicht haben ebenfalls eigene Hintergründe.','Exhibition uses the wall color from Design → Gallery layouts. The mobile header and full-screen viewer also have their own backgrounds.'); ?></p>
+    <p><label>Grundfarbe <input type="color" id="hs-color" name="color" value="<?php echo esc_attr($b['color']); ?>"></label>
+    <button class="button" type="button" id="hs-white">Weiß</button></p>
+    <input type="hidden" name="backdrop_id" id="hs-background-id" value="<?php echo (int)$b['image']; ?>">
+    <p><button class="button" id="hs-cover-pick" type="button">Hintergrundbild wählen</button> <button type="button" class="button-link" id="hs-cover-clear">Bild entfernen</button></p>
+    <div id="hs-cover-preview" style="height:175px;overflow:hidden;background:<?php echo esc_attr($b['color']); ?>">
+    <img alt="" <?php if($url)echo 'src="'.esc_url($url).'"'; ?> style="display:<?php echo $url?'block':'none'; ?>;width:100%;height:100%;object-fit:cover;opacity:<?php echo (int)$b['alpha']; ?>%;filter:blur(<?php echo (int)$b['blur']; ?>px)">
+    </div>
+    <?php foreach(['alpha'=>['Bilddeckkraft',100,'%'],'blur'=>['Bildunschärfe',40,'px']] as $key=>[$title,$max,$unit]): ?>
+    <p class="hs-control"><label for="hs-cover-<?php echo $key; ?>"><?php echo $title; ?></label>
+    <input id="hs-cover-<?php echo $key; ?>" type="range" name="cover_<?php echo $key; ?>" min="0" max="<?php echo $max; ?>" data-unit="<?php echo $unit; ?>" value="<?php echo (int)$b[$key]; ?>"><output><?php echo (int)$b[$key].' '.$unit; ?></output></p>
+    <?php endforeach; ?>
+    <p><?php echo sb_i('Bei 0 % Bilddeckkraft bleibt nur die Grundfarbe sichtbar. „Bild entfernen“ behält die Datei in der Mediathek.','At 0% image opacity only the base color is visible. Removing the image keeps the file in the Media Library.'); ?></p>
+    <?php
+}
+function backdrop_input(){
+    $color=sanitize_hex_color(wp_unslash($_POST['color']??''));
+    $image=absint($_POST['backdrop_id']??0);
+    if(!$color||strlen($color)!==7||($image&&(!wp_attachment_is_image($image)||!current_user_can('read_post',$image))))wp_die(sb_text('Ungültiger Hintergrund.'));
+    return ['color'=>$color,'image'=>$image,'alpha'=>min(100,absint($_POST['cover_alpha']??100)),'blur'=>min(40,absint($_POST['cover_blur']??0))];
+}
+function form_binding(){
+    return get_option('ps_binding',['page'=>pages()['contact']??0,'form'=>configuration()['form']]);
+}
+function bound_form(){
+    $binding=form_binding();
+    $id=(int)$binding['form'];
+    if(!$id||get_post_type($id)!=='gblocks_form'||get_post_status($id)!=='publish'||get_post_field('post_password',$id)!=='')return '';
+    $settings=get_post_meta($id,'_gb_form',true);
+    $privacy=esc_url(contact_privacy_url());
+    if(!$privacy||!is_array($settings)||!isset($settings['config'])||(!empty($settings['config']['useTurnstile'])&&!keys_ready()))return '';
+    if(!\WP_Block_Type_Registry::get_instance()->is_registered('generateblocks-pro/form-render'))return '';
+    $form=do_blocks('<!-- wp:generateblocks-pro/form-render {"formId":'.$id.'} /-->');
+    if(!str_contains($form,'<form'))return '';
+    return '<div class="hs-form">'.str_replace('I have read the Privacy Notice.', 'I have read the <a href="'.$privacy.'" target="_blank" rel="noopener">Privacy Notice</a>.', $form).'</div>';
+}
+add_filter('the_content',static function($content){
+    if(is_admin()||!is_page()||!in_the_loop()||!is_main_query()||post_password_required())return $content;
+    $page=get_queried_object_id();
+    if(!$page||$page!==(int)form_binding()['page']||$page===(pages()['contact']??0)||str_contains($content,'<form'))return $content;
+    return $content.bound_form();
+},40);
+// A native reference keeps the shared form editable from the block editor.
+function sb_form_destination($post){
+    return $post && in_array($post->post_type,['page','post'],true)
+        && in_array($post->post_status,['publish','draft','private','pending','future'],true)
+        && !in_array($post->ID,[(int)(pages()['home']??0),(int)get_option('page_for_posts')],true)
+        && current_user_can('edit_post',$post->ID);
+}
+function sb_form_present($content,$seen=[]){
+    if(preg_match('~<form\b|\[(?:contact-form-7|wpforms|gravityform|forminator_form|fluentform|ninja_form|formidable|form)\b|<!--\s*wp:(?:[\w-]+/)?(?:[\w-]*form(?:-render|-block)?|wpforms|contact-form-7)\b~i',$content))return true;
+    if(!has_block('core/block',$content))return false;
+    $blocks=parse_blocks($content);
+    while($blocks){
+        $block=array_pop($blocks);
+        $ref=(int)($block['attrs']['ref']??0);
+        if($block['blockName']==='core/block'&&$ref&&!isset($seen[$ref])){
+            $seen[$ref]=true;
+            if(sb_form_present((string)get_post_field('post_content',$ref,'raw'),$seen))return true;
+        }
+        foreach($block['innerBlocks'] as $child)$blocks[]=$child;
+    }
+    return false;
+}
+function sb_form_stamp($post){
+    return hash('sha256',serialize([$post->ID,$post->post_status,$post->post_modified_gmt,$post->post_content,form_binding()]));
+}
+function sb_form_insert($id,$targets){
+    $error=static fn($msg)=>new \WP_Error('placement',$msg);
+    if(!current_user_can('manage_options')||!forms_available()||!$id||get_post_type($id)!=='gblocks_form'||get_post_status($id)!=='publish'
+        ||get_post_field('post_password',$id)!==''||!current_user_can('edit_post',$id)||!is_array($targets)||!$targets){
+        return $error(sb_i('Bitte ein veröffentlichtes Formular und mindestens ein Ziel wählen.','Select a published form and at least one destination.'));
+    }
+    $settings=get_post_meta($id,'_gb_form',true);
+    if(!contact_privacy_url()||!is_array($settings['config']??null)||(!empty($settings['config']['useTurnstile'])&&!keys_ready())){
+        return $error(sb_i('Bitte Datenschutzseite, Formular und Spam-Schutz prüfen.','Check the privacy page, form and spam settings.'));
+    }
+    $binding=form_binding();
+    $plans=[];
+    foreach($targets as $target=>$stamp){
+        $post=is_int($target)&&$target>0?get_post($target):null;
+        if(!sb_form_destination($post)||!is_string($stamp)||!hash_equals(sb_form_stamp($post),$stamp)
+            ||sb_form_present($post->post_content)||wp_check_post_lock($target)
+            ||((int)$binding['page']===$target&&!empty($binding['form'])&&(int)$binding['form']!==$id)){
+            return $error(sb_i('Ziel geändert, gesperrt oder bereits belegt. Bitte die Liste neu laden.','Destination changed, locked or already in use. Reload the list.'));
+        }
+        $plans[$target]=$stamp;
+    }
+    $block=get_comment_delimited_block_content('generateblocks-pro/form-render',['formId'=>$id,'metadata'=>['name'=>'GenerateBlocks · Form']], '');
+    $done=0;$converted=false;
+    foreach($plans as $target=>$stamp){
+        $post=get_post($target);
+        if(!$post||sb_form_stamp($post)!==$stamp||wp_check_post_lock($target))break;
+        $content=$post->post_content.($post->post_content!==''?"\n\n":'').$block;
+        $result=wp_update_post(wp_slash(['ID'=>$target,'post_content'=>$content]),true);
+        if(is_wp_error($result)||!$result||!has_block('generateblocks-pro/form-render',$target))break;
+        // A converted legacy assignment must not reappear after deleting the block in WordPress.
+        if((int)$binding['page']===$target)$converted=true;
+        $done++;
+    }
+    if($converted&&form_binding()===$binding){
+        $binding['page']=0;
+        update_option('ps_binding',$binding,false);
+    }
+    if($done)do_action('breeze_clear_all_cache');
+    if($done!==count($plans))return $error(sprintf(sb_i('Nach %d Änderungen gestoppt. Bitte Ziele prüfen und neu laden.','Stopped after %d changes. Check destinations and reload.'),$done));
+    return $done;
+}
+add_action('admin_post_ps_insert_forms',static function(){
+    check_admin_referer('ps_insert_forms');
+    $done=sb_form_insert(absint($_POST['form_id']??0),wp_unslash($_POST['destinations']??[]));
+    if(is_wp_error($done))wp_die(esc_html($done->get_error_message()),'',['response'=>409,'back_link'=>true]);
+    sb_saved(admin_url('admin.php?page=ps-studio&inserted='.$done.'#contact'));
+});
+add_filter('render_block_generateblocks-pro/form-render',static function($html,$block){
+    if(($block['attrs']['metadata']['name']??'')!=='GenerateBlocks · Form'||!$html||is_admin())return $html;
+    $privacy=esc_url(contact_privacy_url());
+    if($privacy)$html=str_replace('I have read the Privacy Notice.', 'I have read the <a href="'.$privacy.'" target="_blank" rel="noopener">Privacy Notice</a>.',$html);
+    return '<div class="hs-form">'.$html.'</div>';
+},10,2);
+function contact_panel(){
+    $binding=form_binding();
+    $id=(int)$binding['form'];
+    $policy=contact_privacy_url();
+    $forms=get_posts(['post_type'=>'gblocks_form','post_status'=>['publish','draft'],'numberposts'=>-1]);
+    $destinations=get_posts(['post_type'=>['page','post'],'post_status'=>['publish','draft','private','future','pending'],'numberposts'=>-1,'orderby'=>'title','order'=>'ASC','update_post_term_cache'=>false]);
+    $destinations=array_filter($destinations,__NAMESPACE__.'\\sb_form_destination');
+    ?>
+    <h2><?php echo sb_i('Kontaktformulare','Contact forms'); ?></h2>
+    <?php if(isset($_GET['inserted']))echo '<p role="status">'.sprintf(sb_i('Formular am Ende eingefügt · %d Inhalte','Form added at the end · %d items'),absint($_GET['inserted'])).'</p>'; ?>
+    <?php if(isset($_GET['form_saved']))echo '<p role="status">'.sb_i('Einstellungen gespeichert.','Settings saved.').'</p>'; ?>
+    <?php if(!forms_available()){echo '<p>Bitte zuerst das Modul Forms in GenerateBlocks Pro aktivieren.</p>';return;} ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="sb-place-form">
+    <input type="hidden" name="action" value="ps_insert_forms"><?php wp_nonce_field('ps_insert_forms'); ?>
+    <div class="sb-form-guide">
+    <svg viewBox="0 0 174 76" width="174" height="76" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="3" y="12" width="51" height="52" rx="3"/><path d="M12 23h21M12 30h33v7H12zM12 43h33v11H12zM63 38h22m-6-6 6 6-6 6"/>
+      <path d="M103 10h52v53M110 4h52v53" opacity=".45"/><rect x="96" y="16" width="52" height="55" rx="2"/>
+      <path d="M103 24h24m-24 6h37m-37 5h31"/><rect x="103" y="42" width="37" height="23" fill="currentColor" opacity=".16"/><path d="M108 48h26m-26 6h20m-20 5h10"/>
+    </svg>
+    <div><strong><?php echo sb_i('Ein Formular für mehrere Seiten','One form for multiple pages'); ?></strong>
+    <p><?php echo sb_i('SmartBeaver fügt den Formularblock am Ende jedes gewählten Inhalts ein. Im WordPress-Editor kannst du ihn verschieben oder entfernen.','SmartBeaver adds a form block at the end of each selected item. Move or remove it in the WordPress editor.'); ?></p></div>
+    </div>
+    <h3><?php echo sb_i('1 · Formular wählen','1 · Choose a form'); ?></h3>
+    <div class="sb-tools">
+    <select name="form_id" required aria-label="GenerateBlocks Forms"><option value=""><?php echo sb_i('Formular wählen','Choose form'); ?></option>
+    <?php foreach($forms as $form):
+        if(!current_user_can('edit_post',$form->ID)||$form->post_password)continue;
+        $live=$form->post_status==='publish'; ?>
+        <option value="<?php echo $form->ID; ?>" data-live="<?php echo (int)$live; ?>" data-edit="<?php echo esc_url(get_edit_post_link($form->ID,'raw')); ?>" <?php selected($id,$form->ID); ?>><?php echo esc_html($form->post_title.($live?'':' · '.sb_i('Entwurf','Draft'))); ?></option>
+    <?php endforeach; ?></select>
+    <a class="button" data-original target="_blank" rel="noopener" hidden><?php echo sb_i('Formular bearbeiten ↗','Edit form ↗'); ?></a>
+    <a class="button" href="<?php echo esc_url(admin_url('post-new.php?post_type=gblocks_form')); ?>" target="_blank" rel="noopener"><?php echo sb_i('Neues Formular ↗','New form ↗'); ?></a>
+    </div>
+    <p><?php echo sb_i('„Formular bearbeiten“ ändert Felder und Empfänger überall, wo du dieses Formular verwendest.','Editing the form changes its fields and recipients everywhere you use it.'); ?></p>
+    <h3><?php echo sb_i('2 · Seiten und Beiträge auswählen','2 · Select pages and posts'); ?></h3>
+    <p><?php echo sb_i('Seiten mit Formular sind gesperrt. Bei „Automatisch“ ersetzt der Block die bisherige Einbindung desselben Formulars.','Pages with forms are unavailable. For “Automatic”, the block replaces the previous display of the same form.'); ?></p>
+    <div class="sb-tools"><input type="search" data-find-post placeholder="<?php echo sb_i('Titel, Pfad oder ID','Title, path or ID'); ?>" aria-label="<?php echo sb_i('Titel, Pfad oder ID','Title, path or ID'); ?>">
+    <select data-post-kind aria-label="<?php echo sb_i('Inhaltstyp','Content type'); ?>"><option value=""><?php echo sb_i('Alle','All'); ?></option><option value="page"><?php echo sb_i('Seiten','Pages'); ?></option><option value="post"><?php echo sb_i('Beiträge','Posts'); ?></option></select></div>
+    <label><input type="checkbox" data-picked-only> <?php echo sb_i('Nur Auswahl anzeigen','Show selected only'); ?></label>
+    <div class="sb-destinations">
+    <?php foreach($destinations as $post):
+        $existing=sb_form_present($post->post_content);
+        $legacy=(int)$binding['page']===$post->ID?$id:0;
+        $status=get_post_status_object($post->post_status);
+        $state=match($post->post_status){
+            'publish'=>sb_i('Veröffentlicht','Published'),'draft'=>sb_i('Entwurf','Draft'),
+            'private'=>sb_i('Privat','Private'),'future'=>sb_i('Geplant','Scheduled'),
+            'pending'=>sb_i('Zur Prüfung','Pending review'),default=>$status->label??$post->post_status
+        };
+        $path=$post->post_status==='publish'?wp_parse_url(get_permalink($post),PHP_URL_PATH):'';
+        $identity='#'.$post->ID.($path?' · '.$path:''); ?>
+        <div data-kind="<?php echo esc_attr($post->post_type); ?>" data-legacy="<?php echo (int)$legacy; ?>" data-used="<?php echo (int)$existing; ?>">
+        <label><input type="checkbox" name="destinations[<?php echo $post->ID; ?>]" value="<?php echo esc_attr(sb_form_stamp($post)); ?>" <?php disabled($existing); ?>>
+        <span><?php echo esc_html($post->post_title?:sb_i('Ohne Titel','Untitled')); ?><small> <?php echo esc_html(($post->post_type==='page'?sb_i('Seite','Page'):sb_i('Beitrag','Post')).' · '.$state.' · '.$identity); ?></small></span></label>
+        <span><i class="dashicons dashicons-<?php echo $existing?'lock':($legacy?'update':'plus-alt2'); ?>" aria-hidden="true"></i> <?php echo $existing?sb_i('Formular vorhanden','Form present'):($legacy?sb_i('Automatisch','Automatic').' · '.esc_html(get_the_title($legacy)):sb_i('Ohne Formular','No form')); ?></span>
+        <a target="_blank" rel="noopener" href="<?php echo esc_url(get_edit_post_link($post->ID,'raw')); ?>"><?php echo sb_i('Bearbeiten ↗','Edit ↗'); ?></a>
+        </div>
+    <?php endforeach; ?>
+    </div>
+    <div class="sb-tools">
+    <button type="submit" class="button button-primary" disabled><?php echo sb_i('Auswahl prüfen und einfügen','Review and insert'); ?></button>
+    <span role="status"></span></div>
+    <p><?php echo sb_i('Erst nach Bestätigung wird das Formular sichtbar. Entwürfe bleiben Entwürfe.','Published pages change only after confirmation. Drafts stay drafts.'); ?></p>
+    </form>
+    <details class="sb-form-extras"><summary><?php echo sb_i('Spam-Schutz und bisherige automatische Einbindung','Spam protection and legacy automatic placement'); ?></summary>
+    <p><?php echo sb_i('Diese ältere Option zeigt ein Formular auf einer einzelnen Seite ohne Editorblock. Nutze für mehrere Ziele die Auswahl oben.','This older option displays a form on one page without an editor block. For multiple destinations use the selection above.'); ?></p>
+    <?php $pages=array_filter($destinations,static fn($p)=>$p->post_type==='page'); ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="hs-bind">
+    <input type="hidden" name="action" value="ps_binding"><?php wp_nonce_field('ps_binding'); ?>
+    <p><label>Zielseite <select name="target"><option value="0">Nicht einbinden</option>
+    <?php foreach($pages as $page):
+      if($page->ID===(pages()['home']??0)||$page->ID===(int)get_option('page_for_posts')||!current_user_can('edit_post',$page->ID))continue; ?>
+      <option value="<?php echo $page->ID; ?>" <?php selected($binding['page'],$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.($page->post_status==='publish'?wp_parse_url(get_permalink($page),PHP_URL_PATH):$page->post_status).')'); ?></option>
+    <?php endforeach; ?></select></label></p>
+    <p><label>GenerateBlocks Forms <select id="hs-form-id" name="form_id"><option value="0">Kein Formular</option>
+    <?php foreach($forms as $form):
+        if(!current_user_can('edit_post',$form->ID))continue;
+        $settings=get_post_meta($form->ID,'_gb_form',true);
+        $spam=!empty($settings['config']['useTurnstile'])?'Turnstile + Honeypot':'Honeypot'; ?>
+        <option data-edit="<?php echo esc_url(get_edit_post_link($form->ID,'raw')); ?>" data-spam="<?php echo esc_attr($spam); ?>" value="<?php echo $form->ID; ?>" <?php selected($id,$form->ID); ?>><?php echo esc_html($form->post_title.' ('.$form->post_status.')'); ?></option>
+    <?php endforeach; ?></select></label>
+    <a class="button" id="hs-form-edit" target="_blank" rel="noopener" hidden>Formular bearbeiten ↗</a>
+    <a class="button" href="<?php echo esc_url(admin_url('post-new.php?post_type=gblocks_form')); ?>" target="_blank" rel="noopener">Neues Formular ↗</a></p>
+    <p>Über „Formular bearbeiten“ änderst du Felder, Empfänger, Nachrichten und Datenschutzhinweise im Original. Entwürfe erscheinen erst nach Veröffentlichung. Die Portfolio-Startseite ist für die Galerie reserviert.</p>
+    <h3>Spam-Schutz</h3>
+    <p>Aktuell <strong id="hs-current-spam"></strong> · Turnstile-Schlüssel <?php echo keys_ready()?'hinterlegt':'fehlen'; ?></p>
+    <label>Schutz einstellen <select name="spam">
+    <option value="keep">Einstellung des Formulars beibehalten</option>
+    <option value="turnstile" <?php disabled(!keys_ready()); ?>>Honeypot + Cloudflare Turnstile</option>
+    <option value="basic">Nur Honeypot</option></select></label>
+    <p>Der Honeypot ist ein verstecktes Feld gegen Bots. Turnstile ergänzt die Cloudflare-Prüfung und benötigt beide Schlüssel in GenerateBlocks. Die Auswahl ändert den Schutz überall, wo dieses Formular verwendet wird.</p>
+    <p>Für die Ausgabe wird eine öffentliche Datenschutzseite benötigt. <?php if($policy)echo '<a href="'.esc_url($policy).'">Datenschutzerklärung prüfen ↗</a>';else echo 'Bitte unter Einstellungen → Datenschutz einrichten.'; ?></p>
+    <?php submit_button('Formular und Spam-Schutz speichern'); ?></form></details>
+    <?php
+}
+add_action('admin_post_ps_binding',static function(){
+    if(!current_user_can('manage_options'))wp_die(sb_text('Keine Berechtigung.'));
+    check_admin_referer('ps_binding');
+    $page=absint($_POST['target']??0);
+    $id=absint($_POST['form_id']??0);
+    $spam=$_POST['spam']??'keep';
+    if($page&&(!$id||get_post_type($page)!=='page'||!current_user_can('edit_post',$page)||in_array($page,[pages()['home']??0,(int)get_option('page_for_posts')],true)))wp_die(sb_text('Bitte Zielseite und Formular prüfen.'));
+    if($id&&(get_post_type($id)!=='gblocks_form'||!current_user_can('edit_post',$id)))wp_die(sb_text('Ungültiges Formular.'));
+    if($page && $page!==(pages()['contact']??0) && has_block('generateblocks-pro/form-render',$page))wp_die(sb_text('Diese Seite besitzt bereits einen Formularblock. Bitte im Editor bearbeiten oder eine andere Seite wählen.'));
+    if($spam!=='keep'){
+        if(!$id||!in_array($spam,['basic','turnstile'],true)||($spam==='turnstile'&&!keys_ready()))wp_die(sb_text('Spam-Schutz und Schlüssel prüfen.'));
+        $data=get_post_meta($id,'_gb_form',true);
+        if(!is_array($data)||!is_array($data['config']??null))wp_die(sb_text('Bitte das Formular zuerst in GenerateBlocks speichern.'));
+        $data['config']['useTurnstile']=$spam==='turnstile';
+        update_post_meta($id,'_gb_form',wp_slash($data));
+        if((bool)(get_post_meta($id,'_gb_form',true)['config']['useTurnstile']??false)!==($spam==='turnstile'))wp_die(sb_text('Bitte Spam-Schutz im Original prüfen.'));
+    }
+    update_option('ps_binding',['page'=>$page,'form'=>$id],false);
+    do_action('breeze_clear_all_cache');
+    sb_saved(admin_url('admin.php?page=ps-studio&form_saved=1#contact'));
+});
+
+function sb_menu_default($group,$key){
+    if($key==='series')return sb_de()?'Serien':'Series';
+    return $group==='sub'?get_the_title(pages()[$key]):navigation_label($key);
+}
+function sb_menu_label($group,$key){
+    $names=get_option('ps_menu_names',[]);
+    return $names[$group][$key]??sb_menu_default($group,$key);
+}
+function sb_menu_names($input,$layout){
+    $names=(array)get_option('ps_menu_names',[]);
+    foreach($layout as $group=>$rows){
+        foreach($rows as $key=>$_){
+            $raw=$input[$group][$key]??null;
+            if(!is_string($raw))continue;
+            $text=sanitize_text_field($raw);
+            if($text==='')unset($names[$group][$key]);
+            else $names[$group][$key]=wp_html_excerpt($text,80,'');
+        }
+        if(empty($names[$group]))unset($names[$group]);
+    }
+    return $names;
+}
+function nav_layout(){
+    $legacy=navigation_items();
+    $sub=array_values(array_diff(array_keys($legacy),['series']));
+    $layout=get_option('ps_layout',[]);
+    $result=[];
+    foreach(['main'=>array_keys($legacy),'sub'=>$sub] as $group=>$allowed){
+        $order=$layout[$group]??[];
+        foreach(array_unique(array_merge(array_keys($order),$allowed)) as $key){
+            if(in_array($key,$allowed,true))$result[$group][$key]=$order[$key]??($legacy[$key]===$group);
+        }
+        $result[$group]??=[];
+    }
+    return $result;
+}
+function nav_active($group){
+    return array_keys(array_filter(nav_layout()[$group]));
+}

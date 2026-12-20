@@ -1,0 +1,348 @@
+jQuery(function(){
+ const root=document.getElementById('ps-studio');
+ if(!root)return;
+ const t=(de,en)=>root.lang==='en'?en:de;
+ const check=root.querySelector('[data-tab="check"]'),report=root.querySelector('#sb-report');
+ const error=t('Bitte neu laden und erneut versuchen.','Please reload and try again.');
+ async function request(box,args={}){
+  const {action,nonce}=box.dataset;
+  const response=await fetch(window.ajaxurl,{method:'POST',body:new URLSearchParams({action,nonce,...args})});
+  if(!response.ok)throw Error();
+  const result=await response.json();
+  if(!result.success)throw Error();
+  return result.data;
+ }
+ async function audit(){
+  const button=check.querySelector('button');
+  if(button.disabled)return;
+  button.disabled=true;
+  report.textContent=t('Galerien werden geprüft …','Checking galleries …');
+  try{report.innerHTML=await request(check)}
+  catch{report.textContent=error}
+  finally{button.disabled=false}
+ }
+ check.querySelector('button').onclick=audit;
+ new MutationObserver(()=>{if(!check.hidden)audit()}).observe(check,{attributes:true,attributeFilter:['hidden']});
+ if(!check.hidden)audit();
+ const historyPanel=root.querySelector('[data-tab="history"]');
+ async function showHistory(){
+  if(historyPanel.hidden)return;
+  historyPanel.textContent=t('Verlauf wird geladen …','Loading history …');
+  try{historyPanel.innerHTML=await request(historyPanel)}
+  catch{historyPanel.textContent=error}
+ }
+ new MutationObserver(showHistory).observe(historyPanel,{attributes:true,attributeFilter:['hidden']});
+ showHistory();
+ root.addEventListener('submit',event=>{
+  const message=event.submitter?.dataset.confirm;
+  if(message&&!confirm(message))event.preventDefault();
+ });
+ root.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.dataset.photos){
+   const section=Array.from(root.querySelectorAll('[data-gallery]')).find(el=>el.dataset.gallery===button.dataset.photos);
+   root.querySelector('a[href="#photos"]').click();
+   if(section)requestAnimationFrame(()=>{
+    section.scrollIntoView({block:'center'});
+    section.querySelector('.hs-add').focus({preventScroll:true});
+   });
+  }
+  if(button.dataset.previewPage){
+   const select=root.querySelector('#sb-live select');
+   const option=Array.from(select.options).find(o=>o.dataset.id===button.dataset.previewPage);
+   if(option){select.value=option.value;root.querySelector('.sb-access button').click()}
+  }
+ });
+ const dialog=root.querySelector('#sb-focus'),photo=dialog.querySelector('.sb-original');
+ const crops=dialog.querySelector('.sb-crops'),status=dialog.querySelector('[role=status]');
+ const save=dialog.querySelector('[data-save-focus]'),[x,y]=dialog.querySelectorAll('input[type=range]');
+ let id,sequence=0;
+ const original=photo.querySelector('img'),samples=dialog.querySelector('.sb-crop-samples');
+ const devices=dialog.querySelector('.sb-devices'),dimensions=dialog.querySelector('.sb-dimensions');
+ const rotate=dialog.querySelector('[data-rotate]');
+ const screens={desktop:[1600,1000],tablet:[820,1180],smartphone:[390,844]};
+ const formats=[[1,1],[4,5],[5,4],[2,3],[3,2]];
+ let views=[],device='desktop',landscape=false;
+ function renderViews(){
+  const compare=device==='image-crop'||!views.length;
+  const [width,height]=compare?[]:landscape?[...screens[device]].reverse():screens[device];
+  for(const button of devices.querySelectorAll('button')){
+   button.hidden=!views.length&&button.dataset.device!=='image-crop';
+   button.setAttribute('aria-pressed',String(button.dataset.device===(compare?'image-crop':device)));
+  }
+  rotate.hidden=compare||device==='desktop';
+  dimensions.firstElementChild.textContent=!views.length?t('Keine aktive Galerie für dieses Foto · Formatvergleich','No active gallery for this photo · Format comparison'):
+   compare?t('Nur zum Vergleich · Galerieformate bleiben erhalten','Comparison only · Gallery formats stay unchanged'):width+' × '+height+' px';
+  samples.replaceChildren();
+  samples.scrollTop=0;
+  samples.classList.toggle('sb-formats',compare);
+  function preview(view,title,clean=false){
+   const natural=view.thumb?.ratio||original.naturalWidth/original.naturalHeight;
+   const frame=view.ratio??dialog.frameRatio(view,width,height,clean,device!=='desktop');
+   const ratio=frame||natural,cropped=Math.abs(ratio/natural-1)>.001;
+   const figure=document.createElement('figure'),img=document.createElement('img');
+   const caption=document.createElement('figcaption'),note=document.createElement('small');
+   img.alt='';img.draggable=false;img.src=view.thumb?.url||original.src;
+   img.style.aspectRatio=String(ratio);
+   img.style.width='min(100%, '+(ratio*(compare?124:154))+'px)';
+   caption.textContent=title;
+   note.textContent=cropped?t('Zuschnitt','Cropped'):view.thumb?t('Vorgeschnitten','Pre-cropped'):t('Originalformat','Original ratio');
+   caption.append(note);figure.append(img,caption);samples.append(figure);
+  }
+  if(compare){
+   for(const [w,h] of formats)preview({ratio:w/h},w+':'+h);
+   return;
+  }
+  for(const view of views){
+   if(view.title!==undefined){
+    preview(view,view.title+' · '+(view.style==='grid'?t('Raster','Grid'):'Masonry'));
+    continue;
+   }
+   const home=t('Startseite · ','Homepage · ');
+   const vertical=device==='smartphone'?view.phone:device==='tablet'&&!landscape?view.tablet:null;
+   if(['table','offset'].includes(vertical)){
+    const name=vertical==='table'?t('Leuchttisch · frei','Light table · Free'):t('Leuchttisch · versetzt','Light table · Staggered');
+    preview({...view,style:'phone'},home+name);
+    continue;
+   }
+   const labels={table:t('Leuchttisch','Light table'),offset:t('Versetzt','Staggered'),line:t('Wäscheleine','Clothesline'),exhibition:'Exhibition'};
+   const shuffle=width>700&&['table','offset'].includes(view.style);
+   const name=width<=700&&['table','offset'].includes(view.style)?t('Einzelbilder','Single column'):labels[view.style];
+   preview(view,home+(shuffle?'Shuffle'+(view.style==='offset'?' · '+labels.offset:''):name));
+   if(width>700)preview(view,home+'Clean up',true);
+  }
+ }
+ devices.onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button||device===button.dataset.device)return;
+  device=button.dataset.device;landscape=false;renderViews();
+ };
+ rotate.onclick=()=>{landscape=!landscape;renderViews()};
+ function draw(){
+  for(const slider of [x,y]){
+   dialog.style.setProperty('--'+slider.dataset.axis,slider.value+'%');
+   slider.nextElementSibling.textContent=slider.value+'%';
+  }
+ }
+ x.oninput=y.oninput=draw;
+ function locate(event){
+  const box=photo.getBoundingClientRect();
+  x.value=Math.round((event.clientX-box.left)*100/box.width);
+  y.value=Math.round((event.clientY-box.top)*100/box.height);
+  draw();
+ }
+ photo.onpointerdown=event=>{
+  if(event.button!==0||!event.isPrimary)return;
+  photo.setPointerCapture(event.pointerId);locate(event);
+ };
+ photo.onpointermove=event=>{if(photo.hasPointerCapture(event.pointerId))locate(event)};
+ dialog.querySelector('[data-center]').onclick=()=>{x.value=y.value=50;draw()};
+ dialog.querySelector('[data-close-focus]').onclick=()=>dialog.close();
+ async function openFocus(value){
+  const token=++sequence;
+  id=value;
+  save.disabled=true;crops.hidden=true;
+  status.textContent=t('Lade Bild …','Loading image …');
+  dialog.showModal();
+  try{
+   const args={id};
+   if(galleryForm){
+    const formData=new FormData(galleryForm);
+    for(const field of galleryForm.querySelectorAll('.hs-set input[type=hidden]')){
+     const key=field.closest('.hs-set').dataset.gallery,reset='reset['+key+']';
+     const ids=formData.get(field.name);
+     if(ids===field.value&&!formData.has(reset))continue;
+     args.gallery_revision=formData.get('gallery_revision');
+     args[field.name]=ids;
+     if(formData.has(reset))args[reset]='1';
+    }
+   }
+   const data=await request(dialog,args);
+   if(token!==sequence||!dialog.open)return;
+   if(!data.url)throw Error();
+   original.src=data.url;
+   await original.decode();
+   if(token!==sequence||!dialog.open)return;
+   [x.value,y.value]=data.point;
+   views=data.views;
+   draw();renderViews();crops.hidden=false;save.disabled=false;
+   status.textContent=args.gallery_revision?t('Vorschau mit ungespeicherten Galerieänderungen. Hier speicherst du nur den Fokuspunkt.','Preview includes unsaved gallery changes. Only the focal point is saved here.'):t('Der Fokuspunkt gilt für alle Zuschnitte. Original und Vollbild bleiben unverändert.','The focal point applies to all crops. The original and full-screen view stay unchanged.');
+  }catch{if(token===sequence)status.textContent=error}
+ }
+ save.onclick=async()=>{
+  save.disabled=true;
+  const token=sequence;
+  try{
+   const savedId=id;
+   await request(dialog,{mode:'save',id,x:x.value,y:y.value});
+   for(const input of root.querySelectorAll('.hs-sort label input')){
+    if(input.value!==savedId)continue;
+    input.closest('label').dataset.focused='1';
+    const button=input.closest('.sb-tile')?.querySelector('.sb-focus-btn');
+    if(button)button.title=t('Fokuspunkt bearbeiten','Edit focal point');
+   }
+   if(token===sequence)dialog.close();
+  }catch{if(token===sequence){status.textContent=error;save.disabled=false}}
+ };
+ const home=root.querySelector('.hs-set[data-gallery="home"]');
+ const galleryForm=home?.closest('form');
+ const homeList=home?.querySelector('.hs-sort');
+ const fields=section=>Array.from(section.querySelectorAll('.hs-sort input[type=checkbox]'));
+ const resetting=section=>!!section.querySelector('input[name^="reset["]')?.checked;
+ const rows=[];
+ const total=document.createElement('div');
+ const grid=root.querySelector('#sb-grid');
+ let homeSizes=[];
+ function readSizes(){
+  const value=grid?.elements.grid_home_files?.value;
+  homeSizes=value&&value!=='auto'?value.split(','):[];
+ }
+ function unavailable(input){
+  const label=input.closest('label');
+  if(!label.querySelector('img'))return true;
+  if(!homeSizes.length||label.dataset.variants===undefined)return false;
+  const variants=label.dataset.variants.split(',');
+  return !homeSizes.some(key=>variants.includes(key));
+ }
+ function refreshHome(){
+  const selected=new Set(),members=new Set(),missing=new Set();
+  const homeInputs=fields(home),pending=resetting(home);
+  for(const input of homeInputs){
+   if(!input.checked)continue;
+   selected.add(input.value);
+   if(unavailable(input))missing.add(input.value);
+  }
+  let resetSeries=false;
+  for(const {section,add,remove,status} of rows){
+   const ids=new Set(),blocked=pending||resetting(section);
+   resetSeries||=blocked;
+   for(const input of fields(section)){
+    const key=input.value;
+    if(input.checked){ids.add(key);members.add(key)}
+    const button=input.closest('.sb-tile')?.querySelector('.sb-home-photo');
+    if(!button)continue;
+    const active=selected.has(key);
+    button.disabled=blocked;
+    button.setAttribute('aria-pressed',String(active));
+    button.title=active?t('Von der Startseite nehmen','Remove from homepage'):t('Zur Startseite hinzufügen','Add to homepage');
+    button.classList.toggle('sb-size-missing',missing.has(key));
+   }
+   let count=0,hidden=0;
+   for(const key of ids){
+    if(selected.has(key))count++;
+    if(missing.has(key))hidden++;
+   }
+   const absent=ids.size-count;
+   status.textContent=blocked?t('Zurücksetzen zuerst speichern','Save the reset first'):
+    count+t(' von ',' of ')+ids.size+t(' für die Startseite ausgewählt',' selected for the homepage')+
+    (hidden?' · '+hidden+t(' ohne passende Größe',' without a matching size'):'');
+   add.hidden=blocked||!absent;remove.hidden=blocked||!count;
+   add.textContent=t('Zur Startseite','Add to homepage')+' (+'+absent+')';
+   remove.textContent=t('Von Startseite nehmen','Remove from homepage')+' ('+count+')';
+  }
+  const alone=new Set();
+  for(const input of homeInputs){
+   const tile=input.closest('.sb-tile');
+   const only=input.checked&&!members.has(input.value);
+   if(only)alone.add(input.value);
+   const tag=tile?.querySelector('.sb-photo-tag');
+   if(!tag)continue;
+   const hidden=input.checked&&missing.has(input.value);
+   tag.hidden=pending||(!hidden&&(!only||resetSeries));
+   tag.classList.toggle('sb-size-missing',hidden);
+   tag.textContent=hidden?t('Größe fehlt','Size missing'):t('Nur hier','Only here');
+  }
+  total.textContent=pending?t('Zurücksetzen zuerst speichern','Save the reset first'):
+   selected.size+t(' ausgewählt',' selected')+
+   (resetSeries?'':' · '+(selected.size-alone.size)+t(' aus Serien · ',' from series · ')+alone.size+t(' nur auf der Startseite',' only on the homepage'))+
+   (missing.size?' · '+missing.size+t(' ohne passende Größe ausgeblendet',' hidden without a matching size'):'');
+ }
+ function setHome(inputs,on){
+  const byId=new Map(fields(home).map(input=>[input.value,input]));
+  for(const source of inputs){
+   let target=byId.get(source.value);
+   if(!target&&on){
+    const label=source.closest('label').cloneNode(true);
+    target=label.querySelector('input');
+    byId.set(source.value,target);homeList.append(label);
+   }
+   if(target)target.checked=on;
+  }
+  attach(homeList);
+  refreshHome();
+ }
+ function setupSeries(section){
+  const bar=document.createElement('div'),status=document.createElement('strong');
+  const add=document.createElement('button'),remove=document.createElement('button');
+  const heading=section.querySelector('h2');
+  bar.className='sb-tools sb-home-series';status.setAttribute('aria-live','polite');
+  for(const button of [add,remove]){
+   button.type='button';button.className='button';
+   const action=button===add?t('Fehlende zur Startseite hinzufügen','Add missing photos to homepage'):t('Ausgewählte von der Startseite nehmen','Remove selected photos from homepage');
+   button.setAttribute('aria-label',action+' · '+heading.textContent);
+   button.onclick=()=>setHome(fields(section).filter(input=>input.checked),button===add);
+  }
+  bar.append(status,add,remove);heading.after(bar);
+  rows.push({section,add,remove,status});
+ }
+ function attach(list){
+  const section=list.closest('.hs-set');
+  const title=section.querySelector('h2').textContent;
+  for(const label of list.querySelectorAll(':scope > label')){
+   const field=label.querySelector('input');
+   if(!field)continue;
+   const tile=document.createElement('div'),button=document.createElement('button');
+   tile.className='sb-tile';
+   label.before(tile);tile.append(label);
+   const img=label.querySelector('img');
+   const name=img?.alt||'#'+field.value;
+   label.title=(section===home?t('Auf der Startseite','On homepage'):t('In der Serie','In series')+' „'+title+'“');
+   field.setAttribute('aria-label',label.title+' · '+name);
+   if(section===home){
+    const tag=document.createElement('span');
+    tag.className='sb-photo-tag';tag.hidden=true;tile.append(tag);
+   }else if(home){
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='sb-home-photo';
+    toggle.textContent=t('Startseite','Homepage');
+    toggle.setAttribute('aria-label',toggle.textContent+' · '+title+' · '+name);
+    toggle.onclick=()=>setHome([field],toggle.getAttribute('aria-pressed')!=='true');
+    tile.append(toggle);
+   }
+   if(!img)continue;
+   img.draggable=false;
+   tile.append(button);
+   button.type='button';button.className='button-link sb-focus-btn';
+   const caption=t('Ausschnitt','Crop');
+   const icon=document.createElement('span');
+   icon.className='dashicons dashicons-image-crop';icon.setAttribute('aria-hidden','true');
+   button.append(icon,caption);
+   button.title=label.dataset.focused==='1'?t('Fokuspunkt bearbeiten','Edit focal point'):t('Motiv markieren und Zuschnitte prüfen','Mark the subject and preview crops');
+   button.setAttribute('aria-label',caption+' · '+name);
+   button.onclick=()=>openFocus(field.value);
+  }
+ }
+ for(const list of root.querySelectorAll('.hs-sort')){
+  attach(list);
+  // Bind after wrapping so jQuery UI never caches the inner label as a separate item.
+  jQuery(list).sortable({items:'> .sb-tile',cancel:'input,button,button *',distance:5});
+  new MutationObserver(()=>{
+   if(!list.querySelector(':scope > label'))return;
+   attach(list);if(home)refreshHome();
+  }).observe(list,{childList:true});
+ }
+ if(home){
+  total.className='sb-home-total';total.setAttribute('aria-live','polite');
+  homeList.before(total);
+  for(const section of root.querySelectorAll('.hs-set[data-gallery^="series-"]'))setupSeries(section);
+  const hint=document.createElement('p');
+  hint.className='sb-membership-note';
+  hint.textContent=t('Das Häkchen gehört zur Serie. Mit „Startseite“ wählst du ein Foto zusätzlich für die Startseite aus. Gehört es zu mehreren Serien, gilt der Schalter für alle.','The checkbox controls series membership. Use Homepage to also show the photo there. If a photo belongs to multiple series, they share the same homepage switch.');
+  if(rows.length)home.after(hint);
+  galleryForm.addEventListener('change',event=>{if(event.target.closest('.hs-set'))refreshHome()});
+  jQuery(root).on('sb-selection',()=>{for(const list of galleryForm.querySelectorAll('.hs-sort'))attach(list);refreshHome()});
+  grid?.addEventListener('sb-grid-saved',()=>{readSizes();refreshHome()});
+  readSizes();refreshHome();
+ }
+});

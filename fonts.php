@@ -1,0 +1,438 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH') || exit;
+
+function gp_dynamic(){
+    return function_exists('generate_is_using_dynamic_typography') && generate_is_using_dynamic_typography();
+}
+function type_rules($opts){
+    $rules=[];
+    foreach((array)($opts['typography']??[]) as $i=>$row){
+        if(!is_array($row))continue;
+        $rules['r'.$i]=[$row['selector']??'custom',$row['fontFamily']??'',$row['customSelector']??'',$row['fontWeight']??''];
+    }
+    return $rules;
+}
+function type_targets($opts){
+    $targets=['body'=>['Hauptschrift','body'],'all-headings'=>['Überschriften','all-headings'],
+        'primary-menu-items'=>['Navigation','primary-menu-items'],'buttons'=>['Buttons','buttons']];
+    foreach(type_rules($opts) as $key=>[$selector,$font,$custom,$weight]){
+        $slot=isset($targets[$selector])&&!isset($targets[$selector][2])?$selector:$key;
+        $targets[$slot]=[$targets[$slot][0]??($custom?:$selector),$selector,$key,$font,(string)$weight];
+    }
+    return $targets;
+}
+add_filter('generate_typography_default_fonts',static function($fonts){
+    return array_values(array_unique(array_merge($fonts,array_keys(get_option('ps_local_faces',[])))));
+});
+function font_catalog($opts){
+    $all=['System Default'=>'System','Arial'=>'System','Helvetica'=>'System','Georgia'=>'System','Verdana'=>'System','Times New Roman'=>'System','Courier New'=>'System'];
+    if(function_exists('generate_typography_default_fonts')){
+        foreach((array)generate_typography_default_fonts() as $stack)if(is_string($stack)&&!in_array($stack,['inherit','System Stack'],true))$all[$stack]??='System · GeneratePress';
+    }
+    foreach((array)($opts['font_manager']??[]) as $font){
+        if(!empty($font['fontFamily']))$all[$font['fontFamily']]=empty($font['googleFont'])?'GeneratePress':'GeneratePress · Google';
+    }
+    foreach(type_rules($opts) as [, $font])if($font!=='')$all[$font]??='GeneratePress';
+    foreach((array)wp_get_global_settings(['typography','fontFamilies']) as $set){
+        foreach((array)$set as $font){
+            if(is_array($font)&&!empty($font['fontFamily']))$all[$font['fontFamily']]??='WordPress';
+        }
+    }
+
+    $all['Lexend Deca']='Google Fonts';
+    foreach(get_option('ps_local_faces',[]) as $name=>$faces)$all[$name]='Lokal · Studio';
+    return array_filter($all,static fn($name)=>is_string($name)&&strlen($name)<250 && preg_match('/^[\pL\pN _.,\'"()-]+$/uD',$name)&&!preg_match('/(?:url|expression)\s*\(/i',$name),ARRAY_FILTER_USE_KEY);
+}
+function face_css(){
+    $css='';
+    $fonts=get_option('ps_local_faces',[]);
+
+    foreach($fonts as $family=>$faces){
+        if(!preg_match('/^[\pL\pN _-]+$/uD',$family))continue;
+        foreach($faces as $weight=>$src){
+            $style=str_ends_with((string)$weight,'i')?'italic':'normal';
+            $url=esc_url_raw($src,['http','https']);
+            if(!$url || preg_match('/["\'<>\\\\]/',$url))continue;
+            $css.='@font-face{font-family:"'.$family.'";font-weight:'.intval($weight).';font-style:'.$style.';font-display:swap;src:url("'.$url.'") format("woff2")}';
+        }
+    }
+    return $css;
+}
+function site_type_css(){
+    if(!get_option('ps_type',[]))return '';
+    $opts=get_option('generate_settings',[]);
+    $catalog=font_catalog($opts);
+    $rules=type_targets($opts);
+    $local=get_option('ps_type',[]);
+    $css='';
+    $selectors=['body'=>'#hs-site','all-headings'=>'#hs-site :is(h1,h2,h3,h4,h5,h6)','primary-menu-items'=>'#hs-site #hs-nav,#hs-site .hs-menu','buttons'=>'#hs-site .hs-actions button,#hs-site .hs-form button'];
+    $selectors['primary-sub-menu-items']='#hs-site #hs-nav details a';
+    $selectors['primary-menu-toggle']='#hs-site .hs-menu';
+    $selectors['footer']='#hs-site footer';
+    $selectors['primary-menu-items']='#hs-site #hs-nav,#hs-site .hs-menu';
+    foreach(range(1,6) as $n)$selectors['h'.$n]='#hs-site h'.$n;
+    foreach($rules as $id=>[, $selector]){
+        if(!isset($selectors[$selector]))continue;
+        if(isset($local['sizes'][$id])){
+            $size=sb_fluid($local['sizes'][$id]);
+            if(!empty($local['sync'])&&gp_dynamic()&&isset($rules[$id][2])){
+                $gpSize=$opts['typography'][substr($rules[$id][2],1)]['fontSize']??'';
+                if($size!==$gpSize)$size='';
+            }
+            if($size!=='')$css.=$selectors[$selector].'{font-size:'.$size.'}';
+        }
+        $weight=!empty($local['sync'])&&gp_dynamic()?($rules[$id][4]??''):($local['weights'][$id]??'');
+        if($weight!==''&&in_array($weight,sb_weights(),true))$css.=$selectors[$selector].'{font-weight:'.$weight.'}';
+        $name=!empty($local['sync'])&&gp_dynamic()?($rules[$id][3]??''):($local[$id]??'');
+        if($selector==='body'&&$name==='')$name='inherit';
+        elseif($name===''||!isset($catalog[$name]))continue;
+        if($name==='System Default')$name='system-ui, sans-serif';
+        if(str_starts_with($catalog[$name]??'','Lokal'))$name='"'.$name.'", Arial, sans-serif';
+        $css.=$selectors[$selector].'{font-family:'.$name.'}';
+    }
+    return $css;
+}
+add_action('wp_enqueue_scripts',static function(){
+    if(!get_option('ps_type',[]) && !get_option('ps_local_faces',[]))return;
+    wp_register_style(BASE.'-fonts',false,[],null);
+    wp_enqueue_style(BASE.'-fonts');
+    wp_add_inline_style(BASE.'-fonts',face_css());
+},30);
+add_action('enqueue_block_editor_assets',static function(){
+    if(!get_option('ps_type',[]))return;
+    wp_register_style(BASE.'-editor-fonts',false,[],null);
+    wp_enqueue_style(BASE.'-editor-fonts');
+    wp_add_inline_style(BASE.'-editor-fonts',face_css());
+});
+function type_revision($opts){
+    return hash('sha256',serialize([$opts['typography']??[],$opts['font_manager']??[],get_option('ps_type',[])]));
+}
+// Interpolate between 360 and 1440 CSS pixels with rem bounds for text zoom.
+function sb_fluid($pair){
+    [$a,$b]=array_map('intval',$pair);
+    if($a===$b)return ($a/16).'rem';
+    $slope=($b-$a)/1080;
+    return sprintf('clamp(%.4Frem, calc(%.6Frem %s %.6Fvw), %.4Frem)',min($a,$b)/16,($a-360*$slope)/16,$slope<0?'-':'+',abs($slope)*100,max($a,$b)/16);
+}
+function sb_sizes($targets){
+    $sizes=[];
+    foreach($targets as $id=>$row){
+        if(empty($_POST['fluid'][$id]))continue;
+        foreach(['phone','desktop'] as $side){
+            $px=filter_var($_POST[$side][$id]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>10,'max_range'=>120]]);
+            if($px===false)wp_die(sb_text('Bitte eine Größe von 10 bis 120 px wählen.'));
+            $sizes[$id][]=$px;
+        }
+    }
+    return $sizes;
+}
+function sb_weights(){
+    return array_merge(['','inherit','normal','bold','lighter','bolder'],array_map('strval',range(100,900,100)));
+}
+function update_type_rules($opts,$changes,$weights=[],$sizes=[],&$undo=[]){
+    $targets=type_targets($opts);
+    $opts['typography']??=[];
+    $opts['font_manager']??=[];
+    foreach($changes as $id=>$name){
+        if(!isset($targets[$id]))continue;
+        $target=$targets[$id];
+        $weight=$weights[$id]??($target[4]??'');
+        if(($target[3]??'')===$name && ($target[4]??'')===$weight && !isset($sizes[$id]) && !isset($undo[$id]))continue;
+        if(isset($target[2])){
+            $i=substr($target[2],1);
+            $opts['typography'][$i]['fontFamily']=$name;
+            $opts['typography'][$i]['fontWeight']=$weight;
+        }else{
+            $group=['body'=>'base','buttons'=>'content','all-headings'=>'content','primary-menu-items'=>'primaryNavigation'][$id];
+            $opts['typography'][]=['selector'=>$id,'module'=>'core','group'=>$group,'fontFamily'=>$name,'fontWeight'=>$weight];
+            $i=array_key_last($opts['typography']);
+        }
+        $row=&$opts['typography'][$i];
+        $props=array_flip(['fontSize','fontSizeMobile','fontSizeTablet','fontSizeUnit']);
+        $current=array_intersect_key($row,$props);
+        if(isset($undo[$id])&&$current!=$undo[$id]['written'])unset($undo[$id]);
+        if(isset($sizes[$id])){
+            $undo[$id]['before']??=$current;
+            $undo[$id]['written']=['fontSize'=>sb_fluid($sizes[$id]),'fontSizeMobile'=>'','fontSizeTablet'=>'','fontSizeUnit'=>'px'];
+            $row=array_replace($row,$undo[$id]['written']);
+        }elseif(isset($undo[$id])){
+            $row=array_diff_key($row,$props)+$undo[$id]['before'];
+            unset($undo[$id]);
+        }
+        unset($row);
+        if($name!=='' && $name!=='System Default' && !in_array($name,array_column($opts['font_manager'],'fontFamily'),true)){
+            $opts['font_manager'][]=['fontFamily'=>$name,'googleFont'=>false];
+        }
+    }
+    foreach($opts['font_manager'] as &$item){
+        $family=$item['fontFamily']??'';
+        if(in_array($family,$changes,true) && isset(get_option('ps_local_faces',[])[$family]))$item['googleFont']=false;
+    }
+    unset($item);
+    $opts['google_font_display']='swap';
+    return $opts;
+}
+function clear_type_cache(){
+    delete_option('generate_dynamic_css_output');
+    delete_option('generate_dynamic_css_cached_version');
+    $cache=get_option('generatepress_dynamic_css_data',[]);
+    if(isset($cache['updated_time'])){
+        unset($cache['updated_time']);
+        update_option('generatepress_dynamic_css_data',$cache);
+    }
+    do_action('breeze_clear_all_cache');
+}
+function type_guard(){
+    if(!current_user_can('manage_options')||!current_user_can('edit_theme_options'))wp_die(sb_text('Keine Berechtigung.'));
+    check_admin_referer('ps_fonts');
+}
+function type_done(){
+    clear_type_cache();
+    sb_saved(admin_url('admin.php?page=ps-studio&fonts_saved=1#fonts'));
+}
+add_action('admin_post_ps_type',static function(){
+    type_guard();
+    $opts=get_option('generate_settings',[]);
+    if(($_POST['revision']??'')!==type_revision($opts))wp_die(sb_text('Typografie wurde geändert. Bitte neu laden.'));
+    $catalog=font_catalog($opts);
+    $changes=wp_unslash($_POST['font']??[]);
+    $targets=type_targets($opts);
+    if(!is_array($changes)||!isset($changes['body']))wp_die(sb_text('Hauptschrift fehlt.'));
+    foreach($changes as $id=>$name){
+        if(!isset($targets[$id])||!is_string($name)||($name!==''&&!isset($catalog[$name])))wp_die(sb_text('Unbekannte Schrift.'));
+    }
+    $weights=wp_unslash($_POST['weight']??[]);
+    if(!is_array($weights))wp_die(sb_text('Ungültiger Name oder Schriftschnitt.'));
+    foreach($weights as $id=>$w){
+        if(!isset($targets[$id])||!is_string($w)||!in_array($w,sb_weights(),true))wp_die(sb_text('Ungültiger Name oder Schriftschnitt.'));
+    }
+    $sizes=sb_sizes($targets);
+    $undo=get_option('ps_type',[])['size_restore']??[];
+    foreach(array_unique($changes) as $family){
+        if(in_array($catalog[$family]??'',['GeneratePress · Google','Google Fonts'],true))sb_google_import($family);
+    }
+    if(!empty($_POST['sync'])&&gp_dynamic()){
+        $new=update_type_rules($opts,$changes,$weights,$sizes,$undo);
+        if($new!==$opts){
+            update_option('ps_type_backup',['old'=>array_intersect_key($opts,array_flip(['typography','font_manager','google_font_display'])),'studio'=>get_option('ps_type',[]),'after'=>type_revision_for_restore($new)],false);
+            update_option('generate_settings',$new);
+            if(get_option('generate_settings')!==$new)wp_die(sb_text('GeneratePress konnte nicht gespeichert werden.'));
+        }
+        $changes['sync']=true;
+    }
+    $changes['sizes']=$sizes;
+    $changes['size_restore']=$undo;
+    $changes['weights']=$weights;
+    update_option('ps_type',$changes,false);
+    type_done();
+});
+function type_revision_for_restore($opts){
+    return hash('sha256',serialize([$opts['typography']??[],$opts['font_manager']??[],$opts['google_font_display']??null]));
+}
+add_action('admin_post_ps_type_restore',static function(){
+    type_guard();
+    $backup=get_option('ps_type_backup');
+    $opts=get_option('generate_settings',[]);
+    if(!$backup||$backup['after']!==type_revision_for_restore($opts))wp_die(sb_text('GeneratePress wurde inzwischen geändert. Wiederherstellung abgebrochen.'));
+    foreach(['typography','font_manager','google_font_display'] as $key){
+        if(isset($backup['old'][$key]))$opts[$key]=$backup['old'][$key];else unset($opts[$key]);
+    }
+    update_option('generate_settings',$opts);
+    update_option('ps_type',$backup['studio'],false);
+    delete_option('ps_type_backup');
+    type_done();
+});
+// Local snapshot of the WordPress Google Fonts collection. No third-party requests from the picker.
+function sb_font_list(){
+    static $list;
+    return $list??=json_decode(file_get_contents(__DIR__.'/google-fonts.json'),true)?:[];
+}
+function sb_google_import($family){
+    if(!current_user_can('upload_files'))wp_die(sb_text('Keine Berechtigung.'));
+    $sources=sb_font_list()[$family]??[];
+    if(!$sources)wp_die(sb_text('Google-Schrift nicht verfügbar. Bitte eine andere Schrift wählen oder eine WOFF2-Datei hochladen.'));
+    $stored=get_option('ps_local_faces',[])[$family]??[];
+    $bad=sb_text('Lokaler Import fehlgeschlagen. Bitte die Verbindung prüfen und erneut versuchen.');
+    $uploads=wp_upload_dir();
+    $dir=$uploads['basedir'].'/smartbeaver-fonts';
+    if($uploads['error']||!wp_mkdir_p($dir))wp_die($bad);
+    foreach($sources as $key=>$path){
+        if(!preg_match('~^[a-zA-Z0-9_/-]+\.woff2$~D',$path))wp_die($bad);
+        $filename=sanitize_title($family).'-'.$key.'-'.substr(hash('sha256',$path),0,16).'.woff2';
+        $file=$dir.'/'.$filename;
+        if(!is_file($file)){
+            $r=wp_safe_remote_get('https://fonts.gstatic.com/s/'.$path,['redirection'=>0,'timeout'=>12,'limit_response_size'=>5242881]);
+            if(is_wp_error($r)||wp_remote_retrieve_response_code($r)!==200)wp_die($bad);
+            $data=wp_remote_retrieve_body($r);
+            if(strlen($data)<48||strlen($data)>5242880||substr($data,0,4)!=='wOF2'||unpack('N',substr($data,8,4))[1]!==strlen($data))wp_die($bad);
+            $tmp=$file.'.'.wp_generate_password(12,false).'.tmp';
+            if(file_put_contents($tmp,$data,LOCK_EX)!==strlen($data)||!rename($tmp,$file)){
+                wp_delete_file($tmp);
+                wp_die($bad);
+            }
+        }
+        $stored[$key]=$uploads['baseurl'].'/smartbeaver-fonts/'.$filename;
+    }
+    $faces=get_option('ps_local_faces',[]);
+    $faces[$family]=$stored;
+    update_option('ps_local_faces',$faces,false);
+    if((get_option('ps_local_faces',[])[$family]??[])!==$stored)wp_die($bad);
+}
+function sb_font_result($name){
+    wp_send_json_success(['family'=>$name,'css'=>face_css(),'weights'=>array_values(array_filter(array_keys(get_option('ps_local_faces',[])[$name]??[]),'is_numeric'))]);
+}
+add_action('wp_ajax_ps_google',static function(){
+    type_guard();
+    if(!current_user_can('upload_files'))wp_die(sb_text('Keine Berechtigung.'));
+    $name=sanitize_text_field(wp_unslash($_POST['family']??''));
+    sb_google_import($name);
+    sb_font_result($name);
+});
+add_action('wp_ajax_ps_font_upload',static function(){
+    type_guard();
+    if(!current_user_can('upload_files'))wp_die(sb_text('Keine Berechtigung.'));
+    $name=trim(wp_unslash($_POST['family']??''));
+    $weight=(int)($_POST['weight']??0);
+    $file=$_FILES['woff']??[];
+    if(!preg_match('/^[\pL][\pL\pN _-]{0,62}$/uD',$name)||!in_array($weight,range(100,900,100),true))wp_die(sb_text('Ungültiger Name oder Schriftschnitt.'));
+    $faces=get_option('ps_local_faces',[]);
+    if(!isset($faces[$name])&&isset(font_catalog(get_option('generate_settings',[]))[$name]))wp_die(sb_text('Name bereits vergeben. Bitte einen eigenen Familiennamen verwenden.'));
+    if(isset($faces[$name][$weight]))wp_die(sb_text('Dieser Schnitt ist schon vorhanden.'));
+    if(!empty($file['error'])||empty($file['tmp_name'])||!is_uploaded_file($file['tmp_name'])||$file['size']>5242880||$file['size']<48||strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))!=='woff2')wp_die(sb_text('Bitte eine WOFF2-Datei bis 5 MB wählen.'));
+    $header=file_get_contents($file['tmp_name'],false,null,0,12);
+    if(substr($header,0,4)!=='wOF2'||unpack('N',substr($header,8,4))[1]!==filesize($file['tmp_name']))wp_die(sb_text('Ungültige WOFF2-Datei.'));
+    $file['name']=sanitize_title($name).'-'.$weight.'.woff2';
+    require_once ABSPATH.'wp-admin/includes/file.php';
+    $allow=static fn($types)=>array_merge($types,['woff2'=>'font/woff2']);
+    add_filter('upload_mimes',$allow);
+    try{
+        $result=wp_handle_upload($file,['test_form'=>false,'mimes'=>['woff2'=>'font/woff2']]);
+    }finally{
+        remove_filter('upload_mimes',$allow);
+    }
+    if(isset($result['error']))wp_die(esc_html($result['error']));
+    $faces[$name][$weight]=$result['url'];
+    update_option('ps_local_faces',$faces,false);
+    sb_font_result($name);
+});
+function type_panel(){
+    if(!current_user_can('edit_theme_options'))return;
+    $opts=get_option('generate_settings',[]);
+    $catalog=font_catalog($opts);
+    $local=get_option('ps_type',[]);
+    $sync=gp_dynamic()&&(!isset($local['body'])||!empty($local['sync']));
+    $action=esc_url(admin_url('admin-post.php'));
+    ?>
+    <h2>Schriften</h2>
+    <p><?php echo sb_i('Wähle zuerst die Hauptschrift. Überschriften, Menü und Buttons kannst du danach einzeln anpassen.','Start with the main font. You can then adjust headings, navigation and buttons individually.'); ?></p>
+    <div class="sb-type-guide">
+    <div><div aria-hidden="true"><span style="font-family:Georgia,serif">Aa</span><span style="font-family:Arial,sans-serif">Aa</span></div>
+    <strong><?php echo sb_i('Schrift wählen','Font family'); ?></strong>
+    <p><?php echo sb_i('„Erben“ übernimmt die Schrift des übergeordneten Bereichs. „GP“ zeigt die bisherige Wahl in GeneratePress.','Inherit uses the parent’s font. GP shows the saved GeneratePress setting.'); ?></p></div>
+    <div><div aria-hidden="true"><span style="font-weight:400">Aa</span><span style="font-weight:700">Aa</span></div>
+    <strong><?php echo sb_i('Gewicht','Weight'); ?></strong>
+    <p><?php echo sb_i('400 ist normal, 700 ist fett. „Lokal“ zeigt, welche Stärken du schon hochgeladen hast.','400 is regular and 700 is bold. Local lists the weights you have uploaded.'); ?></p></div>
+    <div><div aria-hidden="true"><span class="dashicons dashicons-smartphone"></span><span style="font-size:16px">Aa</span><span class="dashicons dashicons-desktop"></span><span style="font-size:24px">Aa</span></div>
+    <strong><?php echo sb_i('Flexible Schriftgröße','Fluid font size'); ?></strong>
+    <p><?php echo sb_i('Lege eine Größe für Handy und Desktop fest. Dazwischen passt sich die Schrift stufenlos an. Gleiche Werte halten sie konstant.','Set sizes for phone and desktop. Text scales smoothly between them. Use equal sizes to keep it fixed.'); ?></p></div>
+    </div>
+    <?php if(!isset($local['body'])): ?><p>Lexend Deca ist vorausgewählt. Erst beim Speichern oder Installieren wird die gewählte Schrift lokal geladen. Bis dahin gilt die Schrift des Themes.</p><?php endif; ?>
+    <?php if(isset($_GET['fonts_saved']))echo '<p role="status">Gespeichert.</p>'; ?>
+    <style id="sb-font-css"><?php echo face_css(); ?></style><style>
+    .hs-type-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+    .hs-type-row label{width:205px;overflow-wrap:anywhere}
+    .hs-type-row select{max-width:100%;width:310px}
+    .hs-type-row span{font-size:20px;line-height:1.35}
+    </style>
+    <details class="sb-font-help"><summary><?php echo sb_i('Schriften ergänzen und Änderungen zurücksetzen','Adding fonts and undoing changes'); ?></summary>
+    <p><?php echo sb_i('Ergänze fehlende Stärken über „Hochladen“. Sonst verwendet der Browser die nächste verfügbare Stärke. Die flexible Größe richtet sich nach Bildschirmbreiten von 360 bis 1440 px.','Use Upload to add missing weights. Otherwise the browser selects the nearest available weight. Fluid type scales between screen widths of 360 and 1440 px.'); ?></p>
+    <p><?php echo sb_i('Nach „Schriften speichern“ kannst du die letzte Übernahme rückgängig machen, solange du die Typografie in GeneratePress nicht erneut änderst.','After saving, you can undo the last change until the typography in GeneratePress changes again.'); ?></p>
+    <p>Lokale Studio-Schriften verwenden font-display: swap. Systemschriften benötigen keinen Download.</p>
+    <p>Die Vorschau verwendet verfügbare Schriften. Zusätzliche Regeln aus GeneratePress gelten für das Theme. Direkte Schriftangaben einzelner Blöcke bleiben erhalten.</p>
+    </details>
+    <form method="post" action="<?php echo $action; ?>" id="hs-type" data-faces="<?php echo esc_attr(wp_json_encode(array_map(static fn($f)=>array_values(array_filter(array_keys($f),'is_numeric')),get_option('ps_local_faces',[])))); ?>">
+    <input type="hidden" name="action" value="ps_type">
+    <input type="hidden" name="revision" value="<?php echo esc_attr(type_revision($opts)); ?>">
+    <?php wp_nonce_field('ps_fonts');
+    foreach(type_targets($opts) as $key=>$target):
+        $gp=$target[3]??'';
+        $chosenWeight=$sync?($target[4]??''):($local['weights'][$key]??($target[4]??''));
+        $name=!empty($local['sync'])&&gp_dynamic()?$gp:($local[$key]??($key==='body'?'Lexend Deca':$gp));
+        if(!in_array($key,['body','buttons','primary-menu-items','all-headings'],true)&&!gp_dynamic())continue;
+        ?>
+        <div class="hs-type-row">
+        <label for="hs-face-<?php echo esc_attr($key); ?>"><?php echo esc_html($target[0]); ?><br><small>GP · <?php echo esc_html($gp?:'Geerbt'); ?></small></label>
+        <select id="hs-face-<?php echo esc_attr($key); ?>" name="font[<?php echo esc_attr($key); ?>]">
+        <option value=""><?php echo $key==='body'?'Theme-Standard':'Erben'; ?></option>
+        <?php if($name!==''&&!isset($catalog[$name])): ?><option value="" selected disabled>Unverändert · <?php echo esc_html($name); ?></option><?php endif; ?>
+        <?php foreach($catalog as $font=>$source): ?><option value="<?php echo esc_attr($font); ?>" <?php selected($name,$font); ?>><?php echo esc_html($font.' · '.$source); ?></option><?php endforeach; ?>
+        </select>
+        <label class="sb-weight">Gewicht
+        <select name="weight[<?php echo esc_attr($key); ?>]">
+        <?php foreach(sb_weights() as $w): ?>
+        <option value="<?php echo esc_attr($w); ?>" <?php selected($chosenWeight,$w); ?>><?php echo esc_html([''=>'Standard','inherit'=>'Erben','normal'=>'400 · Regular','bold'=>'700 · Bold','lighter'=>'Leichter','bolder'=>'Fetter'][$w]??$w); ?></option>
+        <?php endforeach; ?>
+        </select></label>
+        <span>Aa · Smart 0123 ÄÖÜ</span>
+        <div class="sb-import-tools"><button class="button" type="button" data-import="google">Google Fonts</button><button class="button" type="button" data-import="upload">Hochladen</button></div>
+        <?php
+        $preset=['body'=>[16,17],'all-headings'=>[24,42],'h1'=>[38,92],'h2'=>[23,42],'primary-menu-items'=>[16,15],'buttons'=>[14,15]];
+        $pair=$local['sizes'][$key]??($preset[$target[1]]??[16,18]);
+        ?>
+        <div class="sb-fluid">
+        <label><input type="checkbox" name="fluid[<?php echo esc_attr($key); ?>]" value="1" <?php checked(isset($local['sizes'][$key])); ?>> Flexible Schriftgröße</label>
+        <div class="sb-limits">
+        <?php foreach(['phone'=>'Handy','desktop'=>'Desktop'] as $side=>$label): $value=$pair[$side==='phone'?0:1]; ?>
+        <label><?php echo $label; ?><output><?php echo (int)$value; ?> px</output>
+        <input type="range" min="10" max="120" step="1" name="<?php echo esc_attr($side.'['.$key.']'); ?>" value="<?php echo (int)$value; ?>"></label>
+        <?php endforeach; ?>
+        <div class="sb-sample">Aa · SmartBeaver</div>
+        </div></div>
+        </div>
+    <?php endforeach; ?>
+    <?php if(gp_dynamic()): ?>
+    <p><label><input type="checkbox" name="sync" value="1" <?php checked($sync); ?>> Auch in GeneratePress speichern und dessen Google-Font-Anzeige auf „swap“ setzen</label></p>
+    <p>Beim Speichern werden ausgewählte Google-Schriften lokal installiert. Mit der Synchronisierung stellt GeneratePress diese Familien auf lokale Dateien um.</p>
+    <?php else: ?><p>Die Synchronisation benötigt die dynamische Typografie von GeneratePress. Änderungen gelten nur für das Portfolio.</p><?php endif; ?>
+    <button class="button button-primary">Schriften speichern</button>
+    </form>
+    <?php if(get_option('ps_type_backup')): ?>
+    <form method="post" action="<?php echo $action; ?>"><input type="hidden" name="action" value="ps_type_restore"><?php wp_nonce_field('ps_fonts'); ?><p><button class="button">Letzte GeneratePress-Übernahme rückgängig machen</button></p></form>
+    <?php endif; ?>
+    <dialog id="sb-font-dialog" aria-labelledby="sb-font-title">
+    <h3 id="sb-font-title">Lokale Schrift hinzufügen</h3>
+    <form data-source="google" method="post">
+    <input type="hidden" name="action" value="ps_google">
+    <?php wp_nonce_field('ps_fonts','_wpnonce',false); ?>
+    <p>Wähle eine Schrift aus der Liste. Der Server lädt die verfügbaren Schnitte einmalig von Google herunter. Erst „Schriften speichern“ übernimmt die Zuordnung.</p>
+    <label>Schrift suchen<input type="search" list="sb-google-list" name="family" required autocomplete="off"></label>
+    <datalist id="sb-google-list"><?php foreach(array_keys(sb_font_list()) as $family)echo '<option value="'.esc_attr($family).'"></option>'; ?></datalist>
+    <button class="button button-primary">Lokal installieren</button>
+    </form>
+    <form data-source="upload" method="post" enctype="multipart/form-data" action="<?php echo $action; ?>">
+    <input type="hidden" name="action" value="ps_font_upload">
+    <?php wp_nonce_field('ps_fonts'); ?>
+    <p>Für jeden normalen Schnitt eine lizenzierte, statische WOFF2-Datei bis 5 MB hochladen. Für weitere Gewichte denselben Namen verwenden.</p>
+    <label>Familie <input name="family" maxlength="63" required></label>
+    <label>Gewicht <select name="weight"><?php foreach(range(100,900,100) as $weight)echo '<option '.selected(400,$weight,false).'>'.$weight.'</option>'; ?></select></label>
+    <input type="file" name="woff" accept=".woff2" required><button class="button">Schrift hinzufügen</button>
+    </form>
+    <p role="status" hidden></p>
+    <button class="button" type="button" data-close>Schließen</button>
+    </dialog>
+    <?php
+}
+
+// GeneratePress can emit hints even after the font files have been localized.
+function sb_font_hints($urls,$relation){
+    if(is_admin() || !is_page() || !role(get_queried_object_id()) || !in_array($relation,['preconnect','dns-prefetch'],true))return $urls;
+    return array_filter($urls,static function($entry){
+        $href=is_array($entry)?($entry['href']??''):$entry;
+        if(!is_string($href))return true;
+        if(!str_contains($href,'//'))$href='//'.$href;
+        $host=strtolower(rtrim((string)wp_parse_url($href,PHP_URL_HOST),'.'));
+        return !in_array($host,['fonts.gstatic.com','fonts.googleapis.com'],true);
+    });
+}
+add_filter('wp_resource_hints',__NAMESPACE__.'\\sb_font_hints',PHP_INT_MAX,2);
