@@ -284,6 +284,15 @@ jQuery(function($){
  const saved=new Map();
  function capture(){for(const f of formsToSave)saved.set(f,snapshot(f))}
  capture();
+ // The crop dialog commits only one homepage addition. Keep unrelated edits dirty.
+ photosForm?.addEventListener('sb-home-added',()=>{
+  if(!saved.has(photosForm))return;
+  const entries=JSON.parse(saved.get(photosForm));
+  for(const entry of entries){
+   if(['photos[home]','gallery_revision'].includes(entry[0]))entry[1]=photosForm.elements.namedItem(entry[0]).value;
+  }
+  saved.set(photosForm,JSON.stringify(entries));
+ });
  // Loaded design files remain previews until explicitly applied.
  let beforeImport;
  root.addEventListener('sb-before-import',()=>beforeImport=new Map(formsToSave.map(f=>[f,snapshot(f)])));

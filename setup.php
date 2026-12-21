@@ -53,7 +53,8 @@ function setup_panel(){
     ?>
     <h2>Einrichtung</h2>
     <?php if(isset($_GET['configured']))echo '<p role="status">Zuordnung gespeichert.</p>'; ?>
-    <p><?php echo sb_i('Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout. Dein Theme bleibt aktiv. Die Startseite deiner Website legst du separat unter „Einstellungen → Lesen“ fest.','Only assigned pages and series use the portfolio layout. Your theme stays active. Set the front page of your site separately under Settings → Reading.'); ?></p>
+    <?php if(!$home)sb_starter_panel(); ?>
+    <p><?php echo sb_i('Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout. Dein Theme bleibt aktiv. Bei manueller Einrichtung wählst du die Startseite unter „Einstellungen → Lesen“.','Only assigned pages and series use the portfolio layout. Your theme stays active. For manual setup, choose your homepage under Settings → Reading.'); ?></p>
     <?php if(!$home && current_user_can(get_post_type_object('page')->cap->create_posts)): ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="sb-form-guide">
         <input type="hidden" name="action" value="ps_create_home"><?php wp_nonce_field('ps_create_home'); ?>
@@ -62,6 +63,12 @@ function setup_panel(){
         <button type="submit" class="button button-primary"><?php echo sb_i('Leere Portfolio-Seite anlegen','Create blank portfolio page'); ?></button></div>
     </form>
     <?php elseif($home && role($home)==='home' && current_user_can('edit_post',$home)): ?>
+    <?php if(get_post_meta($home,'_ps_starter',true)==='home'): ?>
+    <p role="status"><?php echo sb_i('Bearbeite die Startseite, News und die drei Beiträge unter „Galerien & Reihenfolge“. News ist eine einspaltige Serie. Das Kontaktformular sendet an die Administrationsadresse von WordPress.','Edit the homepage, News and the three posts in Galleries & order. News is a single-column series. The contact form sends to the WordPress administration email address.'); ?>
+    <?php if($config['imprint'] && str_contains((string)get_post_field('post_content',$config['imprint']),'sb-placeholder-notice')): ?>
+        <a href="<?php echo esc_url(get_edit_post_link($config['imprint'])); ?>"><?php echo sb_i('Blindtext im Impressum ersetzen','Replace the sample legal notice'); ?></a>
+    <?php endif; ?></p>
+    <?php endif; ?>
     <div class="sb-form-guide"><div>
         <h3><?php echo esc_html(get_the_title($home)); ?> · <?php echo esc_html(get_post_status_object(get_post_status($home))->label??''); ?></h3>
         <p><?php echo sb_i('Sobald du Fotos hinzufügst, erscheint die Galerie anstelle des Seiteninhalts. Der Inhalt bleibt im Editor erhalten.','Once you add photos, the gallery replaces the page content on screen. The content stays in the editor.'); ?></p>
@@ -205,6 +212,10 @@ function portfolio_content($key){
     echo '<div data-hs="'.esc_attr($key).'"><div>';
     the_content();
     echo '</div>';
-    if($key==='contact'&&!has_block('generateblocks-pro/form-render'))echo render_part('',['attrs'=>['htmlAttributes'=>['data-hs'=>'form']]]);
+    if($key==='contact'&&!has_block('generateblocks-pro/form-render')){
+        $form=render_part('',['attrs'=>['htmlAttributes'=>['data-hs'=>'form']]]);
+        if(sb_starter_form_enabled(get_the_ID()))sb_starter_form();
+        else echo $form;
+    }
     echo '</div>';
 }

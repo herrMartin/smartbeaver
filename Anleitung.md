@@ -2,6 +2,19 @@
 
 SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
 
+## Start mit Beispielbildern
+
+Auf einer leeren Website öffnest du **Website → Einrichtung**, setzt den Bestätigungshaken und klickst auf **Beispielportfolio veröffentlichen**. SmartBeaver veröffentlicht sofort fünf Seiten und drei Beiträge und legt „Portfolio“ als WordPress-Startseite fest. Beim Installieren oder Aktualisieren allein passiert das nicht. Die WordPress-Beispielseite, der erste Begrüßungsbeitrag und der Datenschutzentwurf können bestehen bleiben.
+
+- Unter **Portfolio → Galerien & Reihenfolge** tauschst du die [zwölf mitgelieferten CC0-Bilder](CREDITS.md) aus. Die Beiträge **post1**, **post2** und **post3** enthalten je vier davon und stehen untereinander im Serienmenü.
+- **News** ist eine Seite mit eigener einspaltiger Serie im Hauptmenü. Ihre Bildauswahl ist unabhängig. Die Texte von **About** und **Contact** bearbeitest du im WordPress-Editor.
+- **Contact** sendet E-Mail-Adresse und Nachricht über WordPress an die Administrationsadresse. Prüfe den Mailversand beim Hoster. SmartBeaver führt kein Nachrichtenarchiv. Zur Begrenzung der Anfragen speichert es kurzzeitig einen Hash der Netzwerkadresse.
+- Ersetze den Blindtext im verlinkten **Impressum** vor der Nutzung. Prüfe auch die Datenschutzhinweise und das Kontaktformular.
+
+## Fotos im Ausschnitt-Dialog durchgehen
+
+Die Pfeile **←** und **→** speichern den geänderten Fokuspunkt und wechseln in der aktuellen Reihenfolge zum vorigen oder nächsten ausgewählten Foto. Bei aktivem Schieberegler verstellen die Pfeiltasten den Wert. **Zur Startseite hinzufügen** speichert nur diese eine Ergänzung sofort. Andere Änderungen an den Galerien speicherst du wie gewohnt separat.
+
 ## Installation und erste Schritte
 
 **Direkt zu einem Bereich**  

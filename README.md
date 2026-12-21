@@ -29,7 +29,16 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 
 To jump to a specific tab, hover over the beaver icon or tap it on a touchscreen. With the icon focused, press **Enter** to open the menu, **Tab** to move through links and **Esc** to close it. The shortcuts follow your Studio language and show only the available tabs.
 
-## Build your first portfolio
+## Start with a sample portfolio
+
+On an empty site open **Website → Setup**. Check the publication box and select **Publish sample portfolio**. This publishes five pages and three posts immediately and sets Portfolio as the WordPress front page. Installing or updating the plugin alone creates no content. The standard WordPress welcome post, sample page and privacy draft can stay.
+
+- **Portfolio** starts with [12 bundled CC0 images](CREDITS.md). Replace them in **Portfolio → Galleries & order**. The three posts reuse four images each under **Series → post1, post2, post3**.
+- **News** is a page assigned as a single-column series with its own main menu link. Change its selection independently. Edit **About** and the introduction on **Contact** in the block editor.
+- **Contact** sends plain text to the WordPress administration email using `wp_mail`. The sender address is used for replies. Check mail delivery on your host. SmartBeaver stores no message archive. To reduce spam it briefly stores a keyed hash of the network address for rate limiting.
+- **Impressum** is linked in the portfolio footer. Replace its placeholder text with your own information before using the site. Review the privacy page and contact form as well.
+
+## Set up a portfolio manually
 
 1. **Start with a page.** Open **Website → Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
 2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
@@ -68,6 +77,10 @@ Starting with **1.17.1**, the active plugin checks the latest stable SmartBeaver
 The checker requests [a signed manifest](https://github.com/herrMartin/smartbeaver/releases/latest/download/smartbeaver-manifest.json) from GitHub. It downloads the versioned ZIP only during installation and checks its SHA-256 digest against the signed value. GitHub and its download hosts receive the server’s network request. No photos, settings, site address or GitHub token are included by the updater.
 
 **For maintainers.** Each stable `vX.Y.Z` release must attach the matching `smartbeaver-X.Y.Z.zip` and `smartbeaver-manifest.json` together. The manifest contains the slug, version, SHA-256 digest and signature of the release. Automatic GitHub source archives are not installation packages.
+
+## Move between crops
+
+In **Galleries & order**, open **Crop**. Use **←** and **→** to save changes to the focal point and move through the selected photos in gallery order. When a slider has focus, the arrow keys adjust that slider. **Add to homepage** saves that one addition immediately. Gallery reordering and other selections keep their own save controls.
 
 ## Optional integrations
 

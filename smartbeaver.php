@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 1.17.3
+ * Version: 1.18.0
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -14,6 +14,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/setup.php';
+require_once __DIR__.'/starter-contact.php';
 const BASE = 'smartbeaver';
 // Use the WordPress plugin header for the admin badge and all asset versions.
 function sb_version(){

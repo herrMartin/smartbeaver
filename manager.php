@@ -338,11 +338,31 @@ function sb_focus_views($id,$selection=null){
     }
     return $views;
 }
+function sb_focus_add_home($id,$revision){
+    $page=pages()['home']??0;
+    if(!$page||!current_user_can('manage_options')||!current_user_can('edit_post',$page)
+        ||!current_user_can('edit_post',$id)||!wp_attachment_is_image($id))return new \WP_Error('access');
+    $current=sb_gallery_snapshot();
+    if($revision!==sb_gallery_revision($current))return new \WP_Error('stale');
+    $selected=get_option('ps_photos',[]);
+    if(!in_array($id,$current['home'],true)){
+        $current['home'][]=$id;
+        $selected['home']=$current['home'];
+        save_galleries($selected);
+        if(get_option('ps_photos',[])!==$selected)return new \WP_Error('failed');
+    }
+    return ['home'=>$current['home'],'revision'=>sb_gallery_revision($current)];
+}
 add_action('wp_ajax_ps_focus',static function(){
     check_ajax_referer('ps_focus','nonce');
     $id=absint($_POST['id']??0);
     if(!$id||!current_user_can('manage_options')||!current_user_can('edit_post',$id)||!wp_attachment_is_image($id))wp_send_json_error(null,403);
     if(($_POST['mode']??'')==='save')wp_send_json_success(sb_focus_set($id,$_POST['x']??null,$_POST['y']??null));
+    if(($_POST['mode']??'')==='add_home'){
+        $added=sb_focus_add_home($id,$_POST['gallery_revision']??'');
+        if(is_wp_error($added))wp_send_json_error(null,$added->get_error_code()==='stale'?409:400);
+        wp_send_json_success($added);
+    }
     $selection=null;
     if(isset($_POST['photos'])){
         $reset=$_POST['reset']??[];
@@ -367,8 +387,21 @@ function sb_manager_panel(){
     <div class="hs-section" data-tab="types" data-action="ps_types" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_types')); ?>"><?php sb_types_panel(); ?></div>
     <div class="hs-section" data-tab="updates"><?php sb_updates_panel(); ?></div>
     <dialog id="sb-focus" aria-labelledby="sb-focus-title" data-action="ps_focus" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_focus')); ?>">
-        <h2 id="sb-focus-title"><?php echo sb_i('Bildausschnitt festlegen','Set the crop'); ?></h2>
-        <p><?php echo sb_i('Ziehe den Kreis auf dein Motiv. Die Geräte zeigen die aktuelle Auswahl in veröffentlichten Galerien. Unter „Formate“ vergleichst du fünf Zuschnitte.','Drag the circle onto your subject. Devices show your current selection in published galleries. Compare five crops under Formats.'); ?></p>
+        <div class="sb-focus-head">
+            <h2 id="sb-focus-title"><?php echo sb_i('Bildausschnitt festlegen','Set the crop'); ?></h2>
+            <div class="sb-focus-controls">
+                <?php if(!empty(pages()['home'])&&current_user_can('edit_post',pages()['home'])): ?>
+                <button type="button" class="button" data-focus-home><?php echo sb_i('Zur Startseite hinzufügen','Add to homepage'); ?></button>
+                <?php endif; ?>
+                <div class="sb-focus-pager">
+                    <?php $previous=sb_i('Speichern und zum vorherigen Foto','Save and go to previous photo');$next=sb_i('Speichern und zum nächsten Foto','Save and go to next photo'); ?>
+                    <button type="button" class="button" data-step="-1" aria-label="<?php echo esc_attr($previous); ?>" title="<?php echo esc_attr($previous); ?>">←</button>
+                    <span aria-live="polite"></span>
+                    <button type="button" class="button" data-step="1" aria-label="<?php echo esc_attr($next); ?>" title="<?php echo esc_attr($next); ?>">→</button>
+                </div>
+            </div>
+        </div>
+        <p><?php echo sb_i('Ziehe den Kreis auf dein Motiv. Die Pfeile speichern den Fokuspunkt und wechseln das Foto. Unter „Formate“ vergleichst du fünf Zuschnitte.','Drag the circle onto your subject. The arrows save the focal point and switch photos. Compare five crops under Formats.'); ?></p>
         <div class="sb-crops" hidden>
             <div class="sb-original"><img alt="" draggable="false"><i></i></div>
             <div class="sb-preview-panel">

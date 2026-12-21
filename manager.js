@@ -159,57 +159,132 @@ jQuery(function(){
   draw();
  }
  photo.onpointerdown=event=>{
-  if(event.button!==0||!event.isPrimary)return;
+  if(busy||event.button!==0||!event.isPrimary)return;
   photo.setPointerCapture(event.pointerId);locate(event);
  };
- photo.onpointermove=event=>{if(photo.hasPointerCapture(event.pointerId))locate(event)};
+ photo.onpointermove=event=>{if(!busy&&photo.hasPointerCapture(event.pointerId))locate(event)};
  dialog.querySelector('[data-center]').onclick=()=>{x.value=y.value=50;draw()};
  dialog.querySelector('[data-close-focus]').onclick=()=>dialog.close();
- async function openFocus(value){
-  const token=++sequence;
-  id=value;
-  save.disabled=true;crops.hidden=true;
-  status.textContent=t('Lade Bild …','Loading image …');
-  dialog.showModal();
-  try{
-   const args={id};
-   if(galleryForm){
-    const formData=new FormData(galleryForm);
-    for(const field of galleryForm.querySelectorAll('.hs-set input[type=hidden]')){
-     const key=field.closest('.hs-set').dataset.gallery,reset='reset['+key+']';
-     const ids=formData.get(field.name);
-     if(ids===field.value&&!formData.has(reset))continue;
-     args.gallery_revision=formData.get('gallery_revision');
-     args[field.name]=ids;
-     if(formData.has(reset))args[reset]='1';
-    }
+ const pager=dialog.querySelector('.sb-focus-pager'),addHome=dialog.querySelector('[data-focus-home]');
+ const back=pager.querySelector('[data-step="-1"]'),forward=pager.querySelector('[data-step="1"]');
+ const cancel=dialog.querySelector('[data-close-focus]');
+ let queue=[],position=0,busy=false,point='';
+ function controls(lock){
+  busy=lock;
+  dialog.setAttribute('aria-busy',String(lock));
+  const inactive=lock||crops.hidden;
+  for(const control of [x,y,save,dialog.querySelector('[data-center]')])control.disabled=inactive;
+  photo.inert=inactive;
+  cancel.disabled=lock&&!crops.hidden;
+  pager.hidden=queue.length<2;
+  pager.querySelector('span').textContent=(position+1)+' / '+queue.length;
+  back.disabled=inactive||position===0;
+  forward.disabled=inactive||position===queue.length-1;
+  if(!addHome||!home)return;
+  const selected=fields(home).some(input=>input.checked&&input.value===id);
+  const added=selected&&galleryForm.elements.namedItem('photos[home]').value.split(',').includes(id);
+  addHome.disabled=inactive||added||resetting(home);
+  addHome.textContent=added?t('✓ Auf der Startseite','✓ On homepage'):t('Zur Startseite hinzufügen','Add to homepage');
+ }
+ dialog.oncancel=event=>{if(cancel.disabled)event.preventDefault()};
+ function previewArgs(value){
+  const args={id:value};
+  if(galleryForm){
+   const formData=new FormData(galleryForm);
+   for(const field of galleryForm.querySelectorAll('.hs-set input[type=hidden]')){
+    const key=field.closest('.hs-set').dataset.gallery,reset='reset['+key+']';
+    const ids=formData.get(field.name);
+    if(ids===field.value&&!formData.has(reset))continue;
+    args.gallery_revision=formData.get('gallery_revision');
+    args[field.name]=ids;
+    if(formData.has(reset))args[reset]='1';
    }
-   const data=await request(dialog,args);
+  }
+  return args;
+ }
+ async function loadPhoto(index){
+  const token=++sequence,value=queue[index].value;
+  controls(true);
+  status.textContent=t('Lade Bild …','Loading image …');
+  try{
+   const args=previewArgs(value),data=await request(dialog,args);
    if(token!==sequence||!dialog.open)return;
    if(!data.url)throw Error();
-   original.src=data.url;
-   await original.decode();
+   const image=new Image();
+   image.src=data.url;
+   await image.decode();
    if(token!==sequence||!dialog.open)return;
+   id=value;position=index;
+   original.src=image.src;
    [x.value,y.value]=data.point;
+   point=x.value+','+y.value;
    views=data.views;
-   draw();renderViews();crops.hidden=false;save.disabled=false;
-   status.textContent=args.gallery_revision?t('Vorschau mit ungespeicherten Galerieänderungen. Hier speicherst du nur den Fokuspunkt.','Preview includes unsaved gallery changes. Only the focal point is saved here.'):t('Der Fokuspunkt gilt für alle Zuschnitte. Original und Vollbild bleiben unverändert.','The focal point applies to all crops. The original and full-screen view stay unchanged.');
-  }catch{if(token===sequence)status.textContent=error}
+   draw();renderViews();crops.hidden=false;
+   status.textContent=args.gallery_revision?t('Die Vorschau enthält ungespeicherte Galerieänderungen.','Preview includes unsaved gallery changes.'):t('Der Fokuspunkt gilt für alle Zuschnitte. Original und Vollbild bleiben unverändert.','The focal point applies to all crops. The original and full-screen view stay unchanged.');
+  }catch{
+   if(token===sequence)status.textContent=t('Das Foto konnte nicht geladen werden. Bitte erneut versuchen.','Could not load photo. Please try again.');
+  }finally{if(token===sequence)controls(false)}
  }
- save.onclick=async()=>{
-  save.disabled=true;
-  const token=sequence;
+ function openFocus(field){
+  queue=fields(field.closest('.hs-set')).filter(item=>item===field||(item.checked&&item.closest('label').querySelector('img')));
+  position=queue.indexOf(field);id=field.value;
+  crops.hidden=true;
+  controls(true);
+  dialog.showModal();
+  dialog.scrollTop=0;
+  loadPhoto(position);
+ }
+ async function commit(step){
+  if(busy||crops.hidden||!queue[position+step])return;
+  controls(true);
   try{
-   const savedId=id;
-   await request(dialog,{mode:'save',id,x:x.value,y:y.value});
-   for(const input of root.querySelectorAll('.hs-sort label input')){
-    if(input.value!==savedId)continue;
-    input.closest('label').dataset.focused='1';
-    const button=input.closest('.sb-tile')?.querySelector('.sb-focus-btn');
-    if(button)button.title=t('Fokuspunkt bearbeiten','Edit focal point');
+   if(!step||point!==x.value+','+y.value){
+    status.textContent=t('Speichere Fokuspunkt …','Saving focal point …');
+    await request(dialog,{mode:'save',id,x:x.value,y:y.value});
+    point=x.value+','+y.value;
+    for(const input of root.querySelectorAll('.hs-sort label input')){
+     if(input.value!==id)continue;
+     input.closest('label').dataset.focused='1';
+     const button=input.closest('.sb-tile')?.querySelector('.sb-focus-btn');
+     if(button)button.title=t('Fokuspunkt bearbeiten','Edit focal point');
+    }
    }
-   if(token===sequence)dialog.close();
-  }catch{if(token===sequence){status.textContent=error;save.disabled=false}}
+  }catch{
+   status.textContent=t('Fokuspunkt nicht gespeichert. Bitte erneut versuchen.','Focal point not saved. Please try again.');
+   controls(false);return;
+  }
+  if(!step){controls(false);dialog.close();return}
+  await loadPhoto(position+step);
+  const next=step>0?forward:back;
+  (next.disabled?(step>0?back:forward):next).focus({preventScroll:true});
+ }
+ save.onclick=()=>commit(0);
+ back.onclick=()=>commit(-1);
+ forward.onclick=()=>commit(1);
+ dialog.addEventListener('keydown',event=>{
+  if(event.target.matches('input,textarea,select')||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();
+  if(!event.repeat)commit(event.key==='ArrowRight'?1:-1);
+ });
+ if(addHome)addHome.onclick=async()=>{
+  if(busy||!home||addHome.disabled)return;
+  controls(true);
+  const revision=galleryForm.elements.gallery_revision;
+  status.textContent=t('Speichere Startseite …','Saving homepage …');
+  try{
+   const added=await request(dialog,{mode:'add_home',id,gallery_revision:revision.value});
+   setHome([queue[position]],true);
+   revision.value=added.revision;
+   galleryForm.elements.namedItem('photos[home]').value=added.home.join(',');
+   galleryForm.dispatchEvent(new Event('sb-home-added'));
+   status.textContent=t('Foto zur Startseite hinzugefügt.','Photo added to the homepage.');
+   try{
+    views=(await request(dialog,previewArgs(id))).views;
+    renderViews();
+   }catch{status.textContent=t('Foto hinzugefügt. Vorschau konnte nicht aktualisiert werden.','Photo added. Could not refresh the preview.')}
+  }catch{status.textContent=t('Startseite nicht gespeichert. Prüfe den Galeriestand und versuche es erneut.','Homepage not saved. Check the current galleries and try again.')}
+  finally{controls(false)}
  };
  const home=root.querySelector('.hs-set[data-gallery="home"]');
  const galleryForm=home?.closest('form');
@@ -346,7 +421,7 @@ jQuery(function(){
    button.append(icon,caption);
    button.title=label.dataset.focused==='1'?t('Fokuspunkt bearbeiten','Edit focal point'):t('Motiv markieren und Zuschnitte prüfen','Mark the subject and preview crops');
    button.setAttribute('aria-label',caption+' · '+name);
-   button.onclick=()=>openFocus(field.value);
+   button.onclick=()=>openFocus(field);
   }
  }
  for(const list of root.querySelectorAll('.hs-sort')){

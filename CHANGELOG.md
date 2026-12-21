@@ -1,5 +1,14 @@
 # SmartBeaver · Portable
 
+## 1.18.0 · 21.12.2026
+
+- Im Ausschnitt-Dialog speichern die Pfeile den Fokuspunkt vor dem Bildwechsel. Ein eigener Knopf fügt das Foto direkt zur Startseite hinzu.
+- Beim Ändern der Fenstergröße werden Aktualisierungen pro Bildaufbau gebündelt. So löst das Ausrichten der Galerie in WebKit keine wiederholten Größenmeldungen im selben Bildaufbau aus.
+
+- Unter Website → Einrichtung lässt sich auf einer leeren Website ein Beispielportfolio veröffentlichen. Die Einrichtung setzt die WordPress-Startseite erst nach ausdrücklicher Bestätigung.
+- Zwölf mitgelieferte CC0-Bilder stehen in der Mediathek zur Verfügung. Drei Beiträge mit je vier Bildern erscheinen im Untermenü. Die Seite News zeigt eine einspaltige Galerie.
+- About, Contact mit E-Mail-Formular und ein im Footer verlinktes Musterimpressum ergänzen das Portfolio. Den Blindtext vor dem Einsatz ersetzen.
+
 ## 1.17.3 · 21.12.2026
 
 - Das Biber-Symbol öffnet beim Darüberfahren ein Menü mit direkten Links zu allen verfügbaren Reitern. Die vier Bereiche und die Sprache entsprechen dem Studio.

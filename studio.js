@@ -36,6 +36,18 @@ const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (p
 const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
 const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('details');
+// Measurements can change the observed element's size. Defer those writes
+// until the next frame and coalesce repeated notifications during a resize.
+function observeLayout(update){
+ let frame=null;
+ return new ResizeObserver(()=>{
+  if(frame!==null)return;
+  frame=requestAnimationFrame(()=>{
+   frame=null;
+   update();
+  });
+ });
+}
 if(!nav.querySelector('a'))menu.hidden=nav.hidden=true;
 // The privacy block can be narrower than the page. Follow its heading
 // without moving the navigation or binding the theme to a fixed text width.
@@ -47,7 +59,7 @@ if(privacyTitle){
   header.style.setProperty('--sb-title-left',left+'px');
  };
  if(window.ResizeObserver){
-  const watch=new ResizeObserver(alignPrivacyLogo);
+  const watch=observeLayout(alignPrivacyLogo);
   watch.observe(q('.hs-main'));
   watch.observe(privacyTitle);
  }else window.addEventListener('resize',alignPrivacyLogo);
@@ -154,7 +166,7 @@ if(site.classList.contains('is-series')&&shots.length){
    gallery.style.setProperty('--sb-menu-end',end+'px');
   };
   if(window.ResizeObserver){
-   const watch=new ResizeObserver(alignMenu);
+   const watch=observeLayout(alignMenu);
    watch.observe(header,{box:'border-box'});
    watch.observe(nav);
   }else window.addEventListener('resize',alignMenu);
@@ -175,7 +187,7 @@ if(site.classList.contains('is-series')&&shots.length){
   if(site.style.getPropertyValue('--sb-centre')!==value)site.style.setProperty('--sb-centre',value);
  };
  if(window.ResizeObserver){
-  const observer=new ResizeObserver(centreSeries);
+  const observer=observeLayout(centreSeries);
   observer.observe(gallery);
   observer.observe(shots[0]);
  }else{
@@ -906,8 +918,8 @@ if(actions&&shots.length){
  window.addEventListener('resize',reposition);
  details?.addEventListener('toggle',positionControls);
  if(window.ResizeObserver){
-  new ResizeObserver(()=>{if(!actions.hidden&&!site.dataset.phone&&!clean)reflow()}).observe(gallery);
-  const observer=new ResizeObserver(positionControls);
+  observeLayout(()=>{if(!actions.hidden&&!site.dataset.phone&&!clean)reflow()}).observe(gallery);
+  const observer=observeLayout(positionControls);
   for(const el of [q('.hs-top'),nav,details?.querySelector('div'),mode,actions.querySelector('div')])if(el)observer.observe(el);
  }
  document.fonts.ready.then(positionControls);

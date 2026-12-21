@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/post-photos.php';
 require_once __DIR__.'/manager.php';
 require_once __DIR__.'/menu-sync.php';
+require_once __DIR__.'/starter.php';
 add_action('admin_menu',static function(){
     $icon='data:image/svg+xml;base64,'.base64_encode(file_get_contents(__DIR__.'/studio-icon.svg'));
     $top=add_menu_page('SmartBeaver','SmartBeaver','manage_options','ps-studio',__NAMESPACE__.'\\panel',$icon,3);

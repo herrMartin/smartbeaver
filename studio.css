@@ -86,6 +86,12 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site .hs-form :is(input:not([type=checkbox],[type=hidden]),textarea){background:white;color:black;border:0;border-bottom:1px solid #111;border-radius:0;padding:8px 0;width:100%;font:inherit}
 #hs-site .hs-form [type=checkbox]{accent-color:black;margin-right:8px}
 #hs-site .hs-form button{border-bottom:1px solid}
+#hs-site .sb-starter-contact{min-width:0}
+#hs-site .sb-starter-contact label:not([hidden]){display:block;margin:0 0 1.4em}
+#hs-site .sb-starter-contact label[hidden]{display:none}
+#hs-site .sb-starter-contact :is(input,textarea){display:block;box-sizing:border-box}
+#hs-site .sb-starter-contact textarea{resize:vertical}
+#hs-site .sb-starter-contact button{display:block;min-height:44px;margin-top:12px}
 #hs-site dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:white;color:#111;padding:0;border:0;margin:0}
 body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site dialog img{width:86%;height:90%;margin:2vh auto 0;object-fit:contain}
