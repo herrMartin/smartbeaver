@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.12
+
+- Der Unterstützen-Bereich erklärt, wie berufliche WordPress-Erfahrung in Bedienung, Bildoptimierung und Galerien einfließt.
+
 ## 2.0.11
 
 - Das pinke Herz steht mittig neben der Schrift im PayPal-Spendenbutton.

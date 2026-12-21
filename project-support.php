@@ -11,8 +11,12 @@ function sb_project_support_panel(){
         <div>
             <h3><?php echo esc_html(sb_i('Mehr Zeit für deine Fotos.','More time for your photos.')); ?></h3>
             <p><?php echo esc_html(sb_i(
-                'SmartBeaver soll dir beim Sortieren, Optimieren und Zeigen deiner Bilder Arbeit abnehmen. Wenn dir das Plugin dabei hilft, unterstützt du mit einer freiwilligen Spende genau die Arbeit dahinter. So bleibt mehr Zeit, um neue Fotowerkzeuge zu bauen und die kleinen Dinge zu verbessern, die dir jeden Tag auffallen.',
-                'SmartBeaver is here to make it easier to organize, optimize, and show your photos. If the plugin makes a difference in your work, a voluntary donation supports the work behind it. It gives me time to build new photography tools and improve the little things you notice every day.'
+                'Seit über zehn Jahren entwickle ich beruflich WordPress-Websites. Dabei sehe ich immer wieder, wo es im Alltag hakt, welche Arbeitsschritte sich vereinfachen lassen und was Bilder und Galerien schneller laden lässt. Diese Erfahrung steckt in SmartBeaver.',
+                'I have been building WordPress websites professionally for over ten years. Along the way, I have learned where everyday workflows get stuck, which steps can be simplified, and what helps images and galleries load faster. That experience is built into SmartBeaver.'
+            )); ?></p>
+            <p><?php echo esc_html(sb_i(
+                'Wenn dir SmartBeaver Zeit spart, hilft mir deine freiwillige Spende, das Plugin weiterzuentwickeln und den Alltag mit Fotos in WordPress noch einfacher zu machen.',
+                'If SmartBeaver saves you time, a voluntary donation helps me keep improving it and make working with photos in WordPress even easier.'
             )); ?></p>
         </div>
         <img src="<?php echo esc_url(sb_logo_url()); ?>" width="96" height="96" alt="">
