@@ -1,10 +1,10 @@
 # SmartBeaver · Portable
 
-## 2.0.24
+## 2.0.25
 
 - Für die Startseitengalerie lässt sich eines der aktivierten Bildformate als Standard festlegen.
 - Der freie Leuchttisch hält die Fotorahmen beim Formatwechsel größer und die Verteilung dichter.
-- Startseite, Seiten und Beiträge verwenden dieselbe Kopfzeilenausrichtung.
+- Startseite, Seiten und Beiträge verwenden dieselbe Kopfzeilenausrichtung, auch wenn zwischen Ansichten eine Scrollleiste erscheint.
 
 ## 2.0.23
 
