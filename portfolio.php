@@ -33,7 +33,6 @@ endforeach; ?>
 </nav></header>
 <main class="hs-main">
 <?php while (have_posts()) { the_post(); portfolio_content($smartbeaver_key); } ?>
-<?php if($smartbeaver_key==='contact')sb_social_links('contact'); ?>
 <?php if (str_starts_with($smartbeaver_key,'series-') || $smartbeaver_key==='about'): ?><div class="hs-end"><?php link_to('contact'); ?></div><?php endif; ?>
 <?php if ($smartbeaver_home):
     $smartbeaver_grid=get_option('ps_grid',[])+sb_grid_defaults();

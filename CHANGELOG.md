@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.17
+
+- Die Social-Media-Icons erscheinen direkt unter der Kontaktüberschrift und sind 24 Pixel groß.
+
 ## 2.0.16
 
 - Primäres und sekundäres Layout lassen sich auch bei den Galerieschaltern wählen. Für jede Desktop-Ansicht können eigenes Symbol, Größe und Zeichen festgelegt werden.

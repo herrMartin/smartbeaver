@@ -63,7 +63,17 @@
 }
 
 .sb-social-contact {
-    margin-top: 20px;
+    justify-content: flex-start;
+    margin-block: 0 16px;
+}
+
+#hs-site [data-hs="contact"] :is(h1, h2, h3, h4, h5, h6):has(+ .sb-social-contact) {
+    margin-block-end: 8px;
+}
+
+.sb-social-contact .sb-social-mark svg {
+    width: 24px;
+    height: 24px;
 }
 
 .sb-social-footer[data-surface="custom"], .sb-social-contact[data-surface="custom"] {

@@ -371,7 +371,9 @@ function portfolio_content($key){
         return;
     }
     echo '<div data-hs="'.esc_attr($key).'"><div>';
+    if($key==='contact')add_filter('the_content',__NAMESPACE__.'\\sb_contact_social_links',99);
     the_content();
+    if($key==='contact')remove_filter('the_content',__NAMESPACE__.'\\sb_contact_social_links',99);
     echo '</div>';
     if($key==='contact'&&!has_block('generateblocks-pro/form-render')){
         $form=render_part('',['attrs'=>['htmlAttributes'=>['data-hs'=>'form']]]);

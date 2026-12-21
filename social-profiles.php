@@ -54,6 +54,26 @@ function sb_social_links($placement){
     <?php
 }
 
+function sb_contact_social_links($content){
+    if(post_password_required()||!sb_social_profiles('contact'))return $content;
+    ob_start();
+    sb_social_links('contact');
+    $links=ob_get_clean();
+    $parts=wp_html_split($content);
+    $heading=null;
+    foreach($parts as $index=>$part){
+        if(!preg_match('~^</h([1-6])\s*>$~i',$part,$tag))continue;
+        $heading??=$index;
+        if($tag[1]==='1'){
+            $heading=$index;
+            break;
+        }
+    }
+    if($heading===null)return $links.$content;
+    array_splice($parts,$heading+1,0,[$links]);
+    return implode($parts);
+}
+
 function sb_social_input($input){
     $profiles=[];
     $placements=array_keys(sb_social_placements());
