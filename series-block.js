@@ -27,6 +27,7 @@
     function GalleryControls({ type, postId, kind }) {
         const [state, setState] = useEntityProp('postType', type, field, postId);
         const dragged = useRef(null);
+        const previewList = useRef(null);
         const [dropTarget, setDropTarget] = useState(null);
         const [positionMessage, setPositionMessage] = useState('');
         const { device, title } = useSelect(select => {
@@ -53,6 +54,22 @@
             }
             return result;
         }, [ids.join(',')]);
+        const sortable = ids.length > 1 && state.eligible && state.kind === kind;
+        useEffect(() => {
+            if (!sortable) return;
+            const list = previewList.current;
+            // Handle the native event before Gutenberg's enclosing block cancels it.
+            function startDrag(event) {
+                if (!event.target.matches?.('.sb-series-photo[draggable="true"]')) return;
+                event.stopPropagation();
+                const id = event.target.dataset.sbPhotoId;
+                event.dataTransfer.setData('application/x-smartbeaver-photo', id);
+                event.dataTransfer.effectAllowed = 'move';
+                dragged.current = Number(id);
+            }
+            list.addEventListener('dragstart', startDrag);
+            return () => list.removeEventListener('dragstart', startDrag);
+        }, [sortable]);
 
         if (state === undefined) return el(Spinner);
         if (!state?.eligible || state.kind !== kind) {
@@ -131,6 +148,7 @@
             el(PanelBody, { title: text('Galerielayout', 'Gallery layout') }, ...(home ? homeSettings : seriesSettings)));
 
         const preview = el('ol', {
+            ref: previewList,
             className: 'sb-series-preview is-' + layout,
             style: { '--sb-editor-cols': columns },
         }, ids.map((id, index) => {
@@ -138,14 +156,8 @@
             const source = image?.media_details?.sizes?.medium?.source_url || image?.source_url;
             const label = image?.alt_text?.trim() || defaultAlt;
             const dragProps = {
-                draggable: ids.length > 1,
-                onDragStart: event => {
-                    if (ids.length < 2) return;
-                    event.stopPropagation();
-                    event.dataTransfer.setData('application/x-smartbeaver-photo', String(id));
-                    event.dataTransfer.effectAllowed = 'move';
-                    dragged.current = id;
-                },
+                draggable: sortable,
+                'data-sb-photo-id': id,
                 onDragEnd: endDrag,
             };
             return el('li', {

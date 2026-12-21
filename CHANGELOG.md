@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.28
+
+- Der Blockeditor lässt das Ziehen einzelner SmartBeaver-Fotos zu, wenn er sonst nur den ganzen Block verschieben würde.
+
 ## 2.0.27
 
 - Fotos lassen sich direkt im Blockeditor per Drag-and-drop in der Seriengalerie und der Startgalerie neu anordnen.
