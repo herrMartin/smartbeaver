@@ -186,6 +186,11 @@ function sb_webp_panel(){
             <button type="button" class="button" data-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
         </div>
     </div>
+    <div class="sb-webp-progress" data-conversion-progress hidden>
+        <progress value="0" max="1" aria-label="<?php echo esc_attr(sb_i('Fortschritt der WebP-Umwandlung','WebP conversion progress')); ?>"></progress>
+        <p data-conversion-count></p>
+        <p role="status" data-conversion-status></p>
+    </div>
     <details data-errors hidden><summary><?php echo esc_html(sb_i('Übersprungene Bilder','Skipped images')); ?></summary><ul></ul></details>
     <?php else: ?><p><?php echo esc_html(sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.')); ?></p><?php endif; ?>
     <div data-downloads>

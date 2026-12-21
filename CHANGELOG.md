@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.29
+
+- Die WebP-Umwandlung zeigt ihren Fortschritt mit Bildanzahl und Prozent direkt unter den Schaltflächen an.
+
 ## 2.0.28
 
 - Der Blockeditor lässt das Ziehen einzelner SmartBeaver-Fotos zu, wenn er sonst nur den ganzen Block verschieben würde.

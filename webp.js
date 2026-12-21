@@ -45,11 +45,19 @@ jQuery(function($){
   }finally{working=false;buttons()}
  });
  if(!scan)return;
+ const progress=find('[data-conversion-progress]'),meter=progress.querySelector('progress');
+ const count=find('[data-conversion-count]'),conversionStatus=find('[data-conversion-status]');
+ function updateProgress(processed,total){
+  meter.max=total;meter.value=processed;
+  count.textContent=t(processed+' von '+total+' Bildern verarbeitet',processed+' of '+total+' images processed')+
+   ' · '+Math.floor(100*processed/total)+' %';
+ }
  function selectItems(){
   photo.replaceChildren(...items.map(i=>new Option(i.name+' · #'+i.id,i.id)));
  }
  scan.onclick=async()=>{
   working=true;buttons();revision++;showing=false;preview.replaceChildren();
+  progress.hidden=true;errors.hidden=true;
   msg.textContent=t('Prüfung läuft …','Scanning …');
   try{
    const result=await request('list');
@@ -127,29 +135,36 @@ jQuery(function($){
  }
  qty.addEventListener('input',change);qty.addEventListener('change',()=>{if(find('output').textContent!==qty.value)change()});photo.onchange=()=>{split=50;large=false;change()};change();
  sample.onclick=proof;
- stop.onclick=()=>paused=true;
+ stop.onclick=()=>{
+  paused=true;stop.disabled=true;
+  conversionStatus.textContent=t('Wird nach dem laufenden Paket angehalten …','Stopping after the current batch…');
+ };
  async function run(many){
   if(working||!items.length)return;
   const subset=many?items:items.filter(i=>String(i.id)===photo.value);
+  if(!subset.length)return;
   const warning=backup.checked?t('Private JPEG-Sicherung anlegen.','Keep a private JPEG backup.'):t('OHNE SICHERUNG · Die JPEGs werden unwiderruflich gelöscht.','NO BACKUP · JPEGs will be permanently deleted.');
   if(!confirm((many?subset.length+' '+t('Bilder','images'):subset[0].name)+' · WebP '+qty.value+'\n'+t('Originale und alle registrierten JPEG-Größen ersetzen? URLs ändern sich.','Replace originals and all registered JPEG sizes? URLs will change.')+'\n'+warning))return;
-  working=true;paused=false;showing=false;revision++;buttons();stop.hidden=!many;
+  working=true;paused=false;showing=false;revision++;buttons();stop.hidden=!many;stop.disabled=false;
   preview.replaceChildren();errors.querySelector('ul').replaceChildren();errors.hidden=true;
+  msg.textContent='';
+  updateProgress(0,subset.length);progress.hidden=false;
   let before=0,after=0,remaining=0,failed=0;
   const done=new Set();
   try{
    let needRow=backup.checked&&!downloads.querySelector('[data-batch="'+batch+'"]');
    for(let pos=0;pos<subset.length&&!paused;){
     const jobs=subset.slice(pos,pos+3);
-    msg.textContent=(pos+1)+' / '+subset.length+' · '+jobs[0].name;
+    conversionStatus.textContent=t('Wird verarbeitet · ','Processing · ')+jobs[0].name;
     const data=await request('chunk',{ids:jobs.map(i=>i.id).join(','),confirm:'replace',backup:backup.checked?'yes':'no',batch,needRow:needRow?'1':'0'});
     if(!data.items?.length||data.items.length>jobs.length)throw Error('response');
     if(needRow&&data.row){
      $(data.row).prependTo(downloads);needRow=false;buttons();
     }
     for(const result of data.items){
-     const item=subset[pos++];
+     const item=subset[pos];
      if(Number(item.id)!==result.id)throw Error('response');
+     pos++;
      if(result.error){
       failed++;errors.hidden=false;
       $('<li>').text(item.name+' · '+(result.error==='color_profile'?colorError():result.error)).appendTo(errors.querySelector('ul'));
@@ -157,6 +172,7 @@ jQuery(function($){
       done.add(item.id);before+=result.before;after+=result.after;remaining+=result.left;
      }
     }
+    updateProgress(pos,subset.length);
    }
    if(done.size){
     items=items.filter(i=>!done.has(i.id));selectItems();
@@ -165,10 +181,11 @@ jQuery(function($){
     batch=(await request('refresh',{batch:backup.checked?batch:''})).batch;
     $('#sb-opt [data-mode=storage]').trigger('click');
    }
-   msg.textContent=(paused?t('Angehalten · ','Stopped · '):'')+done.size+t(' ersetzt · ',' replaced · ')+failed+t(' übersprungen',' skipped')+(before?' · '+diff(before,after):'')+(remaining?' · '+remaining+t(' JPEGs noch vorhanden',' JPEGs still present'):'')+(backup.checked&&before?t(' · Sicherung zusätzlich auf dem Server',' · backups use additional disk space'):'');
+   const stopped=paused&&done.size+failed<subset.length;
+   conversionStatus.textContent=t(stopped?'Angehalten · ':'Fertig · ',stopped?'Stopped · ':'Finished · ')+done.size+t(' ersetzt · ',' replaced · ')+failed+t(' übersprungen',' skipped')+(before?' · '+diff(before,after):'')+(remaining?' · '+remaining+t(' JPEGs noch vorhanden',' JPEGs still present'):'')+(backup.checked&&before?t(' · Sicherung zusätzlich auf dem Server',' · backups use additional disk space'):'');
   }catch{
    items=[];selectItems();
-   msg.textContent=t('Vorgang unterbrochen. Bitte neu laden und JPEGs erneut prüfen.','Conversion interrupted. Reload and scan JPEGs again.');
+   conversionStatus.textContent=t('Vorgang unterbrochen. Bitte neu laden und JPEGs erneut prüfen.','Conversion interrupted. Reload and scan JPEGs again.');
   }
   finally{working=false;buttons();stop.hidden=true}
  }
