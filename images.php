@@ -124,7 +124,7 @@ function sb_standard_image_urls(){
     }
     return true;
 }
-function sb_candidates($id,$variants=null){
+function sb_candidates($id,$variants=null,$include_ratio=false){
     $meta=wp_get_attachment_metadata($id);
     if(!$meta||empty($meta['width'])||empty($meta['height']))return '';
     $list=[];
@@ -147,8 +147,8 @@ function sb_candidates($id,$variants=null){
         }
         if($src)$list[$h]=esc_url_raw($src);
     }
-    if(!$list)return '';
-    return ' data-variants="'.esc_attr(wp_json_encode($list)).'" data-ratio="'.esc_attr($meta['width']/$meta['height']).'"';
+    $ratio=$list||$include_ratio?' data-ratio="'.esc_attr($meta['width']/$meta['height']).'"':'';
+    return ($list?' data-variants="'.esc_attr(wp_json_encode($list)).'"':'').$ratio;
 }
 
 

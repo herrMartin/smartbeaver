@@ -14,6 +14,7 @@ function sb_ranges(){
         'grid_home_space'=>[40,220,120,sb_i('Bildabstand','Print spacing'),' px'],
         'grid_home_mat'=>[0,64,32,sb_i('Passepartout','Mat width'),' px'],
         'grid_home_rows'=>[1,8,4,sb_i('Clean up · Max. Spalten','Clean up · Max columns')],
+        'grid_home_clean_max_rows'=>[1,8,4,sb_i('Clean up · Max. Reihen','Clean up · Max rows')],
         'grid_home_mobile'=>[50,100,100,sb_i('Breite','Width'),'%'],
         'grid_home_phonegap'=>[50,180,100,sb_i('Abstand','Spacing'),'%'],
         'grid_home_phonetilt'=>[0,15,7,sb_i('Neigung','Tilt'),'°'],
@@ -65,7 +66,28 @@ function sb_clean_formats($value){
     return array_values(array_intersect($formats,is_string($value)?explode(',',$value):[]));
 }
 function sb_home_default_format($preferred,array $formats){
-    return in_array($preferred,$formats,true)?$preferred:($formats[0]??'');
+    if($preferred==='original'||$preferred===''||!$formats)return 'original';
+    if($preferred==='auto'&&$formats)return 'auto';
+    return in_array($preferred,$formats,true)?$preferred:$formats[0];
+}
+function sb_nearest_home_format($id,array $formats){
+    if(!$formats)return '';
+    $meta=wp_get_attachment_metadata($id);
+    if(empty($meta['width'])||empty($meta['height']))return '';
+    $original=$meta['width']/$meta['height'];
+    $best='';
+    $nearest=INF;
+    foreach($formats as $format){
+        [$width,$height]=array_map('intval',explode(':',$format));
+        // Compare the share of the original that the crop would keep.
+        $relative=($width/$height)/$original;
+        $distance=abs(log($relative));
+        if($distance<$nearest){
+            $nearest=$distance;
+            $best=$format;
+        }
+    }
+    return $best;
 }
 function sb_home_layout_names($language){
     $de=$language==='de';
@@ -74,10 +96,12 @@ function sb_home_layout_names($language){
         'line'=>$de?'Wäscheleine':'Clothesline','exhibition'=>'Exhibition'];
 }
 function sb_grid_defaults(){
-    $result=['grid_layout'=>'masonry','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
+    $result=['grid_layout'=>'masonry','grid_series_loop'=>'1','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
     $result+=['grid_home_clip'=>'graphite','grid_home_cord'=>'#817d75','grid_home_density'=>'3'];
     $result+=['grid_home_tablet'=>'auto','grid_home_tabletdensity'=>'4'];
-    $result+=['grid_home_clean_formats'=>'','grid_home_default_format'=>''];
+    $result+=['grid_home_clean_formats'=>'','grid_home_default_format'=>'original','grid_home_clean_scroll'=>'down'];
+    $result+=['grid_home_clean_down_layout'=>'grid','grid_home_clean_right_layout'=>'masonry'];
+    $result+=['grid_home_clean_photo_format'=>'original'];
     foreach(sb_ranges() as $key=>$spec)$result[$key]=(string)$spec[2];
     foreach(sb_exhibition_fields() as $key=>[, $choices])$result['grid_home_'.$key]=array_key_first($choices);
     foreach(['wide','phone'] as $side){
@@ -143,6 +167,11 @@ function sb_layout_values($fields,$kind){
     if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
         $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true,'grid_home_default_format'=>true]);
     }
+    if($kind==='grid'){
+        $fields+=array_intersect_key(get_option('ps_grid',[]),array_fill_keys([
+            'grid_home_clean_scroll','grid_home_clean_down_layout','grid_home_clean_right_layout','grid_home_clean_max_rows','grid_home_clean_photo_format','grid_series_loop',
+        ],true));
+    }
     foreach($values as $key=>$v){
         $value=$fields[$key]??$v;
         if(!is_string($value))wp_die('Invalid setting');
@@ -167,6 +196,12 @@ function sb_layout_values($fields,$kind){
             $value=implode(',',sb_clean_formats($value));
         }elseif($key==='grid_home_default_format'){
             $value=sb_home_default_format($value,sb_clean_formats($values['grid_home_clean_formats']));
+        }elseif($key==='grid_series_loop'){
+            if(!in_array($value,['0','1'],true))wp_die('Invalid series viewer setting');
+        }elseif($key==='grid_home_clean_scroll'){
+            if(!in_array($value,['down','right'],true))wp_die('Invalid Clean up scroll direction');
+        }elseif($key==='grid_home_clean_photo_format'){
+            if(!in_array($value,['original','homepage'],true))wp_die('Invalid Clean up photo format');
         }elseif(isset($ranges[$key])){
             [$min,$max]=$ranges[$key];
             if(!ctype_digit($value)||(int)$value<$min||(int)$value>$max)wp_die(esc_html(sb_i('Reglerwert prüfen.','Check slider value.')));
@@ -184,7 +219,7 @@ function sb_layout_values($fields,$kind){
             if(!in_array($value,['table','offset','line','exhibition'],true))wp_die('Invalid shuffle layout');
         }elseif(str_starts_with($key,'grid_home_')&&isset($choices[substr($key,10)])){
             if(!isset($choices[substr($key,10)][1][$value]))wp_die('Invalid exhibition setting');
-        }elseif($key==='grid_layout'){
+        }elseif(in_array($key,['grid_layout','grid_home_clean_down_layout','grid_home_clean_right_layout'],true)){
             if(!in_array($value,['masonry','grid'],true))wp_die('Invalid layout');
         }elseif(str_ends_with($key,'_unit')){
             if(!in_array($value,['vw','px'],true))wp_die('Invalid unit');
@@ -223,6 +258,12 @@ function sb_grid_panel(){
     <button class="button" type="button" data-try-series="all"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
     <p><?php echo esc_html(sb_i('Masonry behält die Bildformate bei. Das Raster zeigt quadratische Ausschnitte. Im Seiteneditor kannst du die Ansicht je Serie ändern.','Masonry keeps image proportions. Grid uses square thumbnails. Override the layout for each series in the page editor.')); ?></p>
+    <p><label><?php echo esc_html(sb_i('Im Vollbild durch alle öffentlichen Menüserien blättern','Browse all public menu series in full screen')); ?>
+        <select name="grid_series_loop">
+            <option value="1" <?php selected($vals['grid_series_loop'],'1'); ?>><?php echo esc_html(sb_i('Ein','On')); ?></option>
+            <option value="0" <?php selected($vals['grid_series_loop'],'0'); ?>><?php echo esc_html(sb_i('Aus','Off')); ?></option>
+        </select>
+    </label></p>
     <h3><?php echo esc_html(sb_i('Spalten pro Gerät','Columns by device')); ?></h3>
     <p><?php echo esc_html(sb_i('Desktop ab 1.025 px, Tablet von 701 bis 1.024 px, Mobil bis 700 px. Tablet verwendet die Desktop-Abstände.','Desktop from 1025 px, tablet 701–1024 px, mobile up to 700 px. Tablets use desktop spacing.')); ?></p>
     <?php sb_ranges_ui($vals); ?>
@@ -262,7 +303,30 @@ function sb_grid_panel(){
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
     <div data-clean-settings>
-    <p><?php echo esc_html(sb_i('Wähle die Bildformate, die du in der Vorschau vergleichen möchtest. Das Standardformat gilt für alle Galerielayouts der Startseite. Ohne Auswahl verwendet jedes Layout seine eigenen Bildausschnitte.','Choose the photo formats you want to compare in the preview. The default format applies to every homepage gallery layout. With no format selected, each layout uses its own crops.')); ?></p>
+    <p><label><strong><?php echo esc_html(sb_i('Clean up · Scrollrichtung','Clean up · Scroll direction')); ?></strong>
+        <select name="grid_home_clean_scroll">
+            <option value="down" <?php selected($vals['grid_home_clean_scroll'],'down'); ?>><?php echo esc_html(sb_i('Nach unten','Down')); ?></option>
+            <option value="right" <?php selected($vals['grid_home_clean_scroll'],'right'); ?>><?php echo esc_html(sb_i('Nach rechts','Right')); ?></option>
+        </select>
+    </label></p>
+    <?php foreach(['down','right'] as $axis):
+        $field='grid_home_clean_'.$axis.'_layout'; ?>
+    <p data-clean-axis="<?php echo esc_attr($axis); ?>" <?php if($vals['grid_home_clean_scroll']!==$axis)echo 'hidden'; ?>>
+        <label><strong><?php echo esc_html(sb_i('Clean up · Anordnung','Clean up · Arrangement')); ?></strong>
+            <select name="<?php echo esc_attr($field); ?>">
+                <option value="masonry" <?php selected($vals[$field],'masonry'); ?>>Masonry</option>
+                <option value="grid" <?php selected($vals[$field],'grid'); ?>><?php echo esc_html(sb_i('Raster','Grid')); ?></option>
+            </select>
+        </label>
+    </p>
+    <?php endforeach; ?>
+    <p><label><strong><?php echo esc_html(sb_i('Clean up · Bildformat','Clean up · Photo format')); ?></strong>
+        <select name="grid_home_clean_photo_format">
+            <option value="original" <?php selected($vals['grid_home_clean_photo_format'],'original'); ?>><?php echo esc_html(sb_i('Originalformat','Original proportions')); ?></option>
+            <option value="homepage" <?php selected($vals['grid_home_clean_photo_format'],'homepage'); ?>><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?></option>
+        </select>
+    </label></p>
+    <p><?php echo esc_html(sb_i('Die gewählten Formate stehen in der Vorschau zur Auswahl. Mit „Automatisch“ verwendet jedes Foto das freigegebene Format, das seinem Original am nächsten kommt. Clean up kann die Originalformate direkt anzeigen.','The selected formats are available in the preview. With Automatic, each photo uses the allowed format closest to its original. Clean up can display the original proportions directly.')); ?></p>
     <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
     <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate der Startseitengalerie','Homepage gallery photo formats')); ?>">
     <?php foreach($format_groups as $orientation=>$formats): ?>
@@ -273,9 +337,10 @@ function sb_grid_panel(){
         </div>
     <?php endforeach; ?>
     </div>
-    <p<?php if(count($enabled_formats)<2)echo ' hidden'; ?>><label><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?>
+    <p><label><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?>
         <select name="grid_home_default_format">
-        <option value="" <?php selected($default_format,''); ?> <?php if($enabled_formats)echo ' hidden disabled'; ?>><?php echo esc_html(sb_i('Layoutabhängig','Depends on layout')); ?></option>
+        <option value="original" <?php selected($default_format,'original'); ?>><?php echo esc_html(sb_i('Originalformat','Original proportions')); ?></option>
+        <option value="auto" <?php selected($default_format,'auto'); ?> <?php if(!$enabled_formats)echo ' hidden disabled'; ?>><?php echo esc_html(sb_i('Automatisch · nächstes Originalformat','Automatic · closest to original')); ?></option>
         <?php foreach(array_merge(...array_values($format_groups)) as $format): ?>
         <option value="<?php echo esc_attr($format); ?>" <?php selected($default_format,$format); ?> <?php if(!in_array($format,$enabled_formats,true))echo ' hidden disabled'; ?>><?php echo esc_html($format); ?></option>
         <?php endforeach; ?>
@@ -413,6 +478,13 @@ function sb_layout_css(){
         '@media(max-width:700px){#hs-site.is-home .hs-gallery .hs-shot{width:calc(var(--sb-mobile,100)*1%);margin-inline:auto}}';
     $phone=in_array($base['grid_home_phone'],['table','offset'],true)?$base['grid_home_phone']:'auto';
     $css.='#hs-site.is-home{--sb-phone:'.$phone.';--sb-mobile:'.(int)$base['grid_home_mobile'].';--sb-phonegap:'.(int)$base['grid_home_phonegap'].';--sb-phonetilt:'.(int)$base['grid_home_phonetilt'].';';
+    $css.='--sb-clean-scroll:'.($base['grid_home_clean_scroll']==='right'?'right':'down').';';
+    $css.='--sb-clean-photo-format:'.($base['grid_home_clean_photo_format']==='homepage'?'homepage':'original').';';
+    foreach(['down','right'] as $axis){
+        $mode=$base['grid_home_clean_'.$axis.'_layout']==='masonry'?'masonry':'grid';
+        $css.='--sb-clean-'.$axis.'-layout:'.$mode.';';
+    }
+    $css.='--sb-clean-max-rows:'.(int)$base['grid_home_clean_max_rows'].';';
     $css.='--sb-density:'.max(2,min(4,(int)$base['grid_home_density'])).';';
     $tablet=in_array($base['grid_home_tablet'],['table','offset'],true)?$base['grid_home_tablet']:'auto';
     $css.='--sb-tablet:'.$tablet.';--sb-tabletdensity:'.max(3,min(5,(int)$base['grid_home_tabletdensity'])).';';

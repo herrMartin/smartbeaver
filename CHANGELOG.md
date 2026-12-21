@@ -1,5 +1,31 @@
 # SmartBeaver · Portable
 
+## 2.0.35
+
+- Die Vollbildansicht blättert über Seriengrenzen hinweg und springt von der letzten zur ersten Serie und zurück. Die Option ist standardmäßig aktiv und in den Galerielayouts abschaltbar.
+
+## 2.0.34
+
+- Das vertikale Clean-up-Raster gleicht bis zu zwei Pixel Unterschied zwischen Bildunterkanten aus, wenn die Bilder dabei nur minimal zugeschnitten werden.
+
+## 2.0.33
+
+- Clean up schließt helle Rundungsfugen im Originalformat mit einem Zuschnitt von höchstens zwei Pixeln.
+
+## 2.0.32
+
+- Clean up und die beiden Leuchttische zeigen Fotos standardmäßig vollständig im Originalformat. „Automatisch“ und feste Seitenverhältnisse bleiben zur Auswahl.
+
+## 2.0.31
+
+- Clean up bietet beim horizontalen und vertikalen Scrollen Masonry oder Raster. Die maximale Zahl der Reihen oder Spalten ist je Scrollrichtung einstellbar. Horizontal füllt Masonry die Bildschirmhöhe mit lückenlosen Bildspalten.
+
+## 2.0.30
+
+- Clean up kann auf dem Desktop nach unten oder nach rechts scrollen. Die Scrollrichtung lässt sich auch in der Layout-Vorschau ausprobieren.
+- Auf Wunsch wählt die Startseite für jedes Foto das erlaubte Seitenverhältnis, das dem Original am nächsten kommt.
+- Die Seiteneinrichtung übernimmt vorhandene Serienzuordnungen beim Speichern, auch wenn sie aus einer älteren Installation stammen.
+
 ## 2.0.29
 
 - Die WebP-Umwandlung zeigt ihren Fortschritt mit Bildanzahl und Prozent direkt unter den Schaltflächen an.

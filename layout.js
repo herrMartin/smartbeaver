@@ -336,13 +336,17 @@ jQuery(function($){
    button.setAttribute('aria-pressed',String(active===option.value));
   }
   const enabledFormats=formatField.value.split(',').filter(Boolean);
+  const defaultFormats=['original',...(enabledFormats.length?['auto',...enabledFormats]:[])];
   for(const option of formats)option.checked=enabledFormats.includes(option.value);
   for(const option of defaultFormat.options){
-   option.hidden=option.disabled=enabledFormats.length?!enabledFormats.includes(option.value):option.value!=='';
+   option.hidden=option.disabled=!defaultFormats.includes(option.value);
   }
-  if(!enabledFormats.includes(defaultFormat.value))defaultFormat.value=enabledFormats[0]??'';
-  defaultFormat.closest('p').hidden=enabledFormats.length<2;
+  if(!defaultFormats.includes(defaultFormat.value))defaultFormat.value='original';
   const style=desktop.value,art=style==='exhibition';
+  const axis=grid.elements.grid_home_clean_scroll.value;
+  for(const field of grid.querySelectorAll('[data-clean-axis]'))field.hidden=field.dataset.cleanAxis!==axis;
+  grid.querySelector('[data-key="grid_home_rows"]').hidden=axis==='right';
+  grid.querySelector('[data-key="grid_home_clean_max_rows"]').hidden=axis==='down';
   for(const select of [phone,tablet]){
    const section=select.closest('section'),automatic=select.value==='auto';
    section.querySelector('.sb-density').hidden=automatic;

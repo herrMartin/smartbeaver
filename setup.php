@@ -29,6 +29,9 @@ function pages(){
     }
     return $active;
 }
+function sb_series_roles_by_id(array $pages){
+    return array_flip(array_filter($pages,static fn($key)=>str_starts_with($key,'series-'),ARRAY_FILTER_USE_KEY));
+}
 function page_roles(){
     return ['home'=>'Portfolio-Startseite','about'=>'Über uns','news'=>'News','contact'=>'Kontakt','privacy'=>'Datenschutz','shop'=>sb_i('Shop / Kundengalerie','Shop / client gallery')];
 }
@@ -251,7 +254,8 @@ function setup_panel(){
     </div>
     <details><summary style="cursor:pointer"><strong><?php echo esc_html(sb_i('Serien auswählen','Choose series')); ?> (<?php echo count(series_keys()); ?>)</strong></summary>
     <div style="max-height:300px;overflow:auto;background:white;padding:12px">
-    <?php foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo absint($page->ID); ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
+    <?php $series_roles=sb_series_roles_by_id($config['pages']);
+    foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo absint($page->ID); ?>" <?php checked(isset($series_roles[$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
     </div></details>
     <h3><?php echo esc_html(sb_i('Rechtliche Links','Legal links')); ?></h3>
     <p><?php echo esc_html(sb_i('Impressum und Datenschutzerklärung erscheinen auf jeder Seite als direkte Links am unteren Rand, sobald die Zielseiten veröffentlicht und ohne Passwort erreichbar sind.','The legal notice and privacy policy appear as direct links at the bottom of every page once their pages are published and accessible without a password.')); ?></p>
@@ -307,19 +311,22 @@ function setup_panel(){
 add_action('admin_post_ps_setup',static function(){
     if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_setup');
+    $config=configuration();
+    $series_roles=sb_series_roles_by_id($config['pages']);
     $map=[];
     foreach(page_roles() as $key=>$label){
         $id=absint($_POST['mapping'][$key]??0);
         if($id)$map[$key]=$id;
     }
-    foreach(wp_parse_id_list(wp_unslash($_POST['series_pages']??[])) as $id)if($id)$map['series-'.$id]=$id;
+    foreach(wp_parse_id_list(wp_unslash($_POST['series_pages']??[])) as $id){
+        if($id)$map[$series_roles[$id]??('series-'.$id)]=$id;
+    }
     if(count($map)!==count(array_unique($map)))wp_die(esc_html(sb_text('Bitte jeder Seite nur eine Rolle zuweisen.')));
     foreach($map as $key=>$id){
         $type=get_post_type($id);
         if(($type!=='page'&&($type!=='post'||!str_starts_with($key,'series-')))||!current_user_can('edit_post',$id)||$id===(int)get_option('page_for_posts'))wp_die(esc_html(sb_text('Unzulässige Seite oder Beitragsindex.')));
     }
     $logo=absint($_POST['logo']??0);
-    $config=configuration();
     if($logo&&(!wp_attachment_is_image($logo)||!current_user_can('read_post',$logo)))wp_die(esc_html(sb_text('Logo ungültig.')));
     $logo_width=sb_post_text('logo_width');
     if($logo_width!==''){

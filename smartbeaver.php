@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.29
+ * Version: 2.0.35
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -200,6 +200,43 @@ function menu_series() {
     }
     return $keys;
 }
+function sb_public_viewer_series(){
+    $series=[];
+    foreach(menu_series() as $key){
+        $id=pages()[$key]??0;
+        $post=$id?get_post($id):null;
+        if($post&&$post->post_status==='publish'&&$post->post_password===''&&is_post_publicly_viewable($post)){
+            $series[$id]=$key;
+        }
+    }
+    return $series;
+}
+add_action('rest_api_init',static function(){
+    register_rest_route('smartbeaver/v1','/viewer-series',[
+        'methods'=>\WP_REST_Server::READABLE,
+        'permission_callback'=>'__return_true',
+        'args'=>['series'=>['type'=>'integer','required'=>true,'minimum'=>1]],
+        'callback'=>static function(\WP_REST_Request $request){
+            $key=sb_public_viewer_series()[(int)$request['series']]??'';
+            $grid=get_option('ps_grid',[])+sb_grid_defaults();
+            if(!$key||$grid['grid_series_loop']!=='1')return new \WP_Error('sb_series_unavailable','Series unavailable.',['status'=>404]);
+            $tags=new \WP_HTML_Tag_Processor(gallery($key,'',(int)$request['series']));
+            $photos=[];
+            while($tags->next_tag(['tag_name'=>'A','class_name'=>'hs-shot'])){
+                $photo=[
+                    'source'=>$tags->get_attribute('data-full')?:$tags->get_attribute('href'),
+                    'ratio'=>(float)$tags->get_attribute('data-ratio'),
+                    'variants'=>json_decode((string)$tags->get_attribute('data-variants'),true),
+                    'caption'=>$tags->get_attribute('data-caption'),
+                    'alt'=>'',
+                ];
+                if($tags->next_tag('IMG'))$photo['alt']=(string)$tags->get_attribute('alt');
+                if(is_string($photo['source'])&&$photo['source']!=='')$photos[]=$photo;
+            }
+            return rest_ensure_response(['title'=>get_the_title((int)$request['series']),'photos'=>$photos]);
+        },
+    ]);
+});
 function caption_settings() {
     return get_option('ps_caption_fields',['series'=>true,'model'=>false]);
 }
@@ -257,7 +294,7 @@ function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager){
     if(!$shown)$attrs['fetchpriority']='high';
     return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown):sb_grid_image($id,$attrs);
 }
-function gallery($key,$fallback) {
+function gallery($key,$fallback,$page=null) {
     $fields=caption_settings();
     $seriesLinks=[];
     $titles=caption_series($key,$seriesLinks);
@@ -265,11 +302,12 @@ function gallery($key,$fallback) {
     $ids=gallery_ids($key);
     $stories=$key==='home'?sb_story_links(array_diff($ids,array_keys($seriesLinks))):[];
     $link_to_story=$key==='home'&&sb_mobile_settings()['photo_link']==='story';
-    $settings=sb_source_settings($key,$sizes,null,count($ids));
+    $settings=sb_source_settings($key,$sizes,$page,count($ids));
     sb_prime_photos($ids);
     $default_alt=sb_gallery_alt_default($key);
     $variants=sb_variants();
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $home_formats=$key==='home'?sb_clean_formats($grid['grid_home_clean_formats']):[];
     $eager=$key==='home'&&($grid['grid_home_phone']!=='auto'||$grid['grid_home_tablet']!=='auto')?10:8;
     $mobileTable=$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
     $cards=[];
@@ -291,7 +329,9 @@ function gallery($key,$fallback) {
         $shown++;
         $sample = !$settings&&$key==='home' ? wp_get_attachment_image_url($id,'medium') : '';
         $hint = $sample ? ' data-sample="'.esc_url(wp_make_link_relative($sample)).'"' : '';
-        $hint.=sb_candidates($id,$variants);
+        $hint.=sb_candidates($id,$variants,$key==='home');
+        $auto_format=sb_nearest_home_format($id,$home_formats);
+        if($auto_format!=='')$hint.=' data-home-format="'.esc_attr($auto_format).'"';
         if(!empty($seriesLinks[$id]))$hint.=' data-series="'.esc_url($seriesLinks[$id],['http','https']).'"';
         elseif(!empty($stories[$id]))$hint.=' data-story="'.esc_url($stories[$id],['http','https']).'"';
         $caption=photo_caption($id,$fields,$titles);

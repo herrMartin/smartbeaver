@@ -2,6 +2,54 @@
 
 SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
 
+## SmartBeaver in der Live-Demo
+
+SmartBeaver ist ein WordPress-Plugin für Fotografie-Portfolios. Gestalte deine Startseite, ordne Bilder zu Serien und prüfe das Ergebnis für Desktop, Tablet und Handy direkt im Studio. [Live-Demo öffnen](https://mpp-service.de/).
+
+### Clean up auf der Startseite
+
+![Startseite mit dicht aneinanderliegenden Fotos unterschiedlicher Höhe. Unten rechts liegt der Schalter zum Leuchttisch.](assets/screenshot-1.jpg)
+
+In der Demo liegen die Fotos im Originalformat lückenlos aneinander. Im Studio kannst du für Clean up auch ein Raster wählen und einstellen, ob die Galerie nach unten oder nach rechts scrollt.
+
+### Versetzter Leuchttisch
+
+![Desktop-Vorschau mit zwei versetzten Fotoreihen und Reglern für Bildgröße, Abstand und Neigung.](assets/screenshot-2.jpg)
+
+Der versetzte Leuchttisch legt die Fotos wie Abzüge in versetzten Reihen aus. Unter **Layout ausprobieren** kannst du Bildgröße, Abstand und Neigung direkt in der Vorschau verändern.
+
+### Serien im Vollbild entdecken
+
+![Schwarz-Weiß-Aufnahme einer Blüte im Vollbild mit Pfeilen links und rechts und der Beschriftung Pflanzen 01 / 4.](assets/screenshot-3.jpg)
+
+Öffne ein Foto im Vollbild und blättere mit den Pfeilen durch die öffentlichen Serien im Portfolio-Menü. Der Rundlauf verbindet die erste und letzte Serie in beide Richtungen. Er ist standardmäßig aktiv und lässt sich unter **Gestaltung → Galerielayouts → Serien** ausschalten.
+
+### Startlayout und zweite Ansicht festlegen
+
+![Fünf Layout-Karten und die Auswahl für primäres und sekundäres Layout. Darunter stehen die Clean-up-Optionen für Scrollrichtung, Anordnung und Bildformat.](assets/screenshot-4.jpg)
+
+Unter **Gestaltung → Galerielayouts** legst du fest, welche Ansicht am Desktop zuerst erscheint und zu welcher Besucher wechseln können. Das Standardformat kann dem Original entsprechen, automatisch gewählt oder auf ein freigegebenes Seitenverhältnis festgelegt werden.
+
+### Fotos auswählen und sortieren
+
+![Zwei Fotoserien im Studio. Unter jedem Vorschaubild gibt es einen Startseiten-Schalter und eine Schaltfläche für den Ausschnitt.](assets/screenshot-5.jpg)
+
+Unter **Portfolio → Galerien & Reihenfolge** fügst du Fotos hinzu und bringst sie per Ziehen in die gewünschte Reihenfolge. Über **Startseite** legst du für jedes Foto fest, ob es dort zusätzlich erscheint.
+
+### Bildausschnitte gezielt setzen
+
+![Ausschnitt-Editor mit verschiebbarem Fokuspunkt auf einem Pflanzenfoto und mehreren Zuschnittvorschauen.](assets/screenshot-6.jpg)
+
+Setze den Fokuspunkt auf dein Hauptmotiv und vergleiche die Zuschnitte für verschiedene Ansichten. Die Originaldatei bleibt erhalten und ist im Vollbild vollständig zu sehen.
+
+### Handy-Ansicht im Studio prüfen
+
+![Handy-Vorschau mit frei angeordneten Fotos und Reglern für das mobile Layout.](assets/screenshot-7.jpg)
+
+In der Live-Vorschau wechselst du zwischen Desktop, Tablet und Handy. Probier das mobile Layout aus und übernimm die passenden Werte zum Speichern ins Formular.
+
+Die Demo verwendet die [mitgelieferten CC0-Beispielfotos](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md).
+
 ## Serien, Gestaltung und Website
 
 - Öffne eine vorhandene Serie in Gutenberg und speichere den eingefügten Block **SmartBeaver-Seriengalerie**, um seine Position zu übernehmen. Verschiebe ihn zwischen anderen Blöcken oder lege mit dem Block eine neue Serie an. Bildauswahl und Layout sind auch im Studio verfügbar.

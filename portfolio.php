@@ -4,6 +4,10 @@ defined('ABSPATH') || exit;
 (static function(){
 $smartbeaver_key=role(get_queried_object_id());
 $smartbeaver_home=$smartbeaver_key==='home';
+$smartbeaver_viewer=[];
+if(str_starts_with($smartbeaver_key,'series-')&&((get_option('ps_grid',[])['grid_series_loop']??'1')==='1')){
+    $smartbeaver_viewer=array_keys(sb_public_viewer_series());
+}
 $smartbeaver_items=nav_active('main');
 $smartbeaver_series=array_filter(nav_active('sub'),static fn($smartbeaver_k)=>url($smartbeaver_k));
 $smartbeaver_shop_position=sb_shop_position(configuration()['shop_position']);
@@ -51,6 +55,8 @@ endforeach; ?>
     <label class="hs-clean-format" hidden>
         <?php echo esc_html(sb_de()?'Bildformat':'Photo format'); ?>
         <select>
+        <option value="original" <?php selected($smartbeaver_default,'original'); ?>><?php echo esc_html(sb_de()?'Originalformat':'Original proportions'); ?></option>
+        <option value="auto" <?php selected($smartbeaver_default,'auto'); ?>><?php echo esc_html(sb_de()?'Automatisch':'Automatic'); ?></option>
         <?php foreach($smartbeaver_formats as $smartbeaver_format): ?>
             <option value="<?php echo esc_attr($smartbeaver_format); ?>" <?php selected($smartbeaver_default,$smartbeaver_format); ?>><?php echo esc_html($smartbeaver_format); ?></option>
         <?php endforeach; ?>
@@ -62,7 +68,11 @@ endforeach; ?>
 <?php if($smartbeaver_shop_url&&$smartbeaver_shop_position!=='menu'&&$smartbeaver_key!=='shop'): ?>
     <a class="hs-shop-link" data-position="<?php echo esc_attr($smartbeaver_shop_position); ?>" href="<?php echo esc_url($smartbeaver_shop_url); ?>"><?php echo esc_html(sb_menu_label('main','shop')?:sb_menu_label('sub','shop')); ?></a>
 <?php endif; ?>
-<dialog aria-label="<?php echo sb_de()?'Foto':'Photograph'; ?>" class="hs-viewer"><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
+<dialog aria-label="<?php echo sb_de()?'Foto':'Photograph'; ?>" class="hs-viewer"<?php if($smartbeaver_viewer): ?>
+    data-series-order="<?php echo esc_attr(wp_json_encode($smartbeaver_viewer)); ?>"
+    data-series-id="<?php echo absint(get_queried_object_id()); ?>"
+    data-series-endpoint="<?php echo esc_url(rest_url('smartbeaver/v1/viewer-series')); ?>"
+<?php endif; ?>><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
 </div><?php wp_footer(); ?></body></html>
 <?php
 })();

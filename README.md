@@ -4,7 +4,53 @@
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
-![The same six landscape illustrations arranged as overlapping prints on a free light table, as a masonry gallery and as a square grid.](gallery-layouts.svg)
+## See SmartBeaver in action
+
+SmartBeaver is a WordPress portfolio plugin for photographers. Create a gallery homepage, organize photographs into series, and preview your portfolio on desktop, tablet and phone. [Explore the live demo](https://mpp-service.de/).
+
+### Clean up on the homepage
+
+![The SmartBeaver homepage showing a flush masonry layout with photographs of different heights. The Light table switch is at the bottom right.](assets/screenshot-1.jpg)
+
+The demo shows photographs in their original proportions in a gapless masonry layout. In Studio, you can also choose a grid and set Clean up to scroll down or to the right.
+
+### Staggered light table
+
+![The desktop layout preview showing photographs in two staggered rows, with controls for size, spacing and tilt.](assets/screenshot-2.jpg)
+
+The staggered light table arranges photos like prints laid out in offset rows. Use **Try layout** to adjust photo size, spacing and tilt in the preview.
+
+### Full-screen series viewer
+
+![A black-and-white botanical photograph in the full-screen viewer, with previous and next arrows and the caption Plants 01 / 4.](assets/screenshot-3.jpg)
+
+Open a photograph to browse it full-screen. With series looping enabled by default, the arrows continue into the adjacent public series in the portfolio menu and wrap between the first and last series.
+
+### Choose the opening layout
+
+![Gallery layout settings showing five layout choices, primary and secondary layout selectors, and Clean up settings for scroll direction, arrangement and aspect ratio.](assets/screenshot-4.jpg)
+
+Under **Design → Gallery layouts**, choose which desktop layout opens first and which one visitors can switch to. Set the homepage aspect ratio to the original proportions, an automatic match, or a specific enabled format.
+
+### Organize galleries and homepage photos
+
+![Two photo series in Studio with selected thumbnails, Homepage buttons and crop controls.](assets/screenshot-5.jpg)
+
+In **Portfolio → Galleries & order**, add photos and drag them into order. Choose which photos also appear on the homepage with the **Homepage** button on each image.
+
+### Set a focal point for cropping
+
+![The crop editor showing a movable focus point on a botanical photograph and previews of the same image in different layouts.](assets/screenshot-6.jpg)
+
+Drag the focus point onto the subject and compare how the photo appears in each layout and aspect ratio. SmartBeaver preserves the original image, including in the full-screen viewer.
+
+### Preview the mobile layout
+
+![The phone view in the Studio preview showing an overlapping light table and separate mobile layout controls.](assets/screenshot-7.jpg)
+
+Switch between desktop, tablet and phone in the live preview. Try mobile settings there before applying them to the form and saving.
+
+The demo uses the [bundled CC0 starter photographs](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md). The screenshots show the German Studio interface.
 
 ## Choose how to show your work
 

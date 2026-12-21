@@ -351,7 +351,8 @@ function sb_focus_views($id,$selection=null){
         $view=$home?[
             'style'=>$grid['grid_home_style'],'phone'=>$grid['grid_home_phone'],'tablet'=>$grid['grid_home_tablet'],'index'=>$index,'count'=>$count,
             'rows'=>(int)$grid['grid_home_rows'],'scale'=>(int)$grid['grid_home_scale']/100,
-            'cleanFormats'=>$formats,'defaultFormat'=>$default_format,
+            'cleanOriginal'=>$grid['grid_home_clean_photo_format']!=='homepage',
+            'cleanFormats'=>$formats,'defaultFormat'=>$default_format==='auto'?sb_nearest_home_format($id,$formats):$default_format,
         ]:[
             'style'=>sb_page_config($page)['grid_layout']??$grid['grid_layout'],
             'title'=>get_the_title($page),
