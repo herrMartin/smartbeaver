@@ -4,8 +4,7 @@ defined('ABSPATH') || exit;
 
 function sb_settings_saved($section){
     do_action('breeze_clear_all_cache');
-    wp_safe_redirect(admin_url('admin.php?page=ps-studio&wp_saved='.rawurlencode($section).'#wordpress'));
-    exit;
+    sb_saved(admin_url('admin.php?page=ps-studio&wp_saved='.rawurlencode($section).'#wordpress'));
 }
 
 function sb_settings_form($section){

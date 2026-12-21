@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.5
+
+- Serientitel, Website-Identität und mobile Galerie-Einstellungen speichern beim Reiterwechsel. „Fertig“ übernimmt einen geänderten Bildausschnitt.
+
 ## 2.0.4
 
 - Unter „Bildgrößen“ stehen die Einstellungen für Uploads und vorhandene Fotos vor der Auslieferung.

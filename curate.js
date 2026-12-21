@@ -288,10 +288,13 @@ jQuery(function($){
  const root=links.closest('#ps-studio')[0];
  root.dataset.tabsReady='1';
  root.addEventListener('sb-panel-change',event=>fadePanel(event.target));
+ const fieldValue=(form,name)=>form.elements.namedItem(name)?.value;
+ const seriesTitle=form=>fieldValue(form,'action')==='ps_manage'&&fieldValue(form,'op')==='series';
+ const siteIdentity=form=>fieldValue(form,'action')==='ps_wordpress'&&fieldValue(form,'section')==='identity';
  const formsToSave=Array.from(root.querySelectorAll('.hs-section form')).filter(f=>f.id!=='hs-bind'&&!f.querySelector('button[name="preset"]')&&
-  /^ps_(blur|grid|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings)$/.test(f.elements.namedItem('action')?.value));
+  (seriesTitle(f)||siteIdentity(f)||/^ps_(blur|grid|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings|mobile)$/.test(fieldValue(f,'action'))));
  const status=$('<span role="status" class="sb-save-status"></span>').insertAfter(root.querySelector('.sb-nav'));
- const hint=isEnglish?'SmartBeaver saves your settings when you switch tabs. Save series, photo crops, history, designs and updates separately.':'Beim Reiterwechsel speichert SmartBeaver deine Einstellungen automatisch. Serien, Bildausschnitte, Verlauf, Designs und Updates speicherst du separat.';
+ const hint=isEnglish?'SmartBeaver saves design settings, gallery changes and series titles when you switch tabs. Crops save as you move between photos or select Done.':'SmartBeaver speichert Gestaltung, Galerien und Serientitel beim Reiterwechsel. Bildausschnitte speichert es beim Fotowechsel oder über „Fertig“.';
  status.text(hint);
  // Manual save, tab change, live preview and crop preview all read the same ordered IDs.
  const photosForm=root.querySelector('.hs-set')?.closest('form');
@@ -301,7 +304,11 @@ jQuery(function($){
    formData.set('photos['+section.dataset.gallery+']',[...ids].join(','));
   }
  });
- const payload=f=>new FormData(f);
+ const payload=f=>{
+  const data=new FormData(f);
+  if(seriesTitle(f))data.set('mode','rename');
+  return data;
+ };
  const snapshot=f=>JSON.stringify([...payload(f)]);
  const saved=new Map();
  function capture(){for(const f of formsToSave)saved.set(f,snapshot(f))}
@@ -338,6 +345,11 @@ jQuery(function($){
      if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('application/json')){
       const result=await response.json();
       if(!result.success||result.data?.saved!==true)throw Error();
+      if(seriesTitle(f)&&result.data.revision){
+       f.elements.namedItem('revision').value=result.data.revision;
+       data.set('revision',result.data.revision);
+       f.closest('.sb-entry').querySelector('.sb-tools > strong').textContent=result.data.title;
+      }
       if(f.id==='sb-grid')f.dispatchEvent(new Event('sb-grid-saved'));
       saved.set(f,JSON.stringify([...data]));
       root.dispatchEvent(new Event('sb-settings-saved'));
@@ -359,7 +371,7 @@ jQuery(function($){
     status[0].scrollIntoView({block:'nearest'});
     return;
    }finally{root.inert=false;busy=false}
-   if(changes.some(f=>/_(type|core|heights|setup|binding|save)$/.test(f.elements.namedItem('action').value))){
+   if(changes.some(f=>seriesTitle(f)||siteIdentity(f)||/_(type|core|heights|setup|binding|save)$/.test(fieldValue(f,'action')))){
     const dest=new URL(location.href);
     dest.hash=next;
     for(const key of [...dest.searchParams.keys()])if(/saved$|^configured$/.test(key))dest.searchParams.delete(key);

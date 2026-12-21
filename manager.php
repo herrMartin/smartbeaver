@@ -99,6 +99,7 @@ function sb_series_links($key){
 }
 function sb_series_panel(){
     echo '<h2>'.sb_i('Serien verwalten','Manage series').'</h2><p>'.sb_i('Neue Serien werden als WordPress-Beitrag im Entwurf angelegt. Unter „Galerien & Reihenfolge“ wählst du Fotos aus. Den Menüplatz änderst du unter „Navigation“.','New series start as draft WordPress posts. Choose photos in Galleries & order and set the menu position in Navigation.').'</p>';
+    if(isset($_GET['series_saved']))echo '<p role="status">'.esc_html(sb_i('Serientitel gespeichert.','Series title saved.')).'</p>';
     if(current_user_can('edit_posts')){
         sb_manage_form('create');
         echo '<label>'.sb_i('Neue Serie','New series').' <input type="text" name="title" maxlength="160" required></label><button class="button button-primary">'.sb_i('Entwurf anlegen','Create draft').'</button></form>';
@@ -139,6 +140,8 @@ function sb_change_series($key,$title,$mode,$revision){
     }
     sb_require(!is_wp_error(wp_update_post(wp_slash($change),true)));
     if($mode==='publish')sb_require(get_post_status($id)==='publish');
+    $saved=get_post($id);
+    return ['revision'=>sb_page_rev($saved),'title'=>$saved->post_title];
 }
 
 const SB_DESIGN_KEYS=['background','buttons','backdrop','type','grid','links','sticky_nav'];
@@ -248,7 +251,14 @@ add_action('admin_post_ps_manage',static function(){
     $rev=$_POST['revision']??'';
     switch($op){
         case 'create':sb_series_create($title);sb_go('series');break;
-        case 'series':sb_change_series($key,$title,$_POST['mode']??'',$rev);sb_go('series');break;
+        case 'series':
+            $mode=$_POST['mode']??'';
+            $saved=sb_change_series($key,$title,$mode,$rev);
+            if($mode==='rename'){
+                do_action('breeze_clear_all_cache');
+                sb_saved(admin_url('admin.php?page=ps-studio&series_saved=1#series'),$saved);
+            }
+            sb_go('series');break;
         case 'restore':sb_restore($key,sanitize_key($_POST['uid']??''),$rev);sb_go('history');break;
         case 'store':case 'remove':sb_library_change($op,$key,$title);sb_go('design');break;
         case 'convert':
@@ -386,7 +396,7 @@ function sb_manager_panel(){
                 </div>
             </div>
         </div>
-        <p><?php echo sb_i('Ziehe den Kreis auf dein Motiv. Die Pfeile speichern den Fokuspunkt und wechseln das Foto. Unter „Formate“ vergleichst du fünf Zuschnitte.','Drag the circle onto your subject. The arrows save the focal point and switch photos. Compare five crops under Formats.'); ?></p>
+        <p><?php echo esc_html(sb_i('Ziehe den Kreis auf dein Motiv. Beim Fotowechsel oder über „Fertig“ wird der Ausschnitt gespeichert. Unter „Formate“ vergleichst du fünf Zuschnitte.','Drag the circle onto your subject. Switching photos or selecting Done saves the crop. Compare five crops under Formats.')); ?></p>
         <div class="sb-crops" hidden>
             <div class="sb-original"><img alt="" draggable="false"><i></i></div>
             <div class="sb-preview-panel">
@@ -405,7 +415,7 @@ function sb_manager_panel(){
         <p role="status"></p>
         <div class="sb-tools"><button type="button" class="button" data-center><?php echo sb_i('Mitte','Center'); ?></button>
         <button type="button" class="button" data-close-focus><?php echo sb_i('Abbrechen','Cancel'); ?></button>
-        <button type="button" class="button button-primary" data-save-focus><?php echo sb_i('Ausschnitt speichern','Save crop'); ?></button></div>
+        <button type="button" class="button button-primary" data-save-focus><?php echo esc_html(sb_i('Fertig','Done')); ?></button></div>
     </dialog>
     <?php
 }

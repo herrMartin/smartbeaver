@@ -238,7 +238,7 @@ jQuery(function(){
   if(busy||crops.hidden||!queue[position+step])return;
   controls(true);
   try{
-   if(!step||point!==x.value+','+y.value){
+   if(point!==x.value+','+y.value){
     status.textContent=t('Speichere Fokuspunkt …','Saving focal point …');
     await request(dialog,{mode:'save',id,x:x.value,y:y.value});
     point=x.value+','+y.value;
