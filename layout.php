@@ -343,7 +343,7 @@ function sb_link_panel(){
     </div>
     <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Breite der Bedienelemente','Maximum control width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
-    <p><?php echo esc_html(sb_i('Ab 701 px gilt die Breite für Logo und Menü auf allen SmartBeaver-Seiten sowie für Pfeile und Umschalter auf der Startseite. Die Galerie nutzt die volle Fensterbreite. Die Ausrichtung verschiebt nur das Menü.','From 701 px, this width applies to the logo and menu on all SmartBeaver pages and to the arrows and switch on the homepage. The gallery uses the full window width. Alignment only moves the menu.')); ?></p>
+    <p><?php echo esc_html(sb_i('Ab 701 px gilt die Breite für Logo und Menü auf allen SmartBeaver-Seiten sowie für Pfeile und Umschalter auf der Startseite. Bei rechter Ausrichtung steht das Menü mit Social-Icons am rechten Fensterrand.','From 701 px, this width applies to the logo and menu on all SmartBeaver pages and to the arrows and switch on the homepage. A right-aligned menu with social icons sits at the right edge of the viewport.')); ?></p>
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
     <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">

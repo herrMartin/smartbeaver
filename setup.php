@@ -2,7 +2,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 function configuration(){
-    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
+    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'logo_width'=>96,'logo_show_name'=>false,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
 }
 function sb_shop_position($position){
     return in_array($position,['menu','bottom','left','right'],true)?$position:'menu';
@@ -274,10 +274,23 @@ function setup_panel(){
     <p><label><?php echo esc_html(sb_i('Linktext fürs Impressum','Legal notice link text')); ?> <input name="imprint_label" type="text" maxlength="60" placeholder="<?php echo sb_de()?'Impressum':'Legal notice'; ?>" value="<?php echo esc_attr($config['imprint_label']); ?>"></label></p>
     <?php sb_imprint_assistant_fields((int)$config['imprint']); ?>
     <h3>Logo</h3>
+    <?php $logo_image=logo_url(); $logo_width=sb_logo_width($config['logo_width']); ?>
     <input type="hidden" id="ps-logo-id" name="logo" value="<?php echo (int)$config['logo']; ?>">
-    <p id="ps-logo-preview"><?php if($config['logo'])echo wp_get_attachment_image($config['logo'],[90,90]); ?></p>
+    <p id="ps-logo-preview" data-site-logo="<?php echo esc_url(logo_url(true)); ?>">
+        <img <?php if($logo_image): ?>src="<?php echo esc_url($logo_image); ?>"<?php else: ?>hidden<?php endif; ?> width="<?php echo esc_attr($logo_width); ?>" alt="">
+        <span <?php if($logo_image&&!$config['logo_show_name'])echo 'hidden'; ?>><?php echo esc_html(get_bloginfo('name')); ?></span>
+    </p>
     <button type="button" class="button" id="ps-pick-logo">Logo auswählen</button>
     <button type="button" class="button" id="ps-clear-logo">Website-Logo verwenden</button>
+    <p><label><input id="ps-logo-show-name" type="checkbox" name="logo_show_name" value="1" <?php checked($config['logo_show_name']); ?>> <?php echo esc_html(sb_i('Website-Namen neben dem Logo anzeigen','Show the site name next to the logo')); ?></label></p>
+    <div class="sb-tools sb-logo-size">
+        <label for="ps-logo-width"><?php echo esc_html(sb_i('Logobreite am Desktop','Desktop logo width')); ?></label>
+        <input id="ps-logo-width" name="logo_width" type="range" min="48" max="160" value="<?php echo esc_attr($logo_width); ?>">
+        <output for="ps-logo-width" id="ps-logo-width-value"><?php echo esc_html($logo_width.' px'); ?></output>
+        <?php foreach([64=>sb_i('Klein','Small'),96=>sb_i('Standard','Default'),128=>sb_i('Groß','Large')] as $width=>$label): ?>
+            <button type="button" class="button" data-logo-width="<?php echo esc_attr($width); ?>" aria-pressed="<?php echo $logo_width===$width?'true':'false'; ?>"><?php echo esc_html($label.' · '.$width.' px'); ?></button>
+        <?php endforeach; ?>
+    </div>
     <p><label><input type="checkbox" name="invert" <?php checked($config['invert']); ?>> Schwarzes Logo auf dunklen Fotos invertieren</label></p>
     <h3>Kontakt</h3>
     <?php if(forms_available()): ?>
@@ -308,6 +321,11 @@ add_action('admin_post_ps_setup',static function(){
     $logo=absint($_POST['logo']??0);
     $config=configuration();
     if($logo&&(!wp_attachment_is_image($logo)||!current_user_can('read_post',$logo)))wp_die(esc_html(sb_text('Logo ungültig.')));
+    $logo_width=sb_post_text('logo_width');
+    if($logo_width!==''){
+        $config['logo_width']=sb_logo_width($logo_width);
+        $config['logo_show_name']=sb_post_text('logo_show_name')==='1';
+    }
 
     $email=sanitize_email(wp_unslash($_POST['email']??''));
     if(!empty($_POST['email'])&&!is_email($email))wp_die(esc_html(sb_text('E-Mail ungültig.')));
@@ -337,8 +355,11 @@ add_action('admin_post_ps_setup',static function(){
     sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&configured=1#setup'));
 });
-function logo_url(){
-    $logo=configuration()['logo']?:get_theme_mod('custom_logo');
+function sb_logo_width($width){
+    return is_numeric($width)?max(48,min(160,(int)$width)):96;
+}
+function logo_url($site_only=false){
+    $logo=($site_only?0:configuration()['logo'])?:get_theme_mod('custom_logo');
     $url=$logo?wp_get_attachment_image_url($logo,'full'):'';
     if(!$url&&function_exists('generate_get_option'))$url=generate_get_option('logo');
     return $url?:'';

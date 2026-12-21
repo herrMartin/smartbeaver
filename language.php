@@ -50,6 +50,9 @@ function sb_buttons(){
             $config["desktop_{$layout}_{$field}"]??=$config[$fallback.'_'.$field];
         }
     }
+    foreach(['de','en'] as $code){
+        foreach(sb_home_layout_names($code) as $layout=>$name)$config["desktop_{$layout}_{$code}"]??=$name;
+    }
     return $config;
 }
 function sb_text($s){
@@ -144,14 +147,14 @@ function sb_switch_fields(){
     </select></label></p>
     <input type="hidden" name="desktop_layout" value="">
     <?php sb_dock_fields($cfg); ?>
-    <p><?php echo esc_html(sb_i('Am Desktop steht neben dem Symbol der Name der nächsten Ansicht. Am senkrechten Leuchttisch kannst du die Beschriftung für Einzelbilder und Leuchttisch hier anpassen.','On desktop, the icon is followed by the name of the next layout. For vertical light tables, customize the labels for single photos and the light table here.')); ?></p>
-    <h3><?php echo esc_html(sb_i('Symbole am Desktop','Desktop icons')); ?></h3>
+    <p><?php echo esc_html(sb_i('Der Schalter zeigt das Symbol und die Beschriftung der nächsten Ansicht. Lege beides für jede Ansicht fest.','The switch shows the icon and label for the view it opens. Set both for each view.')); ?></p>
+    <h3><?php echo esc_html(sb_i('Symbole und Beschriftungen am Desktop','Desktop icons and labels')); ?></h3>
     <div data-desktop-switch-settings>
     <?php foreach(sb_home_layout_names(sb_languages()['admin']) as $layout=>$name): ?>
     <details>
         <summary><?php echo esc_html($name); ?></summary>
-        <fieldset class="sb-switch" data-name-de="<?php echo esc_attr(sb_home_layout_names('de')[$layout]); ?>" data-name-en="<?php echo esc_attr(sb_home_layout_names('en')[$layout]); ?>" aria-label="<?php echo esc_attr($name); ?>">
-            <?php sb_switch_icon_fields($cfg,'desktop_'.$layout); ?>
+        <fieldset class="sb-switch" aria-label="<?php echo esc_attr($name); ?>">
+            <?php sb_switch_option_fields($cfg,'desktop_'.$layout); ?>
         </fieldset>
     </details>
     <?php endforeach; ?>
@@ -159,10 +162,7 @@ function sb_switch_fields(){
     <h3><?php echo esc_html(sb_i('Senkrechter Leuchttisch','Vertical light table')); ?></h3>
     <?php foreach(['clean'=>sb_i('Symbol und Beschriftung für Einzelbilder','Icon and single-photo label'),'shuffle'=>sb_i('Symbol und Beschriftung für Leuchttisch','Icon and light-table label')] as $key=>$name): ?>
     <fieldset class="sb-switch" data-action-key="<?php echo esc_attr($key); ?>"><legend><?php echo esc_html($name); ?></legend>
-    <?php foreach(['de'=>'Deutsch','en'=>'English'] as $code=>$title): ?>
-    <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key).'_'.esc_html($code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
-    <?php endforeach; ?>
-    <?php sb_switch_icon_fields($cfg,$key); ?>
+    <?php sb_switch_option_fields($cfg,$key); ?>
     </fieldset>
     <?php endforeach; ?>
     <?php foreach(array_keys(sb_icons()) as $id)if(sb_die($id)): ?><template data-die="<?php echo esc_attr($id); ?>"><?php
@@ -171,8 +171,11 @@ function sb_switch_fields(){
     </div>
     <?php
 }
-function sb_switch_icon_fields($cfg,$key){
+function sb_switch_option_fields($cfg,$key){
     ?>
+    <?php foreach(['de'=>sb_i('Beschriftung auf Deutsch','German label'),'en'=>sb_i('Beschriftung auf Englisch','English label')] as $code=>$title): ?>
+    <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key.'_'.$code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
+    <?php endforeach; ?>
     <label><?php echo esc_html(sb_i('Symbol','Icon')); ?><select name="switch[<?php echo esc_attr($key); ?>_icon]">
     <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph?:sb_i('Kein Symbol','No icon')); ?></option><?php endforeach; ?>
     </select></label>
@@ -215,9 +218,10 @@ function sb_switch(){
         sb_switch_face($cfg,$key,$cfg[$key.'_'.$code]);
         echo '</span>';
     }
-    foreach(sb_home_layout_names($code) as $layout=>$label){
+    foreach(array_keys(sb_home_layout_names($code)) as $layout){
         echo '<template data-switch-layout="'.esc_attr($layout).'">';
-        sb_switch_face($cfg,'desktop_'.$layout,$label);
+        $key='desktop_'.$layout;
+        sb_switch_face($cfg,$key,$cfg[$key.'_'.$code]);
         echo '</template>';
     }
     echo '</button>';

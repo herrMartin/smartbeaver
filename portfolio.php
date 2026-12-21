@@ -17,8 +17,16 @@ if(!$smartbeaver_shop_url||$smartbeaver_shop_position!=='menu'){
 <html <?php language_attributes(); ?>><head><meta charset="<?php bloginfo('charset'); ?>"><?php sb_portfolio_head($smartbeaver_key); ?></head>
 <body <?php body_class('hs-body'); ?>><?php wp_body_open(); ?>
 <div id="hs-site" data-start="<?php echo sb_buttons()['start']==='clean'?'clean':'shuffle'; ?>" data-lang="<?php echo esc_attr(sb_languages()['site']); ?>" class="<?php echo $smartbeaver_home?'is-home':(str_starts_with($smartbeaver_key,'series-')?'is-series':''); ?>"<?php if($smartbeaver_home)echo ' data-vertical-prints="'.esc_attr(wp_json_encode(SB_VERTICAL_PRINTS)).'"'; ?>>
-<?php backdrop_element(); ?><header class="hs-top" data-sticky="<?php echo get_option('ps_sticky_nav','1')==='1'?'1':'0'; ?>">
-<a class="hs-logo" href="<?php echo esc_url(url('home') ?: home_url('/')); ?>"><?php if(logo_url()): ?><img src="<?php echo esc_url(logo_url()); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>" width="72" height="72"><?php else: echo esc_html(get_bloginfo('name')); endif; ?></a>
+<?php
+$smartbeaver_logo=logo_url();
+$smartbeaver_site_name=get_bloginfo('name');
+$smartbeaver_show_name=!$smartbeaver_logo||configuration()['logo_show_name'];
+backdrop_element(); ?>
+<header class="hs-top" style="--sb-logo-width:<?php echo esc_attr(sb_logo_width(configuration()['logo_width'])); ?>px" data-sticky="<?php echo get_option('ps_sticky_nav','1')==='1'?'1':'0'; ?>">
+<a class="hs-logo" href="<?php echo esc_url(url('home') ?: home_url('/')); ?>">
+<?php if($smartbeaver_logo): ?><img src="<?php echo esc_url($smartbeaver_logo); ?>" alt="<?php echo esc_attr($smartbeaver_show_name?'':$smartbeaver_site_name); ?>" width="72" height="72"><?php endif; ?>
+<?php if($smartbeaver_show_name): ?><span class="hs-logo-name"><?php echo esc_html($smartbeaver_site_name); ?></span><?php endif; ?>
+</a>
 <?php $smartbeaver_appearance=get_option('ps_links',[])+sb_links_default();
 $smartbeaver_wrap=static fn($name)=>$smartbeaver_appearance['menu_wrap']==='plain'?$name:'[ '.$name.' ]'; ?>
 <button class="hs-menu" aria-expanded="false" aria-controls="hs-nav" data-plain="<?php echo (int)($smartbeaver_appearance['menu_wrap']==='plain'); ?>"><?php echo esc_html($smartbeaver_wrap(sb_de()?'Menü':'Menu')); ?></button>

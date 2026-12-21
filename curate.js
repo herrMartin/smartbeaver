@@ -37,7 +37,7 @@ jQuery(function($){
     if(die)mark.append(die.content.cloneNode(true));
     else mark.text(id==='custom'?custom.val():icon.text());
    }
-   const label=row.attr('data-name-'+language)||row.find('input[name$="_'+language+']"]').val();
+   const label=row.find('input[name$="_'+language+']"]').val();
    out.append(document.createTextNode(label||''));
   });
  }
@@ -114,16 +114,36 @@ jQuery(function($){
   $('#hs-current-spam').text(item.attr('data-spam')||(isEnglish?'No form selected':'kein Formular ausgewählt'));
   $('#hs-bind select[name=spam]').val('keep');
  }).trigger('change');
+ const logoPreview=$('#ps-logo-preview'),logoImage=logoPreview.find('img');
+ const logoWidth=$('#ps-logo-width'),logoName=$('#ps-logo-show-name'),logoPresets=$('[data-logo-width]');
+ function refreshLogo(){
+  const width=Number(logoWidth.val());
+  const hasLogo=!!logoImage.attr('src');
+  logoImage.prop('hidden',!hasLogo).attr('width',width);
+  logoPreview.find('span').prop('hidden',hasLogo&&!logoName.prop('checked'));
+  $('#ps-logo-width-value').text(width+' px');
+  logoPresets.each(function(){this.setAttribute('aria-pressed',String(Number(this.dataset.logoWidth)===width))});
+ }
+ logoWidth.on('input change',refreshLogo);
+ logoName.on('change',refreshLogo);
+ logoPresets.on('click',function(){logoWidth.val(this.dataset.logoWidth).trigger('input')});
+ if(logoPreview.length)refreshLogo();
  $('#ps-pick-logo').on('click',()=>{
   const frame=wp.media({title:(isEnglish?'Choose logo':'Logo auswählen'),multiple:false,library:{type:'image'}});
   frame.on('select',()=>{
    const image=frame.state().get('selection').first().toJSON();
    $('#ps-logo-id').val(image.id);
-   $('#ps-logo-preview').empty().append($('<img>',{width:90,src:image.url,alt:''}));
+   logoImage.attr('src',image.sizes?.medium?.url||image.url);
+   refreshLogo();
   });
   frame.open();
  });
- $('#ps-clear-logo').on('click',()=>{$('#ps-logo-id').val('0');$('#ps-logo-preview').empty()});
+ $('#ps-clear-logo').on('click',()=>{
+  $('#ps-logo-id').val('0');
+  const source=logoPreview.attr('data-site-logo');
+  if(source)logoImage.attr('src',source);else logoImage.removeAttr('src');
+  refreshLogo();
+ });
  const families=$('#hs-type .hs-type-row > select');
  const available=$('#hs-type').data('faces')||{};
  function previewType(){

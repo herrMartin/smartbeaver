@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.0.22
+
+- Für alle fünf Desktop-Layouts lassen sich die Beschriftungen der Galerieschalter auf Deutsch und Englisch anpassen.
+- Social-Icons übernehmen den Hintergrund des Hauptmenüs und bleiben bei rechter Ausrichtung auch auf breiten Bildschirmen am Fensterrand.
+- In der Einrichtung lassen sich die Logobreite und die Anzeige des Website-Namens wählen. Drei Größen stehen als Vorgabe bereit.
+
 ## 2.0.21
 
 - Neue Fotobeiträge und Fotoseiten mit gleichem Titel erhalten bei kurzen WordPress-Permalinks getrennte Adressen.
