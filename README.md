@@ -1,6 +1,6 @@
 # SmartBeaver
 
-**A WordPress portfolio plugin for photographers.** Arrange photographs from your Media Library on a light table, group them into series, and choose how visitors explore them on a phone, tablet or desktop.
+**A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
@@ -21,7 +21,7 @@ On the homepage, open a photo and click it again to visit its series. SmartBeave
 
 ## Install
 
-You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. SmartBeaver is designed for [GeneratePress](https://generatepress.com/). You can build a gallery without installing a form plugin.
+You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. SmartBeaver works with block and classic themes. No page builder or companion plugin is required. Only pages and posts you assign use the portfolio template. Your theme still supplies global styles and handles the rest of the site.
 
 1. Download the attached **`smartbeaver-<version>.zip`** from [Releases](https://github.com/herrMartin/smartbeaver/releases/latest). GitHub also lists automatic source archives. Use the plugin ZIP so WordPress installs it in the `smartbeaver` folder.
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Select the ZIP, install it and activate SmartBeaver.
@@ -29,7 +29,7 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 
 ## Build your first portfolio
 
-1. **Assign a page.** Create a blank WordPress page and select it under **Website → Setup → Portfolio homepage**. Choose **Save assignments**. This leaves your WordPress front page setting unchanged.
+1. **Start with a page.** Open **Website → Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
 2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
 3. **Try a layout.** Open **Design → Gallery layouts → Homepage**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
 4. **Add a series.** In **Portfolio → Series**, create a draft WordPress post. Existing series keep their page or post type. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
@@ -40,6 +40,12 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 
 To line up a series with your navigation, open its post or page in WordPress. In **SmartBeaver → Gallery layout**, enable **Align single-column gallery with menu** and save. At screen sizes set to one column, photos start at the heading and end at the right edge of the menu or mobile menu button. Other column counts keep their spacing.
 
+## Footer and contact
+
+Under **Website → Setup → Footer**, select a separate WordPress page for your legal notice (*Impressum*). Choose a link label and show it on the portfolio homepage, the other portfolio pages or both. The page keeps its theme template. Publish it without password protection to make the link visible. Choose **No link** to remove the link and keep the page.
+
+On the desktop light table the link sits between the controls. On phones it follows the gallery. The privacy link on other portfolio pages is independent. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+
 ## Before changing an existing site
 
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
@@ -49,9 +55,9 @@ To line up a series with your navigation, open its post or page in WordPress. In
 
 ## Optional integrations
 
-**Typography.** Use the theme’s fonts, upload a static WOFF2 file or install a font from the bundled catalogue. When you import a Google font, your server downloads files from `fonts.gstatic.com` and serves them locally. Synchronizing typography with GeneratePress can change fonts across the site.
+**GeneratePress.** SmartBeaver uses your theme’s fonts by default. You can upload a static WOFF2 file or install a font from the catalogue. When you import a Google font, your server downloads files from `fonts.gstatic.com` and serves them locally. If [GeneratePress](https://generatepress.com/) dynamic typography is available, you can opt into site-wide synchronization under **Design → Fonts**. New installations start with sync off.
 
-**Contact forms.** To embed a form, enable Forms in [GenerateBlocks Pro](https://generateblocks.com/), publish a form and set up a published privacy page. Check recipients and test delivery before sharing the page.
+**GenerateBlocks.** SmartBeaver can also find photos in GenerateBlocks image and media blocks when linking portfolio photos to posts. The contact forms tab appears when the Forms module in [GenerateBlocks Pro](https://generateblocks.com/) is available. To embed a form there, publish the form and a privacy page. Check recipients and test delivery before sharing the page.
 
 ## Contributing
 

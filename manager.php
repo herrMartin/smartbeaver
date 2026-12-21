@@ -201,7 +201,7 @@ function sb_restore($key,$uid,$revision){
     }
 }
 function sb_history_panel(){
-    echo '<h2>'.sb_i('Versionsverlauf','Version history').'</h2><p>'.sb_i('Bis zu zehn frühere Stände je Galerie und für das globale Design, ab der ersten Änderung. Wiederherstellen übernimmt die Bildliste als manuelle Auswahl oder das globale SmartBeaver-Design. Seiteninhalte, GeneratePress, Fokus und Serienabstände bleiben unverändert.','Up to ten previous versions per gallery and for global design, starting with the first change. Restore sets a manual photo selection or the global SmartBeaver design. Page content, GeneratePress, focus and series overrides stay unchanged.').'</p>';
+    echo '<h2>'.sb_i('Versionsverlauf','Version history').'</h2><p>'.sb_i('Bis zu zehn frühere Stände je Galerie und für das globale Design, ab der ersten Änderung. Wiederherstellen übernimmt die Bildliste als manuelle Auswahl oder das globale SmartBeaver-Design. Seiteninhalte, Theme-Einstellungen, Fokus und Serienabstände bleiben unverändert.','Up to ten previous versions per gallery and for global design, starting with the first change. Restore sets a manual photo selection or the global SmartBeaver design. Page content, theme settings, focus and series overrides stay unchanged.').'</p>';
     $log=get_option('ps_history',[]);
     if(!$log)echo '<p>'.sb_i('Noch keine früheren Stände.','No earlier versions yet.').'</p>';
     foreach(array_merge(['design','home'],series_keys()) as $key){

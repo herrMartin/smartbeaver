@@ -21,9 +21,6 @@ add_action('admin_menu',static function(){
         wp_enqueue_script('ps-curate',plugins_url('curate.js',__FILE__),['jquery-ui-sortable','media-editor'],sb_version(),true);
     });
 });
-function forms_available(){
-    return post_type_exists('gblocks_form') && \WP_Block_Type_Registry::get_instance()->is_registered('generateblocks-pro/form-render');
-}
 function sb_gallery_snapshot(){
     $galleries=[];
     foreach(array_merge(['home'],series_keys()) as $key)$galleries[$key]=gallery_ids($key);
@@ -342,6 +339,7 @@ function panel(){
     $tabs=['series'=>sb_i('Serien','Series'),'check'=>sb_i('Galerie-Check','Gallery check')]+$tabs+['types'=>sb_i('Umwandeln','Convert'),'history'=>sb_i('Verlauf','History'),'updates'=>'Updates'];
     $tabs['design']=sb_i('Designbibliothek','Design library');
     $tabs['pages']=sb_i('Seiten','Pages');
+    if(!forms_available())unset($tabs['contact']);
     $areas=[
         'portfolio'=>['Portfolio',['series','photos','check']],
         'design'=>[sb_i('Gestaltung','Design'),['grid','background','fonts','design']],
@@ -368,8 +366,10 @@ function panel(){
     navigation_panel();
     echo '</div><div class="hs-section" data-tab="pages">';
     sb_pages_panel();
-    echo '</div><div class="hs-section" data-tab="contact">';
-    contact_panel();
+    if(isset($tabs['contact'])){
+        echo '</div><div class="hs-section" data-tab="contact">';
+        contact_panel();
+    }
     echo '</div><div class="hs-section" data-tab="photos"><h2>Galerien &amp; Reihenfolge</h2>';
     if(isset($_GET['saved'])) echo '<p role="status">Bildauswahl gespeichert.</p>';
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="ps_save">';

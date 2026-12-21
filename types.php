@@ -37,7 +37,7 @@ function sb_conversion_plan($id){
         ||(!in_array($p->post_status,['draft','pending'],true)&&!current_user_can($cap->publish_posts)))
         return new \WP_Error('rights',sb_i('Keine Berechtigung.','Insufficient permissions.'));
     $role=array_search($id,pages(),true);
-    $reserved=[(int)get_option('page_on_front'),(int)get_option('page_for_posts'),(int)get_option('wp_page_for_privacy_policy'),(int)(form_binding()['page']??0)];
+    $reserved=[(int)get_option('page_on_front'),(int)get_option('page_for_posts'),(int)get_option('wp_page_for_privacy_policy'),(int)configuration()['imprint'],(int)(form_binding()['page']??0)];
     if(in_array($id,$reserved,true)||($role&&!str_starts_with($role,'series-')))
         return new \WP_Error('reserved',sb_i('Diese Seite hat eine feste Funktion. Ändere zuerst die Zuordnung.','This page has a dedicated role. Change its assignment first.'));
     if($p->post_parent||($from==='page'&&get_posts(['post_type'=>'page','post_parent'=>$id,'post_status'=>array_keys(get_post_stati()),'numberposts'=>1,'fields'=>'ids'])))

@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 1.17.0 · 21.12.2026
+
+- Mit Twenty Twenty-Five auf einer leeren Website starten. Unter „Website → Einrichtung“ eine leere Portfolio-Seite als Entwurf anlegen oder eine vorhandene Seite zuordnen. Die WordPress-Startseite bleibt unverändert.
+- Eine eigene Impressumsseite mit frei wählbarem Linktext in der Fußzeile verlinken. Der Link kann auf der Portfolio-Startseite, den Unterseiten oder beiden erscheinen.
+- GeneratePress und GenerateBlocks sind optional. Die Schriften bleiben standardmäßig beim Portfolio. Eine bestehende Synchronisierung wird beibehalten. Die Formularverwaltung erscheint nur bei aktivem Forms-Modul von GenerateBlocks Pro.
+
 ## 1.16.1 · 21.12.2026
 
 - Einspaltige Galerien lassen sich pro Serie an Überschrift und Menü ausrichten. Auf dem Handy bestimmt der Menüknopf die rechte Bildkante. Die Option ist standardmäßig ausgeschaltet.

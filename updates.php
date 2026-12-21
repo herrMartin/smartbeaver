@@ -103,7 +103,7 @@ function sb_plugin_information($result,$action,$args){
     $features=[
         ['photos',sb_i('Portfolio','Portfolio'),sb_i('Fotos auswählen, sortieren und den Bildausschnitt für unterschiedliche Geräte prüfen.','Select and arrange photos, then check how they are cropped on different devices.')],
         ['grid',sb_i('Gestaltung','Design'),sb_i('Leuchttisch, Wäscheleine oder Exhibition für die Startseite ausprobieren. Serien als Masonry oder Raster zeigen. Schriften, Abstände und Übergänge anpassen.','Try a light table, clothesline or exhibition on the homepage. Display series in masonry or grid layouts. Adjust type, spacing and transitions.')],
-        ['navigation',sb_i('Website','Website'),sb_i('Menüs ordnen, verknüpfte Titel prüfen und Seiten öffnen. GenerateBlocks-Formulare lassen sich auf mehreren Seiten und Beiträgen einfügen.','Arrange menus, check linked titles and open pages. Add GenerateBlocks forms to several pages and posts at once.')],
+        ['setup',sb_i('Website','Website'),sb_i('Eine leere Portfolio-Seite anlegen, Seiten zuordnen, das Menü ordnen und das Impressum in der Fußzeile verlinken.','Create a blank portfolio page, assign pages, arrange the menu and link a legal notice in the footer.')],
         ['updates',sb_i('System','System'),sb_i('Den Verlauf prüfen und eine Quelle für signierte Updates einrichten.','Review changes and configure a source for signed updates.')]
     ];
     $description='<p>'.esc_html($intro).'</p><h3>'.sb_i('Wo finde ich was?','Where do I start?').'</h3><ul>';
@@ -112,7 +112,7 @@ function sb_plugin_information($result,$action,$args){
         $description.='<li><strong>'.$label.'</strong> · '.esc_html($text).'</li>';
     }
     $description.='</ul>';
-    $setup=sb_i('Wähle unter „Einrichtung“ eine leere Seite als Startseite für dein Portfolio. Weise jeder weiteren Seite nur eine Rolle zu.','Under Setup, choose a blank page as your portfolio homepage. Assign each additional page to a single role.');
+    $setup=sb_i('Unter „Website → Einrichtung“ eine leere Portfolio-Seite als Entwurf anlegen oder eine vorhandene Seite zuordnen. Deine WordPress-Startseite bleibt unverändert.','Under Website → Setup, create a blank portfolio draft or assign an existing page. Your WordPress front page stays unchanged.');
     $steps=[
         $setup,
         sb_i('Unter „Portfolio → Serien“ eine Serie öffnen oder als Entwurf anlegen. Titel und Text kannst du im Seiteneditor bearbeiten.','Under Portfolio → Series, open a series or create a draft. Edit its title and text in the page editor.'),
@@ -121,8 +121,9 @@ function sb_plugin_information($result,$action,$args){
     ];
     $guide='<h3>'.sb_i('Die erste Serie','Your first series').'</h3><ol>';
     foreach($steps as $step)$guide.='<li>'.esc_html($step).'</li>';
-    $guide.='</ol><p>'.sb_i('Für GeneratePress entwickelt. Die Formularfunktion setzt GenerateBlocks Pro mit Formularen voraus.','Built for GeneratePress. The form feature requires GenerateBlocks Pro with forms.').'</p>';
+    $guide.='</ol><p>'.sb_i('Du kannst mit Twenty Twenty-Five oder einem klassischen Theme starten. SmartBeaver verwendet sein Layout nur für die zugeordneten Seiten und Serien.','Start with Twenty Twenty-Five or a classic theme. SmartBeaver uses its layout only for assigned pages and series.').'</p>';
     $questions=[
+        [sb_i('Brauche ich GeneratePress oder GenerateBlocks?','Do I need GeneratePress or GenerateBlocks?'),sb_i('Nein. Beide Integrationen sind optional. Mit GeneratePress kannst du die Schriften websiteweit synchronisieren. Das Forms-Modul von GenerateBlocks Pro ergänzt die Formularverwaltung. Für einen E-Mail-Link genügt die Einrichtung.','No. Both integrations are optional. GeneratePress offers site-wide font sync. The Forms module in GenerateBlocks Pro adds form management. For a public email link, use Setup.')],
         [sb_i('Wann sind meine Änderungen sichtbar?','When do changes go live?'),sb_i('Viele Einstellungen werden beim Reiterwechsel gespeichert. Auf veröffentlichten Seiten sind gespeicherte Änderungen direkt sichtbar. Neue Menünamen bestätigst du mit „Menü speichern“. Für Entwürfe bleibt eine eigene Veröffentlichung nötig.','Many settings save when you switch tabs. Saved changes appear immediately on published pages. Confirm new menu names with Save menu. Drafts still need to be published separately.')],
         [sb_i('Bleibt das Originalfoto erhalten?','Does cropping change the original?'),sb_i('Ja. „Ausschnitt“ legt den Schwerpunkt für zugeschnittene Ansichten fest. Die Originaldatei bleibt unverändert. Entfernst du ein Foto aus der Galerie, bleibt es in der Mediathek.','Crop sets the focal point for cropped views. The original file stays intact. Removing a photo from a gallery keeps it in the Media Library.')],
         [sb_i('Was ändert ein neuer Menüname?','What does renaming a menu item change?'),sb_i('Prüfe Seite, Pfad und Menüeinträge vor dem Speichern. Eine gleichlautende einfache Hauptüberschrift folgt dem Titel. Die Adresse bleibt gleich. Ein Beitrag wird nur mitgeändert, wenn du ihn auswählst.','Check the page, path and menu entries before saving. A matching plain heading follows the title. The address stays the same. A post is only renamed when you select it.')],
@@ -131,6 +132,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '1.17.0'=>sb_i('Leere Portfolio-Seite anlegen, Impressum verlinken und mit Twenty Twenty-Five ohne Zusatzplugins starten.','Create a blank portfolio page, link a legal notice and start with Twenty Twenty-Five without additional plugins.'),
         '1.16.1'=>sb_i('Einspaltige Seriengalerien können an Überschrift und Menü ausgerichtet werden.','Single-column series galleries can align with the heading and menu.'),
         '1.16.0'=>sb_i('Im Vollbild mit Mausrad oder Wischen blättern und vom Startseitenfoto zur Serie oder zum Beitrag wechseln. Neue Serien starten als Beitragsentwurf. Unter System kannst du Seiten und Beiträge umwandeln.','Scroll or swipe through full-screen photos and open related series or posts from the homepage. New series start as draft posts. Convert pages and posts under System.'),
         '1.15.0'=>sb_i('Galerien und Bildprüfungen benötigen weniger Arbeit pro Foto. Das Studio lädt die Schriftauswahl bei Bedarf und nutzt Vorschauen mehrfach.','Galleries and media checks do less work per photo. Studio reuses thumbnails and builds font suggestions on demand.'),

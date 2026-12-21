@@ -44,23 +44,26 @@ function backdrop_input(){
     if(!$color||strlen($color)!==7||($image&&(!wp_attachment_is_image($image)||!current_user_can('read_post',$image))))wp_die(sb_text('Ungültiger Hintergrund.'));
     return ['color'=>$color,'image'=>$image,'alpha'=>min(100,absint($_POST['cover_alpha']??100)),'blur'=>min(40,absint($_POST['cover_blur']??0))];
 }
+function forms_available(){
+    return post_type_exists('gblocks_form') && \WP_Block_Type_Registry::get_instance()->is_registered('generateblocks-pro/form-render');
+}
 function form_binding(){
     return get_option('ps_binding',['page'=>pages()['contact']??0,'form'=>configuration()['form']]);
 }
 function bound_form(){
+    if(!forms_available())return '';
     $binding=form_binding();
     $id=(int)$binding['form'];
     if(!$id||get_post_type($id)!=='gblocks_form'||get_post_status($id)!=='publish'||get_post_field('post_password',$id)!=='')return '';
     $settings=get_post_meta($id,'_gb_form',true);
     $privacy=esc_url(contact_privacy_url());
     if(!$privacy||!is_array($settings)||!isset($settings['config'])||(!empty($settings['config']['useTurnstile'])&&!keys_ready()))return '';
-    if(!\WP_Block_Type_Registry::get_instance()->is_registered('generateblocks-pro/form-render'))return '';
     $form=do_blocks('<!-- wp:generateblocks-pro/form-render {"formId":'.$id.'} /-->');
     if(!str_contains($form,'<form'))return '';
     return '<div class="hs-form">'.str_replace('I have read the Privacy Notice.', 'I have read the <a href="'.$privacy.'" target="_blank" rel="noopener">Privacy Notice</a>.', $form).'</div>';
 }
 add_filter('the_content',static function($content){
-    if(is_admin()||!is_page()||!in_the_loop()||!is_main_query()||post_password_required())return $content;
+    if(is_admin()||!is_page()||!in_the_loop()||!is_main_query()||!forms_available()||post_password_required())return $content;
     $page=get_queried_object_id();
     if(!$page||$page!==(int)form_binding()['page']||$page===(pages()['contact']??0)||str_contains($content,'<form'))return $content;
     return $content.bound_form();
@@ -144,6 +147,7 @@ add_filter('render_block_generateblocks-pro/form-render',static function($html,$
     return '<div class="hs-form">'.$html.'</div>';
 },10,2);
 function contact_panel(){
+    if(!forms_available())return;
     $binding=form_binding();
     $id=(int)$binding['form'];
     $policy=contact_privacy_url();
@@ -154,7 +158,6 @@ function contact_panel(){
     <h2><?php echo sb_i('Kontaktformulare','Contact forms'); ?></h2>
     <?php if(isset($_GET['inserted']))echo '<p role="status">'.sprintf(sb_i('Formular am Ende eingefügt · %d Inhalte','Form added at the end · %d items'),absint($_GET['inserted'])).'</p>'; ?>
     <?php if(isset($_GET['form_saved']))echo '<p role="status">'.sb_i('Einstellungen gespeichert.','Settings saved.').'</p>'; ?>
-    <?php if(!forms_available()){echo '<p>Bitte zuerst das Modul Forms in GenerateBlocks Pro aktivieren.</p>';return;} ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="sb-place-form">
     <input type="hidden" name="action" value="ps_insert_forms"><?php wp_nonce_field('ps_insert_forms'); ?>
     <div class="sb-form-guide">
@@ -242,6 +245,7 @@ function contact_panel(){
 add_action('admin_post_ps_binding',static function(){
     if(!current_user_can('manage_options'))wp_die(sb_text('Keine Berechtigung.'));
     check_admin_referer('ps_binding');
+    if(!forms_available())wp_die(sb_i('Die Formularintegration ist inaktiv.','The forms integration is inactive.'));
     $page=absint($_POST['target']??0);
     $id=absint($_POST['form_id']??0);
     $spam=$_POST['spam']??'keep';

@@ -5,6 +5,9 @@ defined('ABSPATH') || exit;
 function gp_dynamic(){
     return function_exists('generate_is_using_dynamic_typography') && generate_is_using_dynamic_typography();
 }
+function sb_gp_options(){
+    return gp_dynamic()?(array)get_option('generate_settings',[]):[];
+}
 function type_rules($opts){
     $rules=[];
     foreach((array)($opts['typography']??[]) as $i=>$row){
@@ -60,31 +63,31 @@ function face_css(){
     return $css;
 }
 function site_type_css(){
-    if(!get_option('ps_type',[]))return '';
-    $opts=get_option('generate_settings',[]);
+    $local=get_option('ps_type',[]);
+    if(!$local)return '';
+    $sync=!empty($local['sync'])&&gp_dynamic();
+    $opts=sb_gp_options();
     $catalog=font_catalog($opts);
     $rules=type_targets($opts);
-    $local=get_option('ps_type',[]);
     $css='';
     $selectors=['body'=>'#hs-site','all-headings'=>'#hs-site :is(h1,h2,h3,h4,h5,h6)','primary-menu-items'=>'#hs-site #hs-nav,#hs-site .hs-menu','buttons'=>'#hs-site .hs-actions button,#hs-site .hs-form button'];
     $selectors['primary-sub-menu-items']='#hs-site #hs-nav details a';
     $selectors['primary-menu-toggle']='#hs-site .hs-menu';
     $selectors['footer']='#hs-site footer';
-    $selectors['primary-menu-items']='#hs-site #hs-nav,#hs-site .hs-menu';
     foreach(range(1,6) as $n)$selectors['h'.$n]='#hs-site h'.$n;
     foreach($rules as $id=>[, $selector]){
         if(!isset($selectors[$selector]))continue;
         if(isset($local['sizes'][$id])){
             $size=sb_fluid($local['sizes'][$id]);
-            if(!empty($local['sync'])&&gp_dynamic()&&isset($rules[$id][2])){
+            if($sync&&isset($rules[$id][2])){
                 $gpSize=$opts['typography'][substr($rules[$id][2],1)]['fontSize']??'';
                 if($size!==$gpSize)$size='';
             }
             if($size!=='')$css.=$selectors[$selector].'{font-size:'.$size.'}';
         }
-        $weight=!empty($local['sync'])&&gp_dynamic()?($rules[$id][4]??''):($local['weights'][$id]??'');
+        $weight=$sync?($rules[$id][4]??''):($local['weights'][$id]??'');
         if($weight!==''&&in_array($weight,sb_weights(),true))$css.=$selectors[$selector].'{font-weight:'.$weight.'}';
-        $name=!empty($local['sync'])&&gp_dynamic()?($rules[$id][3]??''):($local[$id]??'');
+        $name=$sync?($rules[$id][3]??''):($local[$id]??'');
         if($selector==='body'&&$name==='')$name='inherit';
         elseif($name===''||!isset($catalog[$name]))continue;
         if($name==='System Default')$name='system-ui, sans-serif';
@@ -181,19 +184,19 @@ function clear_type_cache(){
         unset($cache['updated_time']);
         update_option('generatepress_dynamic_css_data',$cache);
     }
-    do_action('breeze_clear_all_cache');
 }
 function type_guard(){
     if(!current_user_can('manage_options')||!current_user_can('edit_theme_options'))wp_die(sb_text('Keine Berechtigung.'));
     check_admin_referer('ps_fonts');
 }
-function type_done(){
-    clear_type_cache();
+function type_done($synced){
+    if($synced&&gp_dynamic())clear_type_cache();
+    do_action('breeze_clear_all_cache');
     sb_saved(admin_url('admin.php?page=ps-studio&fonts_saved=1#fonts'));
 }
 add_action('admin_post_ps_type',static function(){
     type_guard();
-    $opts=get_option('generate_settings',[]);
+    $opts=sb_gp_options();
     if(($_POST['revision']??'')!==type_revision($opts))wp_die(sb_text('Typografie wurde geändert. Bitte neu laden.'));
     $catalog=font_catalog($opts);
     $changes=wp_unslash($_POST['font']??[]);
@@ -225,15 +228,16 @@ add_action('admin_post_ps_type',static function(){
     $changes['size_restore']=$undo;
     $changes['weights']=$weights;
     update_option('ps_type',$changes,false);
-    type_done();
+    type_done(!empty($changes['sync']));
 });
 function type_revision_for_restore($opts){
     return hash('sha256',serialize([$opts['typography']??[],$opts['font_manager']??[],$opts['google_font_display']??null]));
 }
 add_action('admin_post_ps_type_restore',static function(){
     type_guard();
+    if(!gp_dynamic())wp_die(sb_i('Die Typografie-Integration ist inaktiv.','The typography integration is inactive.'));
     $backup=get_option('ps_type_backup');
-    $opts=get_option('generate_settings',[]);
+    $opts=sb_gp_options();
     if(!$backup||$backup['after']!==type_revision_for_restore($opts))wp_die(sb_text('GeneratePress wurde inzwischen geändert. Wiederherstellung abgebrochen.'));
     foreach(['typography','font_manager','google_font_display'] as $key){
         if(isset($backup['old'][$key]))$opts[$key]=$backup['old'][$key];else unset($opts[$key]);
@@ -241,7 +245,7 @@ add_action('admin_post_ps_type_restore',static function(){
     update_option('generate_settings',$opts);
     update_option('ps_type',$backup['studio'],false);
     delete_option('ps_type_backup');
-    type_done();
+    type_done(true);
 });
 // Local snapshot of the WordPress Google Fonts collection. No third-party requests from the picker.
 function sb_font_list(){
@@ -306,7 +310,7 @@ add_action('wp_ajax_ps_font_upload',static function(){
     $file=$_FILES['woff']??[];
     if(!preg_match('/^[\pL][\pL\pN _-]{0,62}$/uD',$name)||!in_array($weight,range(100,900,100),true))wp_die(sb_text('Ungültiger Name oder Schriftschnitt.'));
     $faces=get_option('ps_local_faces',[]);
-    if(!isset($faces[$name])&&isset(font_catalog(get_option('generate_settings',[]))[$name]))wp_die(sb_text('Name bereits vergeben. Bitte einen eigenen Familiennamen verwenden.'));
+    if(!isset($faces[$name])&&isset(font_catalog(sb_gp_options())[$name]))wp_die(sb_text('Name bereits vergeben. Bitte einen eigenen Familiennamen verwenden.'));
     if(isset($faces[$name][$weight]))wp_die(sb_text('Dieser Schnitt ist schon vorhanden.'));
     if(!empty($file['error'])||empty($file['tmp_name'])||!is_uploaded_file($file['tmp_name'])||$file['size']>5242880||$file['size']<48||strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))!=='woff2')wp_die(sb_text('Bitte eine WOFF2-Datei bis 5 MB wählen.'));
     $header=file_get_contents($file['tmp_name'],false,null,0,12);
@@ -327,10 +331,11 @@ add_action('wp_ajax_ps_font_upload',static function(){
 });
 function type_panel(){
     if(!current_user_can('edit_theme_options'))return;
-    $opts=get_option('generate_settings',[]);
+    $opts=sb_gp_options();
     $catalog=font_catalog($opts);
     $local=get_option('ps_type',[]);
-    $sync=gp_dynamic()&&(!isset($local['body'])||!empty($local['sync']));
+    $dynamic=gp_dynamic();
+    $sync=$dynamic&&!empty($local['sync']);
     $action=esc_url(admin_url('admin-post.php'));
     ?>
     <h2>Schriften</h2>
@@ -338,7 +343,7 @@ function type_panel(){
     <div class="sb-type-guide">
     <div><div aria-hidden="true"><span style="font-family:Georgia,serif">Aa</span><span style="font-family:Arial,sans-serif">Aa</span></div>
     <strong><?php echo sb_i('Schrift wählen','Font family'); ?></strong>
-    <p><?php echo sb_i('„Erben“ übernimmt die Schrift des übergeordneten Bereichs. „GP“ zeigt die bisherige Wahl in GeneratePress.','Inherit uses the parent’s font. GP shows the saved GeneratePress setting.'); ?></p></div>
+    <p><?php echo sb_i('„Erben“ übernimmt die Schrift des übergeordneten Bereichs.','Inherit uses the parent’s font.'); ?></p></div>
     <div><div aria-hidden="true"><span style="font-weight:400">Aa</span><span style="font-weight:700">Aa</span></div>
     <strong><?php echo sb_i('Gewicht','Weight'); ?></strong>
     <p><?php echo sb_i('400 ist normal, 700 ist fett. „Lokal“ zeigt, welche Stärken du schon hochgeladen hast.','400 is regular and 700 is bold. Local lists the weights you have uploaded.'); ?></p></div>
@@ -346,7 +351,7 @@ function type_panel(){
     <strong><?php echo sb_i('Flexible Schriftgröße','Fluid font size'); ?></strong>
     <p><?php echo sb_i('Lege eine Größe für Handy und Desktop fest. Dazwischen passt sich die Schrift stufenlos an. Gleiche Werte halten sie konstant.','Set sizes for phone and desktop. Text scales smoothly between them. Use equal sizes to keep it fixed.'); ?></p></div>
     </div>
-    <?php if(!isset($local['body'])): ?><p>Lexend Deca ist vorausgewählt. Erst beim Speichern oder Installieren wird die gewählte Schrift lokal geladen. Bis dahin gilt die Schrift des Themes.</p><?php endif; ?>
+    <p><?php echo sb_i('Standardmäßig gilt die Schrift deines Themes. Wählst du eine Google-Schrift, wird sie beim Speichern lokal installiert.','Your theme supplies the default font. If you choose a Google font, saving installs it locally.'); ?></p>
     <?php if(isset($_GET['fonts_saved']))echo '<p role="status">Gespeichert.</p>'; ?>
     <style id="sb-font-css"><?php echo face_css(); ?></style><style>
     .hs-type-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
@@ -354,11 +359,11 @@ function type_panel(){
     .hs-type-row select{max-width:100%;width:310px}
     .hs-type-row span{font-size:20px;line-height:1.35}
     </style>
-    <details class="sb-font-help"><summary><?php echo sb_i('Schriften ergänzen und Änderungen zurücksetzen','Adding fonts and undoing changes'); ?></summary>
+    <details class="sb-font-help"><summary><?php echo sb_i('Schriften ergänzen und einstellen','Adding and adjusting fonts'); ?></summary>
     <p><?php echo sb_i('Ergänze fehlende Stärken über „Hochladen“. Sonst verwendet der Browser die nächste verfügbare Stärke. Die flexible Größe richtet sich nach Bildschirmbreiten von 360 bis 1440 px.','Use Upload to add missing weights. Otherwise the browser selects the nearest available weight. Fluid type scales between screen widths of 360 and 1440 px.'); ?></p>
-    <p><?php echo sb_i('Nach „Schriften speichern“ kannst du die letzte Übernahme rückgängig machen, solange du die Typografie in GeneratePress nicht erneut änderst.','After saving, you can undo the last change until the typography in GeneratePress changes again.'); ?></p>
+    <?php if($dynamic): ?><p><?php echo sb_i('„GP“ zeigt die Werte von GeneratePress. Du kannst die letzte Synchronisierung rückgängig machen, solange du dort die Typografie nicht erneut änderst.','GP shows the GeneratePress values. You can undo the last sync until the typography changes in GeneratePress.'); ?></p><?php endif; ?>
     <p>Lokale Studio-Schriften verwenden font-display: swap. Systemschriften benötigen keinen Download.</p>
-    <p>Die Vorschau verwendet verfügbare Schriften. Zusätzliche Regeln aus GeneratePress gelten für das Theme. Direkte Schriftangaben einzelner Blöcke bleiben erhalten.</p>
+    <p><?php echo sb_i('Eigene Schriftangaben einzelner Blöcke bleiben erhalten.','Individual blocks keep their own font settings.'); ?></p>
     </details>
     <form method="post" action="<?php echo $action; ?>" id="hs-type" data-faces="<?php echo esc_attr(wp_json_encode(array_map(static fn($f)=>array_values(array_filter(array_keys($f),'is_numeric')),get_option('ps_local_faces',[])))); ?>">
     <input type="hidden" name="action" value="ps_type">
@@ -367,11 +372,10 @@ function type_panel(){
     foreach(type_targets($opts) as $key=>$target):
         $gp=$target[3]??'';
         $chosenWeight=$sync?($target[4]??''):($local['weights'][$key]??($target[4]??''));
-        $name=!empty($local['sync'])&&gp_dynamic()?$gp:($local[$key]??($key==='body'?'Lexend Deca':$gp));
-        if(!in_array($key,['body','buttons','primary-menu-items','all-headings'],true)&&!gp_dynamic())continue;
+        $name=$sync?$gp:($local[$key]??$gp);
         ?>
         <div class="hs-type-row">
-        <label for="hs-face-<?php echo esc_attr($key); ?>"><?php echo esc_html($target[0]); ?><br><small>GP · <?php echo esc_html($gp?:'Geerbt'); ?></small></label>
+        <label for="hs-face-<?php echo esc_attr($key); ?>"><?php echo esc_html($target[0]); if($dynamic): ?><br><small>GP · <?php echo esc_html($gp?:'Geerbt'); ?></small><?php endif; ?></label>
         <select id="hs-face-<?php echo esc_attr($key); ?>" name="font[<?php echo esc_attr($key); ?>]">
         <option value=""><?php echo $key==='body'?'Theme-Standard':'Erben'; ?></option>
         <?php if($name!==''&&!isset($catalog[$name])): ?><option value="" selected disabled>Unverändert · <?php echo esc_html($name); ?></option><?php endif; ?>
@@ -400,13 +404,13 @@ function type_panel(){
         </div></div>
         </div>
     <?php endforeach; ?>
-    <?php if(gp_dynamic()): ?>
+    <?php if($dynamic): ?>
     <p><label><input type="checkbox" name="sync" value="1" <?php checked($sync); ?>> Auch in GeneratePress speichern und dessen Google-Font-Anzeige auf „swap“ setzen</label></p>
     <p>Beim Speichern werden ausgewählte Google-Schriften lokal installiert. Mit der Synchronisierung stellt GeneratePress diese Familien auf lokale Dateien um.</p>
-    <?php else: ?><p>Die Synchronisation benötigt die dynamische Typografie von GeneratePress. Änderungen gelten nur für das Portfolio.</p><?php endif; ?>
+    <?php else: ?><p><?php echo sb_i('Die Auswahl gilt für dein Portfolio.','These settings apply to your portfolio.'); ?></p><?php endif; ?>
     <button class="button button-primary">Schriften speichern</button>
     </form>
-    <?php if(get_option('ps_type_backup')): ?>
+    <?php if($dynamic&&get_option('ps_type_backup')): ?>
     <form method="post" action="<?php echo $action; ?>"><input type="hidden" name="action" value="ps_type_restore"><?php wp_nonce_field('ps_fonts'); ?><p><button class="button">Letzte GeneratePress-Übernahme rückgängig machen</button></p></form>
     <?php endif; ?>
     <dialog id="sb-font-dialog" aria-labelledby="sb-font-title">
@@ -435,6 +439,7 @@ function type_panel(){
 
 // GeneratePress can emit hints even after the font files have been localized.
 function sb_font_hints($urls,$relation){
+    if(!gp_dynamic()||empty(get_option('ps_type',[])['sync']))return $urls;
     if(is_admin() || !is_singular(['page','post']) || !role(get_queried_object_id()) || !in_array($relation,['preconnect','dns-prefetch'],true))return $urls;
     return array_filter($urls,static function($entry){
         $href=is_array($entry)?($entry['href']??''):$entry;

@@ -1,15 +1,23 @@
 # SmartBeaver · Portable
 
-Die aktuelle Versionsnummer steht in der WordPress-Pluginliste und oben in SmartBeaver. Das Installationspaket verwendet den Ordner `smartbeaver`.
+SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
 
 ## Installation und erste Schritte
 
 1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade smartbeaver.zip unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website.
-2. Unter Dashboard → SmartBeaver → Einrichtung eine leere Seite als Portfolio-Startseite auswählen. Eigene Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Jede Seite hat genau eine Rolle. Das Plugin ersetzt die Darstellung zugeordneter Seiten mit einem eigenen Layout. Beim Entfernen der Zuordnung erscheint wieder das Theme-Layout.
+2. Unter **SmartBeaver → Website → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
 4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten folgt sie dem Seiteninhalt. Vorhandene Galerien im Inhalt bleiben erhalten. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
-5. Unter Navigation je Ebene Haken setzen. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
-6. Erst wenn die Vorschau stimmt, unter Einstellungen → Lesen die gewünschte Seite als statische Startseite auswählen. Die Aktivierung veröffentlicht keine Seiten und ändert die WordPress-Startseite nicht.
+5. Unter Navigation je Ebene die gewünschten Einträge aktivieren. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
+6. Unter **Website → Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
+
+## Impressum in der Fußzeile
+
+1. Lege in WordPress eine eigene Seite für das Impressum an. Sie behält das Layout deines Themes.
+2. Wähle die Seite unter **Website → Einrichtung → Fußzeile**. Bei leerem Linktext erscheint je nach Website-Sprache „Impressum“ oder „Legal notice“.
+3. Wähle alle Portfolio-Seiten, nur die Portfolio-Startseite oder nur die Unterseiten. Speichere die Zuordnung. Der Link erscheint bei einer veröffentlichten Seite ohne Passwort. „Kein Link“ blendet ihn aus und lässt die Seite bestehen.
+
+Auf dem Leuchttisch am Desktop steht der Link unten mittig, auf dem Handy unter den Fotos. Der vorhandene Datenschutzlink bleibt separat.
 
 ## Serien und Vollbild
 
@@ -21,23 +29,23 @@ Im Vollbild führt das Mausrad nach unten oder ein Wischen nach links zum nächs
 
 ## Einstellungen
 
-- Sprache oben im Kopfbereich getrennt für SmartBeaver und die Bedienelemente der Website einstellen und speichern. Inhalte, Seitentitel und die Texte des GenerateBlocks-Formulars bleiben unverändert. Im Bereich Galerieschalter lassen sich für jede Aktion deutsche und englische Texte sowie ein Symbol wählen. Änderungen an den Schaltern gemeinsam mit dem Hintergrund speichern.
+- Sprache oben im Kopfbereich getrennt für SmartBeaver und die Bedienelemente der Website einstellen und speichern. Inhalte, Seitentitel und Formulartexte bleiben unverändert. Im Bereich Galerieschalter lassen sich für jede Aktion deutsche und englische Texte sowie ein Symbol wählen. Änderungen an den Schaltern gemeinsam mit dem Hintergrund speichern.
 
 - Hintergrund & Übergänge steuert alle Studio-Seiten. Weiß ist die Ausgangsfarbe. Ein optionales Cover liegt darüber. Bildunschärfe und Bilddeckkraft sind getrennt von der Hinterlegung der Startseitenbedienung. Desktop-„Series“ reagiert auf die Maus. Auf dem Handy öffnet ein Tipp auf ein Leuchttischfoto die Vollbildansicht. Reduzierte Bewegung wird berücksichtigt.
-- Schriften zeigt lokale Studio-Schriften, verfügbare WordPress-Schriftfamilien und die dynamischen Typografieregeln von GeneratePress. Die aktivierte Übernahme schreibt beim Speichern websiteweit die gewählten Familien und die Google-Font-Anzeige in GeneratePress. Für eine reine Studio-Änderung den Haken vorher entfernen. Lokale statische WOFF2-Dateien werden mit font-display swap eingebunden. Das ZIP enthält keine Schriftdateien. Lexend Deca ist vorausgewählt. Erst beim Speichern der Auswahl oder bei „Lokal installieren“ werden die Schriftdateien heruntergeladen. Bis dahin gilt die Schrift des Themes. Der Lizenztext steht in Lexend-Deca-OFL.txt. Die Studio-Schriftdateien werden durch das aktive Plugin geladen. Vor der Deaktivierung bei Bedarf auf eine unabhängig geladene Familie umstellen. Extern definierte Schriftdateien, eingebettete Logos und individuelle Blockstile bleiben separat.
+- **Schriften** verwendet zunächst die Schrift des Themes. Du kannst WordPress-Schriften und lokale WOFF2-Dateien wählen. Die Auswahl gilt für das Portfolio. Wenn die dynamische Typografie von GeneratePress verfügbar ist, kannst du die Schriften zusätzlich für das ganze Theme übernehmen. Bei einer neuen Installation ist diese Synchronisierung ausgeschaltet. Bestehende Einstellungen bleiben erhalten.
 - Bildunterschriften steuert Serie und Model im Vollbild. Pro Foto lassen sich Namen in der Mediathek sowie Namen und Sichtbarkeit im Beitragseditor ändern. Änderungen gelten überall, wo dasselbe Foto im Studio erscheint.
-- Kontaktformular benötigt GenerateBlocks Pro mit aktivem Forms-Modul, ein veröffentlichtes Formular und eine veröffentlichte Datenschutzseite. Wähle eine Zielseite und ein Formular. „Formular bearbeiten“ öffnet die Einstellungen für Felder, Empfänger und Versand. Turnstile setzt beide Schlüssel voraus. Der Spam-Schutz betrifft alle Einbindungen desselben Formulars. Prüfe eigene Datenschutzhinweise, Zustellung und Fehlerfälle vor der Veröffentlichung.
+- **Kontakt** lässt sich im WordPress-Editor gestalten. Unter „Einrichtung“ kannst du eine öffentliche E-Mail-Adresse als Kontaktlink angeben. Der zusätzliche Reiter „Kontaktformulare“ erscheint bei aktivem Forms-Modul von GenerateBlocks Pro.
 - Vorschau und Bearbeitung führt zu den zugeordneten Seiten.
 
 ## Grenzen
 
-Das Paket enthält keine Inhalte, Medien, Passwörter oder Pro-Lizenzen der Ausgangswebsite. Es erstellt keine Formulare oder Rechtstexte. Das Frontend startet auf Englisch, das Backend auf Deutsch. Die Typografie-Synchronisation benötigt die dynamische Typografie des GeneratePress-Themes. Ohne sie lassen sich die Portfolio-Schriften separat setzen. Ein separates Cache-Plugin oder CDN kann nach Änderungen eine manuelle Aktualisierung benötigen.
+Das Plugin erstellt keine Formulare oder Rechtstexte. Das Frontend startet auf Englisch, das Backend auf Deutsch. Ein separates Cache-Plugin oder CDN kann nach Änderungen eine manuelle Aktualisierung benötigen.
 
 ## Galerieschalter
 Unter „Hintergrund & Übergänge“ pro Aktion ein Symbol wählen, die Größe (12–48 px) einstellen und speichern. Für eigene Zeichen ein einzelnes Symbol wie ✦ einfügen. Die Vorschau folgt der Website-Sprache.
 
 ## Schriften lokal einbinden
-Neben jeder Zeile steht „Google Fonts“ für die Suche im mitgelieferten WordPress-Katalog und „Hochladen“ für eigene statische WOFF2-Dateien. Der Import speichert die Dateien auf dem Server. Danach „Schriften speichern“ wählen. Für die Übernahme ins Theme die Synchronisierung aktivieren. Individuelle Blockstile und externe Einbindungen anderer Plugins bleiben separat. Quelle des Katalogs https://s.w.org/images/fonts/wp-7.2/collections/google-fonts-with-preview.json
+Neben jeder Zeile steht „Google Fonts“ für die Suche im mitgelieferten WordPress-Katalog und „Hochladen“ für eigene statische WOFF2-Dateien. Der Import speichert die Dateien auf dem Server. Danach „Schriften speichern“ wählen. Bei Bedarf die optionale Synchronisierung mit GeneratePress aktivieren. Individuelle Blockstile und externe Einbindungen anderer Plugins bleiben separat. Quelle des Katalogs https://s.w.org/images/fonts/wp-7.2/collections/google-fonts-with-preview.json
 
 Pro Zeile kannst du das Gewicht auswählen und die flexible Schriftgröße aktivieren. Handy und Desktop definieren die Größen bei 360 und 1440 px Breite. Die Vorschau zeigt den zuletzt bewegten Regler. Bei aktivierter Synchronisierung übernimmt GeneratePress die CSS-Größe. Deaktivieren und erneut synchronisieren stellt die vorherigen Größen wieder her, sofern sie zwischenzeitlich unverändert geblieben sind.
 
@@ -58,8 +66,8 @@ WordPress legt bei neuen Uploads Varianten mit 512, 1080, 1440, 1920 und 1964 px
 | --- | --- |
 | Portfolio | Serien, Galerien und Reihenfolge, Bildunterschriften, Galerie-Check |
 | Gestaltung | Galerielayouts, Hintergrund und Übergänge, Schriften, Designbibliothek |
-| Website | Navigation, Seiten, Kontaktformulare, Bildgrößen, Einrichtung in der portablen Ausgabe |
-| System | Optimierung, Verlauf, Updates |
+| Website | Navigation, Seiten, optionale Kontaktformulare, Bildgrößen, Einrichtung und Fußzeile |
+| System | Optimierung, Umwandeln, Verlauf, Updates |
 
 Unter **Portfolio → Galerien & Reihenfolge** zeigt jede Serie, wie viele ihrer markierten Fotos auf der Startseite stehen. **Alle auf Startseite zeigen** ergänzt fehlende Fotos am Ende. **Von Startseite nehmen** entfernt sie nur aus der Startseitenauswahl. Ein Foto mit derselben Medien-ID in mehreren Serien steht dort nur einmal. Speichern oder ein Reiterwechsel übernimmt die Auswahl.
 
@@ -75,9 +83,9 @@ Unter **Portfolio → Galerien & Reihenfolge → Fotos hinzufügen** mehrere Bil
 
 Unter **Website → Seiten** führt die Fotozahl zur Bildauswahl. „Ausschnitt“ zeigt am Beispiel von Quadrat, Hochformat und Querformat, wie ein Foto beschnitten wird. Ziehe den Kreis auf das Motiv und speichere den Ausschnitt. Das Original bleibt erhalten.
 
-## Formulare auf mehreren Seiten
+## Optionale Integration mit GenerateBlocks Pro
 
-Unter **Website → Kontaktformulare** ein veröffentlichtes GenerateBlocks-Formular wählen. Die Suche und der Filter grenzen die Liste ein. Markierungen bleiben beim Filtern erhalten. **Formular am Ende einfügen** zeigt die gewählten Ziele zur Bestätigung. Veröffentlichte Inhalte ändern sich sofort, Entwürfe bleiben Entwürfe.
+Wenn das Forms-Modul aktiv ist, unter **Website → Kontaktformulare** ein veröffentlichtes Formular wählen. Prüfe Empfänger, Datenschutzseite und Zustellung. Die Suche und der Filter grenzen die Liste ein. Markierungen bleiben beim Filtern erhalten. **Formular am Ende einfügen** zeigt die gewählten Ziele zur Bestätigung. Veröffentlichte Inhalte ändern sich sofort, Entwürfe bleiben Entwürfe.
 
 Der native GenerateBlocks-Block lässt sich im Seiten- oder Beitragseditor verschieben und entfernen. **Formular bearbeiten** öffnet die gemeinsam verwendeten Felder und Empfänger. Eine bestehende automatische Einbindung desselben Formulars wird bei der Umstellung durch den Block ersetzt. Bestehende Formularblöcke direkt im Editor bearbeiten.
 

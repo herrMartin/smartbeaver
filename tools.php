@@ -10,7 +10,7 @@ function sb_tools(){
     <?php if(isset($_GET['preset_saved']))echo '<p role="status">'.sb_i('Design gespeichert.','Design saved.').'</p>'; ?>
     <p><?php echo sb_i('Exportiert die aktuellen Werte für Hintergrund, Übergänge, Galerieschalter, Menüposition, Linkstile, allgemeine Galerieabstände und die vier Hauptschriftregeln. Bilder, Schriftdateien, Seiten, Menüeinträge und Formulare bleiben auf dieser Website.','Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.'); ?></p>
     <p><button type="button" class="button" id="sb-export"><?php echo sb_i('Vorlage exportieren','Export preset'); ?></button></p>
-    <p><?php echo sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die GeneratePress-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. GeneratePress settings stay unchanged.'); ?></p>
+    <p><?php echo sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die Theme-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.'); ?></p>
     <input type="file" id="sb-file" accept=".json,application/json">
     <p id="sb-file-status" role="status" hidden></p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="sb-apply">
@@ -91,11 +91,11 @@ function sb_design($preview){
         $buttons[$k]=sanitize_text_field($v);
     }
     $result=['background'=>$bg,'buttons'=>$buttons,'sticky_nav'=>empty($fields['sticky_nav'])?'0':'1'];
-    $opts=get_option('generate_settings',[]);
+    $opts=sb_gp_options();
     $type=get_option('ps_type',[]);
     $allowed=font_catalog($opts);
     $rows=type_targets($opts);
-    if(!empty($type['sync'])){
+    if(!empty($type['sync'])&&gp_dynamic()){
         foreach($rows as $id=>$row){
             $type[$id]=$row[3]??'';
             $type['weights'][$id]=$row[4]??'';

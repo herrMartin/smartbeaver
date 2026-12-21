@@ -26,6 +26,6 @@ endforeach; ?>
 <?php if (str_starts_with($key,'series-') || $key==='about'): ?><div class="hs-end"><?php link_to('contact'); ?></div><?php endif; ?>
 <?php if ($home): ?><div class="hs-actions" data-dock="<?php echo sb_dock_data(); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div><?php endif; ?>
 </main>
-<?php if (!$home && $key!=='privacy'): ?><footer><?php if(url('privacy'))link_to('privacy');elseif(contact_privacy_url())echo '<a href="'.esc_url(contact_privacy_url()).'">Privacy</a>'; ?></footer><?php endif; ?>
+<?php sb_portfolio_footer($key); ?>
 <dialog aria-label="<?php echo sb_de()?'Foto':'Photograph'; ?>" class="hs-viewer"><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
 </div><?php wp_footer(); ?></body></html>

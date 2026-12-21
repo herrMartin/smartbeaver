@@ -36,6 +36,7 @@ const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (p
 const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
 const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('details');
+if(!nav.querySelector('a'))menu.hidden=nav.hidden=true;
 // The privacy block can be narrower than the page. Follow its heading
 // without moving the navigation or binding the theme to a fixed text width.
 const privacyTitle=q('.hs-main [data-hs="privacy"] h1');
@@ -479,7 +480,7 @@ function positionControls(){
  const inset=Math.max(0,(parseFloat(getComputedStyle(q('.hs-top')).paddingLeft)||0)-frame.left);
  const css=getComputedStyle(actions);
  const safe=side=>parseFloat(css.getPropertyValue('padding-'+side))||0;
- const avoid=[header,details?.open?details.querySelector('div').getBoundingClientRect():null]
+ const avoid=[header,q('.sb-footer')?.getBoundingClientRect(),details?.open?details.querySelector('div').getBoundingClientRect():null]
   .filter(r=>r?.height&&r.width)
   .map(r=>({left:r.left-frame.left,right:r.right-frame.left,top:r.top-frame.top,bottom:r.bottom-frame.top}));
  for(const [key,element] of [['mode',mode],['arrows',arrows]]){
