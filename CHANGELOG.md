@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.6
+
+- Die SmartBeaver-Kachel im WordPress-Dashboard zeigt den Comic-Biber, Kennzahlen und Schnellaktionen auf grünem Hintergrund.
+- Unter „WordPress“ führen direkte Links zum eigenen Profil und zur Benutzerverwaltung.
+
 ## 2.0.5
 
 - Serientitel, Website-Identität und mobile Galerie-Einstellungen speichern beim Reiterwechsel. „Fertig“ übernimmt einen geänderten Bildausschnitt.

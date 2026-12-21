@@ -6,6 +6,10 @@ add_action('wp_dashboard_setup',static function(){
     if(!current_user_can('manage_options'))return;
     wp_add_dashboard_widget(BASE.'_dashboard','SmartBeaver',__NAMESPACE__.'\\sb_dashboard_widget',null,null,'normal','high');
 });
+add_action('admin_enqueue_scripts',static function($screen){
+    if($screen!=='index.php'||is_network_admin()||is_user_admin()||!current_user_can('manage_options'))return;
+    wp_enqueue_style(BASE.'-dashboard',plugins_url('dashboard.css',__FILE__),[],sb_version());
+});
 
 function sb_dashboard_widget(){
     $assigned=pages();
@@ -24,28 +28,38 @@ function sb_dashboard_widget(){
         if($status==='draft'&&current_user_can('edit_post',$id))$drafts[]=$id;
     }
     ?>
+    <div class="sb-dashboard">
+    <div class="sb-dashboard-heading">
+        <img src="<?php echo esc_url(sb_logo_url()); ?>" width="64" height="64" alt="">
+        <div>
+            <h3><?php echo esc_html(sb_i('Portfolio-Startseite','Portfolio homepage')); ?></h3>
+            <?php if($home): sb_wizard_page_status($home); else: ?>
+                <p><?php echo esc_html(sb_i('Wähle im Einrichtungsassistenten eine Startseite für dein Portfolio.','Choose a portfolio homepage in the setup assistant.')); ?></p>
+            <?php endif; ?>
+        </div>
+    </div>
     <?php if($home): ?>
-        <p><strong><?php echo esc_html(sb_i('Portfolio-Startseite','Portfolio homepage')); ?></strong></p>
-        <?php sb_wizard_page_status($home); ?>
-        <p><?php echo esc_html(sprintf(sb_i('%1$d Fotos auf der Startseite · %2$d veröffentlichte Serien','%1$d homepage photos · %2$d published series'),count(gallery_ids('home')),$published)); ?></p>
-    <?php else: ?>
-        <p><?php echo esc_html(sb_i('Wähle im Einrichtungsassistenten eine Startseite für dein Portfolio.','Choose a portfolio homepage in the setup assistant.')); ?></p>
+        <dl class="sb-dashboard-metrics">
+            <div><dt><?php echo esc_html(sb_i('Fotos auf der Startseite','Homepage photos')); ?></dt><dd><?php echo esc_html(number_format_i18n(count(gallery_ids('home')))); ?></dd></div>
+            <div><dt><?php echo esc_html(sb_i('Veröffentlichte Serien','Published series')); ?></dt><dd><?php echo esc_html(number_format_i18n($published)); ?></dd></div>
+        </dl>
     <?php endif; ?>
     <?php if($drafts): ?>
-        <p><strong><?php echo esc_html(sb_i('Serienentwürfe','Series drafts')); ?></strong></p>
-        <ul class="ul-disc">
+        <h3><?php echo esc_html(sb_i('Serienentwürfe','Series drafts')); ?></h3>
+        <ul class="ul-disc sb-dashboard-drafts">
             <?php foreach(array_slice($drafts,0,3) as $id): ?>
                 <li><a href="<?php echo esc_url(get_edit_post_link($id,'raw')); ?>"><?php echo esc_html(get_the_title($id)?:sb_i('Unbenannt','Untitled')); ?></a></li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
     <?php if($home): ?>
-        <p>
+        <div class="sb-dashboard-actions">
             <?php foreach($links as $tab=>$label): ?>
-                <a class="button" href="<?php echo esc_url(admin_url('admin.php?page=ps-studio#'.$tab)); ?>"><?php echo esc_html($label); ?></a>
+                <a class="button<?php echo $tab==='photos'?' button-primary':''; ?>" href="<?php echo esc_url(admin_url('admin.php?page=ps-studio#'.$tab)); ?>"><?php echo esc_html($label); ?></a>
             <?php endforeach; ?>
-        </p>
+        </div>
     <?php endif; ?>
-    <p><a class="button <?php echo $home?'':'button-primary'; ?>" href="<?php echo esc_url(sb_wizard_url()); ?>"><?php echo esc_html(sb_i('Einrichtungsassistent öffnen','Open setup assistant')); ?></a></p>
+    <p class="sb-dashboard-setup"><a class="<?php echo $home?'':'button button-primary'; ?>" href="<?php echo esc_url(sb_wizard_url()); ?>"><?php echo esc_html(sb_i('Einrichtungsassistent öffnen','Open setup assistant')); ?></a></p>
+    </div>
     <?php
 }

@@ -1,0 +1,65 @@
+#smartbeaver_dashboard {
+    --sb-dashboard-ink: #172f25;
+    --sb-dashboard-accent: #1b593f;
+    --sb-dashboard-line: #b7d1c1;
+    background: #eaf5ee;
+    border-color: var(--sb-dashboard-line);
+    color: var(--sb-dashboard-ink);
+}
+
+#smartbeaver_dashboard .postbox-header { border-color: var(--sb-dashboard-line); }
+#smartbeaver_dashboard .inside { padding: 0 16px 16px; }
+#smartbeaver_dashboard .sb-dashboard { display: grid; gap: 14px; }
+#smartbeaver_dashboard .sb-dashboard h3 { margin: 0; color: inherit; font-size: 15px; }
+#smartbeaver_dashboard .sb-dashboard p { margin: 0; }
+#smartbeaver_dashboard .sb-dashboard a:not(.button) { color: var(--sb-dashboard-accent); text-underline-offset: 3px; }
+
+#smartbeaver_dashboard .sb-dashboard-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+#smartbeaver_dashboard .sb-dashboard-heading img { flex: 0 0 64px; object-fit: contain; }
+#smartbeaver_dashboard .sb-dashboard-heading h3 { margin-bottom: 4px; }
+
+#smartbeaver_dashboard .sb-dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+#smartbeaver_dashboard .sb-dashboard-metrics > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 9px 12px;
+    border: 1px solid var(--sb-dashboard-line);
+    border-radius: 8px;
+    background: #f9fdf9;
+}
+
+#smartbeaver_dashboard .sb-dashboard-metrics dd { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 650; font-variant-numeric: tabular-nums; }
+#smartbeaver_dashboard .sb-dashboard-drafts { margin-top: -7px; margin-bottom: 0; }
+#smartbeaver_dashboard .sb-dashboard-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+#smartbeaver_dashboard .sb-dashboard .button {
+    background: #f9fdf9;
+    border-color: var(--sb-dashboard-accent);
+    color: var(--sb-dashboard-accent);
+    padding: 3px 10px;
+    line-height: 1.6;
+    white-space: normal;
+    display: inline-flex;
+    align-items: center;
+}
+
+#smartbeaver_dashboard .sb-dashboard .button:hover { background: #dcefe3; }
+#smartbeaver_dashboard .sb-dashboard .button-primary { background: var(--sb-dashboard-accent); color: #fff; }
+#smartbeaver_dashboard .sb-dashboard .button-primary:hover { background: #123f2c; }
+
+@media (max-width: 782px) {
+    #smartbeaver_dashboard .sb-dashboard .button { min-height: 44px; margin-bottom: 0; }
+}

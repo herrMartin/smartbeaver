@@ -79,6 +79,16 @@ function sb_wordpress_panel(){
     ?>
     <h2><?php echo sb_i('WordPress-Einstellungen','WordPress settings'); ?></h2>
     <?php if(isset($_GET['wp_saved'])): ?><p role="status"><?php echo sb_i('Einstellungen gespeichert.','Settings saved.'); ?></p><?php endif; ?>
+    <section aria-labelledby="sb-user-profile-title">
+        <h3 id="sb-user-profile-title"><?php echo esc_html(sb_i('Benutzerprofil','User profile')); ?></h3>
+        <p><?php echo esc_html(sb_i('Im WordPress-Profil änderst du deinen Anzeigenamen, deine E-Mail-Adresse, dein Passwort und weitere persönliche Einstellungen.','Use your WordPress profile to edit your display name, email address, password, and other personal settings.')); ?></p>
+        <div class="sb-tools">
+            <a class="button" href="<?php echo esc_url(get_edit_profile_url(get_current_user_id())); ?>"><?php echo esc_html(sb_i('Mein Profil öffnen','Open my profile')); ?></a>
+            <?php if(current_user_can('list_users')): ?>
+                <a class="button" href="<?php echo esc_url(admin_url('users.php')); ?>"><?php echo esc_html(sb_i('Benutzer verwalten','Manage users')); ?></a>
+            <?php endif; ?>
+        </div>
+    </section>
     <section id="sb-identity">
     <h3><?php echo sb_i('Website-Identität','Site identity'); ?></h3>
     <?php sb_settings_form('identity'); ?>
