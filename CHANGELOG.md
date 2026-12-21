@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.11
+
+- Das pinke Herz steht mittig neben der Schrift im PayPal-Spendenbutton.
+
 ## 2.0.10
 
 - Clean up ist direkt in den Galerielayouts als Startansicht wählbar und zeigt alle Fotos in einem vertikal scrollbaren Raster.
