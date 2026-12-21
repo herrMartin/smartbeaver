@@ -262,7 +262,7 @@
 #ps-studio .sb-nav .sb-sub a.nav-tab{text-decoration:none}
 #ps-studio .sb-nav .sb-sub a.nav-tab-active{font-weight:600;background:var(--accent);color:var(--on-accent)}
 #ps-studio .sb-nav :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#ps-studio .sb-save-status[role=status]{display:block;padding:0;background:none;color:var(--soft);font-size:12px;line-height:1.5;margin:12px 3px 17px}
+#ps-studio .sb-save-status[role=status]{display:block;max-width:76ch;padding:0;background:none;color:var(--ink);font-size:1em;font-weight:500;line-height:1.55;margin:14px 3px 18px}
 #ps-studio .sb-layout-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
 #ps-studio .sb-layout-heading h2{margin:0}
 #ps-studio .sb-layout-choice{display:flex;gap:5px}

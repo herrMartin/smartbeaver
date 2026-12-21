@@ -291,7 +291,7 @@ jQuery(function($){
  const formsToSave=Array.from(root.querySelectorAll('.hs-section form')).filter(f=>f.id!=='hs-bind'&&!f.querySelector('button[name="preset"]')&&
   /^ps_(blur|grid|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings)$/.test(f.elements.namedItem('action')?.value));
  const status=$('<span role="status" class="sb-save-status"></span>').insertAfter(root.querySelector('.sb-nav'));
- const hint=isEnglish?'Settings save on tab change. Save series, focus, history, designs and updates separately.':'Einstellungen speichern beim Reiterwechsel. Serien, Fokus, Verlauf, Designs und Updates separat speichern.';
+ const hint=isEnglish?'SmartBeaver saves your settings when you switch tabs. Save series, photo crops, history, designs and updates separately.':'Beim Reiterwechsel speichert SmartBeaver deine Einstellungen automatisch. Serien, Bildausschnitte, Verlauf, Designs und Updates speicherst du separat.';
  status.text(hint);
  // Manual save, tab change, live preview and crop preview all read the same ordered IDs.
  const photosForm=root.querySelector('.hs-set')?.closest('form');

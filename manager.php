@@ -37,7 +37,7 @@ function sb_audit($key){
         if(!wp_attachment_is_image($photo)||get_post_status($photo)==='trash'||!sb_full($photo)){
             $out['missing'][]=$photo; continue;
         }
-        if(!trim((string)get_post_meta($photo,'_wp_attachment_image_alt',true)))$out['alt'][]=$photo;
+        if(sb_gallery_saved_alt($photo)==='')$out['alt'][]=$photo;
         $path=get_attached_file($photo,true);
         if(!sb_local_path($path))$out['unverified'][]=$photo;
         elseif($files==='auto'){
@@ -71,9 +71,12 @@ function sb_audit_panel(){
             echo '</p>';
         }
         foreach(['missing'=>sb_i('Medium fehlt','Missing media'),'size'=>sb_i('Passende Datei fehlt','Matching file missing'),
-            'alt'=>sb_i('Alternativtext leer','Empty alt text'),'unverified'=>sb_i('Hauptdatei lokal nicht gefunden · CDN prüfen','Main file not found locally · check CDN')] as $kind=>$label){
+            'alt'=>sb_i('Galeriename als Alternativtext','Gallery name used as alt text'),'unverified'=>sb_i('Hauptdatei lokal nicht gefunden · CDN prüfen','Main file not found locally · check CDN')] as $kind=>$label){
             if(!$r[$kind])continue;
             echo '<details><summary>'.esc_html($label).' ('.count($r[$kind]).')</summary>';
+            if($kind==='alt'){
+                echo '<p>'.esc_html(sprintf(sb_i('Diese Bilder verwenden „%s“. Öffne ein Bild, um seinen Alternativtext in der Mediathek einzutragen.','These images use “%s”. Open an image to enter its alt text in the Media Library.'),sb_gallery_alt_default($key))).'</p>';
+            }
             foreach($r[$kind] as $photo){
                 $url=get_edit_post_link($photo,'raw');
                 echo $url?'<a target="_blank" rel="noopener" href="'.esc_url($url).'">#'.(int)$photo.' '.esc_html(get_the_title($photo)).'</a> ':'#'.(int)$photo.' ';

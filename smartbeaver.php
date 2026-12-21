@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.2
+ * Version: 2.0.3
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -208,6 +208,16 @@ function photo_caption($id,$fields,$titles) {
 function sb_prime_photos($ids){
     if($ids)_prime_post_caches(array_unique($ids),false,true);
 }
+function sb_gallery_alt_default($key){
+    $page=pages()[$key]??0;
+    $title=$page?trim(wp_strip_all_tags(get_post_field('post_title',$page,'raw'))):'';
+    if($title!=='')return $title;
+    if($key==='home')return sb_de()?'Startseite':'Homepage';
+    return sb_de()?'Galerie':'Gallery';
+}
+function sb_gallery_saved_alt($id){
+    return trim((string)get_post_meta($id,'_wp_attachment_image_alt',true));
+}
 function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager){
     $loading=$shown<$eager?'eager':'lazy';
     $attrs=['alt'=>$alt,'loading'=>$loading,'sizes'=>$sizes];
@@ -224,16 +234,18 @@ function gallery($key,$fallback) {
     $link_to_story=$key==='home'&&sb_mobile_settings()['photo_link']==='story';
     $settings=sb_source_settings($key,$sizes,null,count($ids));
     sb_prime_photos($ids);
+    $default_alt=sb_gallery_alt_default($key);
     $variants=sb_variants();
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
     $eager=$key==='home'&&($grid['grid_home_phone']!=='auto'||$grid['grid_home_tablet']!=='auto')?10:8;
     $mobileTable=$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
     $cards=[];
     $shown=0;
-    foreach ($ids as $i=>$id) {
+    foreach ($ids as $id) {
         $src=sb_full($id);
         if (!$src || !wp_attachment_is_image($id)) continue;
-        $alt=get_post_meta($id,'_wp_attachment_image_alt',true) ?: get_bloginfo('name').' · '.($i+1);
+        $alt=sb_gallery_saved_alt($id);
+        if($alt==='')$alt=$default_alt;
         $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager);
         if(!$img)continue;
         if($mobileTable&&$shown<36){

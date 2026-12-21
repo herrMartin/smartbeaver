@@ -26,8 +26,16 @@
 
     function GalleryControls({ type, postId, kind }) {
         const [state, setState] = useEntityProp('postType', type, field, postId);
-        const device = useSelect(select => (select('core/editor').getDeviceType?.() || 'Desktop').toLowerCase(), []);
+        const { device, title } = useSelect(select => {
+            const editor = select('core/editor');
+            return {
+                device: (editor.getDeviceType?.() || 'Desktop').toLowerCase(),
+                title: editor.getEditedPostAttribute('title'),
+            };
+        }, []);
         const home = kind === 'home';
+        const defaultAlt = (typeof title === 'string' ? title.trim() : '') ||
+            (home ? text('Startseite', 'Homepage') : text('Galerie', 'Gallery'));
         const layout = home ? 'grid' : state?.layout || state?.defaultLayout;
         const columns = home ? (device === 'mobile' ? 2 : 3) : state?.columns[device] || state?.defaultColumns[device] || 1;
         const ids = state?.ids || [];
@@ -114,7 +122,7 @@
         }, ids.map((id, index) => {
             const image = loaded[id];
             const source = image?.media_details?.sizes?.medium?.source_url || image?.source_url;
-            const label = image?.alt_text || text('Foto ', 'Photo ') + (index + 1);
+            const label = image?.alt_text?.trim() || defaultAlt;
             return el('li', { key: id },
                 source ? el('img', { src: source, alt: label }) : el('div', { className: 'sb-series-missing' }, '#' + id),
                 el('div', { className: 'sb-series-photo-actions' },

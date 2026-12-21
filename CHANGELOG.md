@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.3
+
+- Bilder ohne eigenen Alternativtext verwenden den Titel der Galerie. Der Galerie-Check zeigt diese Bilder mit einem Link zur Mediathek.
+- Der Hinweis zum automatischen Speichern ist größer und kontrastreicher.
+
 ## 2.0.2
 
 - Der Spendenbutton verweist direkt auf den offiziellen SmartBeaver-Spendenlink.
