@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.1
+
+- Das Biber-Logo passt in die WordPress-Seitenleiste, auch wenn sie eingeklappt ist.
+
 ## 2.0.0
 
 - Die MCP-Anbindung unter „Datenschutz & Sicherheit“ und im erweiterten Assistenten steuert den freigegebenen Lese- und Schreibzugriff auf Portfolio-Galerien und ausgewählte Einstellungen.

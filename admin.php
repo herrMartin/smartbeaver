@@ -8,6 +8,11 @@ require_once __DIR__.'/starter.php';
 require_once __DIR__.'/setup-assistant.php';
 require_once __DIR__.'/dashboard.php';
 require_once __DIR__.'/project-support.php';
+add_action('admin_enqueue_scripts',static function(){
+    if(!current_user_can('manage_options'))return;
+    wp_add_inline_style('admin-menu', '#toplevel_page_ps-studio > a .wp-menu-image img {'
+        .'width:20px;height:20px;box-sizing:content-box;object-fit:contain;padding:7px 0 0;opacity:1;}');
+});
 add_action('admin_menu',static function(){
     $icon=sb_logo_url();
     $top=add_menu_page('SmartBeaver','SmartBeaver','manage_options','ps-studio',__NAMESPACE__.'\\panel',$icon,3);
