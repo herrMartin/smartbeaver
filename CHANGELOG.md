@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 2.0.7
+
+- „Optimierung“ ist ein Hauptpunkt mit Cache & Mediathek, Bildgrößen und mobiler Optimierung. MCP und Galerie-Check sind unter „System“ erreichbar.
+- „Einrichtung“ steht bei einem neuen Portfolio an erster Stelle. Sobald eine öffentliche Portfolio-Startseite mit Fotos eingerichtet ist, steht der Punkt unter „System“.
+- In der Medienbearbeitung stehen Modell- und Serienname vor dem Alternativtext. Fehlende Alternativtexte nutzen diese Namen, und fehlende SmartBeaver-Bildgrößen lassen sich direkt erzeugen.
+- Bilder ohne Galerie lassen sich unter „Galerien & Reihenfolge“ gesammelt zuordnen. Der Unterstützen-Button ist golden mit pinkem Herz.
+
 ## 2.0.6
 
 - Die SmartBeaver-Kachel im WordPress-Dashboard zeigt den Comic-Biber, Kennzahlen und Schnellaktionen auf grünem Hintergrund.

@@ -54,8 +54,8 @@
         if (state === undefined) return el(Spinner);
         if (!state?.eligible || state.kind !== kind) {
             return el(Notice, { status: 'warning', isDismissible: false },
-                home ? text('Ordne diese Seite unter SmartBeaver → Website → Einrichtung als Portfolio-Startseite zu.',
-                    'Assign this page as the portfolio homepage in SmartBeaver → Website → Setup.') :
+                home ? text('Ordne diese Seite in der SmartBeaver-Einrichtung als Portfolio-Startseite zu.',
+                    'Assign this page as the portfolio homepage in SmartBeaver Setup.') :
                     text('Für diese Seite ist keine SmartBeaver-Serie verfügbar. Prüfe die Seitenzuordnung und deine Berechtigungen.',
                         'A SmartBeaver series is unavailable for this page. Check the page assignment and your permissions.'));
         }

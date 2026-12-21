@@ -71,11 +71,11 @@ function sb_audit_panel(){
             echo '</p>';
         }
         foreach(['missing'=>sb_i('Medium fehlt','Missing media'),'size'=>sb_i('Passende Datei fehlt','Matching file missing'),
-            'alt'=>sb_i('Galeriename als Alternativtext','Gallery name used as alt text'),'unverified'=>sb_i('Hauptdatei lokal nicht gefunden · CDN prüfen','Main file not found locally · check CDN')] as $kind=>$label){
+            'alt'=>sb_i('Automatischer Alternativtext','Automatic alt text'),'unverified'=>sb_i('Hauptdatei lokal nicht gefunden · CDN prüfen','Main file not found locally · check CDN')] as $kind=>$label){
             if(!$r[$kind])continue;
             echo '<details><summary>'.esc_html($label).' ('.count($r[$kind]).')</summary>';
             if($kind==='alt'){
-                echo '<p>'.esc_html(sprintf(sb_i('Diese Bilder verwenden „%s“. Öffne ein Bild, um seinen Alternativtext in der Mediathek einzutragen.','These images use “%s”. Open an image to enter its alt text in the Media Library.'),sb_gallery_alt_default($key))).'</p>';
+                echo '<p>'.esc_html(sprintf(sb_i('Diese Bilder verwenden den Modell- und Seriennamen, sofern eingetragen. Ohne Seriennamen gilt „%s“. Öffne ein Bild, um einen eigenen Alternativtext einzutragen.','These images use the model and series names when available. Without a series name, they use “%s”. Open an image to enter your own alt text.'),sb_gallery_alt_default($key))).'</p>';
             }
             foreach($r[$kind] as $photo){
                 $url=get_edit_post_link($photo,'raw');

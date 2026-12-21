@@ -24,6 +24,16 @@ function pages(){
 function page_roles(){
     return ['home'=>'Portfolio-Startseite','about'=>'Über uns','news'=>'News','contact'=>'Kontakt','privacy'=>'Datenschutz','shop'=>sb_i('Shop / Kundengalerie','Shop / client gallery')];
 }
+function sb_setup_ready(){
+    $home=pages()['home']??0;
+    if(!$home||get_post_status($home)!=='publish'||get_post_field('post_password',$home,'raw')!=='')return false;
+    $photos=gallery_ids('home');
+    sb_prime_photos($photos);
+    foreach($photos as $photo){
+        if(wp_attachment_is_image($photo)&&get_post_status($photo)!=='trash')return true;
+    }
+    return false;
+}
 function sb_example_page($role){
     $site=esc_html(get_bloginfo('name'));
     $examples=[

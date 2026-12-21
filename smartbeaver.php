@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.6
+ * Version: 2.0.7
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -218,6 +218,14 @@ function sb_gallery_alt_default($key){
 function sb_gallery_saved_alt($id){
     return trim((string)get_post_meta($id,'_wp_attachment_image_alt',true));
 }
+function sb_gallery_photo_alt($id,$gallery_name){
+    $alt=sb_gallery_saved_alt($id);
+    if($alt!=='')return $alt;
+    $model=trim((string)get_post_meta($id,'_ps_model_label',true));
+    $series=trim((string)get_post_meta($id,'_ps_series_label',true));
+    if(get_post_meta($id,'_ps_model_display',true)==='hide')$model='';
+    return implode(' – ',array_filter([$model,$series!==''?$series:$gallery_name],'strlen'));
+}
 function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager){
     $loading=$shown<$eager?'eager':'lazy';
     $attrs=['alt'=>$alt,'loading'=>$loading,'sizes'=>$sizes];
@@ -244,8 +252,7 @@ function gallery($key,$fallback) {
     foreach ($ids as $id) {
         $src=sb_full($id);
         if (!$src || !wp_attachment_is_image($id)) continue;
-        $alt=sb_gallery_saved_alt($id);
-        if($alt==='')$alt=$default_alt;
+        $alt=sb_gallery_photo_alt($id,$default_alt);
         $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager);
         if(!$img)continue;
         if($mobileTable&&$shown<36){
@@ -327,8 +334,7 @@ function sb_studio_areas(){
     $areas=[
         'portfolio'=>['Portfolio',[
             'series'=>sb_i('Serien','Series'),
-            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order'),
-            'check'=>sb_i('Galerie-Check','Gallery check')
+            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order')
         ]],
         'design'=>[sb_i('Gestaltung','Design'),[
             'grid'=>sb_i('Galerielayouts','Gallery layouts'),
@@ -340,30 +346,32 @@ function sb_studio_areas(){
             'navigation'=>'Navigation',
             'pages'=>sb_i('Seiten','Pages'),
             'social'=>sb_i('Social-Media-Profile','Social media profiles'),
-            'contact'=>sb_i('Kontaktformulare','Contact forms'),
-            'images'=>sb_i('Bildgrößen','Image sizes'),
-            'mobile'=>sb_i('Mobile Optimierung','Mobile optimization')
-        ]],
-        'setup'=>[sb_i('Einrichtung','Setup'),[
-            'setup'=>sb_i('Einrichtung','Setup')
+            'contact'=>sb_i('Kontaktformulare','Contact forms')
         ]],
         'wordpress'=>['WordPress',[
             'wordpress'=>sb_i('WordPress-Einstellungen','WordPress settings')
         ]],
         'privacy-security'=>[sb_i('Datenschutz & Sicherheit','Privacy & security'),[
             'tracking'=>sb_i('Tracking','Analytics'),
-            'turnstile'=>sb_i('Spam-Schutz','Spam protection'),
-            'mcp'=>sb_i('MCP-Anbindung','MCP connection')
+            'turnstile'=>sb_i('Spam-Schutz','Spam protection')
+        ]],
+        'optimize'=>[sb_i('Optimierung','Optimization'),[
+            'optimize'=>sb_i('Cache & Mediathek','Cache & media library'),
+            'images'=>sb_i('Bildgrößen','Image sizes'),
+            'mobile'=>sb_i('Mobile Optimierung','Mobile optimization')
         ]],
         'system'=>['System',[
-            'optimize'=>sb_i('Optimierung','Optimization'),
-            'system-check'=>sb_i('Galerie-Check','Gallery check'),
+            'check'=>sb_i('Galerie-Check','Gallery check'),
             'types'=>sb_i('Umwandeln','Convert'),
             'history'=>sb_i('Verlauf','History'),
+            'mcp'=>sb_i('MCP-Anbindung','MCP connection'),
             'updates'=>'Updates',
             'project'=>sb_i('SmartBeaver unterstützen','Support SmartBeaver')
         ]]
     ];
+    $setup=sb_i('Einrichtung','Setup');
+    if(sb_setup_ready())$areas['system'][1]=['setup'=>$setup]+$areas['system'][1];
+    else $areas=['setup'=>[$setup,['setup'=>$setup]]]+$areas;
     if(!forms_available())unset($areas['website'][1]['contact']);
     if(!sb_tracking_allowed())unset($areas['privacy-security'][1]['tracking']);
     return $areas;

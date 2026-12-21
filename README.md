@@ -31,7 +31,7 @@ To jump to a specific tab, hover over the beaver icon or tap it on a touchscreen
 
 ## Start with a sample portfolio
 
-On an empty site open **Website → Setup**. Check the publication box and select **Publish sample portfolio**. This publishes five pages and three posts immediately and sets Portfolio as the WordPress front page. Installing or updating the plugin alone creates no content. The standard WordPress welcome post, sample page and privacy draft can stay.
+On an empty site open **Setup**. Check the publication box and select **Publish sample portfolio**. This publishes five pages and three posts immediately and sets Portfolio as the WordPress front page. Installing or updating the plugin alone creates no content. The standard WordPress welcome post, sample page and privacy draft can stay.
 
 - **Portfolio** starts with [12 bundled CC0 images](CREDITS.md). Replace them in **Portfolio → Galleries & order**. The three posts reuse four images each under **Series → post1, post2, post3**.
 - **News** is a page assigned as a single-column series with its own main menu link. Change its selection independently. Edit **About** and the introduction on **Contact** in the block editor.
@@ -40,7 +40,7 @@ On an empty site open **Website → Setup**. Check the publication box and selec
 
 ## Set up a portfolio manually
 
-1. **Start with a page.** Open **Website → Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
+1. **Start with a page.** Open **Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
 2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
 3. **Try a layout.** Open **Design → Gallery layouts → Homepage**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
 4. **Add a series.** In **Portfolio → Series**, create a draft WordPress post. Existing series keep their page or post type. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
@@ -51,7 +51,7 @@ On an empty site open **Website → Setup**. Check the publication box and selec
 
 ## MCP connections
 
-Open **Privacy & Security → MCP connection** in SmartBeaver or the **Advanced setup** assistant. Choose read-only access or explicitly enable changes to supported portfolio, design, social and image-size settings. Use a separate WordPress account with the **SmartBeaver MCP** role. SmartBeaver MCP requires WordPress 7.1 or later and HTTPS.
+Open **System → MCP connection** in SmartBeaver or the **Advanced setup** assistant. Choose read-only access or explicitly enable changes to supported portfolio, design, social and image-size settings. Use a separate WordPress account with the **SmartBeaver MCP** role. SmartBeaver MCP requires WordPress 7.1 or later and HTTPS.
 
 Install the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/). Clients that support WordPress application passwords can use the dedicated URL shown in SmartBeaver. For ChatGPT and Claude browser connectors, set up OAuth using [Enable Abilities for MCP](https://wordpress.org/plugins/enable-abilities-for-mcp/) and use its connection URL. Use only the dedicated account when authorizing it. SmartBeaver records the account, tool name and time of successful changes. To stop access, set the connection to **Off** and revoke the session in your authorization provider or the account’s application password settings.
 
@@ -59,13 +59,13 @@ To line up a series with your navigation, select its gallery block, enable **Ali
 
 ## Footer and contact
 
-Under **Website → Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **Website → WordPress settings → Privacy**. Once published and accessible without a password, the two pages are linked directly at the bottom of every page. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+Under **Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **WordPress → Privacy**. Once published and accessible without a password, the two pages are linked directly at the bottom of every page. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
 
 ## Before changing an existing site
 
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
 - **Navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
-- **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **System → Optimization** can replace or delete files. Back up your uploads and database before using them.
+- **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **Optimization → Cache & media library** can replace or delete files. Back up your uploads and database before using them.
 
 - **JPEG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original JPEGs. Confirming deletion removes only that set of private JPEG copies from the server.
 - **Trash.** Pages and posts in the WordPress Trash are hidden from Studio and the gallery check. Restoring a series brings back its photo selection.

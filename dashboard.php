@@ -59,7 +59,9 @@ function sb_dashboard_widget(){
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
-    <p class="sb-dashboard-setup"><a class="<?php echo $home?'':'button button-primary'; ?>" href="<?php echo esc_url(sb_wizard_url()); ?>"><?php echo esc_html(sb_i('Einrichtungsassistent öffnen','Open setup assistant')); ?></a></p>
+    <?php if(!sb_setup_ready()): ?>
+        <p class="sb-dashboard-setup"><a class="<?php echo $home?'':'button button-primary'; ?>" href="<?php echo esc_url(sb_wizard_url()); ?>"><?php echo esc_html(sb_i('Einrichtungsassistent öffnen','Open setup assistant')); ?></a></p>
+    <?php endif; ?>
     </div>
     <?php
 }

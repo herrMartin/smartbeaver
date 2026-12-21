@@ -218,6 +218,19 @@ function sb_resize($id){
     wp_update_attachment_metadata($id,$meta);
     return (wp_get_attachment_metadata($id)['sizes']['smartbeaver-2880']['file']??'')===$out['file'];
 }
+function sb_attachment_sizes($id){
+    $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $delivery=[$grid['grid_home_files'],$grid['grid_files']];
+    foreach(series_keys() as $key){
+        if(in_array($id,gallery_ids($key),true))$delivery[]=sb_page_config(pages()[$key])['grid_files']??'';
+    }
+    $sizes=array_keys(sb_variants()+sb_preview_sizes());
+    foreach(array_unique($delivery) as $selection){
+        $sizes=array_merge($sizes,$selection==='auto'?['medium','medium_large','large']:explode(',',$selection));
+    }
+    return array_values(array_intersect(array_unique($sizes),array_keys(wp_get_registered_image_subsizes())));
+}
+
 add_action('wp_ajax_ps_image_check',static function(){
     check_ajax_referer('ps_image_check','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
@@ -238,6 +251,13 @@ add_action('wp_ajax_ps_image_check',static function(){
         $keys=explode(',',sanitize_text_field(wp_unslash($_POST['keys']??'')));
         $made=sb_rebuild(absint($_POST['id']??0),$keys,($_POST['mode']??'')==='all');
         if($made===false)wp_send_json_error('generation',422);
+        wp_send_json_success($made);
+    }
+    if($scope==='attachment'){
+        $id=absint($_POST['id']??0);
+        $made=sb_rebuild($id,sb_attachment_sizes($id),false);
+        if($made===false)wp_send_json_error('generation',422);
+        if($made)do_action('breeze_clear_all_cache');
         wp_send_json_success($made);
     }
     if($scope==='gallery-ids'){

@@ -8,6 +8,7 @@ require_once __DIR__.'/starter.php';
 require_once __DIR__.'/setup-assistant.php';
 require_once __DIR__.'/dashboard.php';
 require_once __DIR__.'/project-support.php';
+require_once __DIR__.'/attachment-tools.php';
 add_action('admin_enqueue_scripts',static function(){
     if(!current_user_can('manage_options'))return;
     wp_add_inline_style('admin-menu', '#toplevel_page_ps-studio > a .wp-menu-image img {'
@@ -191,6 +192,8 @@ function caption_panel(){
 }
 add_filter('attachment_fields_to_edit',static function($fields,$post){
     if (!wp_attachment_is_image($post->ID) || !current_user_can('edit_post',$post->ID)) return $fields;
+    $screen=get_current_screen();
+    if($screen&&$screen->base==='post'&&$screen->post_type==='attachment')return $fields;
     foreach (['series'=>'Serienname','model'=>'Modelname'] as $key=>$name) {
         $field='ps_'.$key.'_label';
         $fields[$field]=['label'=>sb_text('Vollbild').' · '.sb_text($name),'input'=>'text','value'=>get_post_meta($post->ID,'_'.$field,true),
@@ -315,7 +318,7 @@ function panel(){
     ob_start(''.__NAMESPACE__.'\\sb_translate_markup');
     $areas=sb_studio_areas();
     $embedded=sb_in_customizer();
-    $start=$embedded?'grid':(pages()?'background':'setup');
+    $start=$embedded?'grid':(isset($areas['setup'])?'setup':'background');
     $start_area=$start==='setup'?'setup':'design';
     echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.$start.'"'.($embedded?' data-customizer':'').'>';
     sb_header();
@@ -399,6 +402,7 @@ function panel(){
         echo '</div><input type="hidden" name="photos['.esc_attr($k).']" value="'.esc_attr(implode(',',$ids)).'"><button type="button" class="button hs-add">Fotos hinzufügen</button> <label><input type="checkbox" name="reset['.esc_attr($k).']" value="1"> Galerie leeren</label></section>';
     }
     unset($thumbs);
+    sb_unassigned_photos_panel();
     echo '<input type="hidden" name="gallery_revision" value="'.esc_attr(sb_gallery_revision($galleries)).'">';
     submit_button(sb_i('Galerien und Bildunterschriften speichern','Save galleries and captions'));
     echo '</form></div>';

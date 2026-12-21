@@ -254,15 +254,16 @@ jQuery(function($){
   }
  }
  reduced.addEventListener('change',()=>studioMotion?.cancel());
+ const canonicalTab=hash=>hash==='#system-check'?'#check':hash;
  let lastTab;
  function tab(){
-  const hash=location.hash.slice(1);
+  const hash=canonicalTab(location.hash).slice(1);
   const showCaptions=hash==='hs-captions'||hash==='captions';
   const target=showCaptions?'photos':hash;
   if(showCaptions&&captions)captions.open=true;
   const hasLink=links.toArray().some(link=>link.hash==='#'+target);
   const key=hasLink?target:$('#ps-studio').attr('data-start');
-  const section=key==='system-check'?'check':key;
+  const section=key;
   sections.each(function(){
    const hidden=this.dataset.tab!==section;
    if(this.hidden!==hidden)this.hidden=hidden;
@@ -331,6 +332,7 @@ jQuery(function($){
  });
  let current=links.filter('.nav-tab-active')[0]?.hash,busy=false;
  async function switchTab(next){
+  next=canonicalTab(next);
   if(busy||next===current)return;
   const section=sections.toArray().find(el=>!el.hidden);
   const changes=formsToSave.filter(f=>(section?.contains(f)||(current==='#images'&&f.id==='sb-grid'))&&saved.get(f)!==snapshot(f));
@@ -679,9 +681,29 @@ jQuery(function($){
  form.on('click','[data-reset]',function(){
   $(this).siblings('input').val(this.dataset.reset).trigger('input');
  });
+ function addGalleryPhotos(section,files){
+  if(!files.length)return;
+  const list=section.querySelector('.hs-sort');
+  const existing=new Map(Array.from(list.querySelectorAll('input[type=checkbox]'),field=>[field.value,field]));
+  const batch=document.createDocumentFragment();
+  for(const file of files){
+   const id=String(file.id);
+   if(existing.has(id)){existing.get(id).checked=true;continue}
+   const label=$('<label>').css('cursor','move');
+   const variants=file.variants||(file.sizes&&Object.keys(file.sizes));
+   if(variants)label.attr('data-variants',variants.join(','));
+   const field=$('<input>',{type:'checkbox',checked:true,value:id}).appendTo(label);
+   $('<img>',{width:75,height:75,alt:file.alt||'',src:file.sizes?.thumbnail?.url||file.url}).css('object-fit','cover').appendTo(label);
+   existing.set(id,field[0]);
+   batch.append(label[0]);
+  }
+  section.querySelector('input[name^="reset["]').checked=false;
+  list.append(batch);
+  $(root).trigger('sb-selection');
+ }
  let photoPicker,photoSection;
  $('.hs-set .hs-add').on('click',function(){
-  photoSection=$(this).closest('.hs-set');
+  photoSection=this.closest('.hs-set');
   if(!photoPicker){
    // WordPress replaces the selection on plain clicks when multiple is just true.
    photoPicker=wp.media({
@@ -690,28 +712,72 @@ jQuery(function($){
     multiple:'toggle',library:{type:'image'}
    });
    photoPicker.on('select',()=>{
-    const section=photoSection,list=section.find('.hs-sort');
-    const files=photoPicker.state().get('selection').toJSON();
-    if(!files.length)return;
-    const existing=new Map(Array.from(list[0].querySelectorAll('input[type=checkbox]'),field=>[field.value,field]));
-    const batch=document.createDocumentFragment();
-    for(const file of files){
-     const id=String(file.id);
-     if(existing.has(id)){existing.get(id).checked=true;continue}
-     const label=$('<label>').css('cursor','move');
-     if(file.sizes)label.attr('data-variants',Object.keys(file.sizes).join(','));
-     const field=$('<input>',{type:'checkbox',checked:true,value:id}).appendTo(label);
-     $('<img>',{width:75,height:75,alt:file.alt||'',src:file.sizes?.thumbnail?.url||file.url}).css('object-fit','cover').appendTo(label);
-     existing.set(id,field[0]);
-     batch.append(label[0]);
-    }
-    section.find('input[name^="reset["]').prop('checked',false);
-    list[0].append(batch);
-    $(root).trigger('sb-selection');
+    addGalleryPhotos(photoSection,photoPicker.state().get('selection').toJSON());
    });
   }else{
    photoPicker.state().get('selection').reset();
   }
   photoPicker.open();
  });
+ const unassigned=root.querySelector('[data-unassigned-photos]');
+ if(!unassigned)return;
+ const list=unassigned.querySelector('[data-unassigned-list]'),target=unassigned.querySelector('[data-unassigned-target]');
+ const add=unassigned.querySelector('[data-unassigned-add]'),more=unassigned.querySelector('[data-unassigned-more]');
+ const photoStatus=unassigned.querySelector('[data-unassigned-status]');
+ const candidates=new Map();
+ let nextPage=1,hasMore=true,loading=false;
+ const tell=message=>{photoStatus.hidden=false;photoStatus.textContent=message};
+ function refreshUnassigned(){
+  const selected=new Set([...photosForm.querySelectorAll('.hs-sort input:checked')].map(field=>Number(field.value)));
+  for(const [id,item] of candidates){
+   item.label.hidden=selected.has(id);
+   if(item.label.hidden)item.field.checked=false;
+  }
+  add.disabled=![...candidates.values()].some(item=>item.field.checked);
+ }
+ async function loadUnassigned(){
+  if(!hasMore||loading)return;
+  loading=true;more.disabled=true;
+  tell(isEnglish?'Loading photos …':'Fotos werden geladen …');
+  try{
+   const body=new URLSearchParams({action:'ps_unassigned_photos',nonce:unassigned.dataset.nonce,page:nextPage});
+   const response=await fetch(window.ajaxurl,{method:'POST',credentials:'same-origin',body});
+   const result=await response.json();
+   if(!response.ok||!result.success)throw Error();
+   for(const photo of result.data.photos){
+    if(candidates.has(photo.id))continue;
+    const label=document.createElement('label'),field=document.createElement('input');
+    field.type='checkbox';
+    const image=document.createElement('img'),title=document.createElement('span');
+    image.src=photo.url;image.alt='';image.loading='lazy';title.textContent=photo.title;
+    label.append(field,image,title);list.append(label);
+    candidates.set(photo.id,{photo,label,field});
+   }
+   nextPage++;hasMore=result.data.more;more.hidden=!hasMore;
+   more.textContent=isEnglish?'Load more photos':'Weitere Fotos laden';
+   if(candidates.size||hasMore)photoStatus.hidden=true;
+   else tell(isEnglish?'All photos already belong to a gallery.':'Alle Fotos sind bereits einer Galerie zugeordnet.');
+   refreshUnassigned();
+  }catch{tell(isEnglish?'Photos could not be loaded. Try again.':'Fotos konnten nicht geladen werden. Bitte erneut versuchen.')}
+  finally{loading=false;more.disabled=false}
+ }
+ more.addEventListener('click',loadUnassigned);
+ list.addEventListener('change',refreshUnassigned);
+ photosForm.addEventListener('change',refreshUnassigned);
+ $(root).on('sb-selection',refreshUnassigned);
+ add.addEventListener('click',()=>{
+  const section=[...photosForm.querySelectorAll('.hs-set')].find(item=>item.dataset.gallery===target.value);
+  const files=[...candidates.values()].filter(item=>item.field.checked).map(item=>item.photo);
+  if(!section||!files.length)return;
+  addGalleryPhotos(section,files);
+  tell(isEnglish?`${files.length} added to ${target.selectedOptions[0].text}. Save the gallery to apply your changes.`:`${files.length} zur Auswahl für „${target.selectedOptions[0].text}“ hinzugefügt. Speichere die Galerie, um die Änderungen zu übernehmen.`);
+  target.focus();
+ });
+ if(window.IntersectionObserver){
+  const observer=new IntersectionObserver(entries=>{
+   if(!entries.some(entry=>entry.isIntersecting))return;
+   observer.disconnect();loadUnassigned();
+  });
+  observer.observe(unassigned);
+ }
 });

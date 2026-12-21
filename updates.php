@@ -174,7 +174,7 @@ function sb_plugin_information($result,$action,$args){
         $description.='<li><strong>'.$label.'</strong> · '.esc_html($text).'</li>';
     }
     $description.='</ul>';
-    $setup=sb_i('Unter „Website → Einrichtung“ eine leere Portfolio-Seite als Entwurf anlegen oder eine vorhandene Seite zuordnen. Deine WordPress-Startseite bleibt unverändert.','Under Website → Setup, create a blank portfolio draft or assign an existing page. Your WordPress front page stays unchanged.');
+    $setup=sb_i('Öffne „Einrichtung“, um einen leeren Portfolio-Entwurf anzulegen oder eine vorhandene Seite zuzuordnen. Wähle die öffentliche Startseite unter „WordPress → Lesen“.','Open Setup to create a blank portfolio draft or assign an existing page. Choose the public homepage in WordPress → Reading.');
     $steps=[
         $setup,
         sb_i('Unter „Portfolio → Serien“ eine Serie öffnen oder als Entwurf anlegen. Titel und Text kannst du im Seiteneditor bearbeiten.','Under Portfolio → Series, open a series or create a draft. Edit its title and text in the page editor.'),

@@ -7,9 +7,9 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty 
 - Öffne eine vorhandene Serie in Gutenberg und speichere den eingefügten Block **SmartBeaver-Seriengalerie**, um seine Position zu übernehmen. Verschiebe ihn zwischen anderen Blöcken oder lege mit dem Block eine neue Serie an. Bildauswahl und Layout sind auch im Studio verfügbar.
 - Die zugeordnete Portfolio-Startseite zeigt beim Öffnen in Gutenberg den Block **SmartBeaver-Startgalerie**. Dort bearbeitest du die Fotoauswahl und die Leuchttisch-Ansicht pro Gerät. Speichere die Seite, um die Blockposition zu übernehmen.
 - Unter **Design → Anpassen → SmartBeaver · Gestaltung** stehen die gleichen Design-Reiter wie im Studio bereit. Speichere Änderungen mit den SmartBeaver-Bedienelementen im Customizer.
-- Unter **Website → Einrichtung** kannst du einzelne Beispielseiten als Entwurf erstellen. Für einen Shop oder eine Auswahlgalerie füge den Block **Pictrs** ein und trage die HTTPS-Adresse aus deinem Shop ein. Besucher können die eingebettete Ansicht laden oder direkt zu Pictrs wechseln.
+- Unter **Einrichtung** kannst du einzelne Beispielseiten als Entwurf erstellen. Für einen Shop oder eine Auswahlgalerie füge den Block **Pictrs** ein und trage die HTTPS-Adresse aus deinem Shop ein. Besucher können die eingebettete Ansicht laden oder direkt zu Pictrs wechseln.
 - Unter **Website → WordPress-Einstellungen** änderst du Titel, Untertitel, Website-Icon, Permalinks, Diskussion, Lesen und die Datenschutzseite.
-- Unter **Website → Bildgrößen** findest du die WordPress-Medienwerte und zwei Größenvorschläge. Für vorhandene Bilder wähle unter **Vorhandene Fotos · Kopien erstellen** die Vorschauen mit 320 und 480 Pixeln und ergänze die fehlenden Dateien.
+- Unter **Optimierung → Bildgrößen** findest du die WordPress-Medienwerte und zwei Größenvorschläge. Für vorhandene Bilder wähle unter **Vorhandene Fotos · Kopien erstellen** die Vorschauen mit 320 und 480 Pixeln und ergänze die fehlenden Dateien.
 - Unter **Website → Mobile Optimierung** kannst du den Menüknopf vergrößern und das Linkziel der Startseitenfotos einstellen. Über **Vorschaubilder verwalten** gelangst du zur Erzeugung fehlender responsiver Kopien.
 - Unter **Website → Seiten** und **Portfolio → Serien** kannst du das WordPress-Beitragsbild auswählen und speichern. **Fehlende Größen ergänzen** erzeugt die benötigten Kopien für das ausgewählte Bild.
 - Unter **Website → Tracking** wählst du Umami, Matomo oder Google Analytics 4. Für selbst gehostetes Umami verwende die Skriptadresse deiner Instanz und ihre Website-ID. Bei einem Proxy kannst du zusätzlich die abweichende Serveradresse angeben.
@@ -17,7 +17,7 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty 
 
 ## Start mit Beispielbildern
 
-Auf einer leeren Website öffnest du **Website → Einrichtung**, setzt den Bestätigungshaken und klickst auf **Beispielportfolio veröffentlichen**. SmartBeaver veröffentlicht sofort fünf Seiten und drei Beiträge und legt „Portfolio“ als WordPress-Startseite fest. Beim Installieren oder Aktualisieren allein passiert das nicht. Die WordPress-Beispielseite, der erste Begrüßungsbeitrag und der Datenschutzentwurf können bestehen bleiben.
+Auf einer leeren Website öffnest du **Einrichtung**, setzt den Bestätigungshaken und klickst auf **Beispielportfolio veröffentlichen**. SmartBeaver veröffentlicht sofort fünf Seiten und drei Beiträge und legt „Portfolio“ als WordPress-Startseite fest. Beim Installieren oder Aktualisieren allein passiert das nicht. Die WordPress-Beispielseite, der erste Begrüßungsbeitrag und der Datenschutzentwurf können bestehen bleiben.
 
 - Unter **Portfolio → Galerien & Reihenfolge** tauschst du die [zwölf mitgelieferten CC0-Bilder](CREDITS.md) aus. Die Beiträge **post1**, **post2** und **post3** enthalten je vier davon und stehen untereinander im Serienmenü.
 - **News** ist eine Seite mit eigener einspaltiger Serie im Hauptmenü. Ihre Bildauswahl ist unabhängig. Die Texte von **About** und **Contact** bearbeitest du im WordPress-Editor.
@@ -34,11 +34,11 @@ Die Pfeile **←** und **→** speichern den geänderten Fokuspunkt und wechseln
 Fahre mit der Maus über das Biber-Symbol oder tippe es auf einem Touchscreen an. Wähle im Menü den gewünschten Reiter. Mit der Tastatur öffnest du das Menü am Symbol mit der Eingabetaste, wechselst mit Tab zwischen den Links und schließt es mit Escape.
 
 1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade das Plugin-ZIP unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website. Öffne SmartBeaver über das Biber-Symbol oben in der WordPress-Werkzeugleiste oder über den Eintrag links im Dashboard.
-2. Unter **SmartBeaver → Website → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
+2. Unter **SmartBeaver → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
 4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten bestimmt der Galerieblock die Position. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
 5. Unter Navigation je Ebene die gewünschten Einträge aktivieren. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
-6. Unter **Website → Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
+6. Unter **Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
 
 ## Updates von GitHub
 
@@ -52,7 +52,7 @@ Für die Prüfung ruft dein Server eine kleine signierte Versionsdatei von GitHu
 
 ## Impressum und Datenschutz
 
-1. Wähle unter **Website → Einrichtung → Rechtliche Links** eine Impressumsseite oder lege dort einen Impressumsentwurf an. Der Linktext lässt sich dort ändern.
+1. Wähle unter **Einrichtung → Rechtliche Links** eine Impressumsseite oder lege dort einen Impressumsentwurf an. Der Linktext lässt sich dort ändern.
 2. Wähle die Datenschutzerklärung unter **Website → WordPress-Einstellungen → Datenschutz** aus.
 3. Sobald die Seiten veröffentlicht und ohne Passwort erreichbar sind, erscheinen ihre Links am unteren Rand jeder Seite.
 
@@ -101,12 +101,17 @@ WordPress legt bei neuen Uploads Varianten mit 512, 1080, 1440, 1920 und 1964 px
 
 | Bereich | Werkzeuge |
 | --- | --- |
-| Portfolio | Serien, Galerien und Reihenfolge, Bildunterschriften, Galerie-Check |
+| Portfolio | Serien, Galerien und Reihenfolge, Bildunterschriften, Fotos ohne Galerie |
 | Gestaltung | Galerielayouts, Hintergrund und Übergänge, Schriften, Designbibliothek |
-| Website | Navigation, Seiten, optionale Kontaktformulare, Bildgrößen, Einrichtung und Fußzeile |
-| System | Optimierung, Umwandeln, Verlauf, Updates |
+| Website | Navigation, Seiten, Social-Media-Profile und optionale Kontaktformulare |
+| WordPress | Benutzerprofil, Website-Identität, Permalinks, Diskussion, Lesen und Datenschutzseite |
+| Datenschutz & Sicherheit | Tracking und Spam-Schutz |
+| Optimierung | Cache und Mediathek, Bildgrößen und mobile Optimierung |
+| System | Galerie-Check, Umwandeln, Verlauf, MCP-Anbindung und Updates |
 
-Unter **Portfolio → Galerien & Reihenfolge** zeigt jede Serie, wie viele ihrer markierten Fotos auf der Startseite stehen. **Alle auf Startseite zeigen** ergänzt fehlende Fotos am Ende. **Von Startseite nehmen** entfernt sie nur aus der Startseitenauswahl. Ein Foto mit derselben Medien-ID in mehreren Serien steht dort nur einmal. Speichern oder ein Reiterwechsel übernimmt die Auswahl.
+**Einrichtung** steht bei einem neuen Portfolio an erster Stelle. Sobald eine öffentliche Portfolio-Startseite mit Fotos zugeordnet ist, steht **Einrichtung** unter **System**.
+
+Unter **Portfolio → Galerien & Reihenfolge** zeigt jede Serie, wie viele ihrer markierten Fotos auf der Startseite stehen. **Alle auf Startseite zeigen** ergänzt fehlende Fotos am Ende. **Von Startseite nehmen** entfernt sie nur aus der Startseitenauswahl. Ein Foto mit derselben Medien-ID in mehreren Serien steht dort nur einmal. Unter **Bilder ohne Galerie** lassen sich mehrere Fotos auf einmal einer Galerie hinzufügen. Speichern oder ein Reiterwechsel übernimmt die Auswahl.
 
 ## Menü und Seiten
 
@@ -181,10 +186,10 @@ Unter Galerielayouts gelten zunächst 3/3/1 Spalten für Desktop, Tablet und Mob
 ## JPEG → WebP
 Unter Optimierung JPEGs prüfen, Bild auswählen und Vorschau testen. Der Vergleich zeigt Hauptdatei und Summe der JPEGs. Qualität 82 ist voreingestellt. Ersetzen betrifft alle registrierten JPEG-Varianten des gewählten Fotos oder aller geprüften Fotos. Vorher sichern. Private ZIP-Sicherungen benötigen ein beschreibbares Verzeichnis außerhalb des Webroots (optional SMARTBEAVER_PRIVATE_DIR). Den Reiter während des Laufs geöffnet lassen. Externe Links, CSS und EXIF prüfen.
 
-SmartBeaver verarbeitet bis zu drei Fotos pro Anfrage. „Anhalten“ beendet die Umwandlung nach dem laufenden Paket. Unter **System → Optimierung** steht neben jeder JPEG-Sicherung ein eigener Löschknopf. Das ZIP wird erst beim Download erstellt. Lade es zuerst herunter, falls du die JPEGs behalten möchtest. Nach deiner Bestätigung löscht SmartBeaver die privaten JPEG-Kopien dieser Sicherung dauerhaft. Die WebP-Dateien bleiben erhalten.
+SmartBeaver verarbeitet bis zu drei Fotos pro Anfrage. „Anhalten“ beendet die Umwandlung nach dem laufenden Paket. Unter **Optimierung → Cache & Mediathek** steht neben jeder JPEG-Sicherung ein eigener Löschknopf. Das ZIP wird erst beim Download erstellt. Lade es zuerst herunter, falls du die JPEGs behalten möchtest. Nach deiner Bestätigung löscht SmartBeaver die privaten JPEG-Kopien dieser Sicherung dauerhaft. Die WebP-Dateien bleiben erhalten.
 
 ## Geladene Bildgrößen
-Unter **Website → Bildgrößen → Auslieferung** sind die Größen für Serien und Startseite getrennt wählbar. Jede Serie kann abweichen. In den Galerielayouts führt „Ändern“ direkt zur passenden Auswahl. Bei eingeschränkter Auswahl lädt die Galerie nur freigegebene lokale Varianten. Fotos ohne passende Datei entfallen. „Fotos anzeigen“ zeigt die betroffenen Bilder. Die Vollbildansicht ist unabhängig. Nur das Thumbnail darf zugeschnitten werden.
+Unter **Optimierung → Bildgrößen → Auslieferung** sind die Größen für Serien und Startseite getrennt wählbar. Jede Serie kann abweichen. In den Galerielayouts führt „Ändern“ direkt zur passenden Auswahl. Bei eingeschränkter Auswahl lädt die Galerie nur freigegebene lokale Varianten. Fotos ohne passende Datei entfallen. „Fotos anzeigen“ zeigt die betroffenen Bilder. Die Vollbildansicht ist unabhängig. Nur das Thumbnail darf zugeschnitten werden.
 Unter Bildgrößen lassen sich fehlende Varianten ergänzen oder ausgewählte Größen neu erstellen. Die Quelle ist das WordPress-Original, ersatzweise die Hauptdatei. Bei Änderungen der Maße bleiben ältere Dateien unter anderen Namen zur Sicherheit erhalten. Nach dem Lauf neu laden.
 
 ## Position der Galerieschalter

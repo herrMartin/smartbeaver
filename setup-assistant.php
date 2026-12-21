@@ -59,7 +59,8 @@ function sb_wizard_entry(){
 
 function sb_wizard_register(){
     $title=sb_i('Einrichtungsassistent','Setup assistant');
-    $screen=add_submenu_page('ps-studio',$title,$title,'manage_options','ps-setup-assistant',__NAMESPACE__.'\\sb_wizard_panel');
+    $parent=sb_setup_ready()?'':'ps-studio';
+    $screen=add_submenu_page($parent,$title,$title,'manage_options','ps-setup-assistant',__NAMESPACE__.'\\sb_wizard_panel');
     if($screen)add_action('load-'.$screen,static function(){
         wp_enqueue_style(BASE.'-admin',plugins_url('admin.css',__FILE__),[],sb_version());
         if(($_GET['mode']??'')==='basic'&&sb_wizard_step('basic',$_GET['step']??'')==='photos'){
