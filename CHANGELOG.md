@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.21
+
+- Neue Fotobeiträge und Fotoseiten mit gleichem Titel erhalten bei kurzen WordPress-Permalinks getrennte Adressen.
+
 ## 2.0.20
 
 - Neue Fotoseiten und Fotobeiträge werden direkt als SmartBeaver-Serien veröffentlicht und erscheinen im Hauptmenü.

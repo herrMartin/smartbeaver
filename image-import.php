@@ -226,6 +226,19 @@ function sb_import_convert_gallery($post){
     return true;
 }
 
+function sb_import_published_slug($id,$type){
+    $structure=trim((string)get_option('permalink_structure'),'/');
+    if(!in_array($structure,['%postname%','index.php/%postname%'],true))return '';
+    $base=sanitize_title(get_post_field('post_title',$id,'raw'))?:(string)$id;
+    $other=$type==='page'?'post':'page';
+    for($number=1;;$number++){
+        $suffix=$number===1?'':'-'.$number;
+        $candidate=_truncate_post_slug($base,200-strlen($suffix)).$suffix;
+        $slug=wp_unique_post_slug($candidate,$id,'publish',$type,0);
+        if(!get_page_by_path($slug,OBJECT,[$other]))return $slug;
+    }
+}
+
 function sb_publish_selected_images($type,$title,$selection,$request){
     if(!sb_can_publish_images($type))return new \WP_Error('access',sb_i('Du darfst diesen Inhalt nicht veröffentlichen.','You cannot publish this content.'));
     if(!preg_match('/^.{1,160}$/usD',$title))return new \WP_Error('title',sb_i('Gib einen Titel mit bis zu 160 Zeichen ein.','Enter a title up to 160 characters.'));
@@ -256,7 +269,10 @@ function sb_publish_selected_images($type,$title,$selection,$request){
                 set_transient($key,$id,HOUR_IN_SECONDS);
             }
             if(!current_user_can('edit_post',$id)||!sb_import_store_series($id,$ids))return sb_series_save_error();
-            $published=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
+            $post=['ID'=>$id,'post_status'=>'publish'];
+            $slug=sb_import_published_slug($id,$type);
+            if($slug!=='')$post['post_name']=$slug;
+            $published=wp_update_post(wp_slash($post),true);
             if(is_wp_error($published))return $published;
             sb_clear_cache();
         }elseif(get_post_status($id)==='publish'&&role($id)!=='series-'.$id){

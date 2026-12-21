@@ -114,7 +114,8 @@ function sb_series_panel(){
         sb_manage_form('adopt_gallery');
         echo '<label>'.esc_html(sb_i('Seite oder Beitrag','Page or post')).' <select name="gallery_id" required><option value="">'.esc_html(sb_i('Bitte auswählen','Select a gallery')).'</option>';
         foreach($existing as $post){
-            echo '<option value="'.absint($post->ID).'">'.esc_html($post->post_title?:'#'.$post->ID).'</option>';
+            $kind=$post->post_type==='page'?sb_i('Seite','Page'):sb_i('Beitrag','Post');
+            echo '<option value="'.absint($post->ID).'">'.esc_html(($post->post_title?:'#'.$post->ID).' · '.$kind.' #'.$post->ID).'</option>';
         }
         echo '</select></label><button class="button">'.esc_html(sb_i('Als Serie ins Hauptmenü übernehmen','Add series to the main menu')).'</button></form></details>';
     }
