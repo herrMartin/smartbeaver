@@ -61,7 +61,7 @@ function sb_audit($key){
 function sb_audit_panel(){
     $issues=0;
     $reports=[];
-    foreach(array_merge(['home'],series_keys()) as $key){
+    foreach(array_merge(isset(pages()['home'])?['home']:[],series_keys()) as $key){
         $r=sb_audit($key);
         $reports[$key]=$r;
         if(!$r['mapped']||!$r['ready']||$r['ready']!==$r['total']||$r['size']||$r['alt']||$r['unverified'])$issues++;

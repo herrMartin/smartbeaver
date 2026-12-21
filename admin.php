@@ -332,20 +332,10 @@ function sb_pages_panel(){
 function panel(){
     if (!current_user_can('manage_options')) return;
     ob_start(''.__NAMESPACE__.'\\sb_translate_markup');
-    $tabs=['setup'=>'Einrichtung','background'=>'Hintergrund & Übergänge','fonts'=>'Schriften','navigation'=>'Navigation','photos'=>'Galerien & Reihenfolge','grid'=>sb_i('Galerielayouts','Gallery layouts'),'optimize'=>sb_i('Optimierung','Optimization'),'images'=>sb_i('Bildgrößen','Image sizes'),'captions'=>'Bildunterschriften','pages'=>'Vorschau und Bearbeitung','contact'=>'Kontaktformulare','design'=>sb_i('Designvorlagen','Design presets')];
+    $areas=sb_studio_areas();
     echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.(pages()?'background':'setup').'">';
     sb_header();
     if(isset($_GET['sb_done']))echo '<p role="status">'.sb_i('Änderung gespeichert.','Change saved.').'</p>';
-    $tabs=['series'=>sb_i('Serien','Series'),'check'=>sb_i('Galerie-Check','Gallery check')]+$tabs+['types'=>sb_i('Umwandeln','Convert'),'history'=>sb_i('Verlauf','History'),'updates'=>'Updates'];
-    $tabs['design']=sb_i('Designbibliothek','Design library');
-    $tabs['pages']=sb_i('Seiten','Pages');
-    if(!forms_available())unset($tabs['contact']);
-    $areas=[
-        'portfolio'=>['Portfolio',['series','photos','check']],
-        'design'=>[sb_i('Gestaltung','Design'),['grid','background','fonts','design']],
-        'website'=>['Website',['navigation','pages','contact','images','setup']],
-        'system'=>['System',['optimize','types','history','updates']]
-    ];
     echo '<nav class="sb-nav" aria-label="SmartBeaver"><div class="sb-nav-top"><div class="sb-areas">';
     foreach($areas as $area=>[$title,$items]){
         echo '<button type="button" class="sb-area" data-area="'.$area.'" aria-controls="sb-area-'.$area.'" aria-pressed="false">'.esc_html($title).'</button>';
@@ -353,7 +343,7 @@ function panel(){
     echo '</div></div>';
     foreach($areas as $area=>[$title,$items]){
         echo '<div class="sb-sub" id="sb-area-'.$area.'" data-group="'.$area.'" role="group" aria-label="'.esc_attr($title).'">';
-        foreach($items as $slug)if(isset($tabs[$slug]))echo '<a class="nav-tab" href="#'.$slug.'">'.esc_html($tabs[$slug]).'</a>';
+        foreach($items as $slug=>$label)echo '<a class="nav-tab" href="#'.$slug.'">'.esc_html($label).'</a>';
         echo '</div>';
     }
     echo '</nav><div class="hs-section" data-tab="setup">';
@@ -366,7 +356,7 @@ function panel(){
     navigation_panel();
     echo '</div><div class="hs-section" data-tab="pages">';
     sb_pages_panel();
-    if(isset($tabs['contact'])){
+    if(forms_available()){
         echo '</div><div class="hs-section" data-tab="contact">';
         contact_panel();
     }

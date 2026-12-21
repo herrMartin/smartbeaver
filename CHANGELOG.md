@@ -1,5 +1,13 @@
 # SmartBeaver · Portable
 
+## 1.17.3 · 21.12.2026
+
+- Das Biber-Symbol öffnet beim Darüberfahren ein Menü mit direkten Links zu allen verfügbaren Reitern. Die vier Bereiche und die Sprache entsprechen dem Studio.
+- Auf Touchscreens öffnet ein Tipp das Menü. Per Tastatur öffnest du es mit der Eingabetaste und schließt es mit Escape.
+- Im geöffneten Studio ist der aktive Reiter markiert. Ein Wechsel über die Werkzeugleiste nutzt dieselben Prüfungen und Speicherregeln wie ein Klick auf den Reiter.
+- Seiten und Beiträge im Papierkorb verschwinden aus den Übersichten und dem Galerie-Check. Ihre Fotoauswahl bleibt für eine Wiederherstellung erhalten.
+- Die WebP-Umwandlung prüft Dateikonflikte gebündelt und verarbeitet bis zu drei Fotos pro Anfrage. Unter „System → Optimierung“ lassen sich einzelne JPEG-Sicherungen nach Bestätigung löschen.
+
 ## 1.17.2 · 21.12.2026
 
 - Das Biber-Symbol in der oberen WordPress-Werkzeugleiste führt direkt zu SmartBeaver. Wer die Website-Einstellungen verwalten darf, sieht es im Dashboard und beim Besuch der Website mit eingeblendeter Werkzeugleiste. Der Name bleibt als Tooltip und für Screenreader verfügbar.

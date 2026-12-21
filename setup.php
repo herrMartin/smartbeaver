@@ -5,7 +5,21 @@ function configuration(){
     return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_scope'=>'all','imprint_label'=>''];
 }
 function pages(){
-    return configuration()['pages'];
+    // Keep trashed assignments in storage so WordPress can restore them with their galleries.
+    static $previous=null,$changed=null,$active=[];
+    $map=configuration()['pages'];
+    $stamp=wp_cache_get_last_changed('posts');
+    if($map!==$previous||$changed!==$stamp){
+        if($map)_prime_post_caches(array_values($map),false,false);
+        $active=array_filter($map,static function($id){
+            $post=$id?get_post($id):null;
+            return $post&&in_array($post->post_type,['page','post'],true)
+                &&!in_array($post->post_status,['trash','auto-draft'],true);
+        });
+        $previous=$map;
+        $changed=$stamp;
+    }
+    return $active;
 }
 function page_roles(){
     return ['home'=>'Portfolio-Startseite','about'=>'Über uns','news'=>'News','contact'=>'Kontakt','privacy'=>'Datenschutz'];
@@ -16,7 +30,7 @@ function sb_create_home_draft(){
         return new \WP_Error('access',sb_text('Keine Berechtigung.'));
     }
     $config=configuration();
-    if(!empty($config['pages']['home']))return new \WP_Error('assigned',sb_i('Es ist bereits eine Startseite zugeordnet.','A homepage is already assigned.'));
+    if(!empty(pages()['home']))return new \WP_Error('assigned',sb_i('Es ist bereits eine Startseite zugeordnet.','A homepage is already assigned.'));
     $id=wp_insert_post(['post_type'=>'page','post_status'=>'draft','post_title'=>'Portfolio','post_content'=>''],true);
     if(is_wp_error($id))return $id;
     $config['pages']['home']=$id;
@@ -33,7 +47,7 @@ add_action('admin_post_ps_create_home',static function(){
 });
 function setup_panel(){
     $config=configuration();
-    $home=$config['pages']['home']??0;
+    $home=pages()['home']??0;
     $seriesPosts=get_posts(['post_type'=>'post','post_status'=>['publish','draft','private','pending','future'],'numberposts'=>-1,'orderby'=>'title','order'=>'ASC','update_post_term_cache'=>false,'update_post_meta_cache'=>false]);
     $pages=get_pages(['post_status'=>['publish','draft','private','pending'],'sort_column'=>'post_title','hierarchical'=>false]);
     ?>
@@ -130,6 +144,10 @@ add_action('admin_post_ps_setup',static function(){
         $config['imprint']=$id;
         $config['imprint_scope']=$scope;
         $config['imprint_label']=wp_html_excerpt(sanitize_text_field(wp_unslash($_POST['imprint_label']??'')),60);
+    }
+    // Missing form fields for trashed content are not a request to discard it.
+    foreach(array_diff_key($config['pages'],$map) as $key=>$id){
+        if(get_post_status($id)==='trash')$map[$key]=$id;
     }
     update_option('ps_configuration',array_replace($config,['pages'=>$map,'email'=>$email,'logo'=>$logo,'invert'=>isset($_POST['invert'])]),false);
     do_action('breeze_clear_all_cache');

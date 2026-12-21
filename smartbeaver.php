@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 1.17.2
+ * Version: 1.17.3
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -232,23 +232,90 @@ add_filter('template_include',static function($file) {
     wp_enqueue_script(BASE,plugins_url('studio.js',__FILE__),[],sb_version(),true);
     return __DIR__.'/portfolio.php';
 },99);
+// The toolbar and Studio share the same order, translations and available tabs.
+function sb_studio_areas(){
+    $areas=[
+        'portfolio'=>['Portfolio',[
+            'series'=>sb_i('Serien','Series'),
+            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order'),
+            'check'=>sb_i('Galerie-Check','Gallery check')
+        ]],
+        'design'=>[sb_i('Gestaltung','Design'),[
+            'grid'=>sb_i('Galerielayouts','Gallery layouts'),
+            'background'=>sb_i('Hintergrund & Übergänge','Background & transitions'),
+            'fonts'=>sb_i('Schriften','Fonts'),
+            'design'=>sb_i('Designbibliothek','Design library')
+        ]],
+        'website'=>['Website',[
+            'navigation'=>'Navigation',
+            'pages'=>sb_i('Seiten','Pages'),
+            'contact'=>sb_i('Kontaktformulare','Contact forms'),
+            'images'=>sb_i('Bildgrößen','Image sizes'),
+            'setup'=>sb_i('Einrichtung','Setup')
+        ]],
+        'system'=>['System',[
+            'optimize'=>sb_i('Optimierung','Optimization'),
+            'types'=>sb_i('Umwandeln','Convert'),
+            'history'=>sb_i('Verlauf','History'),
+            'updates'=>'Updates'
+        ]]
+    ];
+    if(!forms_available())unset($areas['website'][1]['contact']);
+    return $areas;
+}
 // WordPress initializes the toolbar on both the dashboard and the public site.
 add_action('admin_bar_init',static function(){
     if(is_network_admin() || is_user_admin() || !current_user_can('manage_options')) return;
+    $areas=sb_studio_areas();
+    $headings='';
+    foreach($areas as $area=>[$title]){
+        $headings.='#wpadminbar #wp-admin-bar-smartbeaver-area-'.$area.'::before{content:'.wp_json_encode($title,JSON_HEX_TAG).'}';
+    }
     wp_add_inline_style('admin-bar','
         #wpadminbar li#wp-admin-bar-smartbeaver{display:block}
         #wpadminbar #wp-toolbar #wp-admin-bar-smartbeaver .ab-icon{display:grid;place-items:center;height:100%;margin:0;padding:0}
         #wpadminbar #wp-admin-bar-smartbeaver svg{width:20px;height:20px}
         #wpadminbar #wp-admin-bar-smartbeaver path{fill:currentColor}
-    ');
-    add_action('admin_bar_menu',static function($bar){
+        #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{
+            grid-template-columns:repeat(2,1fr);column-gap:12px;padding:4px 8px 8px;box-sizing:border-box;
+            max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain
+        }
+        #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper[hidden]{display:none}
+        #wpadminbar #wp-admin-bar-smartbeaver.hover>.ab-sub-wrapper:not([hidden]),
+        #wpadminbar.nojs #wp-admin-bar-smartbeaver:hover>.ab-sub-wrapper{display:grid}
+        #wpadminbar #wp-admin-bar-smartbeaver .ab-submenu::before{
+            display:block;padding:4px 10px 2px;color:inherit;opacity:.85;
+            font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:20px
+        }
+        #wpadminbar #wp-admin-bar-smartbeaver .ab-submenu a[aria-current]{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+        @media(max-width:782px){
+            #wpadminbar li#wp-admin-bar-smartbeaver{position:static}
+            #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{left:0;width:min(100%,520px);min-width:0}
+            #wpadminbar #wp-admin-bar-smartbeaver .ab-submenu::before{padding-inline:16px}
+        }
+        @media(max-width:519px){
+            #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{grid-template-columns:1fr}
+        }
+    '.$headings);
+    add_action('admin_bar_menu',static function($bar)use($areas){
         $icon=file_get_contents(__DIR__.'/studio-icon.svg');
+        $url=admin_url('admin.php?page=ps-studio');
         $bar->add_node([
             'id'=>BASE,
-            'href'=>admin_url('admin.php?page=ps-studio'),
+            'href'=>$url,
             'title'=>'<span class="ab-icon" aria-hidden="true">'.$icon.'</span><span class="screen-reader-text">SmartBeaver</span>',
-            'meta'=>['title'=>'SmartBeaver']
+            'meta'=>['title'=>'SmartBeaver','menu_title'=>'SmartBeaver','tabindex'=>0]
         ]);
+        foreach($areas as $area=>[,$items]){
+            $group=BASE.'-area-'.$area;
+            $bar->add_group(['id'=>$group,'parent'=>BASE]);
+            foreach($items as $slug=>$label){
+                $bar->add_node([
+                    'id'=>BASE.'-tab-'.$slug,'parent'=>$group,
+                    'title'=>esc_html($label),'href'=>$url.'#'.$slug,'meta'=>['tabindex'=>0]
+                ]);
+            }
+        }
     },31);
 });
 if (is_admin()) require __DIR__.'/admin.php';

@@ -14,12 +14,63 @@ function sb_webp_root(){
 function sb_webp_download($batch){
     return add_query_arg(['action'=>'ps_webp_zip','batch'=>$batch,'_wpnonce'=>wp_create_nonce('ps_zip_'.$batch)],admin_url('admin-post.php'));
 }
+// A ZIP is built on demand. Only the private JPEG copies persist.
+function sb_webp_backup_lock($root,$exclusive=false){
+    $path=$root.'/.backups.lock';
+    if(is_link($path))return false;
+    $handle=@fopen($path,'c');
+    if(!$handle)return false;
+    if(flock($handle,($exclusive?LOCK_EX:LOCK_SH)|LOCK_NB))return $handle;
+    fclose($handle);
+    return false;
+}
+function sb_webp_delete_backup($batch){
+    $root=sb_webp_root();
+    if(!$root||!is_string($batch)||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))throw new \RuntimeException('invalid');
+    $dir=$root.'/'.$batch;
+    if(!is_dir($dir)||is_link($dir))throw new \RuntimeException('missing');
+    $guard=sb_webp_backup_lock($root,true);
+    if(!$guard)throw new \RuntimeException('busy');
+    try{
+        if(get_transient('ps_webp_active_'.$batch))throw new \RuntimeException('busy');
+        // Check the entire batch before removing anything. Never follow links or recurse.
+        $files=$folders=[];
+        foreach(new \FilesystemIterator($dir) as $folder){
+            $path=$folder->getPathname();
+            if($folder->isLink()||!$folder->isDir()||!preg_match('/^[1-9][0-9]*$/D',$folder->getFilename())
+                ||realpath($path)!==realpath($dir).DIRECTORY_SEPARATOR.$folder->getFilename())throw new \RuntimeException('unsafe');
+            $folders[]=$path;
+            foreach(new \FilesystemIterator($path) as $file){
+                if(!preg_match('/\.jpe?g$/iD',$file->getFilename())||!sb_local_path($file->getPathname(),$path))throw new \RuntimeException('unsafe');
+                $files[]=$file->getPathname();
+            }
+        }
+        foreach($files as $file){
+            if(!sb_local_path($file,$dir)||!wp_delete_file_from_directory($file,dirname($file))||file_exists($file))throw new \RuntimeException('delete');
+        }
+        foreach($folders as $folder)if(!@rmdir($folder))throw new \RuntimeException('delete');
+        if(!@rmdir($dir))throw new \RuntimeException('delete');
+    }finally{fclose($guard);}
+}
+function sb_webp_backup_row($batch){
+    $root=sb_webp_root();
+    if(!$root||!is_string($batch)||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))return '';
+    $dir=$root.'/'.$batch;
+    if(is_link($dir)||!is_dir($dir)||!glob($dir.'/*/*'))return '';
+    $label=wp_date('d.m.Y H:i',filemtime($dir)).' · '.substr($batch,-6);
+    return '<p class="sb-backup" data-batch="'.esc_attr($batch).'"><a href="'.esc_url(sb_webp_download($batch)).'">'.
+        sb_i('JPEG-Sicherung herunterladen','Download JPEG backup').' · '.esc_html($label).' · ZIP</a>'.
+        '<button type="button" class="button-link-delete" data-delete-backup="'.esc_attr(wp_create_nonce('ps_delete_backup_'.$batch)).
+        '" aria-label="'.esc_attr(sb_i('Sicherung löschen','Delete backup').' · '.$label).'">'.sb_i('Löschen','Delete').'</button></p>';
+}
 add_action('admin_post_ps_webp_zip',static function(){
     $batch=sanitize_text_field(wp_unslash($_GET['batch']??''));
     if(!current_user_can('manage_options')||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))wp_die('403');
     check_admin_referer('ps_zip_'.$batch);
     $root=sb_webp_root();
     if(!$root||is_link($root.'/'.$batch)||!is_dir($root.'/'.$batch))wp_die('404');
+    $guard=sb_webp_backup_lock($root);
+    if(!$guard)wp_die(sb_i('Sicherung in Benutzung.','Backup in use.'));
     $dir=$root.'/'.$batch;
     $files=[];
     foreach(glob($dir.'/*/*')?:[] as $file){
@@ -43,7 +94,7 @@ add_action('admin_post_ps_webp_zip',static function(){
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="SmartBeaver-'.$batch.'.zip"');
         readfile($tmp);
-    }finally{wp_delete_file($tmp);}
+    }finally{wp_delete_file($tmp);fclose($guard);}
     exit;
 });
 function sb_webp_panel(){
@@ -75,11 +126,8 @@ function sb_webp_panel(){
     <p role="status" aria-live="polite" data-progress></p><div data-preview></div><details hidden><summary><?php echo sb_i('Übersprungene Bilder','Skipped images'); ?></summary><ul></ul></details>
     <?php else: ?><p><?php echo sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.'); ?></p><?php endif; ?>
     <div data-downloads>
-    <?php if($root)foreach(glob($root.'/*',GLOB_ONLYDIR)?:[] as $dir){
-        if(!preg_match('/^[a-zA-Z0-9]{20}$/D',basename($dir))||is_link($dir)||!glob($dir.'/*/*'))continue;
-        echo '<p><a href="'.esc_url(sb_webp_download(basename($dir))).'">'.sb_i('JPEG-Sicherung herunterladen','Download JPEG backup').' · '.esc_html(wp_date('d.m.Y H:i',filemtime($dir))).' · ZIP</a></p>';
-    } ?>
-    </div></section>
+    <?php if($root)foreach(glob($root.'/*',GLOB_ONLYDIR)?:[] as $dir)echo sb_webp_backup_row(basename($dir)); ?>
+    </div><div role="status" data-backup-status></div></section>
     <?php
 }
 function sb_quality(){
@@ -137,6 +185,15 @@ function sb_webp_encode($path,$q){
     }catch(\Throwable $e){if(is_file($tmp))wp_delete_file($tmp);throw $e;}
     finally{remove_filter('wp_editor_set_quality',$filter,999);}
 }
+function sb_webp_check_paths($paths,$id){
+    global $wpdb;
+    // Test the same source and destination names as sb_shared in one pass per attachment.
+    foreach(array_chunk(array_unique(array_map('wp_basename',$paths)),32) as $names){
+        $like=implode(' OR ',array_fill(0,count($names),'meta_value LIKE %s'));
+        $patterns=array_map(static fn($name)=>'%'.$wpdb->esc_like($name).'%',$names);
+        if(sb_match_sql("SELECT meta_id FROM $wpdb->postmeta WHERE post_id<>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND ($like) LIMIT 1",$id,...$patterns))throw new \RuntimeException('conflict');
+    }
+}
 function sb_webp_convert($id,$q,$batch){
     global $wpdb;
     if(!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id)||get_post_type($id)!=='attachment'||get_post_mime_type($id)!=='image/jpeg'||get_post_status($id)==='trash')throw new \RuntimeException('protected');
@@ -152,19 +209,29 @@ function sb_webp_convert($id,$q,$batch){
     $handle=@fopen($lock,'x');
     if(!$handle)throw new \RuntimeException('busy');
     $keepFiles=false;
+    $guard=null;
     try{
+        // Find conflicts before spending time encoding any of the image sizes.
+        $paths=[];
+        foreach($sources as $path=>$role){
+            if(!preg_match('/\.jpe?g$/iD',$path))continue;
+            $target=preg_replace('/\.jpe?g$/iD','.webp',$path);
+            if(!sb_local_path($path)||file_exists($target)||is_link($target)||isset($paths[$target])||(wp_getimagesize($path)['mime']??'')!=='image/jpeg')throw new \RuntimeException('conflict');
+            $paths[$target]=$path;
+        }
+        sb_webp_check_paths(array_merge(array_keys($paths),array_values($paths)),$id);
         if($batch!==''){
             $root=sb_webp_root();
             if(!$root||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))throw new \RuntimeException('backup');
             $folder=$root.'/'.$batch.'/'.$id;
-            foreach([$root,$root.'/'.$batch,$folder] as $dir){
+            if(!is_dir($root)&&!@mkdir($root,0700)&&!is_dir($root))throw new \RuntimeException('backup');
+            $guard=sb_webp_backup_lock($root);
+            if(!$guard)throw new \RuntimeException('busy');
+            foreach([$root.'/'.$batch,$folder] as $dir){
                 if(is_link($dir)||(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir)))throw new \RuntimeException('backup');
             }
         }
-        foreach($sources as $path=>$role){
-            if(!preg_match('/\.jpe?g$/iD',$path))continue;
-            $target=preg_replace('/\.jpe?g$/iD','.webp',$path);
-            if(!sb_local_path($path)||sb_shared($path,$id)||file_exists($target)||is_link($target)||sb_shared($target,$id)||isset($pending[$target])||(wp_getimagesize($path)['mime']??'')!=='image/jpeg')throw new \RuntimeException('conflict');
+        foreach($paths as $target=>$path){
             $before=hash_file('sha256',$path);
             $result=sb_webp_encode($path,$q);
             $pending[$target]=$result['path'];
@@ -193,6 +260,11 @@ function sb_webp_convert($id,$q,$batch){
         $next['sizes']=$rewrite($meta['sizes']??[]);
         $oldSizes=$history?$rewrite($history):$history;
         foreach($pending as $target=>$tmp){
+            // Same-directory hard links publish the verified bytes without a second copy.
+            if(function_exists('link')&&@link($tmp,$target)){
+                $created[]=$target;
+                continue;
+            }
             $out=@fopen($target,'xb');
             if(!$out)throw new \RuntimeException('conflict');
             $created[]=$target;
@@ -239,6 +311,7 @@ function sb_webp_convert($id,$q,$batch){
     }finally{
         foreach($pending as $tmp)if(is_file($tmp))wp_delete_file($tmp);
         if(!$keepFiles)foreach(array_merge($created,$copies) as $file)wp_delete_file($file);
+        if($guard)fclose($guard);
         fclose($handle);wp_delete_file($lock);
     }
 }
@@ -248,10 +321,33 @@ function readfile_to_stream_sb($tmp,$out){
     try{return stream_copy_to_stream($in,$out)===filesize($tmp);}finally{fclose($in);}
 }
 
+// Keep each request short on slower hosts and retain per-photo rollback and error reporting.
+function sb_webp_chunk($ids,$quality,$batch){
+    $start=microtime(true);
+    $results=[];
+    foreach($ids as $id){
+        try{
+            $results[]=['id'=>$id]+sb_webp_convert($id,$quality,$batch);
+        }catch(\Throwable $error){
+            $results[]=['id'=>$id,'error'=>$error instanceof \RuntimeException?$error->getMessage():'error'];
+        }
+        if(microtime(true)-$start>=1.0)break;
+    }
+    return $results;
+}
 add_action('wp_ajax_ps_webp',static function(){
     check_ajax_referer('ps_webp','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
     $mode=$_POST['mode']??'';
+    $token=$_POST['batch']??'';
+    $valid=is_string($token)&&preg_match('/^[a-zA-Z0-9]{20}$/D',$token);
+    if($mode==='delete_backup'){
+        if(!$valid||($_POST['confirm']??'')!=='delete')wp_send_json_error('invalid',400);
+        check_ajax_referer('ps_delete_backup_'.$token,'deleteNonce');
+        try{sb_webp_delete_backup($token);}
+        catch(\Throwable $e){wp_send_json_error($e->getMessage()==='busy'?'busy':'delete',409);}
+        wp_send_json_success();
+    }
     if($mode==='list'){
         $ids=get_posts(['post_type'=>'attachment','post_mime_type'=>'image/jpeg','post_status'=>'inherit','numberposts'=>-1,'fields'=>'ids','orderby'=>'ID','order'=>'ASC']);
         $items=[];
@@ -265,7 +361,22 @@ add_action('wp_ajax_ps_webp',static function(){
         }
         wp_send_json_success(['items'=>$items,'batch'=>wp_generate_password(20,false),'private'=>(bool)sb_webp_root()]);
     }
-    if($mode==='refresh'){do_action('breeze_clear_all_cache');wp_send_json_success();}
+    if($mode==='refresh'){
+        if($valid)delete_transient('ps_webp_active_'.$token);
+        do_action('breeze_clear_all_cache');
+        wp_send_json_success(['batch'=>wp_generate_password(20,false)]);
+    }
+    if($mode==='chunk'){
+        $backup=$_POST['backup']??'';
+        $ids=$_POST['ids']??'';
+        if(($_POST['confirm']??'')!=='replace'||!in_array($backup,['yes','no'],true)||($backup==='yes'&&!$valid)
+            ||!is_string($ids)||!preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*){0,2}$/D',$ids))wp_send_json_error('invalid',400);
+        $q=sb_quality();
+        $batch=$backup==='yes'?$token:'';
+        if($batch)set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
+        $results=sb_webp_chunk(array_map('intval',explode(',',$ids)),$q,$batch);
+        wp_send_json_success(['items'=>$results,'row'=>$batch&&!empty($_POST['needRow'])?sb_webp_backup_row($batch):'']);
+    }
     $id=absint($_POST['id']??0);
     $q=sb_quality();
     if(!$id||get_post_mime_type($id)!=='image/jpeg'||!current_user_can('edit_post',$id)||get_post_type($id)!=='attachment')wp_send_json_error('protected',409);

@@ -195,6 +195,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '1.17.3'=>sb_i('Direktlinks am Biber-Symbol, schnellere WebP-Umwandlung und einzeln löschbare JPEG-Sicherungen. Einträge im Papierkorb bleiben ausgeblendet.','Toolbar shortcuts, faster WebP conversion and individual JPEG backup deletion. Studio hides trashed content.'),
         '1.17.2'=>sb_i('Das Biber-Symbol oben in der WordPress-Werkzeugleiste öffnet SmartBeaver direkt.','Click the beaver icon in the WordPress toolbar to open SmartBeaver.'),
         '1.17.1'=>sb_i('Signierte GitHub-Releases erscheinen in der WordPress-Pluginliste. Automatische Installation ist optional.','Signed GitHub releases appear on the WordPress Plugins screen. Automatic installation is optional.'),
         '1.17.0'=>sb_i('Leere Portfolio-Seite anlegen, Impressum verlinken und mit Twenty Twenty-Five ohne Zusatzplugins starten.','Create a blank portfolio page, link a legal notice and start with Twenty Twenty-Five without additional plugins.'),

@@ -213,6 +213,9 @@ jQuery(function($){
  }
  previewType();
  const links=$('#ps-studio .nav-tab'),sections=$('#ps-studio .hs-section');
+ const toolbar=document.getElementById('wp-admin-bar-smartbeaver');
+ const trigger=toolbar?.querySelector(':scope > a');
+ const shortcuts=toolbar?.querySelectorAll('[id^="wp-admin-bar-smartbeaver-tab-"] > a')||[];
  const areas=document.querySelectorAll('#ps-studio .sb-area');
  const panels=document.querySelectorAll('#ps-studio .sb-sub');
  const remembered=new Map();
@@ -245,6 +248,10 @@ jQuery(function($){
   sections.each(function(){this.hidden=this.dataset.tab!==key});
   if(lastTab&&lastTab!==key)fadePanel(sections.toArray().find(el=>!el.hidden));
   lastTab=key;
+  for(const a of shortcuts){
+   if(a.hash==='#'+key)a.setAttribute('aria-current','page');
+   else a.removeAttribute('aria-current');
+  }
   links.each(function(){
    const active=this.hash==='#'+key;
    $(this).toggleClass('nav-tab-active',active).attr('aria-current',active?'page':null);
@@ -344,6 +351,28 @@ jQuery(function($){
  links.on('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();switchTab(this.hash);
+ });
+ // Leave the native hover timer in charge when a mouse re-enters immediately.
+ const dropdown=toolbar?.querySelector(':scope > .ab-sub-wrapper');
+ function restoreMenu(){
+  if(!dropdown?.hidden)return;
+  dropdown.hidden=false;
+  trigger.setAttribute('aria-expanded',String(toolbar.classList.contains('hover')));
+ }
+ trigger?.addEventListener('pointerenter',restoreMenu);
+ trigger?.addEventListener('focus',restoreMenu);
+ // Use the normal save and validation flow even on Studio URLs with extra query parameters.
+ for(const a of shortcuts)a.addEventListener('click',async e=>{
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  if(e.detail&&a.matches(':hover')&&matchMedia('(hover:hover)').matches)dropdown.hidden=true;
+  else toolbar.classList.remove('hover');
+  trigger?.setAttribute('aria-expanded','false');
+  await switchTab(a.hash);
+  if(current===a.hash){
+   links.filter('.nav-tab-active')[0]?.focus({preventScroll:true});
+   root.scrollIntoView({block:'start'});
+  }
  });
  $(window).on('hashchange',()=>{
   if(location.hash===current)return;

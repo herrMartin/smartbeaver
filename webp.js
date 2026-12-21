@@ -1,13 +1,16 @@
 jQuery(function($){
  const root=document.querySelector('#sb-webp');
- if(!root||!root.querySelector('form'))return;
+ if(!root)return;
  const find=s=>root.querySelector(s),t=(de,en)=>root.closest('[lang]').lang==='en'?en:de;
  const qty=find('[name=quality]'),photo=find('[data-photo]'),backup=find('[data-backup]'),msg=find('[data-progress]'),preview=find('[data-preview]');
  const scan=find('[data-scan]'),sample=find('[data-sample]'),one=find('[data-single]'),all=find('[data-run]'),stop=find('[data-stop]');
  const size=b=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(b>=1048576?b/1048576:b/1024)+(b>=1048576?' MiB':' KiB');
  const diff=(a,b)=>size(a)+' → '+size(b)+' ('+(b>a?'+':'')+((b/a-1)*100).toFixed(1)+' %)';
- let items=[],batch='',privateDir=false,working=false,paused=false,timer,revision=0,showing=false,lastZip='';
+ let items=[],batch='',privateDir=false,working=false,paused=false,timer,revision=0,showing=false;
+ const downloads=find('[data-downloads]'),status=find('[data-backup-status]');
  function buttons(){
+  for(const button of downloads.querySelectorAll('[data-delete-backup]'))button.disabled=working;
+  if(!scan)return;
   scan.disabled=qty.disabled=backup.disabled=working;
   sample.disabled=photo.disabled=working||!items.length;
   one.disabled=all.disabled=working||!items.length||(backup.checked&&!privateDir);
@@ -15,11 +18,30 @@ jQuery(function($){
   find('form button').disabled=working;
  }
  async function request(mode,args={}){
-  const res=await fetch(window.ajaxurl,{method:'POST',body:new URLSearchParams({action:root.dataset.action,nonce:root.dataset.nonce,mode,quality:qty.value,...args})});
+  const res=await fetch(window.ajaxurl,{method:'POST',body:new URLSearchParams({action:root.dataset.action,nonce:root.dataset.nonce,mode,quality:qty?.value||'',...args})});
   const result=await res.json();
-  if(!result.success)throw Error(result.data||'error');
+  if(!res.ok||!result.success)throw Error(result.data||'error');
   return result.data;
  }
+ downloads.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-delete-backup]');
+  if(!button||working)return;
+  const row=button.closest('[data-batch]');
+  if(!confirm(button.getAttribute('aria-label')+'?\n'+t(
+   'Die privaten JPEG-Kopien dieser Sicherung werden dauerhaft vom Server gelöscht. Lade das ZIP vorher herunter, wenn du die Originale behalten möchtest. Deine WebP-Bilder bleiben erhalten.',
+   'This permanently deletes the private JPEG copies in this backup from the server. Download the ZIP first if you want to keep the originals. Your WebP images stay in place.'
+  )))return;
+  working=true;buttons();status.textContent=t('Lösche Sicherung …','Deleting backup…');
+  try{
+   await request('delete_backup',{batch:row.dataset.batch,deleteNonce:button.dataset.deleteBackup,confirm:'delete'});
+   row.remove();
+   status.textContent=t('JPEG-Sicherung gelöscht.','JPEG backup deleted.');
+  }catch(error){
+   status.textContent=error.message==='busy'?t('Sicherung in Benutzung. Bitte später erneut versuchen.','Backup in use. Please try again later.'):
+    t('Sicherung konnte nicht vollständig gelöscht werden. Bitte neu laden und prüfen.','Could not fully delete this backup. Reload and check it.');
+  }finally{working=false;buttons()}
+ });
+ if(!scan)return;
  function selectItems(){
   photo.replaceChildren(...items.map(i=>new Option(i.name+' · #'+i.id,i.id)));
  }
@@ -106,30 +128,38 @@ jQuery(function($){
   let before=0,after=0,remaining=0,failed=0;
   const done=new Set();
   try{
-   for(const item of subset){
-    if(paused)break;
-    msg.textContent=(done.size+failed+1)+' / '+subset.length+' · '+item.name;
-    try{
-     const result=await request('convert',{id:item.id,confirm:'replace',backup:backup.checked?'yes':'no',batch});
-     done.add(item.id);before+=result.before;after+=result.after;remaining+=result.left;
-     if(result.zip&&result.zip!==lastZip){
-      lastZip=result.zip;
-      $('<p>').append($('<a>').attr('href',lastZip).text(t('JPEG-Sicherung herunterladen · ZIP','Download JPEG backup · ZIP'))).prependTo(find('[data-downloads]'));
+   let needRow=backup.checked&&!downloads.querySelector('[data-batch="'+batch+'"]');
+   for(let pos=0;pos<subset.length&&!paused;){
+    const jobs=subset.slice(pos,pos+3);
+    msg.textContent=(pos+1)+' / '+subset.length+' · '+jobs[0].name;
+    const data=await request('chunk',{ids:jobs.map(i=>i.id).join(','),confirm:'replace',backup:backup.checked?'yes':'no',batch,needRow:needRow?'1':'0'});
+    if(!data.items?.length||data.items.length>jobs.length)throw Error('response');
+    if(needRow&&data.row){
+     $(data.row).prependTo(downloads);needRow=false;buttons();
+    }
+    for(const result of data.items){
+     const item=subset[pos++];
+     if(Number(item.id)!==result.id)throw Error('response');
+     if(result.error){
+      failed++;find('details').hidden=false;
+      $('<li>').text(item.name+' · '+result.error).appendTo(find('ul'));
+     }else{
+      done.add(item.id);before+=result.before;after+=result.after;remaining+=result.left;
      }
-    }catch(error){
-     failed++;find('details').hidden=false;
-     $('<li>').text(item.name+' · '+error.message).appendTo(find('ul'));
     }
    }
    if(done.size){
     items=items.filter(i=>!done.has(i.id));selectItems();
     $('#sb-totals,#sb-opt-list,#sb-images .sb-results').empty();
     $('#sb-selection,#sb-images .sb-bulk').prop('hidden',true);
-    await request('refresh');
+    batch=(await request('refresh',{batch:backup.checked?batch:''})).batch;
     $('#sb-opt [data-mode=storage]').trigger('click');
    }
    msg.textContent=(paused?t('Angehalten · ','Stopped · '):'')+done.size+t(' ersetzt · ',' replaced · ')+failed+t(' übersprungen',' skipped')+(before?' · '+diff(before,after):'')+(remaining?' · '+remaining+t(' JPEGs noch vorhanden',' JPEGs still present'):'')+(backup.checked&&before?t(' · Sicherung zusätzlich auf dem Server',' · backups use additional disk space'):'');
-  }catch{msg.textContent=t('Bitte neu prüfen.','Please scan again.')}
+  }catch{
+   items=[];selectItems();
+   msg.textContent=t('Vorgang unterbrochen. Bitte neu laden und JPEGs erneut prüfen.','Conversion interrupted. Reload and scan JPEGs again.');
+  }
   finally{working=false;buttons();stop.hidden=true}
  }
  one.onclick=()=>run(false);all.onclick=()=>run(true);

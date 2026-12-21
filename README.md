@@ -27,6 +27,8 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Select the ZIP, install it and activate SmartBeaver.
 3. Click the beaver icon in the top WordPress toolbar or open **SmartBeaver** in the dashboard sidebar. The editor starts in German. Select **English** under **Studio** to follow the steps below. Use **Website** to set the language visitors see. Your page content stays in its original language.
 
+To jump to a specific tab, hover over the beaver icon or tap it on a touchscreen. With the icon focused, press **Enter** to open the menu, **Tab** to move through links and **Esc** to close it. The shortcuts follow your Studio language and show only the available tabs.
+
 ## Build your first portfolio
 
 1. **Start with a page.** Open **Website → Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
@@ -51,6 +53,9 @@ On the desktop light table the link sits between the controls. On phones it foll
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
 - **Navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **System → Optimization** can replace or delete files. Back up your uploads and database before using them.
+
+- **JPEG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original JPEGs. Confirming deletion removes only that set of private JPEG copies from the server.
+- **Trash.** Pages and posts in the WordPress Trash are hidden from Studio and the gallery check. Restoring a series brings back its photo selection.
 
 ## Updates from GitHub
 

@@ -390,6 +390,9 @@
 #sb-webp .sb-proof i::after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#161616;border-radius:50%;box-shadow:0 1px 6px #0005;width:34px;text-align:center;font:20px/34px sans-serif}
 #sb-webp [data-preview]{font-variant-numeric:tabular-nums}
 #sb-webp [data-progress]{font-variant-numeric:tabular-nums}
+#sb-webp .sb-backup{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}
+#sb-webp .sb-backup button{color:#b32d2e;border:0;background:transparent;cursor:pointer;text-decoration:underline}
+#sb-webp .sb-backup button:disabled{opacity:.55;cursor:default}
 
 #ps-studio :is(.sb-home-total,.sb-home-series){margin:8px 0 14px;font-size:13px;font-variant-numeric:tabular-nums}
 #ps-studio .sb-home-total{color:var(--soft)}

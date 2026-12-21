@@ -4,6 +4,9 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Fiv
 
 ## Installation und erste Schritte
 
+**Direkt zu einem Bereich**  
+Fahre mit der Maus über das Biber-Symbol oder tippe es auf einem Touchscreen an. Wähle im Menü den gewünschten Reiter. Mit der Tastatur öffnest du das Menü am Symbol mit der Eingabetaste, wechselst mit Tab zwischen den Links und schließt es mit Escape.
+
 1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade das Plugin-ZIP unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website. Öffne SmartBeaver über das Biber-Symbol oben in der WordPress-Werkzeugleiste oder über den Eintrag links im Dashboard.
 2. Unter **SmartBeaver → Website → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
@@ -153,6 +156,8 @@ Unter Galerielayouts gelten zunächst 3/3/1 Spalten für Desktop, Tablet und Mob
 
 ## JPEG → WebP
 Unter Optimierung JPEGs prüfen, Bild auswählen und Vorschau testen. Der Vergleich zeigt Hauptdatei und Summe der JPEGs. Qualität 82 ist voreingestellt. Ersetzen betrifft alle registrierten JPEG-Varianten des gewählten Fotos oder aller geprüften Fotos. Vorher sichern. Private ZIP-Sicherungen benötigen ein beschreibbares Verzeichnis außerhalb des Webroots (optional SMARTBEAVER_PRIVATE_DIR). Den Reiter während des Laufs geöffnet lassen. Externe Links, CSS und EXIF prüfen.
+
+SmartBeaver verarbeitet bis zu drei Fotos pro Anfrage. „Anhalten“ beendet die Umwandlung nach dem laufenden Paket. Unter **System → Optimierung** steht neben jeder JPEG-Sicherung ein eigener Löschknopf. Das ZIP wird erst beim Download erstellt. Lade es zuerst herunter, falls du die JPEGs behalten möchtest. Nach deiner Bestätigung löscht SmartBeaver die privaten JPEG-Kopien dieser Sicherung dauerhaft. Die WebP-Dateien bleiben erhalten.
 
 ## Geladene Bildgrößen
 Unter **Website → Bildgrößen → Auslieferung** sind die Größen für Serien und Startseite getrennt wählbar. Jede Serie kann abweichen. In den Galerielayouts führt „Ändern“ direkt zur passenden Auswahl. Bei eingeschränkter Auswahl lädt die Galerie nur freigegebene lokale Varianten. Fotos ohne passende Datei entfallen. „Fotos anzeigen“ zeigt die betroffenen Bilder. Die Vollbildansicht ist unabhängig. Nur das Thumbnail darf zugeschnitten werden.
