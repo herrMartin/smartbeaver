@@ -87,7 +87,8 @@ function sb_header(){
     <div class="sb-head">
     <div class="sb-brand">
         <div class="sb-emblem"><img src="<?php echo esc_url(sb_logo_url()); ?>" width="46" height="46" alt=""></div>
-        <div class="sb-brand-copy"><div class="sb-wordmark"><h1>SmartBeaver</h1><span class="sb-version"><?php echo esc_html(sb_version()); ?></span></div>
+        <div class="sb-brand-copy"><div class="sb-wordmark"><h1>SmartBeaver</h1><span class="sb-version"><?php echo esc_html(sb_version()); ?></span>
+        <a class="button sb-support-link" href="#project"><span class="dashicons dashicons-heart" aria-hidden="true"></span><?php echo esc_html(sb_i('Unterstützen','Support')); ?></a></div>
         <div class="sb-subtitle"><?php echo esc_html(get_bloginfo('name')?:'Portable'); ?></div></div>
     </div>
     <form class="sb-language" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

@@ -347,13 +347,13 @@ function sb_studio_areas(){
         'setup'=>[sb_i('Einrichtung','Setup'),[
             'setup'=>sb_i('Einrichtung','Setup')
         ]],
+        'wordpress'=>['WordPress',[
+            'wordpress'=>sb_i('WordPress-Einstellungen','WordPress settings')
+        ]],
         'privacy-security'=>[sb_i('Datenschutz & Sicherheit','Privacy & security'),[
             'tracking'=>sb_i('Tracking','Analytics'),
             'turnstile'=>sb_i('Spam-Schutz','Spam protection'),
             'mcp'=>sb_i('MCP-Anbindung','MCP connection')
-        ]],
-        'wordpress'=>['WordPress',[
-            'wordpress'=>sb_i('WordPress-Einstellungen','WordPress settings')
         ]],
         'system'=>['System',[
             'optimize'=>sb_i('Optimierung','Optimization'),

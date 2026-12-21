@@ -3,6 +3,7 @@
 ## 2.0.5
 
 - Serientitel, Website-Identität und mobile Galerie-Einstellungen speichern beim Reiterwechsel. „Fertig“ übernimmt einen geänderten Bildausschnitt.
+- Ein Herz neben der Versionsnummer öffnet den Spendenbereich. „WordPress“ steht vor „Datenschutz & Sicherheit“.
 
 ## 2.0.4
 

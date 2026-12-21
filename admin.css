@@ -40,6 +40,10 @@
 #ps-studio .sb-wordmark{display:flex;align-items:center;gap:12px;flex-wrap:wrap;row-gap:2px}
 #ps-studio h1{color:#202321;font-size:26px;letter-spacing:-.045em;font-weight:670;line-height:1.12;padding:0;margin:0}
 #ps-studio .sb-version{font-size:12px;font-weight:500;letter-spacing:.04em;line-height:1.2;color:var(--soft);border-left:1px solid #bbbdb9;padding-left:12px;font-variant-numeric:tabular-nums}
+#ps-studio .sb-wordmark .sb-support-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px;line-height:1.4;color:#8c2048;background:#fff2f6;border-color:#e4b7c8}
+#ps-studio .sb-wordmark .sb-support-link:hover,#ps-studio .sb-wordmark .sb-support-link[aria-current]{background:#fce0eb;border-color:#bd6487}
+#ps-studio .sb-support-link .dashicons{width:16px;height:16px;font-size:16px}
+@media(max-width:782px){#ps-studio .sb-wordmark .sb-support-link{min-height:44px}}
 #ps-studio .sb-language{gap:12px;align-items:end}
 #ps-studio .sb-language label{display:grid;gap:4px;color:var(--soft);font-size:13px;font-weight:600}
 #ps-studio .sb-language select{min-width:112px}

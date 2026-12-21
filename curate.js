@@ -228,7 +228,7 @@ jQuery(function($){
   });
  }
  previewType();
- const links=$('#ps-studio .nav-tab'),sections=$('#ps-studio .hs-section');
+ const links=$('#ps-studio .nav-tab'),sections=$('#ps-studio .hs-section'),support=$('#ps-studio .sb-support-link');
  const toolbar=document.getElementById('wp-admin-bar-smartbeaver');
  const trigger=toolbar?.querySelector(':scope > a');
  const shortcuts=toolbar?.querySelectorAll('[id^="wp-admin-bar-smartbeaver-tab-"] > a')||[];
@@ -269,6 +269,7 @@ jQuery(function($){
   });
   if(lastTab&&lastTab!==section)fadePanel(sections.toArray().find(el=>!el.hidden));
   lastTab=section;
+  support.attr('aria-current',key==='project'?'page':null);
   for(const a of shortcuts){
    if(a.hash==='#'+key)a.setAttribute('aria-current','page');
    else a.removeAttribute('aria-current');
@@ -393,7 +394,7 @@ jQuery(function($){
   const first=document.getElementById(button.getAttribute('aria-controls')).querySelector('a');
   switchTab(remembered.get(button.dataset.area)||first.hash);
  });
- links.on('click',function(e){
+ links.add(support).on('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();switchTab(this.hash);
  });
