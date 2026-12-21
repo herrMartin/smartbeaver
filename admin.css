@@ -209,6 +209,8 @@
 #ps-studio .sb-switch label{display:grid;font-size:12px;gap:4px;color:var(--soft);min-width:0}
 #ps-studio .sb-switch :is(input,select){width:100%;margin:0!important;min-width:0}
 #ps-studio .sb-switch .sb-switch-preview{grid-column:1/-1;text-align:center;padding:12px;background:var(--wash);color:var(--ink);font-weight:650;text-transform:uppercase;border-radius:9px;overflow-wrap:anywhere}
+#ps-studio [data-desktop-switch-settings] details{border-top:1px solid var(--line);padding:10px 0}
+#ps-studio [data-desktop-switch-settings] summary{font-weight:600;cursor:pointer}
 #ps-studio .sb-card .hs-control input[type=range]{min-width:0}
 #ps-studio .sb-card .hs-control label{width:auto}
 #ps-studio .hs-section[data-tab=contact] p{max-width:85ch}

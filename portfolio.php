@@ -39,7 +39,7 @@ endforeach; ?>
     $smartbeaver_grid=get_option('ps_grid',[])+sb_grid_defaults();
     $smartbeaver_formats=sb_clean_formats($smartbeaver_grid['grid_home_clean_formats']); ?>
     <div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" data-clean-format="<?php echo esc_attr($smartbeaver_formats[0]??''); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div>
-    <?php if($smartbeaver_formats&&apply_filters(BASE.'_studio_preview',false)): ?>
+    <?php if($smartbeaver_formats&&sb_studio_preview()): ?>
     <label class="hs-clean-format" hidden>
         <?php echo esc_html(sb_de()?'Bildformat':'Photo format'); ?>
         <select>

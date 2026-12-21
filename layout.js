@@ -72,24 +72,36 @@ jQuery(function($){
  const otherStart=document.querySelector('[name="switch[start]"]');
  const roleLabels=english?['Primary layout','Secondary layout']:['Primäres Layout','Sekundäres Layout'];
  const desktopOptions=[{value:'clean',textContent:'Clean up'},...desktop.options];
- const pair=document.createElement('div');
- pair.className='sb-desktop-pair';
- const roleSelectors=roleLabels.map((title,index)=>{
-  const label=document.createElement('label'),select=document.createElement('select');
-  for(const option of desktopOptions)select.add(new Option(option.textContent,option.value));
-  select.onchange=()=>pickDesktop(select.value,index);
-  label.append(title,select);pair.append(label);
-  return select;
- });
- const pairHelp=document.createElement('p');
- pairHelp.textContent=english
-  ?'The primary layout opens first. The gallery switch moves between Clean up and your chosen layout.'
-  :'Das primäre Layout öffnet zuerst. Der Galerieschalter wechselt zwischen Clean up und deinem gewählten Layout.';
- pair.append(pairHelp);
- function pickDesktop(value,index){
+ const roles=[];
+ function desktopPair(background){
+  const pair=document.createElement('div');
+  pair.className='sb-desktop-pair';
+  roles.push(roleLabels.map((title,index)=>{
+   const label=document.createElement('label'),select=document.createElement('select');
+   for(const option of desktopOptions)select.add(new Option(option.textContent,option.value));
+   select.onchange=()=>pickDesktop(select.value,index,background);
+   label.append(title,select);pair.append(label);
+   return select;
+  }));
+  const help=document.createElement('p');
+  help.textContent=english
+   ?'The primary layout opens first. The gallery switch moves between Clean up and your chosen layout.'
+   :'Das primäre Layout öffnet zuerst. Der Galerieschalter wechselt zwischen Clean up und deinem gewählten Layout.';
+  pair.append(help);
+  return pair;
+ }
+ const pair=desktopPair(false);
+ const backgroundStyle=otherStart?.form?.elements.desktop_layout;
+ if(backgroundStyle){
+  const fallback=otherStart.closest('p');
+  fallback.after(desktopPair(true));
+  fallback.hidden=true;
+ }
+ function pickDesktop(value,index,background=false){
   const previous=desktop.value;
   if(value!=='clean')desktop.value=value;
   start.value=(value==='clean')===(index===0)?'clean':'shuffle';
+  if(backgroundStyle)backgroundStyle.value=background?desktop.value:'';
   start.dispatchEvent(new Event('change',{bubbles:true}));
   if(desktop.value!==previous)desktop.dispatchEvent(new Event('change',{bubbles:true}));
  }
@@ -314,8 +326,10 @@ jQuery(function($){
  document.querySelector('#sb-apply')?.addEventListener('submit',approveSizes);
  function refresh(){
   const clean=start.value==='clean';
-  roleSelectors[0].value=clean?'clean':desktop.value;
-  roleSelectors[1].value=clean?desktop.value:'clean';
+  for(const [primary,secondary] of roles){
+   primary.value=clean?'clean':desktop.value;
+   secondary.value=clean?desktop.value:'clean';
+  }
   for(const {select,button,option} of layoutButtons){
    const active=select===desktop&&clean?'clean':select.value;
    button.setAttribute('aria-pressed',String(active===option.value));

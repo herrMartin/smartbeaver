@@ -16,7 +16,7 @@ function sb_social_platforms(){
 
 function sb_social_placements(){
     return [
-        'menu'=>sb_i('Icon im Hauptmenü','Icon in main menu'),
+        'menu'=>sb_i('Icon neben Hauptmenü','Icon next to the main menu'),
         'footer'=>sb_i('Icon im Fußbereich','Icon in footer'),
         'contact'=>sb_i('Kontaktseite','Contact page'),
     ];
@@ -80,8 +80,8 @@ function sb_social_panel(){
     ?>
     <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles')); ?></h2>
     <p><?php echo esc_html(sb_i(
-        'Trage die vollständige HTTPS-Adresse des Profils ein. Du kannst das verlinkte Symbol im Portfolio-Menü, am Seitenende oder auf der Kontaktseite anzeigen.',
-        'Enter the profile’s full HTTPS URL. You can show the linked icon in the portfolio menu, at the bottom of the site, or on the contact page.'
+        'Trage die vollständige HTTPS-Adresse des Profils ein. Du kannst das verlinkte Symbol neben dem Hauptmenü, am Seitenende oder auf der Kontaktseite anzeigen.',
+        'Enter the profile’s full HTTPS URL. You can show the linked icon next to the main menu, at the bottom of the site, or on the contact page.'
     )); ?></p>
     <?php if(sb_admin_query_flag('social_saved')): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

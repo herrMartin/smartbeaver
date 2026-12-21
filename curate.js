@@ -33,11 +33,12 @@ jQuery(function($){
    const out=row.find('output').empty();
    if(id!=='none'){
     const mark=$('<span aria-hidden="true">').css('font-size',Math.min(48,Math.max(12,Number(size.val())))+'px').appendTo(out);
-    const die=row.find('template[data-die="'+id+'"]')[0];
+    const die=studio.querySelector('template[data-die="'+id+'"]');
     if(die)mark.append(die.content.cloneNode(true));
     else mark.text(id==='custom'?custom.val():icon.text());
    }
-   out.append(document.createTextNode(row.find('input[name$="_'+language+']"]').val()));
+   const label=row.attr('data-name-'+language)||row.find('input[name$="_'+language+']"]').val();
+   out.append(document.createTextNode(label||''));
   });
  }
  $('.sb-switch input,.sb-switch select,.sb-language select,[name=grid_home_style],[name=grid_home_phone],[name=grid_home_tablet]').on('change input',updateSwitch);

@@ -87,7 +87,7 @@ function sb_design($preview){
         if(!is_string($v)||strlen($v)>100||sanitize_text_field($v)==='')wp_die('Invalid label');
         if($k==='start'&&!in_array($v,['clean','shuffle'],true))wp_die('Invalid selection');
         if(str_ends_with($k,'_icon')&&!isset(sb_icons()[$v]))wp_die('Invalid icon');
-        if(str_ends_with($k,'_size'))$v=(string)$num("switch[$k]",12,48);
+        if(str_ends_with($k,'_size')&&isset($fields["switch[$k]"]))$v=(string)$num("switch[$k]",12,48);
         if(str_ends_with($k,'_char')&&!preg_match('/^\X$/u',$v))wp_die('Invalid character');
         $buttons[$k]=sanitize_text_field($v);
     }
@@ -166,7 +166,7 @@ function sb_render_studio_preview($nonce){
     sb_skip_page_cache();
     show_admin_bar(false);
     foreach(sb_design(true) as $key=>$value)add_filter('pre_option_ps_'.$key,static fn()=>$value);
-    add_filter(BASE.'_studio_preview','__return_true');
+    sb_studio_preview(true);
     add_action('wp_footer',static function(){
         echo '<script>document.addEventListener("click",function(e){if(e.target.closest("a:not(.hs-shot)"))e.preventDefault()},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);</script>';
     });

@@ -307,7 +307,7 @@ jQuery(function($){
    const edits=[],missing=[];
    for(const el of fields(false)){
     const value=data.fields[el.name];
-    if(value===undefined&&(el.name.startsWith('grid_')||el.name==='switch[start]'||el.closest('.sb-dock,.sb-fade,#sb-links')))continue;
+    if(value===undefined&&(el.name.startsWith('grid_')||el.name==='switch[start]'||el.closest('.sb-dock,.sb-fade,#sb-links,[data-desktop-switch-settings]')))continue;
     if(el.type==='checkbox'){if(typeof value!=='boolean')throw Error();}
     else {
      const inherited=(/^(font|weight)\[/.test(el.name)||el.name==='grid_home_clean_formats')&&value==='';

@@ -387,14 +387,17 @@ function placeCleanGrid(columns,ratio){
 }
 const layoutAction=mode?.querySelector('.hs-action-shuffle');
 const cleanAction=mode?.querySelector('.hs-action-clean');
-const layoutLabel=layoutAction?.querySelector('.hs-mode-label'),cleanLabel=cleanAction?.querySelector('.hs-mode-label');
-const mobileLayoutLabel=layoutLabel?.textContent,mobileCleanLabel=cleanLabel?.textContent;
-const layoutNames=JSON.parse(mode?.dataset.layoutLabels||'{}');
+const mobileLayout=layoutAction?[...layoutAction.childNodes]:[],mobileClean=cleanAction?[...cleanAction.childNodes]:[];
+const faces=new Map(Array.from(mode?.querySelectorAll('template[data-switch-layout]')||[],template=>[template.dataset.switchLayout,template.content]));
+let activeFaces='';
 function labelLayout(style,vertical){
- const nextLayout=vertical?mobileLayoutLabel:layoutNames[style]||mobileLayoutLabel;
- const nextClean=vertical?mobileCleanLabel:layoutNames.clean||mobileCleanLabel;
- if(layoutLabel.textContent!==nextLayout)layoutLabel.textContent=nextLayout;
- if(cleanLabel.textContent!==nextClean)cleanLabel.textContent=nextClean;
+ const key=vertical?'vertical':style;
+ if(key===activeFaces)return;
+ activeFaces=key;
+ const nextLayout=vertical?null:faces.get(style);
+ const nextClean=vertical?null:faces.get('clean');
+ layoutAction.replaceChildren(...(nextLayout?[nextLayout.cloneNode(true)]:mobileLayout));
+ cleanAction.replaceChildren(...(nextClean?[nextClean.cloneNode(true)]:mobileClean));
 }
 // Read each photo once. ShortPixel can serve a cross-origin copy, so keep
 // a same-origin WordPress thumbnail as a fallback for the light meter.

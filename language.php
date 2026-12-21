@@ -43,7 +43,14 @@ function sb_dock_data(){
 
 
 function sb_buttons(){
-    return get_option('ps_buttons',[])+sb_dock_defaults()+['start'=>'clean','shuffle_en'=>'Shuffle','clean_en'=>'Clean up','shuffle_de'=>'Mischen','clean_de'=>'Ordnen','shuffle_icon'=>'shuffle','clean_icon'=>'grid','shuffle_size'=>'18','clean_size'=>'18','shuffle_char'=>'✦','clean_char'=>'✦'];
+    $config=get_option('ps_buttons',[])+sb_dock_defaults()+['start'=>'clean','shuffle_en'=>'Shuffle','clean_en'=>'Clean up','shuffle_de'=>'Mischen','clean_de'=>'Ordnen','shuffle_icon'=>'shuffle','clean_icon'=>'grid','shuffle_size'=>'18','clean_size'=>'18','shuffle_char'=>'✦','clean_char'=>'✦'];
+    foreach(array_keys(sb_home_layout_names('en')) as $layout){
+        $fallback=$layout==='clean'?'clean':'shuffle';
+        foreach(['icon','size','char'] as $field){
+            $config["desktop_{$layout}_{$field}"]??=$config[$fallback.'_'.$field];
+        }
+    }
+    return $config;
 }
 function sb_text($s){
     if(sb_languages()['admin']!=='en')return $s;
@@ -135,24 +142,43 @@ function sb_switch_fields(){
     <option value="shuffle" data-start-layout <?php selected($cfg['start'],'shuffle'); ?>><?php echo esc_html(sb_i('Gewähltes Layout','Selected layout')); ?></option>
     <option value="clean" <?php selected($cfg['start'],'clean'); ?>><?php echo esc_html(sb_i('Clean up · Raster','Clean up · grid')); ?></option>
     </select></label></p>
+    <input type="hidden" name="desktop_layout" value="">
     <?php sb_dock_fields($cfg); ?>
     <p><?php echo esc_html(sb_i('Am Desktop steht neben dem Symbol der Name der nächsten Ansicht. Am senkrechten Leuchttisch kannst du die Beschriftung für Einzelbilder und Leuchttisch hier anpassen.','On desktop, the icon is followed by the name of the next layout. For vertical light tables, customize the labels for single photos and the light table here.')); ?></p>
+    <h3><?php echo esc_html(sb_i('Symbole am Desktop','Desktop icons')); ?></h3>
+    <div data-desktop-switch-settings>
+    <?php foreach(sb_home_layout_names(sb_languages()['admin']) as $layout=>$name): ?>
+    <details>
+        <summary><?php echo esc_html($name); ?></summary>
+        <fieldset class="sb-switch" data-name-de="<?php echo esc_attr(sb_home_layout_names('de')[$layout]); ?>" data-name-en="<?php echo esc_attr(sb_home_layout_names('en')[$layout]); ?>" aria-label="<?php echo esc_attr($name); ?>">
+            <?php sb_switch_icon_fields($cfg,'desktop_'.$layout); ?>
+        </fieldset>
+    </details>
+    <?php endforeach; ?>
+    </div>
+    <h3><?php echo esc_html(sb_i('Senkrechter Leuchttisch','Vertical light table')); ?></h3>
     <?php foreach(['clean'=>sb_i('Symbol und Beschriftung für Einzelbilder','Icon and single-photo label'),'shuffle'=>sb_i('Symbol und Beschriftung für Leuchttisch','Icon and light-table label')] as $key=>$name): ?>
     <fieldset class="sb-switch" data-action-key="<?php echo esc_attr($key); ?>"><legend><?php echo esc_html($name); ?></legend>
     <?php foreach(['de'=>'Deutsch','en'=>'English'] as $code=>$title): ?>
     <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key).'_'.esc_html($code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
     <?php endforeach; ?>
-    <label>Symbol<select name="switch[<?php echo esc_attr($key); ?>_icon]">
-    <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph)?:'Kein Symbol'; ?></option><?php endforeach; ?>
-    </select></label>
-    <label class="sb-size">Symbolgröße (px)<input type="number" min="12" max="48" step="1" required name="switch[<?php echo esc_attr($key); ?>_size]" value="<?php echo esc_attr($cfg[$key.'_size']); ?>"></label>
-    <label class="sb-char">Eigenes Zeichen<input type="text" maxlength="8" name="switch[<?php echo esc_attr($key); ?>_char]" value="<?php echo esc_attr($cfg[$key.'_char']); ?>"></label>
+    <?php sb_switch_icon_fields($cfg,$key); ?>
+    </fieldset>
+    <?php endforeach; ?>
     <?php foreach(array_keys(sb_icons()) as $id)if(sb_die($id)): ?><template data-die="<?php echo esc_attr($id); ?>"><?php
     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sb_die() builds SVG from fixed numeric coordinates for the built-in dice icons.
     echo sb_die($id); ?></template><?php endif; ?>
-    <output class="sb-switch-preview"></output></fieldset>
-    <?php endforeach; ?>
     </div>
+    <?php
+}
+function sb_switch_icon_fields($cfg,$key){
+    ?>
+    <label><?php echo esc_html(sb_i('Symbol','Icon')); ?><select name="switch[<?php echo esc_attr($key); ?>_icon]">
+    <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph?:sb_i('Kein Symbol','No icon')); ?></option><?php endforeach; ?>
+    </select></label>
+    <label class="sb-size"><?php echo esc_html(sb_i('Symbolgröße (px)','Icon size (px)')); ?><input type="number" min="12" max="48" step="1" required name="switch[<?php echo esc_attr($key); ?>_size]" value="<?php echo esc_attr($cfg[$key.'_size']); ?>"></label>
+    <label class="sb-char"><?php echo esc_html(sb_i('Eigenes Zeichen','Custom symbol')); ?><input type="text" maxlength="8" name="switch[<?php echo esc_attr($key); ?>_char]" value="<?php echo esc_attr($cfg[$key.'_char']); ?>"></label>
+    <output class="sb-switch-preview"></output>
     <?php
 }
 function sb_switch_input(){
@@ -183,13 +209,24 @@ function sb_switch_input(){
 function sb_switch(){
     $cfg=sb_buttons();
     $code=sb_languages()['site'];
-    echo '<button type="button" class="hs-mode" data-layout-labels="'.esc_attr(wp_json_encode(sb_home_layout_names($code))).'">';
+    echo '<button type="button" class="hs-mode">';
     foreach(['clean','shuffle'] as $key){
-        $id=$cfg[$key.'_icon'];
-        $size=max(12,min(48,(int)$cfg[$key.'_size']));
-        $icon=sb_die($id)?:esc_html($id==='custom'?$cfg[$key.'_char']:(sb_icons()[$id]??''));
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon is either generated by sb_die() or already escaped as plain text above.
-        echo '<span class="hs-action-'.esc_attr($key).'">'.($icon!==''?'<span aria-hidden="true" style="font-size:'.esc_attr($size).'px;display:inline-flex;gap:.12em">'.$icon.'</span>':'').'<span class="hs-mode-label">'.esc_html($cfg[$key.'_'.$code]).'</span></span>';
+        echo '<span class="hs-action-'.esc_attr($key).'">';
+        sb_switch_face($cfg,$key,$cfg[$key.'_'.$code]);
+        echo '</span>';
+    }
+    foreach(sb_home_layout_names($code) as $layout=>$label){
+        echo '<template data-switch-layout="'.esc_attr($layout).'">';
+        sb_switch_face($cfg,'desktop_'.$layout,$label);
+        echo '</template>';
     }
     echo '</button>';
+}
+function sb_switch_face($cfg,$key,$label){
+    $id=$cfg[$key.'_icon'];
+    $size=max(12,min(48,(int)$cfg[$key.'_size']));
+    $icon=sb_die($id)?:esc_html($id==='custom'?$cfg[$key.'_char']:(sb_icons()[$id]??''));
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon comes from sb_die() or is escaped as plain text above.
+    if($icon!=='')echo '<span aria-hidden="true" style="font-size:'.esc_attr($size).'px;display:inline-flex;gap:.12em">'.$icon.'</span>';
+    echo '<span class="hs-mode-label">'.esc_html($label).'</span>';
 }

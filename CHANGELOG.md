@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.16
+
+- Primäres und sekundäres Layout lassen sich auch bei den Galerieschaltern wählen. Für jede Desktop-Ansicht können eigenes Symbol, Größe und Zeichen festgelegt werden.
+- Die Social-Media-Einstellung heißt „Icon neben Hauptmenü“.
+
 ## 2.0.15
 
 - Die Auswahl von primärem und sekundärem Layout bleibt beim Wechsel im Auswahlfeld erhalten.

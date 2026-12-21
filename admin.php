@@ -70,11 +70,18 @@ add_action('admin_post_ps_blur',static function(){
         $values[$key]=$value;
     }
     $new_cover=backdrop_input();
+    $desktop_layout=sb_post_text('desktop_layout');
+    if($desktop_layout!==''&&($desktop_layout==='clean'||!isset(sb_home_layout_names('en')[$desktop_layout])))wp_die('Invalid desktop layout');
     $buttons_changed=update_option('ps_buttons',sb_switch_input(),false);
+    $grid_changed=false;
+    if($desktop_layout!==''){
+        $grid=get_option('ps_grid',[]);
+        $grid_changed=update_option('ps_grid',array_replace($grid,['grid_home_style'=>$desktop_layout]),false);
+    }
     $cover_changed=update_option('ps_backdrop',$new_cover,false);
     $before['studiofade']=$values['studiofade'];
     $changed=update_option('ps_background',$values,false);
-    if (($changed&&$values!==$before)||$cover_changed||$buttons_changed) {
+    if (($changed&&$values!==$before)||$cover_changed||$buttons_changed||$grid_changed) {
         if(isset(pages()['home']))clean_post_cache(pages()['home']);
         sb_clear_cache();
     }
