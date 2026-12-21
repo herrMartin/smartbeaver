@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.27
+
+- Fotos lassen sich direkt im Blockeditor per Drag-and-drop in der Seriengalerie und der Startgalerie neu anordnen.
+- Das Logo folgt dem linken Seitenrand auch bei begrenzter Menübreite.
+
 ## 2.0.25
 
 - Für die Startseitengalerie lässt sich eines der aktivierten Bildformate als Standard festlegen.

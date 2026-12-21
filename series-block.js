@@ -3,7 +3,7 @@
     const field = 'smartbeaver_series_gallery';
     const english = window.smartBeaverSeriesBlock?.language === 'en';
     const text = (de, en) => english ? en : de;
-    const { createElement: el, Fragment, useEffect, useRef } = wp.element;
+    const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
     const { useBlockProps, InspectorControls, MediaUpload, MediaUploadCheck } = wp.blockEditor;
     const { Button, Notice, PanelBody, SelectControl, Spinner, ToggleControl } = wp.components;
     const { useSelect, useDispatch } = wp.data;
@@ -26,6 +26,9 @@
 
     function GalleryControls({ type, postId, kind }) {
         const [state, setState] = useEntityProp('postType', type, field, postId);
+        const dragged = useRef(null);
+        const [dropTarget, setDropTarget] = useState(null);
+        const [positionMessage, setPositionMessage] = useState('');
         const { device, title } = useSelect(select => {
             const editor = select('core/editor');
             return {
@@ -62,11 +65,22 @@
         function change(patch) {
             setState({ ...state, ...patch });
         }
-        function move(index, offset) {
+        function move(index, destination) {
+            if (index < 0 || destination < 0 || destination >= ids.length || index === destination) return;
             const sorted = [...ids];
             const [selected] = sorted.splice(index, 1);
-            sorted.splice(index + offset, 0, selected);
+            sorted.splice(destination, 0, selected);
             change({ ids: sorted });
+            setPositionMessage(text(
+                'Foto an Position ' + (destination + 1) + ' von ' + ids.length + ' verschoben.',
+                'Photo moved to position ' + (destination + 1) + ' of ' + ids.length + '.'
+            ));
+        }
+        function endDrag(event) {
+            if (dragged.current === null) return;
+            event.stopPropagation();
+            dragged.current = null;
+            setDropTarget(null);
         }
         const add = el(MediaUploadCheck, { fallback: el('p', null, text('Du kannst hier keine Bilder aus der Mediathek auswählen.', 'You cannot select images from the Media Library.')) },
             el(MediaUpload, {
@@ -123,14 +137,54 @@
             const image = loaded[id];
             const source = image?.media_details?.sizes?.medium?.source_url || image?.source_url;
             const label = image?.alt_text?.trim() || defaultAlt;
-            return el('li', { key: id },
-                source ? el('img', { src: source, alt: label }) : el('div', { className: 'sb-series-missing' }, '#' + id),
+            const dragProps = {
+                draggable: ids.length > 1,
+                onDragStart: event => {
+                    if (ids.length < 2) return;
+                    event.stopPropagation();
+                    event.dataTransfer.setData('application/x-smartbeaver-photo', String(id));
+                    event.dataTransfer.effectAllowed = 'move';
+                    dragged.current = id;
+                },
+                onDragEnd: endDrag,
+            };
+            return el('li', {
+                key: id,
+                className: dropTarget === id ? 'is-drop-target' : undefined,
+                onDragOver: event => {
+                    if (dragged.current === null) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const canMove = dragged.current !== id;
+                    event.dataTransfer.dropEffect = canMove ? 'move' : 'none';
+                    setDropTarget(canMove ? id : null);
+                },
+                onDragLeave: event => {
+                    if (dragged.current !== null && !event.currentTarget.contains(event.relatedTarget)) {
+                        setDropTarget(current => current === id ? null : current);
+                    }
+                },
+                onDrop: event => {
+                    if (dragged.current === null) return;
+                    event.preventDefault();
+                    const from = ids.indexOf(dragged.current);
+                    endDrag(event);
+                    move(from, index);
+                },
+            },
+                source ? el('img', { ...dragProps, className: 'sb-series-photo', src: source, alt: label }) :
+                    el('div', { ...dragProps, className: 'sb-series-photo sb-series-missing' }, '#' + id),
                 el('div', { className: 'sb-series-photo-actions' },
-                    el(Button, { size: 'small', disabled: index === 0, onClick: () => move(index, -1), label: text('Foto nach vorne verschieben', 'Move photo earlier') }, '↑'),
-                    el(Button, { size: 'small', disabled: index === ids.length - 1, onClick: () => move(index, 1), label: text('Foto nach hinten verschieben', 'Move photo later') }, '↓'),
+                    el(Button, { size: 'small', disabled: index === 0, onClick: () => move(index, index - 1), label: text('Foto nach vorne verschieben', 'Move photo earlier') }, '↑'),
+                    el(Button, { size: 'small', disabled: index === ids.length - 1, onClick: () => move(index, index + 1), label: text('Foto nach hinten verschieben', 'Move photo later') }, '↓'),
                     el(Button, { size: 'small', onClick: () => change({ ids: ids.filter(photo => photo !== id) }), label: text('Foto entfernen', 'Remove photo') }, '×')));
         }));
-        return el(Fragment, null, settings, ids.length > 0 && preview, add);
+        return el(Fragment, null, settings,
+            ids.length > 1 && el('p', { className: 'sb-series-reorder-hint' },
+                text('Ziehe die Fotos an die gewünschte Position oder nutze die Pfeile unter den Bildern.',
+                    'Drag photos into the order you want, or use the arrows below the images.')),
+            el('span', { className: 'screen-reader-text', role: 'status' }, positionMessage),
+            ids.length > 0 && preview, add);
     }
 
     function LegacyGallery() {

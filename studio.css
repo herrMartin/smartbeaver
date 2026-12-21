@@ -213,7 +213,10 @@ body:has(#hs-site dialog[open]){overflow:hidden}
   column-gap:2vw;padding-left:var(--edge);padding-right:max(0px,calc(var(--menu-edge) + 100% - 100vw))
  }
  #hs-site .hs-top:has(.hs-logo img + .hs-logo-name){--logo:min(28vw,calc(var(--sb-logo-width,96px) + 5em))}
- #hs-site .hs-logo{justify-self:start;max-width:100%}
+ #hs-site .hs-logo{
+  justify-self:start;max-width:100%;position:relative;
+  left:calc(max(3vw,env(safe-area-inset-left,0px)) - var(--edge))
+ }
  #hs-site #hs-nav{justify-content:center;margin-left:0}
  #hs-site .hs-top:has(#hs-nav[data-align=right]){grid-template-columns:minmax(var(--logo),1fr) minmax(0,max-content)}
  #hs-site #hs-nav[data-align=right]{justify-content:flex-end}
