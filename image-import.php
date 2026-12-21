@@ -2,12 +2,36 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
+function sb_can_publish_images($type){
+    if(!in_array($type,['page','post'],true)||!current_user_can('manage_options')||!current_user_can('upload_files'))return false;
+    $caps=get_post_type_object($type)->cap;
+    return current_user_can($caps->create_posts)&&current_user_can($caps->publish_posts);
+}
+
+function sb_publish_images_controls($type){
+    if(!sb_can_publish_images($type))return;
+    $page=$type==='page';
+    ?>
+    <div class="sb-publish-images" data-image-publisher hidden>
+        <div class="sb-tools">
+            <label><?php echo esc_html($page?sb_i('Titel der neuen Seite','New page title'):sb_i('Titel des neuen Beitrags','New post title')); ?>
+                <input type="text" maxlength="160" data-publish-title>
+            </label>
+            <button type="button" class="button" data-publish-images="<?php echo esc_attr($type); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_import')); ?>" disabled>
+                <?php echo esc_html($page?sb_i('Seite veröffentlichen','Publish page'):sb_i('Beitrag veröffentlichen','Publish post')); ?>
+            </button>
+        </div>
+        <p data-publish-result role="status"></p>
+    </div>
+    <?php
+}
+
 function sb_image_import_panel(){
     if(!current_user_can('upload_files'))return;
     ?>
     <div id="sb-image-import" data-action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_import')); ?>">
         <h2><?php echo esc_html(sb_i('Bilder importieren und verteilen','Import and place images')); ?></h2>
-        <p><?php echo esc_html(sb_i('Lade neue Bilder hoch oder wähle vorhandene aus der Mediathek. Markiere sie anschließend und wähle eine Galerie, die Startseite oder eine Seite für die Bildblöcke.','Upload new images or choose existing ones from the Media Library. Select them and choose a gallery, the homepage, or a page for their image blocks.')); ?></p>
+        <p><?php echo esc_html(sb_i('Lade Bilder hoch oder wähle welche aus der Mediathek. Markiere die Bilder, um sie einer Galerie oder einem Inhalt hinzuzufügen oder als neuen Beitrag zu veröffentlichen.','Upload images or choose them from the Media Library. Select images to add them to a gallery or existing content, or publish them as a new post.')); ?></p>
         <div class="sb-import-drop" data-drop-zone>
             <p><?php echo esc_html(sb_i('Bilddateien hier ablegen','Drop image files here')); ?></p>
             <div class="sb-tools">
@@ -26,6 +50,7 @@ function sb_image_import_panel(){
                 <label><?php echo esc_html(sb_i('Ziel auswählen','Choose a destination')); ?> <select data-target required></select></label>
                 <button type="button" class="button button-primary" data-assign><?php echo esc_html(sb_i('Ausgewählte Bilder hinzufügen','Add selected images')); ?></button>
             </div>
+            <?php sb_publish_images_controls('post'); ?>
         </div>
     </div>
     <?php
@@ -146,6 +171,55 @@ function sb_import_content_images($blocks){
     return $ids;
 }
 
+function sb_import_image_block($id){
+    $url=esc_url(wp_get_attachment_image_url($id,'large'));
+    if(!$url)return '';
+    $alt=esc_attr(trim((string)get_post_meta($id,'_wp_attachment_image_alt',true)));
+    return get_comment_delimited_block_content('core/image',['id'=>$id,'sizeSlug'=>'large','linkDestination'=>'none'],
+        '<figure class="wp-block-image size-large"><img src="'.$url.'" alt="'.$alt.'" class="wp-image-'.absint($id).'"/></figure>');
+}
+
+function sb_publish_selected_images($type,$title,$selection,$request){
+    if(!sb_can_publish_images($type))return new \WP_Error('access',sb_i('Du darfst diesen Inhalt nicht veröffentlichen.','You cannot publish this content.'));
+    if(!preg_match('/^.{1,160}$/usD',$title))return new \WP_Error('title',sb_i('Gib einen Titel mit bis zu 160 Zeichen ein.','Enter a title up to 160 characters.'));
+    if(!preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*){0,299}$/D',$selection)||!preg_match('/^[a-f0-9]{32}$/D',$request)){
+        return new \WP_Error('selection',sb_i('Wähle zwischen 1 und 300 Bildern aus.','Select between 1 and 300 images.'));
+    }
+
+    $key='ps_publish_images_'.get_current_user_id().'_'.$request;
+    require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
+    if(!\WP_Upgrader::create_lock($key,60)){
+        return new \WP_Error('busy',sb_i('Die Veröffentlichung läuft bereits. Versuche es gleich erneut.','Publication is already in progress. Try again shortly.'));
+    }
+    try{
+        $id=(int)get_transient($key);
+        if(!$id){
+            $ids=array_values(wp_parse_id_list($selection));
+            sb_prime_photos($ids);
+            $blocks=[];
+            foreach($ids as $image){
+                if(!wp_attachment_is_image($image)||get_post_status($image)==='trash'||!current_user_can('read_post',$image)||($block=sb_import_image_block($image))===''){
+                    return new \WP_Error('image',sb_i('Mindestens ein Bild ist nicht mehr verfügbar. Prüfe deine Auswahl.','At least one image is no longer available. Check your selection.'));
+                }
+                $blocks[]=$block;
+            }
+            $gallery=get_comment_delimited_block_content('core/gallery',[],
+                '<figure class="wp-block-gallery has-nested-images columns-default is-cropped">'.implode("\n\n",$blocks).'</figure>');
+            $id=wp_insert_post(wp_slash(['post_type'=>$type,'post_status'=>'publish','post_title'=>$title,'post_content'=>$gallery]),true);
+            if(is_wp_error($id))return $id;
+            if(!$id)return new \WP_Error('insert',sb_i('WordPress konnte den Inhalt nicht anlegen.','WordPress could not create the content.'));
+            set_transient($key,$id,HOUR_IN_SECONDS);
+            sb_clear_cache();
+        }
+        if(get_post_status($id)!=='publish'||!current_user_can('edit_post',$id)){
+            return new \WP_Error('status',sb_i('WordPress hat den Inhalt nicht veröffentlicht. Prüfe seinen Status im Editor.','WordPress did not publish the content. Check its status in the editor.'));
+        }
+        return ['url'=>esc_url_raw(get_permalink($id),['http','https']),'edit'=>esc_url_raw(get_edit_post_link($id,'raw'),['http','https'])];
+    }finally{
+        \WP_Upgrader::release_lock($key);
+    }
+}
+
 function sb_import_assign($target,$ids){
     if(!$ids||count($ids)>100)return new \WP_Error('ps_import_selection',sb_i('Wähle bis zu 100 Bilder auf einmal.','Select up to 100 images at a time.'));
     foreach($ids as $id){
@@ -168,11 +242,8 @@ function sb_import_assign($target,$ids){
             $existing=sb_import_content_images(parse_blocks($post->post_content));
             $markup='';
             foreach(array_diff($ids,$existing) as $id){
-                $url=esc_url(wp_get_attachment_image_url($id,'large'));
-                if(!$url)continue;
-                $alt=esc_attr(trim((string)get_post_meta($id,'_wp_attachment_image_alt',true)));
-                $markup.="\n\n".get_comment_delimited_block_content('core/image',['id'=>$id,'sizeSlug'=>'large','linkDestination'=>'none'],
-                    '<figure class="wp-block-image size-large"><img src="'.$url.'" alt="'.$alt.'" class="wp-image-'.absint($id).'"/></figure>');
+                $block=sb_import_image_block($id);
+                if($block!=='')$markup.="\n\n".$block;
             }
             if($markup==='')return true;
             $updated=wp_update_post(['ID'=>$post->ID,'post_content'=>wp_slash($post->post_content.$markup)],true);
@@ -193,6 +264,8 @@ add_action('wp_ajax_ps_image_import',static function(){
         $result=sb_import_upload();
     }elseif($mode==='destinations'){
         $result=sb_import_destinations(sb_post_text('query'));
+    }elseif($mode==='publish'){
+        $result=sb_publish_selected_images(sb_post_text('type'),sb_post_text('title'),sb_post_text('ids'),sb_post_text('request'));
     }elseif($mode==='assign'){
         require_once ABSPATH.'wp-admin/includes/post.php';
         require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';

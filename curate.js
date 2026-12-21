@@ -729,7 +729,8 @@ jQuery(function($){
    item.label.hidden=selected.has(id);
    if(item.label.hidden)item.field.checked=false;
   }
-  add.disabled=![...candidates.values()].some(item=>item.field.checked);
+  if(add)add.disabled=![...candidates.values()].some(item=>item.field.checked);
+  unassigned.dispatchEvent(new Event('sb-image-selection'));
  }
  async function loadUnassigned(){
   if(!hasMore||loading)return;
@@ -743,7 +744,7 @@ jQuery(function($){
    for(const photo of result.data.photos){
     if(candidates.has(photo.id))continue;
     const label=document.createElement('label'),field=document.createElement('input');
-    field.type='checkbox';
+    field.type='checkbox';field.value=photo.id;field.dataset.publishImage='';
     const image=document.createElement('img'),title=document.createElement('span');
     image.src=photo.url;image.alt='';image.loading='lazy';title.textContent=photo.title;
     label.append(field,image,title);list.append(label);
@@ -761,7 +762,7 @@ jQuery(function($){
  list.addEventListener('change',refreshUnassigned);
  photosForm.addEventListener('change',refreshUnassigned);
  $(root).on('sb-selection',refreshUnassigned);
- add.addEventListener('click',()=>{
+ add?.addEventListener('click',()=>{
   const section=[...photosForm.querySelectorAll('.hs-set')].find(item=>item.dataset.gallery===target.value);
   const files=[...candidates.values()].filter(item=>item.field.checked).map(item=>item.photo);
   if(!section||!files.length)return;

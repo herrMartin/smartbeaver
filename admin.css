@@ -408,6 +408,10 @@
 #ps-studio .sb-import-images label{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
 #ps-studio .sb-import-images img{object-fit:cover;border-radius:4px}
 #ps-studio .sb-import-images small{display:block;color:var(--soft)}
+#ps-studio :is(#sb-image-import [data-result], [data-publish-result]):empty{display:none}
+#ps-studio .sb-publish-images{margin-block:16px}
+#ps-studio .sb-publish-images .sb-tools{align-items:flex-end}
+#ps-studio .sb-publish-images label{display:grid;gap:6px;min-width:0}
 #ps-studio .sb-danger{color:#a12727;border-color:currentColor}
 #ps-studio .sb-bulk,#sb-selection{margin:12px 0}
 #sb-opt .sb-result div{flex:1;min-width:160px;overflow-wrap:anywhere}

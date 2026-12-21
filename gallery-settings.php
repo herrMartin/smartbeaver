@@ -71,11 +71,12 @@ add_action('wp_ajax_ps_unassigned_photos',static function(){
 
 function sb_unassigned_photos_panel(){
     $targets=array_intersect_key(sb_gallery_snapshot(),pages());
-    if(!$targets)return;
+    if(!$targets&&!sb_can_publish_images('page'))return;
     ?>
     <section class="sb-unassigned" data-unassigned-photos data-nonce="<?php echo esc_attr(wp_create_nonce('ps_unassigned_photos')); ?>">
         <h2><?php echo esc_html(sb_i('Bilder ohne Galerie','Photos without a gallery')); ?></h2>
-        <p><?php echo esc_html(sb_i('Wähle Bilder aus und füge sie einer Galerie hinzu. SmartBeaver speichert die Zuordnung mit deiner Galerieauswahl.','Select photos and add them to a gallery. SmartBeaver saves the assignment with your gallery selection.')); ?></p>
+        <p><?php echo esc_html(sb_i('Hier findest du Bilder, die noch keiner SmartBeaver-Galerie zugeordnet sind. Markiere die Bilder für eine Galerie oder eine neue Seite.','These images are not yet assigned to a SmartBeaver gallery. Select images for a gallery or a new page.')); ?></p>
+        <?php if($targets): ?>
         <div class="sb-tools">
             <label><?php echo esc_html(sb_i('Zielgalerie','Destination gallery')); ?>
                 <select data-unassigned-target>
@@ -86,7 +87,9 @@ function sb_unassigned_photos_panel(){
             </label>
             <button type="button" class="button" data-unassigned-add disabled><?php echo esc_html(sb_i('Auswahl hinzufügen','Add selection')); ?></button>
         </div>
+        <?php endif; ?>
         <div class="sb-unassigned-list" data-unassigned-list></div>
+        <?php sb_publish_images_controls('page'); ?>
         <p role="status" data-unassigned-status hidden></p>
         <button type="button" class="button" data-unassigned-more><?php echo esc_html(sb_i('Bilder laden','Load photos')); ?></button>
     </section>

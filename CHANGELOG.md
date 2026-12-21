@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.19
+
+- Unter „Bilder ohne Galerie“ lassen sich markierte Bilder als neue Seite veröffentlichen. Der Bilderimport kann einen neuen Beitrag aus der Auswahl veröffentlichen. Beide verwenden einen bearbeitbaren WordPress-Galerieblock.
+- Das Statusfeld im Bilderimport erscheint erst, wenn es eine Meldung gibt.
+
 ## 2.0.18
 
 - Die Portfolio-Reiter stehen in der Reihenfolge „Galerien & Reihenfolge“, „Bilder importieren“, „Serien“.

@@ -1,5 +1,67 @@
 (function () {
     'use strict';
+    for (const publisher of document.querySelectorAll('[data-image-publisher]')) {
+        const scope = publisher.closest('#sb-image-import, [data-unassigned-photos]');
+        const title = publisher.querySelector('[data-publish-title]');
+        const button = publisher.querySelector('[data-publish-images]');
+        const result = publisher.querySelector('[data-publish-result]');
+        const english = publisher.closest('[lang]').lang === 'en';
+        const t = (de, en) => english ? en : de;
+        const selected = () => Array.from(scope.querySelectorAll('[data-publish-image]:checked'), item => item.value);
+        let publishing = false;
+        let attempt = null;
+        function syncPublisher() {
+            const count = selected().length;
+            publisher.hidden = count === 0 && !publishing && !result.textContent;
+            button.disabled = publishing || count === 0 || !title.value.trim();
+        }
+        title.addEventListener('input', syncPublisher);
+        title.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                if (!button.disabled) button.click();
+            }
+        });
+        scope.addEventListener('sb-image-selection', syncPublisher);
+        button.addEventListener('click', async () => {
+            const ids = selected().join(',');
+            const name = title.value.trim();
+            if (publishing || !ids || !name) return;
+            if (!attempt || attempt.ids !== ids || attempt.name !== name) {
+                const request = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+                attempt = { ids, name, request };
+            }
+            publishing = true;
+            result.textContent = t('Wird veröffentlicht …', 'Publishing …');
+            syncPublisher();
+            try {
+                const body = new URLSearchParams({
+                    action: 'ps_image_import', mode: 'publish', nonce: button.dataset.nonce,
+                    type: button.dataset.publishImages, title: name, ids, request: attempt.request
+                });
+                const response = await fetch(window.ajaxurl, { method: 'POST', credentials: 'same-origin', body });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(typeof data.data === 'string' ? data.data : '');
+                const view = document.createElement('a');
+                view.href = data.data.url;
+                view.textContent = t('Ansehen', 'View');
+                const edit = document.createElement('a');
+                edit.href = data.data.edit;
+                edit.textContent = t('Im Editor öffnen', 'Open in editor');
+                for (const link of [view, edit]) {
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                }
+                result.replaceChildren(t('Veröffentlicht. ', 'Published. '), view, ' · ', edit);
+            } catch (error) {
+                result.textContent = error.message || t('Die Veröffentlichung konnte nicht bestätigt werden. Versuche es erneut.', 'Publication could not be confirmed. Try again.');
+            } finally {
+                publishing = false;
+                syncPublisher();
+            }
+        });
+    }
+
     const root = document.getElementById('sb-image-import');
     if (!root) return;
 
@@ -40,6 +102,7 @@
         selectAll.checked = items.size > 0 && selected.length === items.size;
         selectAll.indeterminate = selected.length > 0 && selected.length < items.size;
         assign.disabled = saving || !target.value || selected.length === 0;
+        root.dispatchEvent(new Event('sb-image-selection'));
     }
 
     async function destinations() {
@@ -68,6 +131,7 @@
         const check = document.createElement('input');
         check.type = 'checkbox';
         check.value = item.id;
+        check.dataset.publishImage = '';
         check.checked = true;
         check.addEventListener('change', syncSelection);
         label.append(check);
