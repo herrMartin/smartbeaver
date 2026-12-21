@@ -143,6 +143,22 @@ function stopPhotoFade(){
 dialog.addEventListener('close',()=>{if(!dialog.open)stopPhotoFade()});
 less.addEventListener('change',()=>{if(less.matches)stopPhotoFade()});
 if(site.classList.contains('is-series')&&shots.length){
+ // Right-aligned menus share the CSS inset. The end of a centred menu
+ // depends on its labels and font, independently of the gallery's width.
+ if(nav.dataset.align==='center'&&getComputedStyle(site).getPropertyValue('--sb-align-menu').trim()==='1'){
+  const header=q('.hs-top');
+  const alignMenu=()=>{
+   if(small.matches||!nav.offsetWidth){gallery.style.removeProperty('--sb-menu-end');return}
+   const end=nav.getBoundingClientRect().right-header.getBoundingClientRect().left;
+   gallery.style.setProperty('--sb-menu-end',end+'px');
+  };
+  if(window.ResizeObserver){
+   const watch=new ResizeObserver(alignMenu);
+   watch.observe(header,{box:'border-box'});
+   watch.observe(nav);
+  }else window.addEventListener('resize',alignMenu);
+  alignMenu();
+ }
  // Column balancing can leave whole columns empty. Offsets exclude the
  // visual translation, so repeated measurements do not shift the gallery.
  const centreSeries=()=>{

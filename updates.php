@@ -131,6 +131,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '1.16.1'=>sb_i('Einspaltige Seriengalerien können an Überschrift und Menü ausgerichtet werden.','Single-column series galleries can align with the heading and menu.'),
         '1.16.0'=>sb_i('Im Vollbild mit Mausrad oder Wischen blättern und vom Startseitenfoto zur Serie oder zum Beitrag wechseln. Neue Serien starten als Beitragsentwurf. Unter System kannst du Seiten und Beiträge umwandeln.','Scroll or swipe through full-screen photos and open related series or posts from the homepage. New series start as draft posts. Convert pages and posts under System.'),
         '1.15.0'=>sb_i('Galerien und Bildprüfungen benötigen weniger Arbeit pro Foto. Das Studio lädt die Schriftauswahl bei Bedarf und nutzt Vorschauen mehrfach.','Galleries and media checks do less work per photo. Studio reuses thumbnails and builds font suggestions on demand.'),
         '1.14.1'=>sb_i('Der freie Leuchttisch behält beim Verkleinern oder Vergrößern des Desktopfensters die Anordnung und den sichtbaren Bereich bei.','The free light table keeps its arrangement and horizontal position as you resize the desktop window.'),

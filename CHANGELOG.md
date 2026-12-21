@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 1.16.1 · 21.12.2026
+
+- Einspaltige Galerien lassen sich pro Serie an Überschrift und Menü ausrichten. Auf dem Handy bestimmt der Menüknopf die rechte Bildkante. Die Option ist standardmäßig ausgeschaltet.
+
 ## 1.16.0 · 21.12.2026
 
 - Im Vollbild mit dem Mausrad oder einer horizontalen Wischgeste vor- und zurückblättern.

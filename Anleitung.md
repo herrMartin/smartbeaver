@@ -13,6 +13,8 @@ Die aktuelle Versionsnummer steht in der WordPress-Pluginliste und oben in Smart
 
 ## Serien und Vollbild
 
+Öffne die Serie im WordPress-Editor und aktiviere unter **SmartBeaver · Galerieansicht** die Option **Einspaltige Galerie am Menü ausrichten**. Speichere die Seite oder den Beitrag. Bei einer Spalte beginnen die Fotos links an der Überschrift und enden rechts am Menü oder am mobilen Menüknopf. Mehrspaltige Ansichten behalten ihre Abstände.
+
 Neue Serien unter **Portfolio → Serien** werden als Beitragsentwürfe angelegt. Bestehende Seiten behalten ihren Typ. Mit **System → Umwandeln** kannst du eine einzelne Seite oder einen Beitrag suchen, die angezeigte Änderung prüfen und bestätigen. Die ID, die Galerie und die verknüpften klassischen Menüeinträge bleiben erhalten. Prüfe anschließend die Adresse, manuelle Links und Blockmenüs. Veröffentlichte Beiträge können im Blog und Feed erscheinen.
 
 Im Vollbild führt das Mausrad nach unten oder ein Wischen nach links zum nächsten Bild. Nach oben oder nach rechts geht es zurück. Ist neben dem Zähler ein Link sichtbar, öffnet ein weiterer Klick aufs große Startseitenfoto die erste passende öffentliche Serie in Menüreihenfolge. Ohne passende Serie führt er zum neuesten öffentlichen Beitrag mit demselben Foto.

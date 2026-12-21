@@ -157,8 +157,12 @@ body:has(#hs-site dialog[open]){overflow:hidden}
  #hs-site #hs-nav details[open]{z-index:25}
  #hs-site #hs-nav details[open]::before{content:"";position:absolute;inset:100% 0 auto;height:11px}
  /* Anchor to the viewport, independently of gallery margins and scrollbars. */
+ #hs-site{--edge:max(3vw,calc((100vw - var(--sb-head-limit,1360px)) / 2))}
+ /* The per-series option uses this width only at single-column breakpoints. */
+ #hs-site.is-series .hs-gallery{
+  --sb-menu-width:calc(var(--sb-menu-end,calc(100vw - var(--edge))) - var(--pad))
+ }
  #hs-site .hs-top{
-  --edge:max(3vw,calc((100vw - var(--sb-head-limit,1360px)) / 2));
   --logo:clamp(72px,8.4vw,112px);
   display:grid;grid-template-columns:minmax(var(--logo),1fr) minmax(0,max-content) minmax(var(--logo),1fr);
   column-gap:2vw;padding-left:var(--edge);padding-right:max(0px,calc(var(--edge) + 100% - 100vw))

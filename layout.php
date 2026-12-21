@@ -375,6 +375,16 @@ function sb_layout_css(){
         }
     }
     $css.='@media(min-width:701px) and (max-width:1024px){'.$gallery.'{--sb-cols:'.(int)$grid['grid_cols_tablet'].'}}';
+    // Follow the effective column count, including per-series overrides and previews.
+    if(get_post_meta(get_queried_object_id(),'_ps_align_menu',true)==='1'){
+        $single=[];
+        foreach(['desktop'=>'(min-width:1025px)','tablet'=>'(min-width:701px) and (max-width:1024px)','mobile'=>'(max-width:700px)'] as $device=>$query){
+            if((int)$grid['grid_cols_'.$device]===1)$single[]=$query;
+        }
+        if($single){
+            $css.='#hs-site.is-series{--sb-align-menu:1}@media '.implode(',',$single).'{#hs-site.is-series .hs-main .hs-gallery{margin-inline:0;width:var(--sb-menu-width,auto)}}';
+        }
+    }
     $links=get_option('ps_links',[])+sb_links_default();
     $css.=sb_nav_css($links);
     $color=sanitize_hex_color($links['mark_color'])?:'#ffe597';
@@ -420,6 +430,12 @@ add_action('add_meta_boxes',static function($type,$post){
         echo '</select><p>'.sb_i('Gilt für SmartBeaver-Seriengalerien. Die Startseite hat eine eigene Ansicht.','For SmartBeaver series galleries. The homepage has its own layout.').'</p>';
         echo '<strong>'.sb_i('Spalten pro Gerät','Columns by device').'</strong>';
         sb_ranges_ui(get_option('ps_grid',[])+sb_grid_defaults(),'ps_columns',sb_page_config($page->ID));
+        if(str_starts_with(role($page->ID),'series-')){
+            $align=get_post_meta($page->ID,'_ps_align_menu',true);
+            echo '<input type="hidden" name="ps_align_menu" value="0">';
+            echo '<p><label><input type="checkbox" name="ps_align_menu" value="1" '.checked($align,'1',false).'> '.sb_i('Einspaltige Galerie am Menü ausrichten','Align single-column gallery with menu').'</label></p>';
+            echo '<p class="description">'.sb_i('Bei einer Spalte ersetzen die Kanten von Überschrift und Menü die seitlichen Abstände. Auf dem Handy gilt der Menüknopf.','With one column, the heading and menu edges replace the side margins. On phones, the menu button sets the right edge.').'</p>';
+        }
     },$type,'side');
 },10,2);
 add_action('save_post',static function($id){
@@ -435,6 +451,10 @@ add_action('save_post',static function($id){
             elseif(is_string($n)&&ctype_digit($n)&&(int)$n>=$lo&&(int)$n<=$hi)$saved[$key]=$n;
         }
         if($saved)update_post_meta($id,'_ps_grid_space',$saved);else delete_post_meta($id,'_ps_grid_space');
+    }
+    if(isset($_POST['ps_align_menu'])&&str_starts_with(role($id),'series-')){
+        if($_POST['ps_align_menu']==='1')update_post_meta($id,'_ps_align_menu','1');
+        elseif($_POST['ps_align_menu']==='0')delete_post_meta($id,'_ps_align_menu');
     }
     $value=$_POST['ps_grid_override'];
     if($value==='')delete_post_meta($id,'_ps_grid_layout');

@@ -38,6 +38,8 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 > [!TIP]
 > On the portfolio homepage, the gallery takes the place of the page content once it has photos to show. On a series page, write an introduction in the WordPress editor and the gallery will appear below it.
 
+To line up a series with your navigation, open its post or page in WordPress. In **SmartBeaver → Gallery layout**, enable **Align single-column gallery with menu** and save. At screen sizes set to one column, photos start at the heading and end at the right edge of the menu or mobile menu button. Other column counts keep their spacing.
+
 ## Before changing an existing site
 
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
