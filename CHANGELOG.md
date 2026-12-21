@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.18
+
+- Die Portfolio-Reiter stehen in der Reihenfolge „Galerien & Reihenfolge“, „Bilder importieren“, „Serien“.
+
 ## 2.0.17
 
 - Die Social-Media-Icons erscheinen direkt unter der Kontaktüberschrift und sind 24 Pixel groß.

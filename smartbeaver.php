@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.17
+ * Version: 2.0.18
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -368,9 +368,9 @@ add_filter('template_include',static function($file) {
 function sb_studio_areas(){
     $areas=[
         'portfolio'=>['Portfolio',[
+            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order'),
             'import'=>sb_i('Bilder importieren','Import images'),
-            'series'=>sb_i('Serien','Series'),
-            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order')
+            'series'=>sb_i('Serien','Series')
         ]],
         'design'=>[sb_i('Gestaltung','Design'),[
             'grid'=>sb_i('Galerielayouts','Gallery layouts'),
