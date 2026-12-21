@@ -16,8 +16,8 @@ function sb_social_platforms(){
 
 function sb_social_placements(){
     return [
-        'menu'=>sb_i('Hauptmenü','Main menu'),
-        'footer'=>sb_i('Fußbereich','Footer'),
+        'menu'=>sb_i('Icon im Hauptmenü','Icon in main menu'),
+        'footer'=>sb_i('Icon im Fußbereich','Icon in footer'),
         'contact'=>sb_i('Kontaktseite','Contact page'),
     ];
 }
@@ -80,23 +80,25 @@ function sb_social_panel(){
     ?>
     <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles')); ?></h2>
     <p><?php echo esc_html(sb_i(
-        'Trage je Profil die vollständige HTTPS-Adresse ein und wähle, wo das Icon erscheint. Das Hauptmenü gehört zum Portfolio. Der Fußbereich erscheint auf der ganzen Website und „Kontaktseite“ auf der zugeordneten Kontaktseite.',
-        'Enter each profile’s full HTTPS URL and choose where the icon appears. The main menu is part of the portfolio. The footer appears site-wide and “Contact page” applies to the assigned Contact page.'
+        'Trage die vollständige HTTPS-Adresse des Profils ein. Du kannst das verlinkte Symbol im Portfolio-Menü, am Seitenende oder auf der Kontaktseite anzeigen.',
+        'Enter the profile’s full HTTPS URL. You can show the linked icon in the portfolio menu, at the bottom of the site, or on the contact page.'
     )); ?></p>
-    <?php if(isset($_GET['social_saved'])): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
+    <?php if(sb_admin_query_flag('social_saved')): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('ps_social_profiles'); ?>
         <input type="hidden" name="action" value="ps_social_profiles">
         <div class="sb-profile-grid">
             <?php foreach(sb_social_platforms() as $key=>$label):
-                $profile=$profiles[$key]??['url'=>'','placements'=>['menu']]; ?>
-                <fieldset class="sb-profile">
+                $profile=$profiles[$key]??[];
+                $url=trim($profile['url']??'');
+                $placements=$url===''?[]:($profile['placements']??[]); ?>
+                <fieldset class="sb-profile" data-social-profile>
                     <legend><?php sb_social_icon($key); ?> <?php echo esc_html($label); ?></legend>
                     <label class="screen-reader-text" for="sb-profile-<?php echo esc_attr($key); ?>"><?php echo esc_html($label.' '.sb_i('Profiladresse','profile URL')); ?></label>
-                    <input type="url" id="sb-profile-<?php echo esc_attr($key); ?>" name="profiles[<?php echo esc_attr($key); ?>][url]" placeholder="https://" value="<?php echo esc_attr($profile['url']); ?>">
+                    <input type="url" id="sb-profile-<?php echo esc_attr($key); ?>" name="profiles[<?php echo esc_attr($key); ?>][url]" placeholder="https://" value="<?php echo esc_attr($url); ?>">
                     <div class="sb-tools">
                         <?php foreach(sb_social_placements() as $placement=>$text): ?>
-                            <label><input type="checkbox" name="profiles[<?php echo esc_attr($key); ?>][placements][]" value="<?php echo esc_attr($placement); ?>" <?php checked(in_array($placement,$profile['placements'],true)); ?>> <?php echo esc_html($text); ?></label>
+                            <label><input type="checkbox" name="profiles[<?php echo esc_attr($key); ?>][placements][]" value="<?php echo esc_attr($placement); ?>" <?php checked(in_array($placement,$placements,true)); disabled($url===''); ?>> <?php echo esc_html($text); ?></label>
                         <?php endforeach; ?>
                     </div>
                 </fieldset>
@@ -110,10 +112,10 @@ function sb_social_panel(){
 add_action('admin_post_ps_social_profiles',static function(){
     if(!current_user_can('manage_options'))wp_die('403','',['response'=>403]);
     check_admin_referer('ps_social_profiles');
-    $profiles=sb_social_input(wp_unslash($_POST['profiles']??[]));
+    $profiles=sb_social_input(sb_post_array('profiles'));
     if(is_wp_error($profiles))wp_die(esc_html($profiles->get_error_message()),'',['back_link'=>true]);
     update_option('ps_social_profiles',$profiles,false);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&social_saved=1#social'));
 });
 

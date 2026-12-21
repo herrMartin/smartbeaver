@@ -12,7 +12,15 @@ add_action('wp_loaded',static function(){
     global $_wp_additional_image_sizes;
     if(is_array($_wp_additional_image_sizes))$_wp_additional_image_sizes=sb_proportional_sizes($_wp_additional_image_sizes);
 },PHP_INT_MAX);
-foreach(['medium','medium_large','large'] as $name)add_filter('pre_option_'.$name.'_crop','__return_zero');
+add_filter('pre_option_medium_crop','__return_zero');
+add_filter('pre_option_medium_large_crop','__return_zero');
+add_filter('pre_option_large_crop','__return_zero');
+// WordPress filesystem moves can fall back to copy/delete, which breaks atomic publication and rollback.
+function sb_atomic_local_move($from,$to){
+    if(dirname($from)!==dirname($to)||!sb_local_path($from)||is_link($to)||file_exists($to))return false;
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Same-directory rename of validated local uploads only.
+    return rename($from,$to);
+}
 function sb_local_path($file,$root=''){
     if(!$file||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
     $root=realpath($root?:wp_get_upload_dir()['basedir']);
@@ -50,7 +58,7 @@ function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     $page??=get_queried_object_id();
     $global=get_option('ps_grid',[])+sb_grid_defaults();
     $home=$key==='home';
-    $grid=$home?$global:apply_filters('ps_layout_preview',sb_page_config($page),$page)+$global;
+    $grid=$home?$global:sb_layout_preview_config($page)+$global;
     $names=$grid[$home?'grid_home_files':'grid_files'];
     $vw=static fn($device)=>ceil(100/max(1,(int)$grid['grid_cols_'.$device])).'vw';
     $width=match($grid['grid_home_style']){'line'=>62,'offset'=>43,'exhibition'=>76,default=>ceil(38*(int)$grid['grid_home_scale']/100)};
@@ -104,7 +112,8 @@ add_filter('the_content',__NAMESPACE__.'\\sb_webp_links',9);
 add_filter('render_block',__NAMESPACE__.'\\sb_webp_links',99);
 add_action('template_redirect',static function(){
     if(!is_404())return;
-    $url=wp_parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+    $url=wp_parse_url(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']??'')),PHP_URL_PATH);
+    if(!is_string($url)||$url==='')return;
     $new=sb_webp_links($url);
     if($new!==$url){wp_safe_redirect($new,302);exit;}
 });
@@ -141,18 +150,18 @@ function sb_source_controls($global,$scope,$prefix='',$custom=[],&$previews=[]){
     <div class="sb-sources" data-total="<?php echo count($ids); ?>" data-pictures="<?php echo esc_attr(wp_json_encode($preview)); ?>">
     <div class="sb-devices">
     <?php foreach(['desktop'=>['desktop',sb_i('Desktop','Desktop')],'tablet'=>['tablet',sb_i('Tablet / iPad','Tablet / iPad')],'mobile'=>['smartphone',sb_i('Handy','Phone')]] as $device=>[$icon,$title]): ?>
-    <div data-device="<?php echo $device; ?>"><span aria-hidden="true" class="dashicons dashicons-<?php echo $icon; ?>"></span>
-    <div><strong><?php echo $title; ?></strong><small></small><output></output></div></div>
+    <div data-device="<?php echo esc_attr($device); ?>"><span aria-hidden="true" class="dashicons dashicons-<?php echo esc_attr($icon); ?>"></span>
+    <div><strong><?php echo esc_html($title); ?></strong><small></small><output></output></div></div>
     <?php endforeach; ?>
     </div>
-    <p><?php echo sb_i('Beispiele für die benötigte Bildbreite bei doppelter Pixeldichte. Je nach Bildschirm und Layout lädt der Browser eine passende freigegebene Datei.','Example image widths at double pixel density. The browser selects an allowed file based on the display and layout.'); ?></p>
-    <strong><?php echo sb_i('Freigegebene Größen','Allowed sizes'); ?></strong>
-    <p><?php echo sb_i('Mehrere Größen erlauben eine feinere Auswahl. Fehlt jede passende Datei, bleibt das Foto in dieser Galerie verborgen. Zugeschnittene Vorschaubilder lassen sich nur einzeln wählen.','Multiple sizes give the browser more options. Photos with no matching file stay hidden in this gallery. Cropped thumbnails can only be used alone.'); ?></p>
+    <p><?php echo esc_html(sb_i('Beispiele für die benötigte Bildbreite bei doppelter Pixeldichte. Je nach Bildschirm und Layout lädt der Browser eine passende freigegebene Datei.','Example image widths at double pixel density. The browser selects an allowed file based on the display and layout.')); ?></p>
+    <strong><?php echo esc_html(sb_i('Freigegebene Größen','Allowed sizes')); ?></strong>
+    <p><?php echo esc_html(sb_i('Mehrere Größen erlauben eine feinere Auswahl. Fehlt jede passende Datei, bleibt das Foto in dieser Galerie verborgen. Zugeschnittene Vorschaubilder lassen sich nur einzeln wählen.','Multiple sizes give the browser more options. Photos with no matching file stay hidden in this gallery. Cropped thumbnails can only be used alone.')); ?></p>
     <input type="hidden" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($selected); ?>" <?php if($prefix)echo 'data-field="grid_files"'; ?>>
     <div class="sb-tools">
-    <?php if($prefix): ?><button type="button" class="button" data-choice=""><?php echo sb_i('Serienstandard übernehmen','Use series default'); ?></button><?php endif; ?>
-    <button type="button" class="button" data-choice="auto"><?php echo sb_i('Automatisch · WordPress','Automatic · WordPress'); ?></button>
-    <button type="button" class="button" data-responsive><?php echo sb_i('Mehrere Größen für alle Geräte','Multiple sizes for all devices'); ?></button>
+    <?php if($prefix): ?><button type="button" class="button" data-choice=""><?php echo esc_html(sb_i('Serienstandard übernehmen','Use series default')); ?></button><?php endif; ?>
+    <button type="button" class="button" data-choice="auto"><?php echo esc_html(sb_i('Automatisch · WordPress','Automatic · WordPress')); ?></button>
+    <button type="button" class="button" data-responsive><?php echo esc_html(sb_i('Mehrere Größen für alle Geräte','Multiple sizes for all devices')); ?></button>
     </div>
     <div class="sb-file-options">
     <?php foreach($names as $slug):
@@ -171,7 +180,7 @@ function sb_source_controls($global,$scope,$prefix='',$custom=[],&$previews=[]){
 function sb_rebuild_panel(){
     ?>
     <div id="sb-rebuild">
-    <p><?php echo sb_i('Größen und Bilder wählen. „Nur fehlende ergänzen“ behält vorhandene Kopien. „Neu erzeugen“ kann sie ersetzen. Originale bleiben erhalten.','Select sizes and photos. Filling gaps keeps existing copies. Regeneration may replace them. Originals are preserved.'); ?></p>
+    <p><?php echo esc_html(sb_i('Größen und Bilder wählen. „Nur fehlende ergänzen“ behält vorhandene Kopien. „Neu erzeugen“ kann sie ersetzen. Originale bleiben erhalten.','Select sizes and photos. Filling gaps keeps existing copies. Regeneration may replace them. Originals are preserved.')); ?></p>
     <div class="sb-file-options">
     <?php foreach(wp_get_registered_image_subsizes() as $key=>$size):
         if(!preg_match('/^[a-zA-Z0-9_-]+$/D',$key)||$key==='full')continue; ?>
@@ -181,21 +190,21 @@ function sb_rebuild_panel(){
     <?php endforeach; ?>
     </div>
     <div class="sb-tools">
-    <button class="button" type="button" data-toggle-sizes><?php echo sb_i('Alle Größen auswählen','Select all sizes'); ?></button>
-    <select aria-label="<?php echo sb_i('Bereich','Scope'); ?>" data-scope-choice>
-    <option value="gallery"><?php echo sb_i('Alle Galerien','All galleries'); ?></option>
-    <option value="home"><?php echo sb_i('Startseite','Homepage'); ?></option>
+    <button class="button" type="button" data-toggle-sizes><?php echo esc_html(sb_i('Alle Größen auswählen','Select all sizes')); ?></button>
+    <select aria-label="<?php echo esc_attr(sb_i('Bereich','Scope')); ?>" data-scope-choice>
+    <option value="gallery"><?php echo esc_html(sb_i('Alle Galerien','All galleries')); ?></option>
+    <option value="home"><?php echo esc_html(sb_i('Startseite','Homepage')); ?></option>
     <?php foreach(sb_grid_pages() as $id=>$title)echo '<option value="'.esc_attr(role($id)).'">'.esc_html($title).'</option>'; ?>
-    <option value="single"><?php echo sb_i('Einzelnes Bild','Single image'); ?></option>
-    <option value="library"><?php echo sb_i('Gesamte Mediathek','Entire media library'); ?></option>
+    <option value="single"><?php echo esc_html(sb_i('Einzelnes Bild','Single image')); ?></option>
+    <option value="library"><?php echo esc_html(sb_i('Gesamte Mediathek','Entire media library')); ?></option>
     </select>
-    <button class="button" type="button" data-pick-image hidden><?php echo sb_i('Bild wählen','Select image'); ?></button>
+    <button class="button" type="button" data-pick-image hidden><?php echo esc_html(sb_i('Bild wählen','Select image')); ?></button>
     </div>
     <div class="sb-tools">
-    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo sb_i('320/480-px-Vorschauen ergänzen','Generate missing 320/480 px previews'); ?></button>
-    <button class="button" type="button" data-create="missing"><?php echo sb_i('Nur fehlende ergänzen','Generate missing only'); ?></button>
-    <button class="button" type="button" data-create="all"><?php echo sb_i('Auswahl neu erzeugen','Regenerate selected sizes'); ?></button>
-    <button class="button" type="button" data-break hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo esc_html(sb_i('320/480-px-Vorschauen ergänzen','Generate missing 320/480 px previews')); ?></button>
+    <button class="button" type="button" data-create="missing"><?php echo esc_html(sb_i('Nur fehlende ergänzen','Generate missing only')); ?></button>
+    <button class="button" type="button" data-create="all"><?php echo esc_html(sb_i('Auswahl neu erzeugen','Regenerate selected sizes')); ?></button>
+    <button class="button" type="button" data-break hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
     </div><p aria-live="polite"></p></div><hr>
     <?php
 }
@@ -248,14 +257,14 @@ function sb_rebuild($id,$keys,$force){
             $next['sizes'][$key]=['file'=>$file,'width'=>$dim[0],'height'=>$dim[1],'mime-type'=>$dim['mime'],'filesize'=>filesize($tmp)];
             $backup=$tmp.'.bak';
             $prior=file_exists($target);
-            if($prior&&(!sb_local_path($target)||!rename($target,$backup)))return false;
-            if(!rename($tmp,$target)){
-                if($prior)rename($backup,$target);
+            if($prior&&(!sb_local_path($target)||!sb_atomic_local_move($target,$backup)))return false;
+            if(!sb_atomic_local_move($tmp,$target)){
+                if($prior)sb_atomic_local_move($backup,$target);
                 return false;
             }
             if($next!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),wp_slash($meta))){
                 wp_delete_file($target);
-                if($prior)rename($backup,$target);
+                if($prior)sb_atomic_local_move($backup,$target);
                 return false;
             }
             if($prior)wp_delete_file($backup);

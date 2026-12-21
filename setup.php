@@ -70,6 +70,7 @@ function sb_create_example_page($role){
         }
         $existing=get_posts([
             'post_type'=>'page','post_status'=>'draft','posts_per_page'=>1,'fields'=>'ids',
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Find the current author's existing draft for this example to avoid duplicates.
             'meta_key'=>'_ps_example_role','meta_value'=>$role,'post_author'=>get_current_user_id(),
         ]);
         if($existing&&!in_array((int)$existing[0],$config['pages'],true)){
@@ -135,36 +136,37 @@ function setup_panel(){
     $pages=get_pages(['post_status'=>['publish','draft','private','pending'],'sort_column'=>'post_title','hierarchical'=>false]);
     ?>
     <h2>Einrichtung</h2>
-    <?php if(isset($_GET['wizard_pause'])): ?><p role="status"><?php echo esc_html(sb_i('Fortschritt gespeichert. Du kannst im Assistenten jederzeit an dieser Stelle fortfahren.','Progress saved. You can resume the assistant at this step anytime.')); ?></p><?php endif; ?>
-    <?php if(isset($_GET['wizard_next'])): ?><p role="status"><?php echo esc_html(sb_i('Einrichtungsassistent abgeschlossen.','Setup assistant completed.')); ?></p><?php endif; ?>
+    <?php if(sb_admin_query_flag('wizard_pause')): ?><p role="status"><?php echo esc_html(sb_i('Fortschritt gespeichert. Du kannst im Assistenten jederzeit an dieser Stelle fortfahren.','Progress saved. You can resume the assistant at this step anytime.')); ?></p><?php endif; ?>
+    <?php if(sb_admin_query_flag('wizard_next')): ?><p role="status"><?php echo esc_html(sb_i('Einrichtungsassistent abgeschlossen.','Setup assistant completed.')); ?></p><?php endif; ?>
     <?php sb_wizard_entry(); ?>
-    <?php if(isset($_GET['example_page'])&&current_user_can('edit_post',absint($_GET['example_page']))): ?>
-    <p role="status"><?php echo sb_i('Beispielseite als Entwurf erstellt.','Example page created as a draft.'); ?>
-        <a href="<?php echo esc_url(get_edit_post_link(absint($_GET['example_page']))); ?>"><?php echo sb_i('Entwurf bearbeiten','Edit draft'); ?></a></p>
+    <?php $example_id=absint(sb_admin_query_text('example_page'));
+    if($example_id&&current_user_can('edit_post',$example_id)): ?>
+    <p role="status"><?php echo esc_html(sb_i('Beispielseite als Entwurf erstellt.','Example page created as a draft.')); ?>
+        <a href="<?php echo esc_url(get_edit_post_link($example_id)); ?>"><?php echo esc_html(sb_i('Entwurf bearbeiten','Edit draft')); ?></a></p>
     <?php endif; ?>
-    <?php if(isset($_GET['configured']))echo '<p role="status">Zuordnung gespeichert.</p>'; ?>
+    <?php if(sb_admin_query_flag('configured'))echo '<p role="status">Zuordnung gespeichert.</p>'; ?>
     <?php if(!$home)sb_starter_panel(); ?>
-    <p><?php echo sb_i('Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout. Dein Theme bleibt aktiv. Bei manueller Einrichtung wählst du die Startseite unter „Einstellungen → Lesen“.','Only assigned pages and series use the portfolio layout. Your theme stays active. For manual setup, choose your homepage under Settings → Reading.'); ?></p>
+    <p><?php echo esc_html(sb_i('Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout. Dein Theme bleibt aktiv. Bei manueller Einrichtung wählst du die Startseite unter „Einstellungen → Lesen“.','Only assigned pages and series use the portfolio layout. Your theme stays active. For manual setup, choose your homepage under Settings → Reading.')); ?></p>
     <?php if(!$home && current_user_can(get_post_type_object('page')->cap->create_posts)): ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="sb-form-guide">
         <input type="hidden" name="action" value="ps_create_home"><?php wp_nonce_field('ps_create_home'); ?>
-        <div><h3><?php echo sb_i('Mit einer leeren Seite starten','Start with a blank page'); ?></h3>
-        <p><?php echo sb_i('SmartBeaver erstellt „Portfolio“ als Entwurf und ordnet ihn direkt zu. Du kannst auch unten eine vorhandene Seite auswählen und die Zuordnung speichern.','SmartBeaver creates a draft called Portfolio and assigns it automatically. You can also select an existing page below and save the assignment.'); ?></p>
-        <button type="submit" class="button button-primary"><?php echo sb_i('Leere Portfolio-Seite anlegen','Create blank portfolio page'); ?></button></div>
+        <div><h3><?php echo esc_html(sb_i('Mit einer leeren Seite starten','Start with a blank page')); ?></h3>
+        <p><?php echo esc_html(sb_i('SmartBeaver erstellt „Portfolio“ als Entwurf und ordnet ihn direkt zu. Du kannst auch unten eine vorhandene Seite auswählen und die Zuordnung speichern.','SmartBeaver creates a draft called Portfolio and assigns it automatically. You can also select an existing page below and save the assignment.')); ?></p>
+        <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Leere Portfolio-Seite anlegen','Create blank portfolio page')); ?></button></div>
     </form>
     <?php elseif($home && role($home)==='home' && current_user_can('edit_post',$home)): ?>
     <?php if(get_post_meta($home,'_ps_starter',true)==='home'): ?>
-    <p role="status"><?php echo sb_i('Bearbeite die Startseite, News und die drei Beiträge unter „Galerien & Reihenfolge“. News ist eine einspaltige Serie. Das Kontaktformular sendet an die Administrationsadresse von WordPress.','Edit the homepage, News and the three posts in Galleries & order. News is a single-column series. The contact form sends to the WordPress administration email address.'); ?>
+    <p role="status"><?php echo esc_html(sb_i('Bearbeite die Startseite, News und die drei Beiträge unter „Galerien & Reihenfolge“. News ist eine einspaltige Serie. Das Kontaktformular sendet an die Administrationsadresse von WordPress.','Edit the homepage, News and the three posts in Galleries & order. News is a single-column series. The contact form sends to the WordPress administration email address.')); ?>
     <?php if($config['imprint'] && str_contains((string)get_post_field('post_content',$config['imprint']),'sb-placeholder-notice')): ?>
-        <a href="<?php echo esc_url(get_edit_post_link($config['imprint'])); ?>"><?php echo sb_i('Blindtext im Impressum ersetzen','Replace the sample legal notice'); ?></a>
+        <a href="<?php echo esc_url(get_edit_post_link($config['imprint'])); ?>"><?php echo esc_html(sb_i('Blindtext im Impressum ersetzen','Replace the sample legal notice')); ?></a>
     <?php endif; ?></p>
     <?php endif; ?>
     <div class="sb-form-guide"><div>
         <h3><?php echo esc_html(get_the_title($home)); ?> · <?php echo esc_html(get_post_status_object(get_post_status($home))->label??''); ?></h3>
-        <p><?php echo sb_i('Sobald du Fotos hinzufügst, erscheint die Galerie anstelle des Seiteninhalts. Der Inhalt bleibt im Editor erhalten.','Once you add photos, the gallery replaces the page content on screen. The content stays in the editor.'); ?></p>
-        <a class="button button-primary" href="#photos"><?php echo sb_i('Fotos auswählen','Choose photos'); ?></a>
-        <a class="button" href="<?php echo esc_url(url('home')); ?>" target="_blank" rel="noopener"><?php echo sb_i('Vorschau','Preview'); ?></a>
-        <a class="button" href="<?php echo esc_url(get_edit_post_link($home)); ?>"><?php echo sb_i('Seite bearbeiten','Edit page'); ?></a>
+        <p><?php echo esc_html(sb_i('Sobald du Fotos hinzufügst, erscheint die Galerie anstelle des Seiteninhalts. Der Inhalt bleibt im Editor erhalten.','Once you add photos, the gallery replaces the page content on screen. The content stays in the editor.')); ?></p>
+        <a class="button button-primary" href="#photos"><?php echo esc_html(sb_i('Fotos auswählen','Choose photos')); ?></a>
+        <a class="button" href="<?php echo esc_url(url('home')); ?>" target="_blank" rel="noopener"><?php echo esc_html(sb_i('Vorschau','Preview')); ?></a>
+        <a class="button" href="<?php echo esc_url(get_edit_post_link($home)); ?>"><?php echo esc_html(sb_i('Seite bearbeiten','Edit page')); ?></a>
     </div></div>
     <?php endif; ?>
     <?php $examples=[];
@@ -207,13 +209,13 @@ function setup_panel(){
     <label for="sb-map-<?php echo esc_attr($key); ?>"><?php echo esc_html($name); ?></label>
     <select id="sb-map-<?php echo esc_attr($key); ?>" name="mapping[<?php echo esc_attr($key); ?>]"<?php if($key==='shop')echo ' aria-describedby="sb-map-shop-help"'; ?>>
     <option value="0"><?php echo esc_html(sb_i('Nicht zugeordnet','Not assigned')); ?></option>
-    <?php foreach($pages as $page): ?><option value="<?php echo $page->ID; ?>" <?php selected($config['pages'][$key]??0,$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option><?php endforeach; ?>
+    <?php foreach($pages as $page): ?><option value="<?php echo absint($page->ID); ?>" <?php selected($config['pages'][$key]??0,$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option><?php endforeach; ?>
     </select>
     <div class="sb-page-mapping-actions">
     <?php if(isset($examples[$key])): ?>
-        <button form="<?php echo esc_attr($examples[$key]); ?>" type="submit" class="button"><?php echo sb_i('Beispielseite erstellen','Create example page'); ?></button>
+        <button form="<?php echo esc_attr($examples[$key]); ?>" type="submit" class="button"><?php echo esc_html(sb_i('Beispielseite erstellen','Create example page')); ?></button>
     <?php elseif(isset(pages()[$key])&&current_user_can('edit_post',pages()[$key])): ?>
-        <a class="button" href="<?php echo esc_url(get_edit_post_link(pages()[$key])); ?>"><?php echo sb_i('Seite bearbeiten','Edit page'); ?></a>
+        <a class="button" href="<?php echo esc_url(get_edit_post_link(pages()[$key])); ?>"><?php echo esc_html(sb_i('Seite bearbeiten','Edit page')); ?></a>
     <?php endif; ?>
     <?php if($key==='contact'&&$prepareContact): ?>
         <button form="ps-prepare-contact-setup" type="submit" class="button"><?php echo esc_html($contactPost
@@ -232,29 +234,29 @@ function setup_panel(){
     </div>
     <?php endforeach; ?>
     </div>
-    <details><summary style="cursor:pointer"><strong><?php echo sb_i('Serien auswählen','Choose series'); ?> (<?php echo count(series_keys()); ?>)</strong></summary>
+    <details><summary style="cursor:pointer"><strong><?php echo esc_html(sb_i('Serien auswählen','Choose series')); ?> (<?php echo count(series_keys()); ?>)</strong></summary>
     <div style="max-height:300px;overflow:auto;background:white;padding:12px">
-    <?php foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo $page->ID; ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
+    <?php foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo absint($page->ID); ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
     </div></details>
-    <h3><?php echo sb_i('Rechtliche Links','Legal links'); ?></h3>
-    <p><?php echo sb_i('Impressum und Datenschutzerklärung erscheinen auf jeder Seite als direkte Links am unteren Rand, sobald die Zielseiten veröffentlicht und ohne Passwort erreichbar sind.','The legal notice and privacy policy appear as direct links at the bottom of every page once their pages are published and accessible without a password.'); ?></p>
-    <?php $imprintDraft=absint($_GET['imprint_draft']??0);
+    <h3><?php echo esc_html(sb_i('Rechtliche Links','Legal links')); ?></h3>
+    <p><?php echo esc_html(sb_i('Impressum und Datenschutzerklärung erscheinen auf jeder Seite als direkte Links am unteren Rand, sobald die Zielseiten veröffentlicht und ohne Passwort erreichbar sind.','The legal notice and privacy policy appear as direct links at the bottom of every page once their pages are published and accessible without a password.')); ?></p>
+    <?php $imprintDraft=absint(sb_admin_query_text('imprint_draft'));
     if($imprintDraft&&current_user_can('edit_post',$imprintDraft)&&get_post_meta($imprintDraft,'_ps_imprint_assistant',true)): ?>
         <p role="status"><?php echo esc_html($imprintDraft===(int)$config['imprint']
             ?sb_i('Impressumsentwurf erstellt und zugeordnet.','Legal notice draft created and assigned.')
             :sb_i('Impressumsentwurf erstellt. Du kannst ihn unten auswählen und die Zuordnung speichern.','Legal notice draft created. Select it below and save the assignment when ready.')); ?>
             <a href="<?php echo esc_url(get_edit_post_link($imprintDraft)); ?>"><?php echo esc_html(sb_i('Entwurf im Editor öffnen','Open draft in the editor')); ?></a></p>
     <?php endif; ?>
-    <p><label><?php echo sb_i('Impressum','Legal notice'); ?> <select name="imprint">
-    <option value="0"><?php echo sb_i('Kein Link','No link'); ?></option>
+    <p><label><?php echo esc_html(sb_i('Impressum','Legal notice')); ?> <select name="imprint">
+    <option value="0"><?php echo esc_html(sb_i('Kein Link','No link')); ?></option>
     <?php foreach($pages as $page): if(!current_user_can('edit_post',$page->ID))continue; ?>
-    <option value="<?php echo $page->ID; ?>" <?php selected($config['imprint'],$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option>
+    <option value="<?php echo absint($page->ID); ?>" <?php selected($config['imprint'],$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option>
     <?php endforeach; ?>
     </select></label>
     <?php if($config['imprint']&&current_user_can('edit_post',(int)$config['imprint'])): ?>
-        <a class="button" href="<?php echo esc_url(get_edit_post_link((int)$config['imprint'])); ?>"><?php echo sb_i('Impressum bearbeiten','Edit legal notice'); ?></a>
+        <a class="button" href="<?php echo esc_url(get_edit_post_link((int)$config['imprint'])); ?>"><?php echo esc_html(sb_i('Impressum bearbeiten','Edit legal notice')); ?></a>
     <?php endif; ?></p>
-    <p><label><?php echo sb_i('Linktext fürs Impressum','Legal notice link text'); ?> <input name="imprint_label" type="text" maxlength="60" placeholder="<?php echo sb_de()?'Impressum':'Legal notice'; ?>" value="<?php echo esc_attr($config['imprint_label']); ?>"></label></p>
+    <p><label><?php echo esc_html(sb_i('Linktext fürs Impressum','Legal notice link text')); ?> <input name="imprint_label" type="text" maxlength="60" placeholder="<?php echo sb_de()?'Impressum':'Legal notice'; ?>" value="<?php echo esc_attr($config['imprint_label']); ?>"></label></p>
     <?php sb_imprint_assistant_fields((int)$config['imprint']); ?>
     <h3>Logo</h3>
     <input type="hidden" id="ps-logo-id" name="logo" value="<?php echo (int)$config['logo']; ?>">
@@ -267,15 +269,15 @@ function setup_panel(){
     <p>Wähle das native Formular, die Zielseite und den Spam-Schutz im Reiter „Kontaktformulare“.</p>
     <p>Empfänger und Einwilligung im Formular selbst einrichten. Für die Anzeige müssen Formular und Datenschutzseite veröffentlicht sein. Bei aktivem Turnstile sind zusätzlich die Schlüssel erforderlich.</p>
     <?php else: ?>
-    <p><?php echo sb_i('Gestalte deine Kontaktseite im WordPress-Editor. Du kannst hier zusätzlich eine öffentliche E-Mail-Adresse angeben.','Build your contact page in the WordPress editor. You can also enter a public email address here.'); ?></p>
+    <p><?php echo esc_html(sb_i('Gestalte deine Kontaktseite im WordPress-Editor. Du kannst hier zusätzlich eine öffentliche E-Mail-Adresse angeben.','Build your contact page in the WordPress editor. You can also enter a public email address here.')); ?></p>
     <?php endif; ?>
-    <p><label><?php echo sb_i('Öffentlicher E-Mail-Link als Ersatz (optional)','Public email link as fallback (optional)'); ?> <input type="email" name="email" value="<?php echo esc_attr($config['email']); ?>"></label></p>
+    <p><label><?php echo esc_html(sb_i('Öffentlicher E-Mail-Link als Ersatz (optional)','Public email link as fallback (optional)')); ?> <input type="email" name="email" value="<?php echo esc_attr($config['email']); ?>"></label></p>
     <?php submit_button('Zuordnung speichern'); ?>
     </form>
     <?php
 }
 add_action('admin_post_ps_setup',static function(){
-    if(!current_user_can('manage_options'))wp_die(sb_text('Keine Berechtigung.'));
+    if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_setup');
     $map=[];
     foreach(page_roles() as $key=>$label){
@@ -283,21 +285,21 @@ add_action('admin_post_ps_setup',static function(){
         if($id)$map[$key]=$id;
     }
     foreach(wp_parse_id_list(wp_unslash($_POST['series_pages']??[])) as $id)if($id)$map['series-'.$id]=$id;
-    if(count($map)!==count(array_unique($map)))wp_die(sb_text('Bitte jeder Seite nur eine Rolle zuweisen.'));
+    if(count($map)!==count(array_unique($map)))wp_die(esc_html(sb_text('Bitte jeder Seite nur eine Rolle zuweisen.')));
     foreach($map as $key=>$id){
         $type=get_post_type($id);
-        if(($type!=='page'&&($type!=='post'||!str_starts_with($key,'series-')))||!current_user_can('edit_post',$id)||$id===(int)get_option('page_for_posts'))wp_die(sb_text('Unzulässige Seite oder Beitragsindex.'));
+        if(($type!=='page'&&($type!=='post'||!str_starts_with($key,'series-')))||!current_user_can('edit_post',$id)||$id===(int)get_option('page_for_posts'))wp_die(esc_html(sb_text('Unzulässige Seite oder Beitragsindex.')));
     }
     $logo=absint($_POST['logo']??0);
     $config=configuration();
-    if($logo&&(!wp_attachment_is_image($logo)||!current_user_can('read_post',$logo)))wp_die(sb_text('Logo ungültig.'));
+    if($logo&&(!wp_attachment_is_image($logo)||!current_user_can('read_post',$logo)))wp_die(esc_html(sb_text('Logo ungültig.')));
 
     $email=sanitize_email(wp_unslash($_POST['email']??''));
-    if(!empty($_POST['email'])&&!is_email($email))wp_die(sb_text('E-Mail ungültig.'));
+    if(!empty($_POST['email'])&&!is_email($email))wp_die(esc_html(sb_text('E-Mail ungültig.')));
     if(isset($_POST['imprint'])){
         $id=absint($_POST['imprint']);
         if($id&&(get_post_type($id)!=='page'||!current_user_can('edit_post',$id)||in_array($id,$map,true)||$id===(int)get_option('page_for_posts'))){
-            wp_die(sb_i('Wähle für das Impressum eine eigene Seite ohne Portfolio-Rolle.','Choose a separate page without a portfolio role for the legal notice.'));
+            wp_die(esc_html(sb_i('Wähle für das Impressum eine eigene Seite ohne Portfolio-Rolle.','Choose a separate page without a portfolio role for the legal notice.')));
         }
         $config['imprint']=$id;
         $config['imprint_label']=wp_html_excerpt(sanitize_text_field(wp_unslash($_POST['imprint_label']??'')),60);
@@ -310,7 +312,7 @@ add_action('admin_post_ps_setup',static function(){
     if(($map['privacy']??0)!==($config['pages']['privacy']??0)&&current_user_can('manage_privacy_options')){
         update_option('wp_page_for_privacy_policy',(int)($map['privacy']??0));
     }
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&configured=1#setup'));
 });
 function logo_url(){
@@ -332,15 +334,17 @@ function portfolio_content($key){
             return;
         }
         $out=gallery($key,'');
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- gallery() builds markup with escaped URLs, attributes and attachment images.
         if(str_contains($out,'hs-shot'))echo $out;
         elseif(is_preview()&&current_user_can('manage_options')&&trim(get_post_field('post_content',get_the_ID()))===''){
-            echo '<p class="sb-empty-preview">'.sb_i('Deine Portfolio-Seite ist bereit.','Your portfolio page is ready.').' <a href="'.esc_url(admin_url('admin.php?page=ps-studio#photos')).'">'.sb_i('Erste Fotos auswählen','Choose your first photos').'</a></p>';
+            echo '<p class="sb-empty-preview">'.esc_html(sb_i('Deine Portfolio-Seite ist bereit.','Your portfolio page is ready.')).' <a href="'.esc_url(admin_url('admin.php?page=ps-studio#photos')).'">'.esc_html(sb_i('Erste Fotos auswählen','Choose your first photos')).'</a></p>';
         }else the_content();
         return;
     }
     if(str_starts_with($key,'series-')){
         echo '<h1>'.esc_html(get_the_title()).'</h1>';
         the_content();
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- gallery() builds markup with escaped URLs, attributes and attachment images.
         if(!has_block(SB_SERIES_BLOCK)&&!get_post_meta(get_the_ID(),SB_SERIES_PLACED,true))echo gallery($key,'');
         return;
     }
@@ -350,6 +354,7 @@ function portfolio_content($key){
     if($key==='contact'&&!has_block('generateblocks-pro/form-render')){
         $form=render_part('',['attrs'=>['htmlAttributes'=>['data-hs'=>'form']]]);
         if(sb_starter_form_enabled(get_the_ID()))sb_starter_form();
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The selected WordPress block supplies complete form markup with its own validation.
         else echo $form;
     }
     echo '</div>';

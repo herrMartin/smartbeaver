@@ -2,6 +2,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 const SB_HEIGHT=2880;
+const SB_UPLOAD_SIZE_DEFAULTS=[320,480,1280];
 function sb_sized($id,$meta=null){
     if(!get_post_meta($id,'_ps_2880',true))return false;
     $meta??=wp_get_attachment_metadata($id);
@@ -52,7 +53,7 @@ add_filter('image_size_names_choose',static function($names){
 add_action('admin_post_ps_heights',static function(){
     if(!current_user_can('manage_options'))wp_die('403');
     check_admin_referer('ps_heights');
-    $items=$_POST['height']??[];
+    $items=sb_post_array('height',isset($_POST['height'])?null:[]);
     if(!is_array($items)||count($items)>20)wp_die('Invalid sizes');
     $sizes=[];
     foreach($items as $index=>$value){
@@ -66,31 +67,31 @@ add_action('admin_post_ps_heights',static function(){
     foreach(sb_heights() as $old=>$state)if(!isset($sizes[$old]))$retired[$old]=false;
     update_option('ps_retired',$retired,false);
     update_option('ps_heights',$sizes,false);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&sizes_saved=1#images'));
 });
 function sb_height_fields(){
     ?>
-    <h3><?php echo sb_i('Zusätzliche Bildhöhen','Additional image heights'); ?></h3>
-    <?php if(isset($_GET['sizes_saved']))echo '<p role="status">'.sb_i('Bildgrößen gespeichert.','Image sizes saved.').'</p>'; ?>
+    <h3><?php echo esc_html(sb_i('Zusätzliche Bildhöhen','Additional image heights')); ?></h3>
+    <?php if(sb_admin_query_flag('sizes_saved'))echo '<p role="status">'.esc_html(sb_i('Bildgrößen gespeichert.','Image sizes saved.')).'</p>'; ?>
     <div class="sb-form-guide">
     <svg viewBox="0 0 165 74" width="165" height="74" aria-hidden="true" fill="currentColor">
     <path d="M4 4h44v66H4z"/><path d="M79 16h36v54H79z" opacity=".7"/><path d="M129 34h24v36h-24z" opacity=".45"/>
     <path d="M54 38h17l-5-5m5 5-5 5m-6 28h102" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    <div><strong data-height-count></strong><p><?php echo sb_i('Pro aktiver Höhe entsteht beim Upload eine kleinere Kopie im Originalformat, sofern das Foto groß genug ist. Jede Kopie braucht Speicherplatz.','Each enabled height creates a smaller copy with the original proportions if the upload is large enough. Each copy uses storage.'); ?></p></div></div>
+    <div><strong data-height-count></strong><p><?php echo esc_html(sb_i('Pro aktiver Höhe entsteht beim Upload eine kleinere Kopie im Originalformat, sofern das Foto groß genug ist. Jede Kopie braucht Speicherplatz.','Each enabled height creates a smaller copy with the original proportions if the upload is large enough. Each copy uses storage.')); ?></p></div></div>
     <form id="sb-heights" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
     <?php wp_nonce_field('ps_heights'); ?><input type="hidden" name="action" value="ps_heights">
     <div class="sb-height-list">
     <?php foreach(array_values(array_keys(sb_heights())) as $index=>$h): ?>
-    <label><input type="checkbox" name="enabled[<?php echo $index; ?>]" value="1" <?php checked(sb_heights()[$h]); ?>>
-    <input type="number" min="64" max="8192" name="height[<?php echo $index; ?>]" value="<?php echo (int)$h; ?>" aria-label="<?php echo sb_i('Höhe','Height').' '.($index+1); ?>"> px <small></small></label>
+    <label><input type="checkbox" name="enabled[<?php echo esc_attr($index); ?>]" value="1" <?php checked(sb_heights()[$h]); ?>>
+    <input type="number" min="64" max="8192" name="height[<?php echo esc_attr($index); ?>]" value="<?php echo (int)$h; ?>" aria-label="<?php echo esc_attr(sb_i('Höhe','Height')).' '.(esc_html($index)+1); ?>"> px <small></small></label>
     <?php endforeach; ?>
     </div>
-    <p><button class="button" type="button" id="sb-new-height"><?php echo sb_i('Höhe hinzufügen','Add height'); ?></button>
-    <button class="button button-primary"><?php echo sb_i('Bildgrößen speichern','Save image sizes'); ?></button></p></form>
-    <p><?php echo sb_i('Leere ein Feld, um eine Höhe zu entfernen. Für bereits hochgeladene Fotos zuerst speichern und dann fehlende Kopien ergänzen.','Clear a field to remove a height. For existing photos save first, then generate missing copies.'); ?></p>
-    <button type="button" class="button" id="sb-build"><?php echo sb_i('Fehlende Galeriegrößen erstellen','Generate missing gallery sizes'); ?></button>
-    <button type="button" class="button" id="sb-stop" hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    <p><button class="button" type="button" id="sb-new-height"><?php echo esc_html(sb_i('Höhe hinzufügen','Add height')); ?></button>
+    <button class="button button-primary"><?php echo esc_html(sb_i('Bildgrößen speichern','Save image sizes')); ?></button></p></form>
+    <p><?php echo esc_html(sb_i('Leere ein Feld, um eine Höhe zu entfernen. Für bereits hochgeladene Fotos zuerst speichern und dann fehlende Kopien ergänzen.','Clear a field to remove a height. For existing photos save first, then generate missing copies.')); ?></p>
+    <button type="button" class="button" id="sb-build"><?php echo esc_html(sb_i('Fehlende Galeriegrößen erstellen','Generate missing gallery sizes')); ?></button>
+    <button type="button" class="button" id="sb-stop" hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
     <output id="sb-progress" aria-live="polite"></output><hr>
     <?php
 }
@@ -156,20 +157,20 @@ function sb_image_panel(){
     <div class="hs-section" data-tab="images" id="sb-images" data-action="ps_image_check" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_check')); ?>">
     <h2><?php echo esc_html(sb_i('Bildgrößen','Image sizes')); ?></h2>
     <p><?php echo esc_html(sb_i('Lege zuerst die Größen für neue Uploads fest und ergänze bei Bedarf Kopien vorhandener Fotos. Unter „Auslieferung“ wählst du anschließend die Größen für deine Galerien.','Set the sizes for new uploads first and generate copies for existing photos as needed. Then choose the sizes for your galleries under Delivery.')); ?></p>
-    <details class="sb-size-task" <?php if(isset($_GET['sizes_saved'])||isset($_GET['core_saved']))echo 'open'; ?>>
-    <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights'); ?></summary>
+    <details class="sb-size-task" <?php if(sb_admin_query_flag('sizes_saved')||sb_admin_query_flag('core_saved'))echo 'open'; ?>>
+    <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo esc_html(sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights')); ?></summary>
     <?php sb_core_form(); sb_height_fields(); ?>
     </details>
-    <details class="sb-size-task" <?php if(isset($_GET['sb_preview_sizes']))echo 'open'; ?>>
-    <summary><span aria-hidden="true" class="dashicons dashicons-images-alt2"></span> <?php echo sb_i('Vorhandene Fotos · Kopien erstellen','Existing photos · Generate copies'); ?></summary>
+    <details class="sb-size-task" <?php if(sb_admin_query_flag('sb_preview_sizes'))echo 'open'; ?>>
+    <summary><span aria-hidden="true" class="dashicons dashicons-images-alt2"></span> <?php echo esc_html(sb_i('Vorhandene Fotos · Kopien erstellen','Existing photos · Generate copies')); ?></summary>
     <?php sb_rebuild_panel(); ?>
     </details>
     <details class="sb-size-task">
-    <summary><span aria-hidden="true" class="dashicons dashicons-search"></span> <?php echo sb_i('Große Originale prüfen','Check large originals'); ?></summary>
-    <h2><?php echo sb_i('Bildgrößen-Check','Image size check'); ?></h2>
-    <p><?php echo sb_i('Die Prüfung zeigt Bilder über 2.880 px Höhe. Sie ändert keine Dateien. Beide Varianten behalten die Proportionen bei.','The scan lists images taller than 2,880 px without changing any files. Both options preserve proportions.'); ?></p>
-    <button class="button" type="button" data-scope="gallery"><?php echo sb_i('Galerien prüfen','Check galleries'); ?></button>
-    <button class="button" type="button" data-scope="library"><?php echo sb_i('Mediathek prüfen','Check media library'); ?></button>
+    <summary><span aria-hidden="true" class="dashicons dashicons-search"></span> <?php echo esc_html(sb_i('Große Originale prüfen','Check large originals')); ?></summary>
+    <h2><?php echo esc_html(sb_i('Bildgrößen-Check','Image size check')); ?></h2>
+    <p><?php echo esc_html(sb_i('Die Prüfung zeigt Bilder über 2.880 px Höhe. Sie ändert keine Dateien. Beide Varianten behalten die Proportionen bei.','The scan lists images taller than 2,880 px without changing any files. Both options preserve proportions.')); ?></p>
+    <button class="button" type="button" data-scope="gallery"><?php echo esc_html(sb_i('Galerien prüfen','Check galleries')); ?></button>
+    <button class="button" type="button" data-scope="library"><?php echo esc_html(sb_i('Mediathek prüfen','Check media library')); ?></button>
     <p role="status" hidden></p><div class="sb-results"></div>
     </details>
     <div id="sb-delivery" hidden>
@@ -234,10 +235,10 @@ function sb_attachment_sizes($id){
 add_action('wp_ajax_ps_image_check',static function(){
     check_ajax_referer('ps_image_check','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
-    $scope=$_POST['scope']??'';
+    $scope=sb_post_text('scope');
     if($scope==='replace'){
         $id=absint($_POST['id']??0);
-        if(!sb_replace_large($id,$_POST['ticket']??''))wp_send_json_error('protected',409);
+        if(!sb_replace_large($id,sb_post_text('ticket')))wp_send_json_error('protected',409);
         wp_send_json_success(sb_report_image($id));
     }
     if($scope==='rebuild-list'){
@@ -249,7 +250,7 @@ add_action('wp_ajax_ps_image_check',static function(){
     }
     if($scope==='rebuild'){
         $keys=explode(',',sanitize_text_field(wp_unslash($_POST['keys']??'')));
-        $made=sb_rebuild(absint($_POST['id']??0),$keys,($_POST['mode']??'')==='all');
+        $made=sb_rebuild(absint($_POST['id']??0),$keys,sb_post_text('mode')==='all');
         if($made===false)wp_send_json_error('generation',422);
         wp_send_json_success($made);
     }
@@ -257,7 +258,7 @@ add_action('wp_ajax_ps_image_check',static function(){
         $id=absint($_POST['id']??0);
         $made=sb_rebuild($id,sb_attachment_sizes($id),false);
         if($made===false)wp_send_json_error('generation',422);
-        if($made)do_action('breeze_clear_all_cache');
+        if($made)sb_clear_cache();
         wp_send_json_success($made);
     }
     if($scope==='gallery-ids'){
@@ -271,7 +272,7 @@ add_action('wp_ajax_ps_image_check',static function(){
         wp_send_json_success($n);
     }
     if($scope==='refresh'){
-        do_action('breeze_clear_all_cache');
+        sb_clear_cache();
         wp_send_json_success(true);
     }
     if(in_array($scope,['resize','restore'],true)){
@@ -282,7 +283,7 @@ add_action('wp_ajax_ps_image_check',static function(){
             if(!sb_resize($id))wp_send_json_error('resize',422);
             update_post_meta($id,'_ps_2880',1);
         }else delete_post_meta($id,'_ps_2880');
-        do_action('breeze_clear_all_cache');
+        sb_clear_cache();
         wp_send_json_success(sb_report_image($id));
     }
     $page=max(1,absint($_POST['page']??1));

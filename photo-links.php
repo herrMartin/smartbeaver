@@ -47,12 +47,13 @@ function sb_story_map($ids){
     if(($saved['photos']??null)===$photos)return $saved['matches'];
     $matches=[];
     $batch=50;
+    $excluded=array_fill_keys(array_values(pages()),true);
     for($offset=0;$wanted;$offset+=$batch){
         $posts=get_posts(['post_type'=>'post','post_status'=>'publish','has_password'=>false,
-            'post__not_in'=>array_values(pages()),'orderby'=>['date'=>'DESC','ID'=>'DESC'],'numberposts'=>$batch,'offset'=>$offset,
+            'orderby'=>['date'=>'DESC','ID'=>'DESC'],'numberposts'=>$batch,'offset'=>$offset,
             'update_post_term_cache'=>false,'suppress_filters'=>false]);
         foreach($posts as $post){
-            if(!sb_public_story($post))continue;
+            if(isset($excluded[$post->ID])||!sb_public_story($post))continue;
             foreach(sb_post_image_ids($post) as $id){
                 if(!isset($wanted[$id]))continue;
                 $matches[$id]=$post->ID;
@@ -81,19 +82,23 @@ function sb_story_links($ids){
 add_action('clean_post_cache',static function($id,$post){
     if($post->post_type==='post')delete_transient(BASE.'_stories');
 },10,2);
-foreach(['added','updated','deleted'] as $event){
-    add_action($event.'_post_meta',static function($meta,$id,$key){
-        if($key==='_thumbnail_id'&&get_post_type($id)==='post')delete_transient(BASE.'_stories');
-    },10,3);
+function sb_story_thumbnail_changed($meta,$id,$key){
+    if($key==='_thumbnail_id'&&get_post_type($id)==='post')delete_transient(BASE.'_stories');
 }
+add_action('added_post_meta',__NAMESPACE__.'\\sb_story_thumbnail_changed',10,3);
+add_action('updated_post_meta',__NAMESPACE__.'\\sb_story_thumbnail_changed',10,3);
+add_action('deleted_post_meta',__NAMESPACE__.'\\sb_story_thumbnail_changed',10,3);
 
 // A regular WordPress post uses the theme template. Opt linked posts into the same transition.
-add_action('wp_head',static function(){
+add_action('wp_enqueue_scripts',static function(){
     if(!is_singular('post')||role(get_queried_object_id())||!sb_public_story(get_queried_object()))return;
     $saved=get_transient(BASE.'_stories');
     if(!in_array(get_queried_object_id(),$saved['matches']??[],true))return;
-    $duration=panel_values()['pagefade'];
+    $duration=(int)panel_values()['pagefade'];
     if(!$duration)return;
-    echo '<style id="sb-story-transition">'.sb_page_transition($duration,
-        '@keyframes sb-post-in{from{opacity:0}to{opacity:1}}body{animation:sb-post-in '.$duration.'ms ease-out}:root:active-view-transition body{opacity:1!important}').'</style>';
+    $handle=BASE.'-story-transition';
+    wp_register_style($handle,false,[],sb_version());
+    wp_enqueue_style($handle);
+    wp_add_inline_style($handle,sb_page_transition($duration,
+        '@keyframes sb-post-in{from{opacity:0}to{opacity:1}}body{animation:sb-post-in '.$duration.'ms ease-out}:root:active-view-transition body{opacity:1!important}'));
 });

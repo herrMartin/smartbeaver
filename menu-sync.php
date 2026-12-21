@@ -59,16 +59,16 @@ function sb_menu_review($targets){
     ?>
     <input type="hidden" name="nav_revision" value="<?php echo esc_attr(sb_menu_revision($targets)); ?>">
     <template id="sb-rename-options">
-        <option value=""><?php echo sb_i('Keinen Beitrag ändern','Leave posts unchanged'); ?></option>
+        <option value=""><?php echo esc_html(sb_i('Keinen Beitrag ändern','Leave posts unchanged')); ?></option>
         <?php foreach($targets['posts'] as $id=>$post): ?>
         <option value="<?php echo (int)$id; ?>" data-summary="<?php echo esc_attr(sb_menu_summary($post)); ?>"><?php echo esc_html(wp_html_excerpt($post['title'],34,'…').' · #'.$id); ?></option>
         <?php endforeach; ?>
     </template>
     <div class="sb-menu-review" hidden tabindex="-1">
-        <strong><?php echo sb_i('Umbenennung prüfen','Review title changes'); ?></strong>
+        <strong><?php echo esc_html(sb_i('Umbenennung prüfen','Review title changes')); ?></strong>
         <div data-renames></div>
-        <p><?php echo sb_i('„Menü speichern“ übernimmt diese Namen. Adressen und Veröffentlichungsstatus bleiben gleich.','Save menu applies these names. Addresses and publication status stay the same.'); ?></p>
-        <button type="button" class="button" data-discard-names><?php echo sb_i('Umbenennung verwerfen','Discard name changes'); ?></button>
+        <p><?php echo esc_html(sb_i('„Menü speichern“ übernimmt diese Namen. Adressen und Veröffentlichungsstatus bleiben gleich.','Save menu applies these names. Addresses and publication status stay the same.')); ?></p>
+        <button type="button" class="button" data-discard-names><?php echo esc_html(sb_i('Umbenennung verwerfen','Discard name changes')); ?></button>
     </div>
     <?php
 }

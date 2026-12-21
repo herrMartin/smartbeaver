@@ -13,7 +13,7 @@ function sb_former_url($url){
 }
 add_action('template_redirect',static function(){
     if(!is_404()||!in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true))return;
-    $key=sb_former_url(wp_unslash($_SERVER['REQUEST_URI']??''));
+    $key=sb_former_url(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']??'')));
     $id=get_option('ps_type_redirects',[])[$key]??0;
     $post=$id?get_post($id):null;
     if(!$post||$post->post_status!=='publish'||$post->post_password!==''||!in_array($post->post_type,['page','post'],true))return;
@@ -53,6 +53,7 @@ function sb_conversion_plan($id){
     if(!$old||!$new)return new \WP_Error('url',sb_i('Adresse nicht verfügbar.','Address unavailable.'));
     $items=[];
     foreach(get_posts(['post_type'=>'nav_menu_item','post_status'=>['publish','draft','pending','private'],'numberposts'=>-1,
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Menus store the linked object ID here. This checks references during an explicit post type change.
         'meta_key'=>'_menu_item_object_id','meta_value'=>$id,'update_post_term_cache'=>false]) as $item){
         if(get_post_meta($item->ID,'_menu_item_type',true)==='post_type'&&get_post_meta($item->ID,'_menu_item_object',true)===$from)$items[]=$item->ID;
     }
@@ -114,32 +115,32 @@ function sb_type_preview($id){
     $plan=sb_conversion_plan($id);
     if(is_wp_error($plan)){echo '<p role="status">'.esc_html($plan->get_error_message()).'</p>';return;}
     $post=get_post($id);
-    echo '<article class="sb-entry"><h3>'.esc_html($post->post_title).' · #'.$id.'</h3>';
-    echo '<p><strong>'.sb_type_label($plan['from']).' → '.sb_type_label($plan['to']).'</strong> · '.esc_html(get_post_status_object($post->post_status)->label).'</p>';
+    echo '<article class="sb-entry"><h3>'.esc_html($post->post_title).' · #'.esc_html($id).'</h3>';
+    echo '<p><strong>'.esc_html(sb_type_label($plan['from'])).' → '.esc_html(sb_type_label($plan['to'])).'</strong> · '.esc_html(get_post_status_object($post->post_status)->label).'</p>';
     if($post->post_status==='publish'){
         echo '<p style="overflow-wrap:anywhere">'.esc_html($plan['old']);
         if($plan['old']!==$plan['new']){
-            echo '<br>→ '.esc_html($plan['new']).'</p><p>'.sb_i('Die Zieladresse ist eine Vorschau. Prüfe manuelle Links und Blockmenüs nach der Umwandlung.','The new address is an estimate. Check manual links and block menus after conversion.');
+            echo '<br>→ '.esc_html($plan['new']).'</p><p>'.esc_html(sb_i('Die Zieladresse ist eine Vorschau. Prüfe manuelle Links und Blockmenüs nach der Umwandlung.','The new address is an estimate. Check manual links and block menus after conversion.'));
         }
         echo '</p>';
     }
-    echo '<p>'.sb_i('Verknüpfte klassische Menüeinträge','Linked classic menu items').' · '.count($plan['items']).'</p>';
-    if($plan['role'])echo '<p>'.sb_i('Serie bleibt zugeordnet','Series remains assigned').' · '.count(gallery_ids($plan['role'])).sb_i(' Fotos',' photos').'</p>';
+    echo '<p>'.esc_html(sb_i('Verknüpfte klassische Menüeinträge','Linked classic menu items')).' · '.count($plan['items']).'</p>';
+    if($plan['role'])echo '<p>'.esc_html(sb_i('Serie bleibt zugeordnet','Series remains assigned')).' · '.count(gallery_ids($plan['role'])).esc_html(sb_i(' Fotos',' photos')).'</p>';
     echo '<p>'.($plan['to']==='post'
-        ?sb_i('Veröffentlichte Beiträge können im Blog und im RSS-Feed erscheinen. Ohne Kategorie greift die WordPress-Standardkategorie.','Published posts can appear in the blog and RSS feed. WordPress adds the default category if none is set.')
-        :sb_i('Als Seite erscheint dieser Inhalt nicht mehr im Beitragsarchiv. Kategorien und Schlagwörter bleiben gespeichert.','Pages leave the post archive. Categories and tags stay stored.')).'</p>';
+        ?esc_html(sb_i('Veröffentlichte Beiträge können im Blog und im RSS-Feed erscheinen. Ohne Kategorie greift die WordPress-Standardkategorie.','Published posts can appear in the blog and RSS feed. WordPress adds the default category if none is set.'))
+        :esc_html(sb_i('Als Seite erscheint dieser Inhalt nicht mehr im Beitragsarchiv. Kategorien und Schlagwörter bleiben gespeichert.','Pages leave the post archive. Categories and tags stay stored.'))).'</p>';
     sb_manage_form('convert',(string)$id);
     echo '<input type="hidden" name="revision" value="'.esc_attr($plan['revision']).'"><button type="submit" class="button button-primary" data-confirm="'.esc_attr(sb_i('Diesen Inhalt jetzt umwandeln?','Convert this item now?')).'">'.
-        ($plan['to']==='post'?sb_i('In Beitrag umwandeln','Convert to post'):sb_i('In Seite umwandeln','Convert to page')).'</button></form></article>';
+        ($plan['to']==='post'?esc_html(sb_i('In Beitrag umwandeln','Convert to post')):esc_html(sb_i('In Seite umwandeln','Convert to page'))).'</button></form></article>';
 }
 function sb_types_panel(){
     ?>
-    <h2><?php echo sb_i('Seiten und Beiträge umwandeln','Convert pages and posts'); ?></h2>
-    <p><?php echo sb_i('Wähle einen Inhalt aus und prüfe die Änderungen. ID, Titel, Fotos, Text und Veröffentlichungsstatus bleiben erhalten.','Select one item and review the changes. Its ID, title, photos, text and publication status stay the same.'); ?></p>
+    <h2><?php echo esc_html(sb_i('Seiten und Beiträge umwandeln','Convert pages and posts')); ?></h2>
+    <p><?php echo esc_html(sb_i('Wähle einen Inhalt aus und prüfe die Änderungen. ID, Titel, Fotos, Text und Veröffentlichungsstatus bleiben erhalten.','Select one item and review the changes. Its ID, title, photos, text and publication status stay the same.')); ?></p>
     <form class="sb-tools" data-type-search>
-        <select name="kind" aria-label="<?php echo sb_i('Inhaltstyp','Content type'); ?>"><option value="page"><?php echo sb_i('Seite → Beitrag','Page → Post'); ?></option><option value="post"><?php echo sb_i('Beitrag → Seite','Post → Page'); ?></option></select>
-        <input type="search" name="query" aria-label="<?php echo sb_i('Suche','Search'); ?>" placeholder="<?php echo sb_i('Titel oder ID','Title or ID'); ?>">
-        <button class="button"><?php echo sb_i('Suchen','Search'); ?></button>
+        <select name="kind" aria-label="<?php echo esc_attr(sb_i('Inhaltstyp','Content type')); ?>"><option value="page"><?php echo esc_html(sb_i('Seite → Beitrag','Page → Post')); ?></option><option value="post"><?php echo esc_html(sb_i('Beitrag → Seite','Post → Page')); ?></option></select>
+        <input type="search" name="query" aria-label="<?php echo esc_attr(sb_i('Suche','Search')); ?>" placeholder="<?php echo esc_attr(sb_i('Titel oder ID','Title or ID')); ?>">
+        <button class="button"><?php echo esc_html(sb_i('Suchen','Search')); ?></button>
     </form>
     <div data-type-result aria-live="polite"></div>
     <?php
@@ -148,7 +149,7 @@ add_action('wp_ajax_ps_types',static function(){
     check_ajax_referer('ps_types','nonce');
     if(!current_user_can('manage_options'))wp_send_json_error(null,403);
     $id=absint($_POST['id']??0);
-    $type=($_POST['kind']??'')==='post'?'post':'page';
+    $type=sb_post_text('kind')==='post'?'post':'page';
     $search=sanitize_text_field(wp_unslash($_POST['query']??''));
     $page=max(1,absint($_POST['list_page']??1));
     ob_start();
@@ -163,12 +164,12 @@ add_action('wp_ajax_ps_types',static function(){
         foreach($query->posts as $p){
             if(!current_user_can('edit_post',$p->ID))continue;
             $found=true;
-            echo '<div class="sb-entry sb-tools"><strong>'.esc_html($p->post_title?:sb_i('Ohne Titel','Untitled')).'</strong> · #'.$p->ID.' · '.esc_html(get_post_status_object($p->post_status)->label);
-            echo '<button type="button" class="button" data-type-check="'.$p->ID.'">'.sb_i('Prüfen','Review').'</button></div>';
+            echo '<div class="sb-entry sb-tools"><strong>'.esc_html($p->post_title?:sb_i('Ohne Titel','Untitled')).'</strong> · #'.absint($p->ID).' · '.esc_html(get_post_status_object($p->post_status)->label);
+            echo '<button type="button" class="button" data-type-check="'.absint($p->ID).'">'.esc_html(sb_i('Prüfen','Review')).'</button></div>';
         }
-        if(!$found)echo '<p>'.sb_i('Keine Treffer.','No results.').'</p>';
+        if(!$found)echo '<p>'.esc_html(sb_i('Keine Treffer.','No results.')).'</p>';
         foreach([-1,1] as $step)if($page+$step>0&&$page+$step<=$query->max_num_pages)
-            echo '<button type="button" class="button" data-type-page="'.($page+$step).'">'.($step>0?sb_i('Weiter','Next'):sb_i('Zurück','Previous')).'</button> ';
+            echo '<button type="button" class="button" data-type-page="'.(esc_attr($page)+$step).'">'.($step>0?esc_html(sb_i('Weiter','Next')):esc_html(sb_i('Zurück','Previous'))).'</button> ';
     }
     wp_send_json_success(ob_get_clean());
 });

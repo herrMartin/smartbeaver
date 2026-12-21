@@ -44,6 +44,7 @@ function sb_unassigned_photos($page){
     $assigned=array_merge(...array_values(sb_gallery_snapshot()));
     $query=new \WP_Query([
         'post_type'=>'attachment','post_mime_type'=>'image','post_status'=>['inherit','publish','private'],
+        // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Exclude assigned IDs in the database so pagination applies to unassigned images only.
         'post__not_in'=>array_values(wp_parse_id_list($assigned)),
         'posts_per_page'=>24,'paged'=>$page,'orderby'=>'ID','order'=>'DESC',
         'update_post_term_cache'=>false,

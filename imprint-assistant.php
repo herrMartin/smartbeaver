@@ -84,7 +84,9 @@ function sb_create_imprint_draft($submitted){
     try{
         $drafts=get_posts([
             'post_type'=>'page','post_status'=>'draft','posts_per_page'=>1,'fields'=>'ids',
-            'author'=>get_current_user_id(),'meta_key'=>'_ps_imprint_assistant','meta_value'=>$fingerprint,
+            'author'=>get_current_user_id(),
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Match an existing draft for this author and form to prevent duplicates.
+            'meta_key'=>'_ps_imprint_assistant','meta_value'=>$fingerprint,
         ]);
         $id=(int)($drafts[0]??0);
         if(!$id){

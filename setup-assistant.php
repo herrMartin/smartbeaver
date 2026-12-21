@@ -63,7 +63,8 @@ function sb_wizard_register(){
     $screen=add_submenu_page($parent,$title,$title,'manage_options','ps-setup-assistant',__NAMESPACE__.'\\sb_wizard_panel');
     if($screen)add_action('load-'.$screen,static function(){
         wp_enqueue_style(BASE.'-admin',plugins_url('admin.css',__FILE__),[],sb_version());
-        if(($_GET['mode']??'')==='basic'&&sb_wizard_step('basic',$_GET['step']??'')==='photos'){
+        sb_mcp_enqueue_admin();
+        if(sb_admin_query_text('mode')==='basic'&&sb_wizard_step('basic',sb_admin_query_text('step'))==='photos'){
             wp_enqueue_media();
             wp_enqueue_script(BASE.'-setup-assistant',plugins_url('setup-assistant.js',__FILE__),['media-editor'],sb_version(),true);
         }
@@ -77,7 +78,8 @@ function sb_wizard_page_choices(){
     $excluded[]=(int)$config['imprint'];
     $excluded[]=(int)get_option('page_for_posts');
     $excluded[]=(int)get_option('wp_page_for_privacy_policy');
-    return array_filter(get_pages(['post_status'=>['publish','draft'],'exclude'=>$excluded,'hierarchical'=>false]),static function($page){
+    return array_filter(get_pages(['post_status'=>['publish','draft'],'hierarchical'=>false]),static function($page)use($excluded){
+        if(in_array((int)$page->ID,$excluded,true))return false;
         return $page->post_password===''&&current_user_can('edit_post',$page->ID);
     });
 }
@@ -122,6 +124,7 @@ function sb_wizard_page_status($page){
 }
 
 function sb_wizard_photos(){
+    echo '<p><a class="button" target="_blank" rel="noopener" href="'.esc_url(admin_url('admin.php?page=ps-studio#import')).'">'.esc_html(sb_i('Neue Bilder importieren','Import new images')).'</a></p>';
     $home=(int)(pages()['home']??0);
     if(!$home||!current_user_can('edit_post',$home)){
         echo '<p>'.esc_html(sb_i('Wähle zuerst im Schritt „Startseite“ eine Seite aus.','Choose a page in the Homepage step first.')).'</p>';
@@ -135,12 +138,12 @@ function sb_wizard_photos(){
     <?php if(get_post_status($home)==='publish'): ?><p class="description"><?php echo esc_html(sb_i('Auf deiner veröffentlichten Portfolio-Seite werden gespeicherte Bilder sofort sichtbar.','Saved photos will appear immediately on your published portfolio page.')); ?></p><?php endif; ?>
     <div data-wizard-photos>
         <input type="hidden" name="photos" value="<?php echo esc_attr(implode(',',$ids)); ?>">
-        <input type="hidden" name="home_id" value="<?php echo $home; ?>">
+        <input type="hidden" name="home_id" value="<?php echo esc_attr($home); ?>">
         <input type="hidden" name="gallery_revision" value="<?php echo esc_attr(sb_gallery_revision($galleries)); ?>">
         <ul class="sb-wizard-thumbs" aria-label="<?php echo esc_attr(sb_i('Ausgewählte Fotos','Selected photos')); ?>" data-wizard-thumbs>
             <?php foreach($ids as $id):
                 $image=wp_get_attachment_image($id,[80,80],false,['alt'=>'','loading'=>'lazy','sizes'=>'80px']);
-                if($image)echo '<li data-id="'.absint($id).'">'.$image.'</li>'; ?>
+                if($image)echo '<li data-id="'.absint($id).'">'.wp_kses_post($image).'</li>'; ?>
             <?php endforeach; ?>
         </ul>
         <button type="button" class="button" data-wizard-pick hidden><?php echo esc_html(sb_i('Fotos auswählen oder hochladen','Choose or upload photos')); ?></button>
@@ -259,7 +262,7 @@ function sb_wizard_content($step){
 
 function sb_wizard_panel(){
     if(!current_user_can('manage_options'))return;
-    $mode=$_GET['mode']??'';
+    $mode=sb_admin_query_text('mode');
     $modes=sb_wizard_modes();
     ?>
     <div class="wrap" id="ps-studio" lang="<?php echo esc_attr(sb_languages()['admin']); ?>">
@@ -267,7 +270,7 @@ function sb_wizard_panel(){
     <?php if(!is_string($mode)||!isset($modes[$mode])): sb_wizard_entry();
     else:
         $steps=sb_wizard_steps($mode);
-        $step=sb_wizard_step($mode,$_GET['step']??'');
+        $step=sb_wizard_step($mode,sb_admin_query_text('step'));
         $names=array_keys($steps);
         $position=array_search($step,$names,true);
         $last=$step===array_key_last($steps);
@@ -275,7 +278,7 @@ function sb_wizard_panel(){
         <p class="sb-wizard-progress"><?php echo esc_html($modes[$mode].' · '.sprintf(sb_i('Schritt %1$d von %2$d','Step %1$d of %2$d'),$position+1,count($steps))); ?></p>
         <div class="hs-section sb-wizard-card">
             <h2><?php echo esc_html($steps[$step]); ?></h2>
-            <?php if(isset($_GET['front_saved'])&&$step==='preview'): ?><p role="status"><?php echo esc_html(sb_i('Website-Startseite gespeichert.','Site homepage saved.')); ?></p><?php endif; ?>
+            <?php if(sb_admin_query_flag('front_saved')&&$step==='preview'): ?><p role="status"><?php echo esc_html(sb_i('Website-Startseite gespeichert.','Site homepage saved.')); ?></p><?php endif; ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="ps_wizard">
                 <input type="hidden" name="mode" value="<?php echo esc_attr($mode); ?>">
@@ -310,7 +313,7 @@ function sb_wizard_save_page($role,$choice){
         return new \WP_Error('assigned',sb_i('Die Seite wurde inzwischen zugeordnet.','The page has already been assigned.'));
     }
     $config['pages'][$role]=$id;
-    if(update_option('ps_configuration',$config,false))do_action('breeze_clear_all_cache');
+    if(update_option('ps_configuration',$config,false))sb_clear_cache();
     if(configuration()!==$config)return new \WP_Error('save',sb_i('Die Zuordnung konnte nicht gespeichert werden.','Could not save the page assignment.'));
     return true;
 }
@@ -338,7 +341,7 @@ function sb_wizard_save_design($input){
     if(($grid['grid_home_phone']??sb_grid_defaults()['grid_home_phone'])!==$phone){
         $changed=update_option('ps_grid',array_replace($grid,['grid_home_phone'=>$phone]),false)||$changed;
     }
-    if($changed)do_action('breeze_clear_all_cache');
+    if($changed)sb_clear_cache();
     return sb_buttons()['start']===$start&&(get_option('ps_grid',[])+sb_grid_defaults())['grid_home_phone']===$phone
         ?true:new \WP_Error('save',sb_i('Die Gestaltung konnte nicht gespeichert werden.','Could not save the design settings.'));
 }
@@ -371,7 +374,7 @@ add_action('admin_post_ps_wizard',static function(){
         update_option('page_on_front',$id);
         update_option('show_on_front','page');
         if(!sb_wizard_is_front($id))wp_die(esc_html(sb_i('Die Website-Startseite konnte nicht gespeichert werden.','Could not save the site homepage.')),'',['back_link'=>true]);
-        do_action('breeze_clear_all_cache');
+        sb_clear_cache();
         $redirect=add_query_arg('front_saved',1,$redirect);
         $progress=$step;
     }else{

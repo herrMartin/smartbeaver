@@ -2,6 +2,11 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
+add_filter('default_hidden_meta_boxes',static function($hidden,$screen){
+    if($screen->id!=='dashboard')return $hidden;
+    return array_values(array_unique(array_merge($hidden,['dashboard_primary','dashboard_quick_press'])));
+},10,2);
+
 add_action('wp_dashboard_setup',static function(){
     if(!current_user_can('manage_options'))return;
     wp_add_dashboard_widget(BASE.'_dashboard','SmartBeaver',__NAMESPACE__.'\\sb_dashboard_widget',null,null,'normal','high');

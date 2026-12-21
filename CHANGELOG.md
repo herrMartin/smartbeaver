@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 2.0.8
+
+- Bilder per Drag-and-drop importieren oder aus der Mediathek auswählen und in Galerien, auf der Startseite oder als Gutenberg-Bildblöcke einsetzen.
+- Neue JPEGs lassen sich beim Import vor der WebP-Kodierung auf 2880 px Höhe verkleinern. Farbprofile bleiben erhalten oder werden mit Imagick nach sRGB konvertiert. Das gilt auch für CMYK mit eingebettetem Profil.
+- Neue Medien-Standards mit 320 px für Vorschaubilder, Empfehlungen für die Leseeinstellungen und eine mobile Menütaste mit 48 oder 56 px Tippfläche.
+- Vereinfachte MCP-Einrichtung, klarere Social-Media-Platzierungen und ein aufgeräumtes Dashboard.
+
 ## 2.0.7
 
 - „Optimierung“ ist ein Hauptpunkt mit Cache & Mediathek, Bildgrößen und mobiler Optimierung. MCP und Galerie-Check sind unter „System“ erreichbar.

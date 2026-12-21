@@ -163,7 +163,7 @@ function sb_series_rest_update($value,$post){
         }
     }
     if($value['mark']&&!get_post_meta($id,$placed,true)&&!update_post_meta($id,$placed,'1'))return sb_series_save_error();
-    if($has_block||$value['mark'])do_action('breeze_clear_all_cache');
+    if($has_block||$value['mark'])sb_clear_cache();
     return true;
 }
 

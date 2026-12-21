@@ -6,6 +6,7 @@ jQuery(function($){
  const scan=find('[data-scan]'),sample=find('[data-sample]'),one=find('[data-single]'),all=find('[data-run]'),stop=find('[data-stop]');
  const results=find('[data-results]'),conversion=find('[data-conversion]'),errors=find('[data-errors]');
  const size=b=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(b>=1048576?b/1048576:b/1024)+(b>=1048576?' MiB':' KiB');
+ const colorError=()=>t('Das Farbprofil konnte auf diesem Server nicht sicher verarbeitet werden.','The color profile could not be processed safely on this server.');
  const diff=(a,b)=>size(a)+' → '+size(b)+' ('+(b>a?'+':'')+((b/a-1)*100).toFixed(1)+' %)';
  let items=[],batch='',privateDir=false,working=false,paused=false,timer,revision=0,showing=false;
  const downloads=find('[data-downloads]'),status=find('[data-backup-status]');
@@ -93,7 +94,13 @@ jQuery(function($){
   const stat=$('<p>').text(t('Hauptdatei','Main file')+' · '+data.width+' × '+data.height+' px · '+diff(data.before,data.after));
   const total=$('<strong>').text(t('Gesamt inkl. aller JPEG-Größen','Total including all JPEG sizes')+' ('+data.files+') · '+diff(data.sumBefore,data.sumAfter));
   const legend=$('<div class="sb-split">').append($('<b>').text(t('Links · JPEG','Left · JPEG')),zoom,$('<b>').text(t('Rechts · WebP ','Right · WebP ')+data.quality));
-  $(preview).empty().append(total,stat,legend,box);
+  const color={
+   srgb:t('Farbprofil der Hauptdatei · Nach sRGB konvertiert','Main file color profile · Converted to sRGB'),
+   preserved:t('Farbprofil der Hauptdatei · Originalprofil übernommen','Main file color profile · Source profile preserved')
+  }[data.color];
+  $(preview).empty().append(total,stat);
+  if(color)$(preview).append($('<p>').text(color));
+  $(preview).append(legend,box);
  }
  let rendering=false;
  async function proof(){
@@ -106,7 +113,7 @@ jQuery(function($){
    const result=await request('preview',{id,quality});
    if(result.quality!==quality||result.id!==id)throw Error('preview');
    if(token===revision){render(result);msg.textContent=t('Nur Vorschau · keine Dateien ersetzt','Preview only · no files replaced')}
-  }catch{if(token===revision)msg.textContent=t('Vorschau nicht möglich. Datei oder Serverlimit prüfen.','Preview unavailable. Check file or server limits.')}
+  }catch(error){if(token===revision)msg.textContent=error.message==='color_profile'?colorError():t('Vorschau nicht möglich. Datei oder Serverlimit prüfen.','Preview unavailable. Check file or server limits.')}
   finally{rendering=false;if(token!==revision&&showing&&!working){clearTimeout(timer);timer=setTimeout(proof,350)}}
  }
  function change(){
@@ -145,7 +152,7 @@ jQuery(function($){
      if(Number(item.id)!==result.id)throw Error('response');
      if(result.error){
       failed++;errors.hidden=false;
-      $('<li>').text(item.name+' · '+result.error).appendTo(errors.querySelector('ul'));
+      $('<li>').text(item.name+' · '+(result.error==='color_profile'?colorError():result.error)).appendTo(errors.querySelector('ul'));
      }else{
       done.add(item.id);before+=result.before;after+=result.after;remaining+=result.left;
      }

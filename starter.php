@@ -15,18 +15,22 @@ function sb_starter_empty(){
     $config=configuration();
     if($config['pages']||$config['imprint']||get_option('ps_photos')||get_option('page_on_front')
         ||get_option('page_for_posts')||get_option('show_on_front')!=='posts')return false;
+    // Check unpublished and unregistered statuses immediately before publishing.
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WP_Query can skip hidden statuses and a stale result could permit unwanted demo content.
     $rows=$wpdb->get_results("SELECT ID,post_type,post_status,post_title,post_name FROM $wpdb->posts
         WHERE post_type IN ('page','post') AND post_status NOT IN ('trash','auto-draft') LIMIT 4");
     if($wpdb->last_error||!is_array($rows))return false;
+    // Compare against WordPress's own translated install fixtures, never our UI strings.
+    $core=get_translations_for_domain('default');
     foreach($rows as $item){
         $id=(int)$item->ID;
         if($item->post_type==='page' && $id===3 && $item->post_status==='draft'
             && $id===(int)get_option('wp_page_for_privacy_policy'))continue;
         if($item->post_status!=='publish')return false;
-        if($id===1 && $item->post_type==='post' && in_array($item->post_title,['Hello world!',__('Hello world!'),'Hallo Welt!'],true)
-            && in_array($item->post_name,['hello-world',__('hello-world'),'hallo-welt'],true))continue;
-        if($id===2 && $item->post_type==='page' && in_array($item->post_title,['Sample Page',__('Sample Page'),'Beispiel-Seite'],true)
-            && in_array($item->post_name,['sample-page',__('sample-page'),'beispiel-seite'],true))continue;
+        if($id===1 && $item->post_type==='post' && in_array($item->post_title,['Hello world!',$core->translate('Hello world!'),'Hallo Welt!'],true)
+            && in_array($item->post_name,['hello-world',$core->translate('hello-world'),'hallo-welt'],true))continue;
+        if($id===2 && $item->post_type==='page' && in_array($item->post_title,['Sample Page',$core->translate('Sample Page'),'Beispiel-Seite'],true)
+            && in_array($item->post_name,['sample-page',$core->translate('sample-page'),'beispiel-seite'],true))continue;
         return false;
     }
     return true;
@@ -35,7 +39,7 @@ function sb_starter_empty(){
 function sb_starter_panel(){
     if(!sb_starter_allowed())return;
     if(!sb_starter_empty()){
-        echo '<p>'.sb_i('Das Beispielportfolio ist nur für leere Websites ohne eigene Seiten oder Beiträge verfügbar.','The sample portfolio is available only on an empty website without your own pages or posts.').'</p>';
+        echo '<p>'.esc_html(sb_i('Das Beispielportfolio ist nur für leere Websites ohne eigene Seiten oder Beiträge verfügbar.','The sample portfolio is available only on an empty website without your own pages or posts.')).'</p>';
         return;
     }
     ?>
@@ -48,13 +52,13 @@ function sb_starter_panel(){
             <?php endforeach; ?>
         </div>
         <div>
-            <h3><?php echo sb_i('Mit einem Beispielportfolio starten','Start with a sample portfolio'); ?></h3>
-            <p><?php echo sb_i('Die neue Startseite zeigt 12 austauschbare Bilder. Im Menü findest du post1, post2 und post3 unter „Series“, außerdem About, News mit großen Bildern untereinander und Contact mit einem Formular.','Your new homepage shows 12 replaceable images. The menu includes post1, post2 and post3 under Series, plus About, a single-column News gallery and Contact with a form.'); ?></p>
-            <p><?php echo sb_i('Nachrichten gehen an die WordPress-Administrationsadresse. Ersetze den Blindtext im verlinkten Impressum vor der Nutzung.','Messages go to the WordPress administration email address. Replace the placeholder text in the linked legal notice before use.'); ?></p>
+            <h3><?php echo esc_html(sb_i('Mit einem Beispielportfolio starten','Start with a sample portfolio')); ?></h3>
+            <p><?php echo esc_html(sb_i('Die neue Startseite zeigt 12 austauschbare Bilder. Im Menü findest du post1, post2 und post3 unter „Series“, außerdem About, News mit großen Bildern untereinander und Contact mit einem Formular.','Your new homepage shows 12 replaceable images. The menu includes post1, post2 and post3 under Series, plus About, a single-column News gallery and Contact with a form.')); ?></p>
+            <p><?php echo esc_html(sb_i('Nachrichten gehen an die WordPress-Administrationsadresse. Ersetze den Blindtext im verlinkten Impressum vor der Nutzung.','Messages go to the WordPress administration email address. Replace the placeholder text in the linked legal notice before use.')); ?></p>
             <label><input required type="checkbox" name="publish" value="yes" autocomplete="off">
-                <?php echo sb_i('5 Seiten und 3 Beiträge jetzt veröffentlichen und die Startseite festlegen.','Publish 5 pages and 3 posts now and set the homepage.'); ?>
+                <?php echo esc_html(sb_i('5 Seiten und 3 Beiträge jetzt veröffentlichen und die Startseite festlegen.','Publish 5 pages and 3 posts now and set the homepage.')); ?>
             </label>
-            <button type="submit" class="button button-primary"><?php echo sb_i('Beispielportfolio veröffentlichen','Publish sample portfolio'); ?></button>
+            <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Beispielportfolio veröffentlichen','Publish sample portfolio')); ?></button>
         </div>
     </form>
     <?php
@@ -228,11 +232,11 @@ function sb_starter_create(){
 
 add_action('admin_post_ps_starter',static function(){
     check_admin_referer('ps_starter');
-    if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||($_POST['publish']??'')!=='yes'){
+    if(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']??''))!=='POST'||sanitize_text_field(wp_unslash($_POST['publish']??''))!=='yes'){
         wp_die(esc_html(sb_i('Bitte bestätige die Veröffentlichung.','Please confirm publication.')));
     }
     $result=sb_starter_create();
     if(is_wp_error($result))wp_die(esc_html($result->get_error_message()));
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&configured=1#setup'));
 });

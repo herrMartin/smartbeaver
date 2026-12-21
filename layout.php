@@ -39,12 +39,12 @@ function sb_ranges_ui($global,$prefix='',$custom=[],$home=false,$device='desktop
         $current=$custom[$key]??$global[$key];
         $name=$prefix?$prefix.'['.$key.']':$key;
         ?>
-        <div class="sb-slider" data-key="<?php echo $key; ?>" data-base="<?php echo (int)($prefix?$global[$key]:$default); ?>" data-unit="<?php echo $unit; ?>">
+        <div class="sb-slider" data-key="<?php echo esc_attr($key); ?>" data-base="<?php echo (int)($prefix?$global[$key]:$default); ?>" data-unit="<?php echo esc_attr($unit); ?>">
         <label style="display:block"><strong><?php echo esc_html($label); ?></strong>
-        <output style="float:right"><?php echo (int)$current.$unit; ?></output>
-        <input style="width:100%;margin:8px 0" type="range" min="<?php echo $min; ?>" max="<?php echo $max; ?>" value="<?php echo (int)$current; ?>" <?php if(!$prefix)echo 'name="'.$key.'"'; ?>></label>
-        <?php if($prefix): ?><input type="hidden" data-field="<?php echo $key; ?>" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($custom[$key]??''); ?>"><?php endif; ?>
-        <button type="button" class="button-link" data-standard><?php echo sb_i('Standard','Default'); ?> · <span></span></button>
+        <output style="float:right"><?php echo (int)$current.esc_html($unit); ?></output>
+        <input style="width:100%;margin:8px 0" type="range" min="<?php echo esc_attr($min); ?>" max="<?php echo esc_attr($max); ?>" value="<?php echo (int)$current; ?>" <?php if(!$prefix)echo 'name="'.esc_html($key).'"'; ?>></label>
+        <?php if($prefix): ?><input type="hidden" data-field="<?php echo esc_attr($key); ?>" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($custom[$key]??''); ?>"><?php endif; ?>
+        <button type="button" class="button-link" data-standard><?php echo esc_html(sb_i('Standard','Default')); ?> · <span></span></button>
         </div>
         <?php
     }
@@ -148,7 +148,7 @@ function sb_layout_values($fields,$kind){
             if(in_array('full',$list,true)||(count($list)>1&&array_intersect(['thumbnail','auto'],$list)))wp_die('Invalid sizes');
         }elseif(isset($ranges[$key])){
             [$min,$max]=$ranges[$key];
-            if(!ctype_digit($value)||(int)$value<$min||(int)$value>$max)wp_die(sb_i('Reglerwert prüfen.','Check slider value.'));
+            if(!ctype_digit($value)||(int)$value<$min||(int)$value>$max)wp_die(esc_html(sb_i('Reglerwert prüfen.','Check slider value.')));
         }elseif($key==='grid_home_clip'){
             if(!isset(sb_clips()[$value]))wp_die('Invalid clip');
         }elseif($key==='grid_home_cord'){
@@ -169,7 +169,7 @@ function sb_layout_values($fields,$kind){
             if(!in_array($value,['vw','px'],true))wp_die('Invalid unit');
         }else{
             $unit=$fields[str_starts_with($key,'grid_phone_')?'grid_phone_unit':'grid_wide_unit']??'px';
-            if(!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/D',$value)||(float)$value>($unit==='vw'?30:300))wp_die(sb_i('Bitte die Abstände prüfen.','Check the spacing values.'));
+            if(!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/D',$value)||(float)$value>($unit==='vw'?30:300))wp_die(esc_html(sb_i('Bitte die Abstände prüfen.','Check the spacing values.')));
         }
         $values[$key]=$value;
     }
@@ -180,37 +180,37 @@ function sb_grid_panel(){
     ?>
     <div class="hs-section" data-tab="grid">
     <div class="sb-layout-heading">
-    <h2><?php echo sb_i('Galerielayouts','Gallery layouts'); ?></h2>
+    <h2><?php echo esc_html(sb_i('Galerielayouts','Gallery layouts')); ?></h2>
     <div class="sb-layout-choice">
-    <button type="button" aria-controls="sb-home-panel" aria-pressed="true" data-jump-shuffle><?php echo sb_i('Startseite','Homepage'); ?></button>
-    <button type="button" aria-controls="sb-series-panel" aria-pressed="false"><?php echo sb_i('Serien','Series'); ?></button>
+    <button type="button" aria-controls="sb-home-panel" aria-pressed="true" data-jump-shuffle><?php echo esc_html(sb_i('Startseite','Homepage')); ?></button>
+    <button type="button" aria-controls="sb-series-panel" aria-pressed="false"><?php echo esc_html(sb_i('Serien','Series')); ?></button>
     </div></div>
-    <?php if(isset($_GET['grid_saved']))echo '<p role="status">'.sb_i('Galerieeinstellungen gespeichert.','Gallery settings saved.').'</p>'; ?>
+    <?php if(sb_admin_query_flag('grid_saved'))echo '<p role="status">'.esc_html(sb_i('Galerieeinstellungen gespeichert.','Gallery settings saved.')).'</p>'; ?>
     <form method="post" id="sb-grid" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('ps_grid'); ?><input type="hidden" name="action" value="ps_grid">
     <div class="sb-area-body" id="sb-series-panel" hidden>
     <div class="sb-tools">
-    <label><?php echo sb_i('Standardansicht','Default layout'); ?> <select name="grid_layout"><option value="masonry" <?php selected($vals['grid_layout'],'masonry'); ?>>Masonry</option><option value="grid" <?php selected($vals['grid_layout'],'grid'); ?>><?php echo sb_i('Raster','Grid'); ?></option></select></label>
-    <button class="button" type="button" data-try-series="all"><?php echo sb_i('Layout ausprobieren','Try layout'); ?></button>
+    <label><?php echo esc_html(sb_i('Standardansicht','Default layout')); ?> <select name="grid_layout"><option value="masonry" <?php selected($vals['grid_layout'],'masonry'); ?>>Masonry</option><option value="grid" <?php selected($vals['grid_layout'],'grid'); ?>><?php echo esc_html(sb_i('Raster','Grid')); ?></option></select></label>
+    <button class="button" type="button" data-try-series="all"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
-    <p><?php echo sb_i('Masonry behält die Bildformate bei. Das Raster zeigt quadratische Ausschnitte. Im Seiteneditor kannst du die Ansicht je Serie ändern.','Masonry keeps image proportions. Grid uses square thumbnails. Override the layout for each series in the page editor.'); ?></p>
-    <h3><?php echo sb_i('Spalten pro Gerät','Columns by device'); ?></h3>
-    <p><?php echo sb_i('Desktop ab 1.025 px, Tablet von 701 bis 1.024 px, Mobil bis 700 px. Tablet verwendet die Desktop-Abstände.','Desktop from 1025 px, tablet 701–1024 px, mobile up to 700 px. Tablets use desktop spacing.'); ?></p>
+    <p><?php echo esc_html(sb_i('Masonry behält die Bildformate bei. Das Raster zeigt quadratische Ausschnitte. Im Seiteneditor kannst du die Ansicht je Serie ändern.','Masonry keeps image proportions. Grid uses square thumbnails. Override the layout for each series in the page editor.')); ?></p>
+    <h3><?php echo esc_html(sb_i('Spalten pro Gerät','Columns by device')); ?></h3>
+    <p><?php echo esc_html(sb_i('Desktop ab 1.025 px, Tablet von 701 bis 1.024 px, Mobil bis 700 px. Tablet verwendet die Desktop-Abstände.','Desktop from 1025 px, tablet 701–1024 px, mobile up to 700 px. Tablets use desktop spacing.')); ?></p>
     <?php sb_ranges_ui($vals); ?>
-    <details class="sb-margins"><summary><?php echo sb_i('Ränder und Bildabstände','Margins and spacing'); ?></summary>
+    <details class="sb-margins"><summary><?php echo esc_html(sb_i('Ränder und Bildabstände','Margins and spacing')); ?></summary>
     <div class="sb-pair">
     <?php foreach(['wide'=>'Desktop','phone'=>sb_i('Handy','Phone')] as $device=>$name):
     $stem="grid_{$device}_"; ?>
-    <fieldset><legend><?php echo $name; ?></legend>
-    <label><?php echo sb_i('Einheit','Unit'); ?> <select name="<?php echo $stem; ?>unit">
-    <?php foreach(['px','vw'] as $unit)echo '<option '.selected($vals[$stem.'unit'],$unit,false).'>'.$unit.'</option>'; ?>
+    <fieldset><legend><?php echo esc_html($name); ?></legend>
+    <label><?php echo esc_html(sb_i('Einheit','Unit')); ?> <select name="<?php echo esc_attr($stem); ?>unit">
+    <?php foreach(['px','vw'] as $unit)echo '<option '.selected($vals[$stem.'unit'],$unit,false).'>'.esc_html($unit).'</option>'; ?>
     </select></label>
     <?php foreach(['top'=>sb_i('Oben','Top'),'right'=>sb_i('Rechts','Right'),'bottom'=>sb_i('Unten','Bottom'),'left'=>sb_i('Links','Left'),'x'=>sb_i('Spaltenabstand','Column gap'),'y'=>sb_i('Bildabstand vertikal','Vertical gap')] as $key=>$label): ?>
-    <label><?php echo $label; ?><input type="number" step="0.01" min="0" max="300" required name="<?php echo $stem.$key; ?>" value="<?php echo esc_attr($vals[$stem.$key]); ?>"></label>
+    <label><?php echo esc_html($label); ?><input type="number" step="0.01" min="0" max="300" required name="<?php echo esc_attr($stem).esc_html($key); ?>" value="<?php echo esc_attr($vals[$stem.$key]); ?>"></label>
     <?php endforeach; ?>
     <div class="sb-tools">
-    <button type="button" class="button" data-space="zero"><?php echo sb_i('Randlos','Edge to edge'); ?></button>
-    <button type="button" class="button" data-space="reset"><?php echo sb_i('Standard','Default'); ?></button></div>
+    <button type="button" class="button" data-space="zero"><?php echo esc_html(sb_i('Randlos','Edge to edge')); ?></button>
+    <button type="button" class="button" data-space="reset"><?php echo esc_html(sb_i('Standard','Default')); ?></button></div>
     </fieldset>
     <?php endforeach; ?></div>
     </details>
@@ -219,31 +219,31 @@ function sb_grid_panel(){
     sb_page_table($previews); ?>
     </div><div class="sb-area-body" id="sb-home-panel">
     <div class="sb-tools">
-    <label><strong><?php echo sb_i('Desktop und iPad im Querformat','Desktop and landscape iPad'); ?></strong>
+    <label><strong><?php echo esc_html(sb_i('Desktop und iPad im Querformat','Desktop and landscape iPad')); ?></strong>
     <select name="grid_home_style">
     <?php foreach(['table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered'),'line'=>sb_i('Wäscheleine','Clothesline'),'exhibition'=>'Exhibition'] as $value=>$label): ?>
-    <option value="<?php echo $value; ?>" <?php selected($vals['grid_home_style'],$value); ?>><?php echo esc_html($label); ?></option>
+    <option value="<?php echo esc_attr($value); ?>" <?php selected($vals['grid_home_style'],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>
-    <button type="button" class="button" id="sb-shuffle-preview"><?php echo sb_i('Layout ausprobieren','Try layout'); ?></button>
+    <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
-    <p data-table-note><?php echo sb_i('Auf dem freien Leuchttisch dürfen sich Fotos überlappen. Versetzte Reihen halten die Bilder getrennt.','Photos can overlap on the free light table. Staggered rows keep them separate.'); ?></p>
+    <p data-table-note><?php echo esc_html(sb_i('Auf dem freien Leuchttisch dürfen sich Fotos überlappen. Versetzte Reihen halten die Bilder getrennt.','Photos can overlap on the free light table. Staggered rows keep them separate.')); ?></p>
     <div data-line-settings hidden>
-    <p><?php echo sb_i('Wähle einen Clip und die Farbe der Leine. Auf dem Handy hängt jedes Foto an einer eigenen Leine.','Choose a clip and a line color. On phones, each print hangs from its own line.'); ?></p>
-    <label><strong><?php echo sb_i('Clip','Clip'); ?></strong>
+    <p><?php echo esc_html(sb_i('Wähle einen Clip und die Farbe der Leine. Auf dem Handy hängt jedes Foto an einer eigenen Leine.','Choose a clip and a line color. On phones, each print hangs from its own line.')); ?></p>
+    <label><strong><?php echo esc_html(sb_i('Clip','Clip')); ?></strong>
     <select name="grid_home_clip">
     <?php foreach(sb_clips() as $id=>$title): ?>
-    <option value="<?php echo $id; ?>" <?php selected($vals['grid_home_clip'],$id); ?>><?php echo esc_html($title); ?></option>
+    <option value="<?php echo esc_attr($id); ?>" <?php selected($vals['grid_home_clip'],$id); ?>><?php echo esc_html($title); ?></option>
     <?php endforeach; ?>
     </select></label>
     <div class="sb-tools sb-cord">
-    <label><strong><?php echo sb_i('Leinenfarbe','Line color'); ?></strong> <input type="color" name="grid_home_cord" value="<?php echo esc_attr($vals['grid_home_cord']); ?>"></label>
+    <label><strong><?php echo esc_html(sb_i('Leinenfarbe','Line color')); ?></strong> <input type="color" name="grid_home_cord" value="<?php echo esc_attr($vals['grid_home_cord']); ?>"></label>
     <?php foreach(['#343537'=>sb_i('Anthrazit','Charcoal'),'#817d75'=>sb_i('Steingrau','Stone grey'),'#b9bdbe'=>sb_i('Silbergrau','Silver grey'),'#ab9062'=>sb_i('Champagner','Champagne'),'#d7cdbb'=>sb_i('Leinen','Linen')] as $color=>$title): ?>
-    <button type="button" class="button" data-cord="<?php echo $color; ?>" style="--swatch:<?php echo $color; ?>"><?php echo esc_html($title); ?></button>
+    <button type="button" class="button" data-cord="<?php echo esc_attr($color); ?>" style="--swatch:<?php echo esc_attr($color); ?>"><?php echo esc_html($title); ?></button>
     <?php endforeach; ?>
     </div></div>
     <div data-exhibition hidden>
-    <p><?php echo sb_i('Exhibition zeigt die Fotos im Originalformat auf einer gemeinsamen Mittelachse. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition keeps original proportions and aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.'); ?></p>
+    <p><?php echo esc_html(sb_i('Exhibition zeigt die Fotos im Originalformat auf einer gemeinsamen Mittelachse. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition keeps original proportions and aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.')); ?></p>
     <div class="sb-tools">
     <?php foreach(sb_exhibition_fields() as $key=>[$title,$choices]): ?>
     <label><strong><?php echo esc_html($title); ?></strong>
@@ -261,21 +261,21 @@ function sb_grid_panel(){
         $density=$tablet?'grid_home_tabletdensity':'grid_home_density';
         $sizes=$tablet?[3,4,5]:[2,3,4];
         $labels=[sb_i('Groß','Large'),sb_i('Kompakt','Compact'),sb_i('Klein','Small')]; ?>
-    <section class="sb-vertical-layout sb-<?php echo $device; ?>-layout">
+    <section class="sb-vertical-layout sb-<?php echo esc_attr($device); ?>-layout">
     <div class="sb-tools">
-    <label><strong><?php echo $tablet?sb_i('iPad im Hochformat','Portrait iPad'):sb_i('Handy','Phone'); ?></strong>
-    <select name="<?php echo $field; ?>">
+    <label><strong><?php echo $tablet?esc_html(sb_i('iPad im Hochformat','Portrait iPad')):esc_html(sb_i('Handy','Phone')); ?></strong>
+    <select name="<?php echo esc_attr($field); ?>">
     <?php foreach(['auto'=>$tablet?sb_i('Wie Desktop','Use desktop layout'):sb_i('Einzelbilder untereinander','Single column'),'table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered')] as $value=>$label): ?>
-    <option value="<?php echo $value; ?>" <?php selected($vals[$field],$value); ?>><?php echo esc_html($label); ?></option>
+    <option value="<?php echo esc_attr($value); ?>" <?php selected($vals[$field],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>
-    <button type="button" class="button" id="sb-<?php echo $device; ?>-preview" hidden><?php echo $tablet?sb_i('iPad-Vorschau','iPad preview'):sb_i('Handy-Vorschau','Phone preview'); ?></button>
+    <button type="button" class="button" id="sb-<?php echo esc_attr($device); ?>-preview" hidden><?php echo $tablet?esc_html(sb_i('iPad-Vorschau','iPad preview')):esc_html(sb_i('Handy-Vorschau','Phone preview')); ?></button>
     </div>
-    <p data-layout-note aria-live="polite"><?php echo sb_i('Scrolle nach unten. Unten rechts wechselst du zwischen Leuchttisch und Einzelbildern.','Scroll down. Use the bottom-right button to switch between the light table and a single column.'); ?></p>
-    <label class="sb-density"><strong><?php echo sb_i('Bildgröße','Photo size'); ?></strong>
-    <select name="<?php echo $density; ?>">
+    <p data-layout-note aria-live="polite"><?php echo esc_html(sb_i('Scrolle nach unten. Unten rechts wechselst du zwischen Leuchttisch und Einzelbildern.','Scroll down. Use the bottom-right button to switch between the light table and a single column.')); ?></p>
+    <label class="sb-density"><strong><?php echo esc_html(sb_i('Bildgröße','Photo size')); ?></strong>
+    <select name="<?php echo esc_attr($density); ?>">
     <?php foreach($sizes as $i=>$value): ?>
-    <option value="<?php echo $value; ?>" <?php selected($vals[$density],$value); ?>><?php echo esc_html($labels[$i].' · '.$value.sb_i(' nebeneinander',' across')); ?></option>
+    <option value="<?php echo esc_attr($value); ?>" <?php selected($vals[$density],$value); ?>><?php echo esc_html($labels[$i].' · '.$value.sb_i(' nebeneinander',' across')); ?></option>
     <?php endforeach; ?>
     </select></label>
     <?php sb_ranges_ui($vals,'',[],true,$device); ?>
@@ -283,7 +283,7 @@ function sb_grid_panel(){
     <?php endforeach; ?>
     <?php sb_source_controls($vals,'home','',[],$previews); ?>
     </div>
-    <p><button class="button button-primary"><?php echo sb_i('Galerieeinstellungen speichern','Save gallery settings'); ?></button></p>
+    <p><button class="button button-primary"><?php echo esc_html(sb_i('Galerieeinstellungen speichern','Save gallery settings')); ?></button></p>
     </form></div>
     <?php
 }
@@ -294,62 +294,62 @@ function sb_link_panel(){
     <div class="sb-menu-stage"><div class="hs-menu-preview" aria-live="polite"></div></div>
     <div class="sb-sub-sample"></div>
     <fieldset class="sb-position">
-    <legend><?php echo sb_i('Menüposition','Menu position'); ?></legend>
+    <legend><?php echo esc_html(sb_i('Menüposition','Menu position')); ?></legend>
     <div class="sb-tools">
-    <label><?php echo sb_i('Ausrichtung','Alignment'); ?> <select name="menu_align">
-    <?php foreach(['center'=>sb_i('Mittig','Centered'),'right'=>sb_i('Rechts','Right')] as $key=>$title)echo '<option value="'.$key.'" '.selected($values['menu_align'],$key,false).'>'.$title.'</option>'; ?>
+    <label><?php echo esc_html(sb_i('Ausrichtung','Alignment')); ?> <select name="menu_align">
+    <?php foreach(['center'=>sb_i('Mittig','Centered'),'right'=>sb_i('Rechts','Right')] as $key=>$title)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_align'],$key,false).'>'.esc_html($title).'</option>'; ?>
     </select></label>
     <?php foreach([1120=>sb_i('Kompakt','Compact'),1360=>sb_i('Standard','Standard'),1600=>sb_i('Weit','Wide')] as $w=>$label): ?>
-    <button class="button" type="button" data-limit="<?php echo $w; ?>"><?php echo $label.' · '.$w.' px'; ?></button>
+    <button class="button" type="button" data-limit="<?php echo esc_attr($w); ?>"><?php echo esc_html($label).' · '.esc_html($w).' px'; ?></button>
     <?php endforeach; ?>
     </div>
-    <label class="sb-limit"><?php echo sb_i('Maximale Breite der Bedienelemente','Maximum control width'); ?>
+    <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Breite der Bedienelemente','Maximum control width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
-    <p><?php echo sb_i('Ab 701 px gilt die Breite für Logo und Menü auf allen SmartBeaver-Seiten sowie für Pfeile und Umschalter auf der Startseite. Die Galerie nutzt die volle Fensterbreite. Die Ausrichtung verschiebt nur das Menü.','From 701 px, this width applies to the logo and menu on all SmartBeaver pages and to the arrows and switch on the homepage. The gallery uses the full window width. Alignment only moves the menu.'); ?></p>
+    <p><?php echo esc_html(sb_i('Ab 701 px gilt die Breite für Logo und Menü auf allen SmartBeaver-Seiten sowie für Pfeile und Umschalter auf der Startseite. Die Galerie nutzt die volle Fensterbreite. Die Ausrichtung verschiebt nur das Menü.','From 701 px, this width applies to the logo and menu on all SmartBeaver pages and to the arrows and switch on the homepage. The gallery uses the full window width. Alignment only moves the menu.')); ?></p>
     </fieldset>
-    <h3><?php echo sb_i('Menüstil','Menu style'); ?></h3>
-    <div class="sb-looks" role="group" aria-label="<?php echo sb_i('Menüstil','Menu style'); ?>">
+    <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
+    <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">
     <?php foreach(['auto'=>sb_i('Automatisch','Automatic'),'glass'=>sb_i('Mattglas','Frosted glass'),'paper'=>sb_i('Papier','Paper'),'ink'=>sb_i('Tusche','Ink')] as $look=>$title): ?>
-    <button type="button" data-look="<?php echo $look; ?>"><span aria-hidden="true"><i></i></span><?php echo $title; ?></button>
+    <button type="button" data-look="<?php echo esc_attr($look); ?>"><span aria-hidden="true"><i></i></span><?php echo esc_html($title); ?></button>
     <?php endforeach; ?>
     </div>
     <div class="sb-tools sb-menu-options">
-    <label><?php echo sb_i('Menüfläche','Menu surface'); ?> <select name="menu_style">
-    <?php foreach(['auto'=>sb_i('Automatisch','Automatic'),'custom'=>sb_i('Eigener Stil','Custom')] as $key=>$text)echo '<option value="'.$key.'" '.selected($values['menu_style'],$key,false).'>'.$text.'</option>'; ?>
+    <label><?php echo esc_html(sb_i('Menüfläche','Menu surface')); ?> <select name="menu_style">
+    <?php foreach(['auto'=>sb_i('Automatisch','Automatic'),'custom'=>sb_i('Eigener Stil','Custom')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_style'],$key,false).'>'.esc_html($text).'</option>'; ?>
     </select></label>
-    <label><?php echo sb_i('Beschriftung','Labels'); ?> <select name="menu_wrap">
-    <?php foreach(['brackets'=>sb_i('[ Mit Klammern ]','[ With brackets ]'),'plain'=>sb_i('Ohne Klammern','Plain')] as $key=>$text)echo '<option value="'.$key.'" '.selected($values['menu_wrap'],$key,false).'>'.$text.'</option>'; ?>
+    <label><?php echo esc_html(sb_i('Beschriftung','Labels')); ?> <select name="menu_wrap">
+    <?php foreach(['brackets'=>sb_i('[ Mit Klammern ]','[ With brackets ]'),'plain'=>sb_i('Ohne Klammern','Plain')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_wrap'],$key,false).'>'.esc_html($text).'</option>'; ?>
     </select></label>
     </div>
-    <p data-nav-auto><?php echo sb_i('Automatisch passt die Schrift auf dem Leuchttisch an das Bild an. Wähle eine Vorlage, um Farben und Abstände zu ändern.','Automatic adapts text to the photo on the light table. Pick a preset to adjust colors and spacing.'); ?></p>
+    <p data-nav-auto><?php echo esc_html(sb_i('Automatisch passt die Schrift auf dem Leuchttisch an das Bild an. Wähle eine Vorlage, um Farben und Abstände zu ändern.','Automatic adapts text to the photo on the light table. Pick a preset to adjust colors and spacing.')); ?></p>
     <div data-nav-custom hidden>
     <div class="sb-tools">
     <?php foreach(['menu_paper'=>sb_i('Hintergrund','Background'),'menu_text'=>sb_i('Schrift','Text'),'menu_rule'=>sb_i('Rand','Border')] as $key=>$text): ?>
-    <label><input type="color" name="<?php echo $key; ?>" value="<?php echo esc_attr($values[$key]); ?>"> <?php echo $text; ?></label>
+    <label><input type="color" name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($values[$key]); ?>"> <?php echo esc_html($text); ?></label>
     <?php endforeach; ?>
     </div>
     <div class="sb-nav-ranges">
     <?php foreach(sb_nav_ranges() as $key=>[$min,$max,$base,$unit,$title]): ?>
-    <label><?php echo $title; ?><output></output><input type="range" min="<?php echo $min; ?>" max="<?php echo $max; ?>" name="<?php echo $key; ?>" data-menu-unit="<?php echo $unit; ?>" value="<?php echo (int)$values[$key]; ?>"></label>
+    <label><?php echo esc_html($title); ?><output></output><input type="range" min="<?php echo esc_attr($min); ?>" max="<?php echo esc_attr($max); ?>" name="<?php echo esc_attr($key); ?>" data-menu-unit="<?php echo esc_attr($unit); ?>" value="<?php echo (int)$values[$key]; ?>"></label>
     <?php endforeach; ?>
     </div>
-    <p><?php echo sb_i('Bei 0 % ist die Menüfläche transparent. Für gute Lesbarkeit behalten Untermenü und Handymenü mindestens 92 % Deckkraft.','At 0% the menu background is transparent. The submenu and mobile menu retain at least 92% opacity for readability.'); ?></p>
+    <p><?php echo esc_html(sb_i('Bei 0 % ist die Menüfläche transparent. Für gute Lesbarkeit behalten Untermenü und Handymenü mindestens 92 % Deckkraft.','At 0% the menu background is transparent. The submenu and mobile menu retain at least 92% opacity for readability.')); ?></p>
     </div>
-    <details class="sb-menu-marks"><summary><?php echo sb_i('Aktive Links und Mauszeiger','Active links and hover'); ?></summary>
+    <details class="sb-menu-marks"><summary><?php echo esc_html(sb_i('Aktive Links und Mauszeiger','Active links and hover')); ?></summary>
     <div class="sb-pair">
     <?php foreach(['nav'=>sb_i('Menü','Menu'),'body'=>sb_i('Sonstige Textlinks','Other text links')] as $group=>$title): ?>
-    <fieldset><legend><?php echo $title; ?></legend>
+    <fieldset><legend><?php echo esc_html($title); ?></legend>
     <?php foreach(['current'=>sb_i('Aktuelle Seite','Current page'),'hover'=>sb_i('Beim Darüberfahren','On hover')] as $state=>$label):$field=$group.'_'.$state; ?>
-    <label><?php echo $label; ?><select name="<?php echo $field; ?>">
-    <?php foreach(['none'=>sb_i('Keine','None'),'line'=>sb_i('Unterstreichen','Underline'),'bold'=>sb_i('Fett','Bold'),'mark'=>sb_i('Markieren','Highlight')] as $key=>$text)echo '<option value="'.$key.'" '.selected($values[$field],$key,false).'>'.$text.'</option>'; ?>
+    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($field); ?>">
+    <?php foreach(['none'=>sb_i('Keine','None'),'line'=>sb_i('Unterstreichen','Underline'),'bold'=>sb_i('Fett','Bold'),'mark'=>sb_i('Markieren','Highlight')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values[$field],$key,false).'>'.esc_html($text).'</option>'; ?>
     </select></label><?php endforeach; ?></fieldset><?php endforeach; ?>
-    <label><?php echo sb_i('Markierungsfarbe','Highlight color'); ?> <input type="color" name="mark_color" value="<?php echo esc_attr($values['mark_color']); ?>"></label>
+    <label><?php echo esc_html(sb_i('Markierungsfarbe','Highlight color')); ?> <input type="color" name="mark_color" value="<?php echo esc_attr($values['mark_color']); ?>"></label>
     </div></details></div>
     <?php
 }
 function sb_layout_css(){
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
-    $custom=apply_filters('ps_layout_preview',sb_page_config(get_queried_object_id()),get_queried_object_id());
+    $custom=sb_layout_preview_config(get_queried_object_id());
     $base=$grid;
     $grid=$custom+$grid;
     $layout=$grid['grid_layout'];
@@ -422,7 +422,7 @@ add_action('admin_post_ps_grid',static function(){
         clean_post_cache($id);
     }
     update_option('ps_grid',$global,false);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&grid_saved=1#'.(isset($values['sb_delivery'])?'images':'grid')));
 });
 
@@ -433,27 +433,28 @@ add_action('add_meta_boxes',static function($type,$post){
         wp_enqueue_script(BASE.'-columns',plugins_url('layout.js',__FILE__),['jquery'],sb_version(),true);
         $choice=get_post_meta($page->ID,'_ps_grid_layout',true);
         echo '<select name="ps_grid_override">';
-        foreach([''=>sb_i('Standard übernehmen','Use default'),'masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.$value.'" '.selected($choice,$value,false).'>'.$label.'</option>';
-        echo '</select><p>'.sb_i('Gilt für SmartBeaver-Seriengalerien. Die Startseite hat eine eigene Ansicht.','For SmartBeaver series galleries. The homepage has its own layout.').'</p>';
-        echo '<strong>'.sb_i('Spalten pro Gerät','Columns by device').'</strong>';
+        foreach([''=>sb_i('Standard übernehmen','Use default'),'masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.esc_attr($value).'" '.selected($choice,$value,false).'>'.esc_html($label).'</option>';
+        echo '</select><p>'.esc_html(sb_i('Gilt für SmartBeaver-Seriengalerien. Die Startseite hat eine eigene Ansicht.','For SmartBeaver series galleries. The homepage has its own layout.')).'</p>';
+        echo '<strong>'.esc_html(sb_i('Spalten pro Gerät','Columns by device')).'</strong>';
         sb_ranges_ui(get_option('ps_grid',[])+sb_grid_defaults(),'ps_columns',sb_page_config($page->ID));
         if(str_starts_with(role($page->ID),'series-')){
             $align=get_post_meta($page->ID,'_ps_align_menu',true);
             echo '<input type="hidden" name="ps_align_menu" value="0">';
-            echo '<p><label><input type="checkbox" name="ps_align_menu" value="1" '.checked($align,'1',false).'> '.sb_i('Einspaltige Galerie am Menü ausrichten','Align single-column gallery with menu').'</label></p>';
-            echo '<p class="description">'.sb_i('Bei einer Spalte ersetzen die Kanten von Überschrift und Menü die seitlichen Abstände. Auf dem Handy gilt der Menüknopf.','With one column, the heading and menu edges replace the side margins. On phones, the menu button sets the right edge.').'</p>';
+            echo '<p><label><input type="checkbox" name="ps_align_menu" value="1" '.checked($align,'1',false).'> '.esc_html(sb_i('Einspaltige Galerie am Menü ausrichten','Align single-column gallery with menu')).'</label></p>';
+            echo '<p class="description">'.esc_html(sb_i('Bei einer Spalte ersetzen die Kanten von Überschrift und Menü die seitlichen Abstände. Auf dem Handy gilt der Menüknopf.','With one column, the heading and menu edges replace the side margins. On phones, the menu button sets the right edge.')).'</p>';
         }
     },$type,'side','default',['__back_compat_meta_box'=>true]);
 },10,2);
 add_action('save_post',static function($id){
     if(get_post_type($id)!=='page'&&!str_starts_with(role($id),'series-'))return;
-    if(wp_is_post_revision($id)||wp_is_post_autosave($id)||!current_user_can('edit_post',$id)||!isset($_POST['ps_grid_nonce'],$_POST['ps_grid_override'])||!wp_verify_nonce(wp_unslash($_POST['ps_grid_nonce']),'ps_layout_'.$id))return;
-    if(isset($_POST['ps_columns'])&&is_array($_POST['ps_columns'])){
+    if(wp_is_post_revision($id)||wp_is_post_autosave($id)||!current_user_can('edit_post',$id)||!isset($_POST['ps_grid_override'])||!wp_verify_nonce(sb_post_text('ps_grid_nonce'),'ps_layout_'.$id))return;
+    $columns=sb_post_array('ps_columns');
+    if($columns){
         $saved=sb_page_config($id);
         unset($saved['grid_layout']);
         foreach(sb_ranges() as $key=>[$lo,$hi]){
-            if(!str_starts_with($key,'grid_cols_')||!isset($_POST['ps_columns'][$key]))continue;
-            $n=$_POST['ps_columns'][$key];
+            if(!str_starts_with($key,'grid_cols_')||!isset($columns[$key]))continue;
+            $n=$columns[$key];
             if($n==='')unset($saved[$key]);
             elseif(is_string($n)&&ctype_digit($n)&&(int)$n>=$lo&&(int)$n<=$hi)$saved[$key]=$n;
         }
@@ -463,7 +464,7 @@ add_action('save_post',static function($id){
         if($_POST['ps_align_menu']==='1')update_post_meta($id,'_ps_align_menu','1');
         elseif($_POST['ps_align_menu']==='0')delete_post_meta($id,'_ps_align_menu');
     }
-    $value=$_POST['ps_grid_override'];
+    $value=sb_post_text('ps_grid_override','invalid');
     if($value==='')delete_post_meta($id,'_ps_grid_layout');
     elseif(in_array($value,['grid','masonry'],true))update_post_meta($id,'_ps_grid_layout',$value);
 });
@@ -472,6 +473,10 @@ function sb_grid_pages(){
     $result=[];
     foreach(pages() as $key=>$id)if($id&&str_starts_with($key,'series-')&&role($id)===$key)$result[$id]=get_the_title($id);
     return $result;
+}
+function sb_layout_preview_config($id){
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Keep the established SmartBeaver layout-preview hook for compatibility.
+    return apply_filters('ps_layout_preview',sb_page_config($id),$id);
 }
 function sb_page_config($id){
     $custom=(array)get_post_meta($id,'_ps_grid_space',true);
@@ -488,39 +493,39 @@ function sb_custom($input,$global){
 function sb_page_table(&$previews=[]){
     $global=get_option('ps_grid',[])+sb_grid_defaults();
     ?>
-    <h3><?php echo sb_i('Serien und Abweichungen','Series and overrides'); ?></h3>
+    <h3><?php echo esc_html(sb_i('Serien und Abweichungen','Series and overrides')); ?></h3>
     <div class="sb-tools">
-    <button type="button" class="button" data-unify><?php echo sb_i('Standard auf alle Serien anwenden','Apply defaults to all series'); ?></button>
-    <button type="button" class="button-link" data-undo-unify hidden><?php echo sb_i('Rückgängig','Undo'); ?></button>
+    <button type="button" class="button" data-unify><?php echo esc_html(sb_i('Standard auf alle Serien anwenden','Apply defaults to all series')); ?></button>
+    <button type="button" class="button-link" data-undo-unify hidden><?php echo esc_html(sb_i('Rückgängig','Undo')); ?></button>
     <small data-unify-note aria-live="polite"></small>
     </div>
-    <p><?php echo sb_i('Leere Felder übernehmen den Standard oben. 0 entfernt den Abstand. Öffne eine Serie, um einzelne Werte zu ändern. Hervorgehobene Felder haben einen eigenen Wert.','Blank fields inherit the defaults above. Zero removes spacing. Expand a series to edit individual values. Highlighted fields have their own value.'); ?></p>
+    <p><?php echo esc_html(sb_i('Leere Felder übernehmen den Standard oben. 0 entfernt den Abstand. Öffne eine Serie, um einzelne Werte zu ändern. Hervorgehobene Felder haben einen eigenen Wert.','Blank fields inherit the defaults above. Zero removes spacing. Expand a series to edit individual values. Highlighted fields have their own value.')); ?></p>
     <?php foreach(sb_grid_pages() as $id=>$title):
       if(!current_user_can('edit_post',$id))continue;
       $custom=sb_page_config($id);$prefix='overrides['.$id.']';
     ?>
     <details class="sb-page-grid">
     <summary><?php echo esc_html($title); ?> <small></small></summary>
-    <input type="hidden" name="<?php echo $prefix; ?>[present]" value="1">
-    <label><?php echo sb_i('Ansicht','Layout'); ?> <select name="<?php echo $prefix; ?>[grid_layout]" data-field="grid_layout">
-    <option value=""><?php echo sb_i('Standard','Default'); ?></option>
-    <?php foreach(['masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.$value.'" '.selected($custom['grid_layout']??'',$value,false).'>'.$label.'</option>'; ?>
+    <input type="hidden" name="<?php echo esc_attr($prefix); ?>[present]" value="1">
+    <label><?php echo esc_html(sb_i('Ansicht','Layout')); ?> <select name="<?php echo esc_attr($prefix); ?>[grid_layout]" data-field="grid_layout">
+    <option value=""><?php echo esc_html(sb_i('Standard','Default')); ?></option>
+    <?php foreach(['masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.esc_attr($value).'" '.selected($custom['grid_layout']??'',$value,false).'>'.esc_html($label).'</option>'; ?>
     </select></label>
     <?php sb_ranges_ui($global,$prefix,$custom); sb_source_controls($global,role($id),$prefix,$custom,$previews); ?>
     <?php foreach(['wide'=>'Desktop','phone'=>sb_i('Handy','Phone')] as $device=>$name):
     $stem="grid_{$device}_"; ?>
-    <div class="sb-custom"><strong><?php echo $name; ?></strong>
-    <label><?php echo sb_i('Einheit','Unit'); ?><select data-field="<?php echo $stem; ?>unit" name="<?php echo $prefix.'['.$stem.'unit]'; ?>"><option value=""></option>
-    <?php foreach(['px','vw'] as $unit)echo '<option '.selected($custom[$stem.'unit']??'',$unit,false).'>'.$unit.'</option>'; ?>
+    <div class="sb-custom"><strong><?php echo esc_html($name); ?></strong>
+    <label><?php echo esc_html(sb_i('Einheit','Unit')); ?><select data-field="<?php echo esc_attr($stem); ?>unit" name="<?php echo esc_attr($prefix).'['.esc_html($stem).'unit]'; ?>"><option value=""></option>
+    <?php foreach(['px','vw'] as $unit)echo '<option '.selected($custom[$stem.'unit']??'',$unit,false).'>'.esc_html($unit).'</option>'; ?>
     </select></label>
     <?php foreach(['top'=>sb_i('Oben','Top'),'right'=>sb_i('Rechts','Right'),'bottom'=>sb_i('Unten','Bottom'),'left'=>sb_i('Links','Left'),'x'=>sb_i('Spaltenabstand','Column gap'),'y'=>sb_i('Vertikal','Vertical')] as $suffix=>$label):$key=$stem.$suffix; ?>
-    <label><?php echo $label; ?><input type="number" step="0.01" min="0" max="300" data-field="<?php echo $key; ?>" name="<?php echo $prefix.'['.$key.']'; ?>" value="<?php echo esc_attr($custom[$key]??''); ?>"></label>
+    <label><?php echo esc_html($label); ?><input type="number" step="0.01" min="0" max="300" data-field="<?php echo esc_attr($key); ?>" name="<?php echo esc_attr($prefix).'['.esc_html($key).']'; ?>" value="<?php echo esc_attr($custom[$key]??''); ?>"></label>
     <?php endforeach; ?>
     </div>
     <?php endforeach; ?>
     <div class="sb-tools">
-    <button class="button" type="button" data-try-series="<?php echo (int)$id; ?>"><?php echo sb_i('Diese Serie ausprobieren','Preview this series'); ?></button>
-    <button class="button" type="button" data-inherit><?php echo sb_i('Alles auf Standard setzen','Reset all to defaults'); ?></button>
+    <button class="button" type="button" data-try-series="<?php echo (int)$id; ?>"><?php echo esc_html(sb_i('Diese Serie ausprobieren','Preview this series')); ?></button>
+    <button class="button" type="button" data-inherit><?php echo esc_html(sb_i('Alles auf Standard setzen','Reset all to defaults')); ?></button>
     </div>
     </details>
     <?php endforeach;

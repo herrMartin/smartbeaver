@@ -1,0 +1,15 @@
+.sb-media-tools { max-width: 1180px; }
+.sb-media-tools summary { cursor: pointer; font-weight: 600; }
+.sb-media-tools iframe { display: block; width: 100%; height: 75vh; min-height: 480px; border: 1px solid #dcdcde; margin-top: 12px; }
+.sb-media-tools iframe:not([src]) { display: none; }
+html:has(body.sb-media-embedded) { padding-top: 0 !important; }
+body.sb-media-embedded #wpadminbar,
+body.sb-media-embedded #adminmenumain,
+body.sb-media-embedded #wpfooter,
+body.sb-media-embedded #screen-meta-links,
+body.sb-media-embedded #ps-studio .sb-nav-top { display: none; }
+body.sb-media-embedded #wpcontent,
+body.sb-media-embedded #wpbody-content,
+body.sb-media-embedded #ps-studio { margin: 0; padding: 8px; }
+body.sb-media-embedded #ps-studio .sb-sub { border-top: 0; }
+body.sb-media-embedded #ps-studio:not([data-tabs-ready]) .hs-section:not([data-tab="images"]) { display: none; }

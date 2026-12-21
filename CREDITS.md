@@ -24,3 +24,7 @@ The social icons are from [Bootstrap Icons 1.13.1](https://github.com/twbs/icons
 # SmartBeaver logo
 
 The original beaver mascot was created for SmartBeaver using OpenAI image generation. The logo and its icon variants are distributed under the plugin’s GPL-2.0-or-later license.
+
+# Color management
+
+`sRGB-v2-magic.icc` is part of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles) by saucecontrol, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

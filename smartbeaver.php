@@ -3,9 +3,11 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.7
+ * Version: 2.0.8
  * Update URI: https://smartbeaver.invalid/smartbeaver/
+ * Requires at least: 7.1
  * Requires PHP: 8.0
+ * Text Domain: smartbeaver
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
  *
@@ -17,6 +19,27 @@ require_once __DIR__.'/setup.php';
 require_once __DIR__.'/imprint-assistant.php';
 require_once __DIR__.'/starter-contact.php';
 const BASE = 'smartbeaver';
+function sb_clear_cache(){
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public cache invalidation hook provided by Breeze.
+    do_action('breeze_clear_all_cache');
+}
+function sb_admin_query_flag($key): bool {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status feedback; does not change settings.
+    return isset($_GET[$key]);
+}
+function sb_admin_query_text($key): string {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation and status information.
+    $value=isset($_GET[$key])&&is_string($_GET[$key])?sanitize_text_field(wp_unslash($_GET[$key])):'';
+    return $value;
+}
+function sb_post_text($key,$default=''): string {
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Write handlers verify their own action-specific nonces; the redirect filter only reads a navigation flag.
+    return isset($_POST[$key])&&is_string($_POST[$key])?sanitize_text_field(wp_unslash($_POST[$key])):$default;
+}
+function sb_post_array($key,?array $default=[]): ?array {
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The nonce-checked callers validate keys and nested values against their individual form schemas.
+    return isset($_POST[$key])&&is_array($_POST[$key])?wp_unslash($_POST[$key]):$default;
+}
 // Use the WordPress plugin header for the admin badge and all asset versions.
 function sb_version(){
     static $version;
@@ -32,7 +55,7 @@ function sb_frontend_script($name){
 }
 function sb_saved($url,$data=[]){
     // Avoid rendering the complete admin screen on every background save.
-    if(($_SERVER['HTTP_X_SMARTBEAVER_SAVE']??'')==='1'){
+    if(isset($_SERVER['HTTP_X_SMARTBEAVER_SAVE'])&&sanitize_text_field(wp_unslash($_SERVER['HTTP_X_SMARTBEAVER_SAVE']))==='1'){
         wp_send_json_success(['saved'=>true]+$data);
     }
     wp_safe_redirect($url);
@@ -117,9 +140,11 @@ function url($key) {
 }
 function link_to($key,$label='',$top=false) {
     $href = url($key);
-    $current=($href && get_queried_object_id()===pages()[$key]) ? ' aria-current="page"' : '';
-    if($top)$current.=' data-label="'.esc_attr($label).'"';
-    if ($href) echo '<a href="'.esc_url($href).'"'.$current.'>'.esc_html($label!==''?$label:get_the_title(pages()[$key])).'</a>';
+    if(!$href)return;
+    echo '<a href="'.esc_url($href).'"';
+    if(get_queried_object_id()===pages()[$key])echo ' aria-current="page"';
+    if($top)echo ' data-label="'.esc_attr($label).'"';
+    echo '>'.esc_html($label!==''?$label:get_the_title(pages()[$key])).'</a>';
 }
 function gallery_ids($key) {
     $saved=get_option('ps_photos',[]);
@@ -142,7 +167,7 @@ function save_galleries($new){
     }
     if(!update_option('ps_photos',$new,false))return get_option('ps_photos',[])===$new;
     if(isset(pages()['home']))clean_post_cache(pages()['home']);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     return true;
 }
 function series_keys() {
@@ -333,6 +358,7 @@ add_filter('template_include',static function($file) {
 function sb_studio_areas(){
     $areas=[
         'portfolio'=>['Portfolio',[
+            'import'=>sb_i('Bilder importieren','Import images'),
             'series'=>sb_i('Serien','Series'),
             'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order')
         ]],
@@ -386,13 +412,13 @@ add_action('admin_bar_init',static function(){
         $headings.='#wpadminbar #wp-admin-bar-smartbeaver-area-'.$area.'::before{content:'.wp_json_encode($title,JSON_HEX_TAG).'}';
     }
     wp_add_inline_style('admin-bar','
-        #wpadminbar li#wp-admin-bar-smartbeaver{display:block;margin-inline-start:10px}
-        #wpadminbar #wp-admin-bar-smartbeaver>.ab-item{padding-inline:10px}
+        #wpadminbar li#wp-admin-bar-smartbeaver{display:block;margin-inline:12px}
+        #wpadminbar #wp-admin-bar-smartbeaver>.ab-item{padding-inline:12px}
         #wpadminbar #wp-toolbar #wp-admin-bar-smartbeaver .ab-icon{display:grid;place-items:center;height:100%;margin:0;padding:0}
         #wpadminbar #wp-admin-bar-smartbeaver img{width:24px;height:24px;object-fit:contain}
         #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{
             grid-template-columns:repeat(2,1fr);column-gap:12px;padding:4px 8px 8px;box-sizing:border-box;
-            max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;right:0;left:auto
+            max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;inset-inline-start:0;inset-inline-end:auto
         }
         #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper[hidden]{display:none}
         #wpadminbar #wp-admin-bar-smartbeaver.hover>.ab-sub-wrapper:not([hidden]),
@@ -403,8 +429,8 @@ add_action('admin_bar_init',static function(){
         }
         #wpadminbar #wp-admin-bar-smartbeaver .ab-submenu a[aria-current]{font-weight:600;text-decoration:underline;text-underline-offset:3px}
         @media(max-width:782px){
-            #wpadminbar li#wp-admin-bar-smartbeaver{position:static}
-            #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{right:0;left:auto;width:min(100vw,520px);min-width:0}
+            #wpadminbar li#wp-admin-bar-smartbeaver{position:static;margin-inline:6px}
+            #wpadminbar #wp-admin-bar-smartbeaver>.ab-sub-wrapper{inset-inline-start:0;inset-inline-end:auto;width:min(100vw,520px);min-width:0}
             #wpadminbar #wp-admin-bar-smartbeaver .ab-submenu::before{padding-inline:16px}
         }
         @media(max-width:519px){
@@ -416,7 +442,6 @@ add_action('admin_bar_init',static function(){
         $url=admin_url('admin.php?page=ps-studio');
         $bar->add_node([
             'id'=>BASE,
-            'parent'=>'top-secondary',
             'href'=>$url,
             'title'=>'<span class="ab-icon" aria-hidden="true">'.$icon.'</span><span class="screen-reader-text">SmartBeaver</span>',
             'meta'=>['title'=>'SmartBeaver','menu_title'=>'SmartBeaver','tabindex'=>0]
@@ -431,7 +456,7 @@ add_action('admin_bar_init',static function(){
                 ]);
             }
         }
-    },PHP_INT_MAX);
+    },32);
 });
 if (is_admin()) require __DIR__.'/admin.php';
 

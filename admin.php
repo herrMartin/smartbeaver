@@ -9,6 +9,8 @@ require_once __DIR__.'/setup-assistant.php';
 require_once __DIR__.'/dashboard.php';
 require_once __DIR__.'/project-support.php';
 require_once __DIR__.'/attachment-tools.php';
+require_once __DIR__.'/media-settings.php';
+require_once __DIR__.'/image-import.php';
 add_action('admin_enqueue_scripts',static function(){
     if(!current_user_can('manage_options'))return;
     wp_add_inline_style('admin-menu', '#toplevel_page_ps-studio > a .wp-menu-image img {'
@@ -19,12 +21,19 @@ add_action('admin_menu',static function(){
     $top=add_menu_page('SmartBeaver','SmartBeaver','manage_options','ps-studio',__NAMESPACE__.'\\panel',$icon,3);
     $hook=add_media_page('SmartBeaver','SmartBeaver','manage_options',BASE,__NAMESPACE__.'\\panel');
     foreach([$top,$hook] as $screen) add_action('load-'.$screen, static function(){
+        if(sb_in_media_settings()){
+            add_filter('admin_body_class',static fn($class)=>$class.' sb-media-embedded');
+            sb_enqueue_media_settings();
+        }
         if(sb_in_customizer()){
             add_filter('admin_body_class',static fn($class)=>$class.' sb-customizer-studio');
             wp_enqueue_script(BASE.'-customizer',plugins_url('customizer.js',__FILE__),[],sb_version(),true);
             wp_enqueue_style(BASE.'-customizer',plugins_url('customizer.css',__FILE__),[],sb_version());
         }
         wp_enqueue_media();
+        sb_mcp_enqueue_admin();
+        if(!sb_in_media_settings())wp_enqueue_script(BASE.'-image-import',plugins_url('image-import.js',__FILE__),['media-editor'],sb_version(),true);
+        wp_enqueue_script(BASE.'-social-admin',plugins_url('social-profiles-admin.js',__FILE__),[],sb_version(),true);
         wp_enqueue_script(BASE.'-frames',plugins_url('studio.js',__FILE__),[],sb_version(),true);
         wp_enqueue_script(BASE.'-manager',plugins_url('manager.js',__FILE__),['ps-design',BASE.'-frames'],sb_version(),true);
         wp_enqueue_script(BASE.'-webp',plugins_url('webp.js',__FILE__),['jquery'],sb_version(),true);
@@ -37,27 +46,27 @@ add_action('admin_menu',static function(){
     });
 });
 add_action('admin_post_ps_save',static function(){
-    if (!current_user_can('manage_options')) wp_die(sb_text('Keine Berechtigung.'));
+    if (!current_user_can('manage_options')) wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_edit');
-    $selected=sb_gallery_changes(wp_unslash($_POST['photos']??null),$_POST['reset']??[],$_POST['gallery_revision']??'');
+    $selected=sb_gallery_changes(sb_post_array('photos',null),sb_post_array('reset'),sb_post_text('gallery_revision'));
     if(is_wp_error($selected))wp_die(esc_html($selected->get_error_message()),'',['response'=>409]);
     save_galleries($selected);
-    if(get_option('ps_photos',[])!==$selected)wp_die(sb_text('Speichern fehlgeschlagen. Bitte neu laden.'));
+    if(get_option('ps_photos',[])!==$selected)wp_die(esc_html(sb_text('Speichern fehlgeschlagen. Bitte neu laden.')));
     if(isset($_POST['caption_defaults'])){
         $fields=['series'=>isset($_POST['series']),'model'=>isset($_POST['model'])];
-        if(update_option('ps_caption_fields',$fields,false))do_action('breeze_clear_all_cache');
-        if(caption_settings()!==$fields)wp_die(sb_text('Einstellungen konnten nicht gespeichert werden.'));
+        if(update_option('ps_caption_fields',$fields,false))sb_clear_cache();
+        if(caption_settings()!==$fields)wp_die(esc_html(sb_text('Einstellungen konnten nicht gespeichert werden.')));
     }
     sb_saved(admin_url('admin.php?page=ps-studio&saved=1#photos'));
 });
 add_action('admin_post_ps_blur',static function(){
-    if (!current_user_can('manage_options')) wp_die(sb_text('Keine Berechtigung.'));
+    if (!current_user_can('manage_options')) wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_blur');
     $values=$before=panel_values();
     foreach(panel_controls() as $key=>[$label,$max]) {
         if(in_array($key,['pagefade','photofade','studiofade'],true)&&!array_key_exists($key,$_POST))continue;
-        $value=filter_var($_POST[$key]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>$max]]);
-        if ($value===false) wp_die(esc_html($label).' muss zwischen 0 und '.$max.' liegen.');
+        $value=filter_var(sb_post_text($key),FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>$max]]);
+        if ($value===false) wp_die(esc_html($label).' muss zwischen 0 und '.esc_html($max).' liegen.');
         $values[$key]=$value;
     }
     $new_cover=backdrop_input();
@@ -67,9 +76,9 @@ add_action('admin_post_ps_blur',static function(){
     $changed=update_option('ps_background',$values,false);
     if (($changed&&$values!==$before)||$cover_changed||$buttons_changed) {
         if(isset(pages()['home']))clean_post_cache(pages()['home']);
-        do_action('breeze_clear_all_cache');
+        sb_clear_cache();
     }
-    if (panel_values()!==$values) wp_die(sb_text('Die Einstellungen konnten nicht gespeichert werden.'));
+    if (panel_values()!==$values) wp_die(esc_html(sb_text('Die Einstellungen konnten nicht gespeichert werden.')));
     sb_saved(admin_url('admin.php?page=ps-studio&blur_saved=1#background'));
 });
 function sb_fade_fields($values,$photo){
@@ -89,18 +98,18 @@ function sb_fade_fields($values,$photo){
         ?>
         <fieldset class="sb-fade">
         <legend><?php echo esc_html($title); ?></legend>
-        <p id="hs-<?php echo $key; ?>-help"><?php echo esc_html($description); ?></p>
+        <p id="hs-<?php echo esc_attr($key); ?>-help"><?php echo esc_html($description); ?></p>
         <div class="sb-fade-choices">
         <?php foreach([0,$fast,$normal,$slow] as $i=>$ms): ?>
-        <button type="button" data-fade="<?php echo $ms; ?>" aria-pressed="<?php echo $ms===$value?'true':'false'; ?>"><?php echo esc_html($labels[$i]); ?><small><?php echo $ms; ?> ms</small></button>
+        <button type="button" data-fade="<?php echo esc_attr($ms); ?>" aria-pressed="<?php echo $ms===$value?'true':'false'; ?>"><?php echo esc_html($labels[$i]); ?><small><?php echo esc_html($ms); ?> ms</small></button>
         <?php endforeach; ?>
         </div>
         <div class="sb-fade-time">
-        <input type="range" min="0" max="<?php echo $max; ?>" step="1" id="hs-<?php echo $key; ?>" name="<?php echo $key; ?>" value="<?php echo $value; ?>" data-unit="ms" aria-label="<?php echo esc_attr($title.' · '.sb_i('Dauer in Millisekunden','Duration in milliseconds')); ?>" aria-describedby="hs-<?php echo $key; ?>-help">
-        <output for="hs-<?php echo $key; ?>"><?php echo $value; ?> ms</output>
+        <input type="range" min="0" max="<?php echo esc_attr($max); ?>" step="1" id="hs-<?php echo esc_attr($key); ?>" name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($value); ?>" data-unit="ms" aria-label="<?php echo esc_attr($title.' · '.sb_i('Dauer in Millisekunden','Duration in milliseconds')); ?>" aria-describedby="hs-<?php echo esc_attr($key); ?>-help">
+        <output for="hs-<?php echo esc_attr($key); ?>"><?php echo esc_html($value); ?> ms</output>
         </div>
         <button type="button" class="sb-fade-demo" aria-label="<?php echo esc_attr($title.' · '.sb_i('Vorschau abspielen','Play preview')); ?>">
-         <img alt="" src="<?php echo esc_url($photo); ?>"><span>▷ &nbsp;<?php echo sb_i('Vorschau abspielen','Play preview'); ?></span>
+         <img alt="" src="<?php echo esc_url($photo); ?>"><span>▷ &nbsp;<?php echo esc_html(sb_i('Vorschau abspielen','Play preview')); ?></span>
         </button>
         </fieldset>
     <?php endforeach;
@@ -112,12 +121,12 @@ function blur_panel(){
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="hs-blur-form">
     <input type="hidden" name="action" value="ps_blur">
     <?php wp_nonce_field('ps_blur'); ?>
-    <div class="sb-card"><span class="sb-mark">01 · <?php echo sb_i('Startseite ab 701 px Breite','Homepage from 701 px wide'); ?></span>
-    <h2><?php echo sb_i('Kontrast hinter den Bedienelementen','Contrast behind controls'); ?></h2>
-    <p><strong><?php echo sb_i('Beide Leuchttische, Wäscheleine und Raster','Both light tables, Clothesline and grid'); ?></strong><br>
-    <?php echo sb_i('Die Fläche hinter Logo, Pfeilen und Galerieschalter macht sie auf Fotos besser lesbar. Bei Exhibition bleibt nur das Logo hinterlegt.','The backdrop makes the logo, arrows and gallery switch easier to see over photos. In Exhibition only the logo keeps this backdrop.'); ?></p>
-    <p><strong><?php echo sb_i('Menü in allen Ansichten','Menu in all views'); ?></strong><br>
-    <?php echo sb_i('Die Vorschau zeigt den Menüstil „Automatisch“. Nur bei diesem Stil wirken die Regler auch auf das Menü. Andere Stile wie Mattglas bearbeitest du unter Website → Navigation.','The preview shows the Automatic menu. Only this menu style uses these controls. Edit other styles such as Frosted glass under Website → Navigation.'); ?></p>
+    <div class="sb-card"><span class="sb-mark">01 · <?php echo esc_html(sb_i('Startseite ab 701 px Breite','Homepage from 701 px wide')); ?></span>
+    <h2><?php echo esc_html(sb_i('Kontrast hinter den Bedienelementen','Contrast behind controls')); ?></h2>
+    <p><strong><?php echo esc_html(sb_i('Beide Leuchttische, Wäscheleine und Raster','Both light tables, Clothesline and grid')); ?></strong><br>
+    <?php echo esc_html(sb_i('Die Fläche hinter Logo, Pfeilen und Galerieschalter macht sie auf Fotos besser lesbar. Bei Exhibition bleibt nur das Logo hinterlegt.','The backdrop makes the logo, arrows and gallery switch easier to see over photos. In Exhibition only the logo keeps this backdrop.')); ?></p>
+    <p><strong><?php echo esc_html(sb_i('Menü in allen Ansichten','Menu in all views')); ?></strong><br>
+    <?php echo esc_html(sb_i('Die Vorschau zeigt den Menüstil „Automatisch“. Nur bei diesem Stil wirken die Regler auch auf das Menü. Andere Stile wie Mattglas bearbeitest du unter Website → Navigation.','The preview shows the Automatic menu. Only this menu style uses these controls. Edit other styles such as Frosted glass under Website → Navigation.')); ?></p>
     <div id="hs-blur-demo" style="<?php echo esc_attr(panel_vars()); ?>isolation:isolate;position:relative;display:flex;gap:22px;align-items:center;justify-content:center;height:138px;overflow:hidden;background:#333;color:white">
       <?php if($photo): ?><img alt="" src="<?php echo esc_url($photo); ?>" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.82"><?php endif; ?>
       <strong>[ SERIES ]</strong><strong>[ NEWS ]</strong><strong>[ ABOUT ]</strong>
@@ -141,36 +150,36 @@ function blur_panel(){
     <?php foreach(panel_controls() as $key=>[$label,$max,$default,$unit]): ?>
     <?php if(in_array($key,['pagefade','photofade','studiofade'],true))continue; ?>
     <?php if($key==='contrast'): ?>
-    <p><?php echo sb_i('Die Unschärfe wirkt nur innerhalb der Fläche. Um die Fläche auszuschalten, setze Unschärfe und Deckkraft auf 0.','Blur applies only inside the backdrop. Set both blur and opacity to 0 to turn it off.'); ?></p>
+    <p><?php echo esc_html(sb_i('Die Unschärfe wirkt nur innerhalb der Fläche. Um die Fläche auszuschalten, setze Unschärfe und Deckkraft auf 0.','Blur applies only inside the backdrop. Set both blur and opacity to 0 to turn it off.')); ?></p>
     </div>
-    <div class="sb-card"><span class="sb-mark">02 · <?php echo sb_i('SmartBeaver auf allen Geräten','SmartBeaver on all devices'); ?></span><?php backdrop_fields(); ?></div>
+    <div class="sb-card"><span class="sb-mark">02 · <?php echo esc_html(sb_i('SmartBeaver auf allen Geräten','SmartBeaver on all devices')); ?></span><?php backdrop_fields(); ?></div>
     <?php sb_switch_fields(); ?>
-    <div class="sb-card"><span class="sb-mark">04 · <?php echo sb_i('Website und Studio','Website and studio'); ?></span><h2>Übergänge</h2>
-    <p><?php echo sb_i('Wähle ein Tempo oder stelle die Dauer mit dem Regler ein. Bei „Aus“ oder reduzierter Bewegung am Gerät erscheint der Inhalt sofort.','Choose a speed or adjust the duration with the slider. Off or reduced motion on the device shows content immediately.'); ?></p>
+    <div class="sb-card"><span class="sb-mark">04 · <?php echo esc_html(sb_i('Website und Studio','Website and studio')); ?></span><h2>Übergänge</h2>
+    <p><?php echo esc_html(sb_i('Wähle ein Tempo oder stelle die Dauer mit dem Regler ein. Bei „Aus“ oder reduzierter Bewegung am Gerät erscheint der Inhalt sofort.','Choose a speed or adjust the duration with the slider. Off or reduced motion on the device shows content immediately.')); ?></p>
     <?php sb_fade_fields($values,$photo); ?>
-    <h3><?php echo sb_i('Kontrast und Navigation','Contrast and navigation'); ?></h3>
-    <p><?php echo sb_i('Der Farbwechsel bestimmt, wie schnell sich die Bedienelemente auf der Startseite an helle oder dunkle Fotos anpassen. Die Menüzeiten gelten auf allen SmartBeaver-Seiten.','The color transition sets how quickly homepage controls adapt to light or dark photos. Menu durations apply to all SmartBeaver pages.'); ?></p>
-    <p><?php echo sb_i('Bei 0 ms oder reduzierter Bewegung erfolgt der Wechsel sofort. Diese Regler ändern die Fotoanimation beim Wechsel ins Raster nicht.','Transitions are instant at 0 ms or with reduced motion. These controls do not affect the photo animation when switching to the grid.'); ?></p><?php endif; ?>
+    <h3><?php echo esc_html(sb_i('Kontrast und Navigation','Contrast and navigation')); ?></h3>
+    <p><?php echo esc_html(sb_i('Der Farbwechsel bestimmt, wie schnell sich die Bedienelemente auf der Startseite an helle oder dunkle Fotos anpassen. Die Menüzeiten gelten auf allen SmartBeaver-Seiten.','The color transition sets how quickly homepage controls adapt to light or dark photos. Menu durations apply to all SmartBeaver pages.')); ?></p>
+    <p><?php echo esc_html(sb_i('Bei 0 ms oder reduzierter Bewegung erfolgt der Wechsel sofort. Diese Regler ändern die Fotoanimation beim Wechsel ins Raster nicht.','Transitions are instant at 0 ms or with reduced motion. These controls do not affect the photo animation when switching to the grid.')); ?></p><?php endif; ?>
     <p class="hs-control">
-        <label for="hs-<?php echo $key; ?>"><?php echo esc_html($label); ?></label>
-        <input id="hs-<?php echo $key; ?>" name="<?php echo $key; ?>" type="range" min="0" max="<?php echo $max; ?>" step="1" value="<?php echo $values[$key]; ?>" data-unit="<?php echo $unit; ?>">
-        <output for="hs-<?php echo $key; ?>"><?php echo $values[$key].' '.$unit; ?></output>
-        <button type="button" class="button-link" data-reset="<?php echo $default; ?>" aria-label="<?php echo esc_attr($label.' zurücksetzen'); ?>">Standard</button>
+        <label for="hs-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label>
+        <input id="hs-<?php echo esc_attr($key); ?>" name="<?php echo esc_attr($key); ?>" type="range" min="0" max="<?php echo esc_attr($max); ?>" step="1" value="<?php echo esc_attr($values[$key]); ?>" data-unit="<?php echo esc_attr($unit); ?>">
+        <output for="hs-<?php echo esc_attr($key); ?>"><?php echo esc_html($values[$key]).' '.esc_html($unit); ?></output>
+        <button type="button" class="button-link" data-reset="<?php echo esc_attr($default); ?>" aria-label="<?php echo esc_attr($label.' zurücksetzen'); ?>">Standard</button>
     </p>
     <?php endforeach; ?>
     </div><div class="sb-save sb-wide">
-    <?php if(isset($_GET['blur_saved'])) echo '<span role="status">Gespeichert.</span>'; ?>
+    <?php if(sb_admin_query_flag('blur_saved')) echo '<span role="status">Gespeichert.</span>'; ?>
     <button type="submit" class="button button-primary">Änderungen speichern</button></div>
     </form>
     <?php
 }
 add_action('admin_post_ps_captions',static function(){
-    if (!current_user_can('manage_options')) wp_die(sb_text('Keine Berechtigung.'));
+    if (!current_user_can('manage_options')) wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_captions');
     $fields=['series'=>isset($_POST['series']),'model'=>isset($_POST['model'])];
     update_option('ps_caption_fields',$fields,false);
-    if (caption_settings()!==$fields) wp_die(sb_text('Einstellungen konnten nicht gespeichert werden.'));
-    do_action('breeze_clear_all_cache');
+    if (caption_settings()!==$fields) wp_die(esc_html(sb_text('Einstellungen konnten nicht gespeichert werden.')));
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&captions_saved=1#captions'));
 });
 function caption_panel(){
@@ -179,14 +188,14 @@ function caption_panel(){
     <details class="sb-captions"><summary>Bildunterschriften im Vollbild</summary>
     <input type="hidden" name="caption_defaults" value="1">
     <div class="sb-caption-body">
-    <div><p><?php echo sb_i('Was soll neben dem Bildzähler stehen? Diese Auswahl gilt für alle Galerien.','What should appear beside the photo counter? These defaults apply to all galleries.'); ?></p>
-    <?php if(isset($_GET['captions_saved'])) echo '<p role="status">Anzeige gespeichert.</p>'; ?>
+    <div><p><?php echo esc_html(sb_i('Was soll neben dem Bildzähler stehen? Diese Auswahl gilt für alle Galerien.','What should appear beside the photo counter? These defaults apply to all galleries.')); ?></p>
+    <?php if(sb_admin_query_flag('captions_saved')) echo '<p role="status">Anzeige gespeichert.</p>'; ?>
     <label><input type="checkbox" name="series" <?php checked($fields['series']); ?>> Serienname</label>　 
     <label><input type="checkbox" name="model" <?php checked($fields['model']); ?>> Modelname</label>
-    <p><?php echo sb_i('Fehlende Angaben bleiben leer. Einstellungen am einzelnen Foto haben Vorrang.','Missing names are omitted. Individual photo settings take priority.'); ?></p>
-    <a target="_blank" rel="noopener" href="<?php echo esc_url(admin_url('upload.php')); ?>"><?php echo sb_i('Namen in der Mediathek bearbeiten ↗','Edit names in the Media Library ↗'); ?></a></div>
+    <p><?php echo esc_html(sb_i('Fehlende Angaben bleiben leer. Einstellungen am einzelnen Foto haben Vorrang.','Missing names are omitted. Individual photo settings take priority.')); ?></p>
+    <a target="_blank" rel="noopener" href="<?php echo esc_url(admin_url('upload.php')); ?>"><?php echo esc_html(sb_i('Namen in der Mediathek bearbeiten ↗','Edit names in the Media Library ↗')); ?></a></div>
     <figure><img alt="" loading="lazy" src="<?php echo esc_url(plugins_url('preview-landscape.svg',__FILE__)); ?>">
-    <figcaption><?php echo sb_i('Beispiel','Example'); ?><output aria-live="polite"></output></figcaption></figure>
+    <figcaption><?php echo esc_html(sb_i('Beispiel','Example')); ?><output aria-live="polite"></output></figcaption></figure>
     </div></details>
     <?php
 }
@@ -213,16 +222,17 @@ add_filter('attachment_fields_to_save',static function($post,$attachment){
         if ($value==='') delete_post_meta($id,'_'.$field);
         else update_post_meta($id,'_'.$field,wp_slash($value));
     }
-    if ($changed) do_action('breeze_clear_all_cache');
+    if ($changed) sb_clear_cache();
     return $post;
 },10,2);
 add_action('admin_post_ps_navigation',static function(){
-    if(!current_user_can('manage_options'))wp_die(sb_text('Keine Berechtigung.'));
+    if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_navigation');
     $items=[];
+    $posted_order=sb_post_array('order');
     foreach(nav_layout() as $group=>$known){
-        $order=wp_unslash($_POST['order'][$group]??[]);
-        if(!is_array($order)||count($order)!==count($known)||array_diff(array_keys($known),$order))wp_die(sb_text('Menü unvollständig. Bitte neu laden.'));
+        $order=$posted_order[$group]??[];
+        if(!is_array($order)||count($order)!==count($known)||array_diff(array_keys($known),$order))wp_die(esc_html(sb_text('Menü unvollständig. Bitte neu laden.')));
         $items[$group]=[];
         foreach($order as $key)$items[$group][$key]=isset($_POST['visible'][$group][$key]);
     }
@@ -231,8 +241,8 @@ add_action('admin_post_ps_navigation',static function(){
     update_option('ps_layout',$items,false);
     if(isset($_POST['sticky_present']))update_option('ps_sticky_nav',isset($_POST['sticky_nav'])?'1':'0',false);
     if(isset($_POST['sharing_present']))update_option('ps_sharing_enabled',empty($_POST['sharing_enabled'])?'0':'1',false);
-    if(nav_layout()!==$items)wp_die(sb_text('Menü konnte nicht gespeichert werden.'));
-    do_action('breeze_clear_all_cache');
+    if(nav_layout()!==$items)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&menu_saved=1#navigation'));
 });
 function navigation_panel(){
@@ -247,28 +257,28 @@ function navigation_panel(){
     <p><label><input type="checkbox" name="sticky_nav" value="1" <?php checked(get_option('ps_sticky_nav','1'),'1'); ?>> <strong>Menü beim Scrollen oben halten</strong></label></p>
     <input type="hidden" name="sharing_present" value="1">
     <p><label><input type="checkbox" name="sharing_enabled" value="1" <?php checked(sb_sharing_enabled()); ?>> <strong><?php echo esc_html(sb_i('Teilen-Links auf Startseite und Seriengalerien anzeigen','Show share links on the homepage and series galleries')); ?></strong></label></p>
-    <?php if(isset($_GET['menu_saved'])) echo '<p role="status">Menü gespeichert.</p>'; ?>
-    <p><?php echo sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.'); ?></p>
+    <?php if(sb_admin_query_flag('menu_saved')) echo '<p role="status">Menü gespeichert.</p>'; ?>
+    <p><?php echo esc_html(sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.')); ?></p>
     <?php foreach(nav_layout() as $group=>$rows): ?>
-    <h3><?php if($group==='main')echo sb_i('Hauptmenü','Main menu');else echo sb_i('Untermenü','Submenu').' „<span data-menu-heading>'.esc_html(sb_menu_label('main','series')).'</span>“'; ?></h3>
-    <div class="hs-order" data-group="<?php echo $group; ?>">
+    <h3><?php if($group==='main')echo esc_html(sb_i('Hauptmenü','Main menu'));else echo esc_html(sb_i('Untermenü','Submenu')).' „<span data-menu-heading>'.esc_html(sb_menu_label('main','series')).'</span>“'; ?></h3>
+    <div class="hs-order" data-group="<?php echo esc_attr($group); ?>">
     <?php foreach($rows as $key=>$enabled):
         $label=sb_menu_default($group,$key);
         $context=($group==='main'?sb_i('Hauptmenü','Main menu'):sb_i('Untermenü','Submenu')).' · '.$label; ?>
     <div class="hs-row" data-item="<?php echo esc_attr($key); ?>">
         <span class="dashicons dashicons-menu" aria-hidden="true"></span>
-        <input type="hidden" name="order[<?php echo $group; ?>][]" value="<?php echo esc_attr($key); ?>">
-        <input type="checkbox" aria-label="<?php echo esc_attr(sb_i('Anzeigen','Show').' · '.$context); ?>" name="visible[<?php echo $group; ?>][<?php echo esc_attr($key); ?>]" value="1" <?php checked($enabled); ?>>
+        <input type="hidden" name="order[<?php echo esc_attr($group); ?>][]" value="<?php echo esc_attr($key); ?>">
+        <input type="checkbox" aria-label="<?php echo esc_attr(sb_i('Anzeigen','Show').' · '.$context); ?>" name="visible[<?php echo esc_attr($group); ?>][<?php echo esc_attr($key); ?>]" value="1" <?php checked($enabled); ?>>
         <div class="sb-menu-field">
-        <input type="text" class="sb-menu-name" name="menu_names[<?php echo $group; ?>][<?php echo esc_attr($key); ?>]" maxlength="80" autocomplete="off" aria-label="<?php echo esc_attr(sb_i('Menüname','Menu name').' · '.$context); ?>" placeholder="<?php echo esc_attr($label); ?>" value="<?php echo esc_attr($names[$group][$key]??''); ?>">
+        <input type="text" class="sb-menu-name" name="menu_names[<?php echo esc_attr($group); ?>][<?php echo esc_attr($key); ?>]" maxlength="80" autocomplete="off" aria-label="<?php echo esc_attr(sb_i('Menüname','Menu name').' · '.$context); ?>" placeholder="<?php echo esc_attr($label); ?>" value="<?php echo esc_attr($names[$group][$key]??''); ?>">
         <small hidden><?php echo esc_html(sb_i('Standard','Default').' · '.$label); ?></small>
         <?php $page=$targets['pages'][$key]??null; ?>
         <span class="sb-menu-target" data-page-title="<?php echo esc_attr($page['title']??''); ?>"><?php echo esc_html($key==='series'?sb_i('Öffnet das Untermenü · Keine eigene Seite','Opens the submenu · No page'):($page?sb_i('Seite','Page').' · '.sb_menu_summary($page):sb_i('Keine Seite verknüpft','No linked page'))); ?></span>
         <?php if($page&&!empty($names[$group][$key])&&$page['title']!==$names[$group][$key]): ?>
-        <button type="button" class="button-link" data-apply-name><?php echo sb_i('Diesen Namen als Seitentitel übernehmen','Use this name as the page title'); ?></button>
+        <button type="button" class="button-link" data-apply-name><?php echo esc_html(sb_i('Diesen Namen als Seitentitel übernehmen','Use this name as the page title')); ?></button>
         <?php endif; ?>
         </div>
-        <button type="button" class="button-link" data-clear-name hidden aria-label="<?php echo esc_attr(sb_i('Zurücksetzen','Reset').' · '.$context); ?>"><?php echo sb_i('Zurücksetzen','Reset'); ?></button>
+        <button type="button" class="button-link" data-clear-name hidden aria-label="<?php echo esc_attr(sb_i('Zurücksetzen','Reset').' · '.$context); ?>"><?php echo esc_html(sb_i('Zurücksetzen','Reset')); ?></button>
         <button type="button" class="button" data-dir="up" aria-label="<?php echo esc_attr($label); ?> nach oben">↑</button>
         <button type="button" class="button" data-dir="down" aria-label="<?php echo esc_attr($label); ?> nach unten">↓</button>
     </div>
@@ -280,7 +290,7 @@ function navigation_panel(){
 }
 function sb_pages_panel(){
     ?>
-    <h2><?php echo sb_i('Seiten','Pages'); ?></h2>
+    <h2><?php echo esc_html(sb_i('Seiten','Pages')); ?></h2>
     <?php
     $sections=['home'=>[],'series'=>[],'other'=>[]];
     foreach(pages() as $key=>$id)if($id&&role($id)===$key&&current_user_can('edit_post',$id)){
@@ -289,7 +299,7 @@ function sb_pages_panel(){
     }
     foreach(['home'=>sb_i('Startseite','Homepage'),'series'=>sb_i('Serien','Series'),'other'=>sb_i('Weitere Seiten','Other pages')] as $section=>$title):
         if(!$sections[$section])continue; ?>
-        <h3><?php echo $title; ?></h3>
+        <h3><?php echo esc_html($title); ?></h3>
         <?php foreach($sections[$section] as $key=>$id):
             $photos=$section==='other'?[]:gallery_ids($key);
             $published=get_post_status($id)==='publish';
@@ -298,15 +308,15 @@ function sb_pages_panel(){
             $thumb=$photos?wp_get_attachment_image($photos[0],'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'48px']):'';
         ?>
         <div class="sb-page-entry">
-            <div class="sb-page-thumb"><?php echo $thumb?:'<span aria-hidden="true" class="dashicons dashicons-media-document"></span>'; ?></div>
+            <div class="sb-page-thumb"><?php echo $thumb?wp_kses_post($thumb):'<span aria-hidden="true" class="dashicons dashicons-media-document"></span>'; ?></div>
             <div><strong><?php echo esc_html(get_the_title($id)); ?></strong>
             <small><?php echo esc_html($state.' · '.$path); ?></small></div>
             <div class="sb-tools">
             <?php if($section!=='other'): ?>
-            <button type="button" class="button-link" data-photos="<?php echo esc_attr($key); ?>" aria-label="<?php echo esc_attr(sb_i('Fotos bearbeiten','Manage photos').' · '.get_the_title($id)); ?>"><?php echo count($photos).' '.(count($photos)===1?sb_i('Foto','photo'):sb_i('Fotos','photos')); ?></button>
+            <button type="button" class="button-link" data-photos="<?php echo esc_attr($key); ?>" aria-label="<?php echo esc_attr(sb_i('Fotos bearbeiten','Manage photos').' · '.get_the_title($id)); ?>"><?php echo count($photos).' '.(count($photos)===1?esc_html(sb_i('Foto','photo')):esc_html(sb_i('Fotos','photos'))); ?></button>
             <?php endif; ?>
-            <a class="button" href="<?php echo esc_url(get_edit_post_link($id,'raw')); ?>"><?php echo sb_i('Bearbeiten','Edit'); ?></a>
-            <?php if($href=url($key)): ?><a class="button" href="<?php echo esc_url($href); ?>" target="_blank" rel="noopener"><?php echo $published?sb_i('Ansehen ↗','View ↗'):sb_i('Vorschau ↗','Preview ↗'); ?></a><?php endif; ?>
+            <a class="button" href="<?php echo esc_url(get_edit_post_link($id,'raw')); ?>"><?php echo esc_html(sb_i('Bearbeiten','Edit')); ?></a>
+            <?php if($href=url($key)): ?><a class="button" href="<?php echo esc_url($href); ?>" target="_blank" rel="noopener"><?php echo $published?esc_html(sb_i('Ansehen ↗','View ↗')):esc_html(sb_i('Vorschau ↗','Preview ↗')); ?></a><?php endif; ?>
             </div>
             <?php sb_featured_image_form($id,'pages'); ?>
         </div>
@@ -318,20 +328,22 @@ function panel(){
     ob_start(''.__NAMESPACE__.'\\sb_translate_markup');
     $areas=sb_studio_areas();
     $embedded=sb_in_customizer();
-    $start=$embedded?'grid':(isset($areas['setup'])?'setup':'background');
-    $start_area=$start==='setup'?'setup':'design';
-    echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.$start.'"'.($embedded?' data-customizer':'').'>';
-    sb_header();
-    if(isset($_GET['sb_done']))echo '<p role="status">'.sb_i('Änderung gespeichert.','Change saved.').'</p>';
+    $media=sb_in_media_settings();
+    if($media)$areas=array_intersect_key($areas,['optimize'=>true]);
+    $start=$media?'images':($embedded?'grid':(isset($areas['setup'])?'setup':'background'));
+    $start_area=$media?'optimize':($start==='setup'?'setup':'design');
+    echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.esc_attr($start).'"'.($embedded?' data-customizer':'').($media?' data-media-embed':'').'>';
+    if(!$media)sb_header();
+    if(sb_admin_query_flag('sb_done'))echo '<p role="status">'.esc_html(sb_i('Änderung gespeichert.','Change saved.')).'</p>';
     echo '<nav class="sb-nav" aria-label="SmartBeaver"><div class="sb-nav-top"><div class="sb-areas">';
     foreach($areas as $area=>[$title,$items]){
-        echo '<button type="button" class="sb-area" data-area="'.$area.'" aria-controls="sb-area-'.$area.'" aria-pressed="'.($area===$start_area?'true':'false').'">'.esc_html($title).'</button>';
+        echo '<button type="button" class="sb-area" data-area="'.esc_attr($area).'" aria-controls="sb-area-'.esc_attr($area).'" aria-pressed="'.($area===$start_area?'true':'false').'">'.esc_html($title).'</button>';
     }
     echo '</div></div>';
     foreach($areas as $area=>[$title,$items]){
         $direct=count($items)===1&&isset($items[$area]);
-        echo '<div class="sb-sub" id="sb-area-'.$area.'" data-group="'.$area.'"'.($direct?' data-direct style="display:none"':'').' role="group" aria-label="'.esc_attr($title).'"'.($area===$start_area?'':' hidden').'>';
-        foreach($items as $slug=>$label)echo '<a class="nav-tab'.($slug===$start?' nav-tab-active':'').'" href="#'.$slug.'"'.($slug===$start?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+        echo '<div class="sb-sub" id="sb-area-'.esc_attr($area).'" data-group="'.esc_attr($area).'"'.($direct?' data-direct style="display:none"':'').' role="group" aria-label="'.esc_attr($title).'"'.($area===$start_area?'':' hidden').'>';
+        foreach($items as $slug=>$label)echo '<a class="nav-tab'.($slug===$start?' nav-tab-active':'').'" href="#'.esc_attr($slug).'"'.($slug===$start?' aria-current="page"':'').'>'.esc_html($label).'</a>';
         echo '</div>';
     }
     echo '</nav><div class="hs-section" data-tab="setup">';
@@ -364,8 +376,11 @@ function panel(){
         echo '</div><div class="hs-section" data-tab="contact">';
         contact_panel();
     }
+    echo '</div><div class="hs-section" data-tab="import">';
+    sb_image_import_panel();
     echo '</div><div class="hs-section" data-tab="photos"><h2>Galerien &amp; Reihenfolge</h2>';
-    if(isset($_GET['saved'])) echo '<p role="status">Bildauswahl gespeichert.</p>';
+    echo '<p><a class="button" href="#import">'.esc_html(sb_i('Bilder importieren und verteilen','Import and place images')).'</a></p>';
+    if(sb_admin_query_flag('saved')) echo '<p role="status">Bildauswahl gespeichert.</p>';
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="ps_save">';
     wp_nonce_field('ps_edit');
     caption_panel();
@@ -379,8 +394,8 @@ function panel(){
       <circle cx="118" cy="27" r="8" fill="currentColor"/><circle cx="118" cy="27" r="12"/><path opacity=".5" d="M90 56l16-17 10 8 11-11 9 10v14H90z" fill="currentColor"/>
       <path d="M148 24v24h23m-28-19h23v24"/>
     </svg>
-    <div><strong><?php echo sb_i('Welcher Teil des Fotos soll sichtbar bleiben?','Which part of the photo should stay visible?'); ?></strong>
-    <p><?php echo sb_i('Öffne „Ausschnitt“ und markiere das Motiv. So bleibt es beim Zuschneiden möglichst im Bild. Original und Vollbild bleiben erhalten.','Open Crop and mark the subject to keep it in view when cropping. The original and full-screen view stay unchanged.'); ?></p></div>
+    <div><strong><?php echo esc_html(sb_i('Welcher Teil des Fotos soll sichtbar bleiben?','Which part of the photo should stay visible?')); ?></strong>
+    <p><?php echo esc_html(sb_i('Öffne „Ausschnitt“ und markiere das Motiv. So bleibt es beim Zuschneiden möglichst im Bild. Original und Vollbild bleiben erhalten.','Open Crop and mark the subject to keep it in view when cropping. The original and full-screen view stay unchanged.')); ?></p></div>
     </div>
     <?php
     $galleries=sb_gallery_snapshot();
@@ -397,7 +412,7 @@ function panel(){
                 $thumbs[$id]=wp_get_attachment_image($id,[75,75],false,['loading'=>'lazy','sizes'=>'75px']);
             }
             $image=$thumbs[$id];
-            echo '<label style="cursor:move" data-variants="'.esc_attr($variants).'" data-focused="'.(int)is_array(get_post_meta($id,'_ps_focus',true)).'"><input type="checkbox" checked value="'.absint($id).'">'.($image?:'#'.absint($id)).'</label>';
+            echo '<label style="cursor:move" data-variants="'.esc_attr($variants).'" data-focused="'.(int)is_array(get_post_meta($id,'_ps_focus',true)).'"><input type="checkbox" checked value="'.absint($id).'">'.($image?wp_kses_post($image):'#'.absint($id)).'</label>';
         }
         echo '</div><input type="hidden" name="photos['.esc_attr($k).']" value="'.esc_attr(implode(',',$ids)).'"><button type="button" class="button hs-add">Fotos hinzufügen</button> <label><input type="checkbox" name="reset['.esc_attr($k).']" value="1"> Galerie leeren</label></section>';
     }

@@ -6,30 +6,30 @@ function sb_tools(){
     ?>
     <div class="hs-section" data-tab="design">
     <?php sb_library_panel(); ?>
-    <h2><?php echo sb_i('Designvorlagen','Design presets'); ?></h2>
-    <?php if(isset($_GET['preset_saved']))echo '<p role="status">'.sb_i('Design gespeichert.','Design saved.').'</p>'; ?>
-    <p><?php echo sb_i('Exportiert die aktuellen Werte für Hintergrund, Übergänge, Galerieschalter, Menüposition, Linkstile, allgemeine Galerieabstände und die vier Hauptschriftregeln. Bilder, Schriftdateien, Seiten, Menüeinträge und Formulare bleiben auf dieser Website.','Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.'); ?></p>
-    <p><button type="button" class="button" id="sb-export"><?php echo sb_i('Vorlage exportieren','Export preset'); ?></button></p>
-    <p><?php echo sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die Theme-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.'); ?></p>
+    <h2><?php echo esc_html(sb_i('Designvorlagen','Design presets')); ?></h2>
+    <?php if(sb_admin_query_flag('preset_saved'))echo '<p role="status">'.esc_html(sb_i('Design gespeichert.','Design saved.')).'</p>'; ?>
+    <p><?php echo esc_html(sb_i('Exportiert die aktuellen Werte für Hintergrund, Übergänge, Galerieschalter, Menüposition, Linkstile, allgemeine Galerieabstände und die vier Hauptschriftregeln. Bilder, Schriftdateien, Seiten, Menüeinträge und Formulare bleiben auf dieser Website.','Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.')); ?></p>
+    <p><button type="button" class="button" id="sb-export"><?php echo esc_html(sb_i('Vorlage exportieren','Export preset')); ?></button></p>
+    <p><?php echo esc_html(sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die Theme-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.')); ?></p>
     <input type="file" id="sb-file" accept=".json,application/json">
     <p id="sb-file-status" role="status" hidden></p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="sb-apply">
     <input type="hidden" name="action" value="ps_preset">
     <?php wp_nonce_field('ps_preset'); ?>
     <input type="hidden" name="design">
-    <button class="button button-primary" disabled><?php echo sb_i('Vorlage anwenden','Apply preset'); ?></button>
+    <button class="button button-primary" disabled><?php echo esc_html(sb_i('Vorlage anwenden','Apply preset')); ?></button>
     </form></div>
-    <dialog id="sb-live" aria-label="<?php echo sb_i('Live-Vorschau','Live preview'); ?>">
+    <dialog id="sb-live" aria-label="<?php echo esc_attr(sb_i('Live-Vorschau','Live preview')); ?>">
     <div class="sb-tools">
-    <select aria-label="<?php echo sb_i('Seite','Page'); ?>">
+    <select aria-label="<?php echo esc_attr(sb_i('Seite','Page')); ?>">
     <?php foreach(pages() as $k=>$id)if($id&&role($id)===$k&&url($k)&&current_user_can('edit_post',$id)): ?>
     <option data-id="<?php echo (int)$id; ?>" data-home="<?php echo $k==='home'?'1':'0'; ?>" data-series="<?php echo str_starts_with($k,'series-')?'1':''; ?>" value="<?php echo esc_url(url($k)); ?>"><?php echo esc_html(get_the_title($id)); ?></option>
     <?php endif; ?>
     </select>
     <button type="button" class="button" data-width="1440" aria-pressed="true">Desktop</button>
     <button type="button" class="button" data-width="820" aria-pressed="false">Tablet</button>
-    <button type="button" class="button" data-width="390" aria-pressed="false"><?php echo sb_i('Handy','Phone'); ?></button>
-    <button type="button" class="button" id="sb-end"><?php echo sb_i('Schließen','Close'); ?></button>
+    <button type="button" class="button" data-width="390" aria-pressed="false"><?php echo esc_html(sb_i('Handy','Phone')); ?></button>
+    <button type="button" class="button" id="sb-end"><?php echo esc_html(sb_i('Schließen','Close')); ?></button>
     </div>
     <div class="sb-screen"><iframe name="sb-site-preview" title="SmartBeaver" sandbox="allow-scripts allow-same-origin"></iframe></div>
     <form target="sb-site-preview" method="post">
@@ -40,15 +40,16 @@ function sb_tools(){
     <?php
 }
 function sb_data($key){
-    $raw=$_POST[$key]??'';
-    $value=is_string($raw)&&strlen($raw)<=250000?json_decode(wp_unslash($raw),true,12):null;
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The calling handlers verify the nonce and validate the decoded JSON schema.
+    $raw=isset($_POST[$key])&&is_string($_POST[$key])?wp_unslash($_POST[$key]):'';
+    $value=strlen($raw)<=250000?json_decode($raw,true,12):null;
     if(!is_array($value))wp_die('Invalid data', '', ['response'=>400]);
     return $value;
 }
 function sb_library_cover($data){
     $id=absint($data['cover']??0);
     if($id&&(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)||get_post_status($id)==='trash')){
-        wp_die(sb_i('Hintergrundbild fehlt. Bitte die Vorlage prüfen.','Missing cover image. Check the preset.'));
+        wp_die(esc_html(sb_i('Hintergrundbild fehlt. Bitte die Vorlage prüfen.','Missing cover image. Check the preset.')));
     }
     return $id;
 }
@@ -156,15 +157,15 @@ add_action('admin_post_ps_preset',static function(){
     check_admin_referer('ps_preset');
     $settings=sb_design(false);
     foreach($settings as $key=>$value)update_option('ps_'.$key,$value,false);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     wp_safe_redirect(admin_url('admin.php?page=ps-studio&preset_saved=1#design'));
     exit;
 });
 add_action('template_redirect',static function(){
-    if(!isset($_POST['sb_nonce'])||!is_singular(['page','post'])||!role(get_queried_object_id()))return;
-    if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce(wp_unslash($_POST['sb_nonce']),'ps_preview'))wp_die('403');
-    if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
-    nocache_headers();
+    $nonce=sb_post_text('sb_nonce');
+    if($nonce===''||!is_singular(['page','post'])||!role(get_queried_object_id()))return;
+    if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce($nonce,'ps_preview'))wp_die('403');
+    sb_skip_page_cache();
     show_admin_bar(false);
     foreach(sb_design(true) as $key=>$value)add_filter('pre_option_ps_'.$key,static fn()=>$value);
     add_action('wp_footer',static function(){

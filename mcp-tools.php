@@ -111,7 +111,7 @@ function sb_mcp_update_settings($input){
         }
     }
     foreach($updates as $option=>$value)update_option($option,$value);
-    if($updates)do_action('breeze_clear_all_cache');
+    if($updates)sb_clear_cache();
     $after=sb_mcp_setting_values();
     foreach($changes as $field=>$value)if($after[$field]!==$value)return new \WP_Error('ps_mcp_save','One or more settings could not be saved.');
     return ['changed'=>array_keys(array_diff_assoc($after,$before)),'revision'=>hash('sha256',serialize($after))];
@@ -169,7 +169,7 @@ function sb_mcp_set_social($input){
     $profiles=get_option('ps_social_profiles',[]);
     if(isset($validated[$key]))$profiles[$key]=$validated[$key];
     else unset($profiles[$key]);
-    if(update_option('ps_social_profiles',$profiles,false))do_action('breeze_clear_all_cache');
+    if(update_option('ps_social_profiles',$profiles,false))sb_clear_cache();
     return get_option('ps_social_profiles',[])===$profiles
         ?['platform'=>$key,'configured'=>isset($profiles[$key])]
         :new \WP_Error('ps_mcp_save','Could not save the social profile.');

@@ -68,6 +68,7 @@ Under **Setup → Legal links**, select a page for your legal notice (*Impressum
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **Optimization → Cache & media library** can replace or delete files. Back up your uploads and database before using them.
 
 - **JPEG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original JPEGs. Confirming deletion removes only that set of private JPEG copies from the server.
+- **Color-managed WebP.** SmartBeaver converts tagged RGB and CMYK JPEGs to sRGB when the server supports ICC conversion through Imagick. With GD, it carries compatible RGB profiles into the WebP. CMYK files without a usable source profile or available color conversion remain JPEGs.
 - **Trash.** Pages and posts in the WordPress Trash are hidden from Studio and the gallery check. Restoring a series brings back its photo selection.
 
 ## Updates from GitHub

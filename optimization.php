@@ -14,30 +14,41 @@ function sb_core(){
 function sb_core_rev(){return hash('sha256',serialize([sb_core(),get_option('thumbnail_crop'),get_option('uploads_use_yearmonth_folders')]));}
 function sb_core_presets(){
     return [
-        'mobile'=>['title'=>sb_i('Für mobile Galerien','For mobile galleries'),'dimensions'=>[160,480,1280]],
-        'detail'=>['title'=>sb_i('Für größere Galerieansichten','For larger galleries'),'dimensions'=>[192,640,1600]],
+        'mobile'=>['title'=>sb_i('Für mobile Galerien','For mobile galleries'),'dimensions'=>SB_UPLOAD_SIZE_DEFAULTS],
+        'detail'=>['title'=>sb_i('Für größere Galerieansichten','For larger galleries'),'dimensions'=>[384,640,1600]],
     ];
 }
 function sb_core_form(){
     ?>
-    <h2><?php echo sb_i('WordPress-Standardgrößen','WordPress default sizes'); ?></h2>
-    <p><?php echo sb_i('Dieselben Werte findest du unter Einstellungen → Medien. Eine deaktivierte Größe wird bei neuen Uploads nicht erzeugt. SmartBeaver merkt sich die Maße. Gespeicherte Dateien kannst du getrennt unter Optimierung prüfen.','These values are shared with Settings → Media. Disabled sizes are skipped on new uploads. SmartBeaver remembers their dimensions. Review existing files separately under Optimization.'); ?></p>
+    <h3><?php echo esc_html(sb_i('Bildkopien für neue Uploads','Image copies for new uploads')); ?></h3>
+    <p id="sb-core-help"><?php echo esc_html(sb_i('WordPress erstellt beim Upload nur die hier aktivierten Größen. Bestehende Bilder werden dadurch nicht geändert.','WordPress creates only the enabled sizes when you upload an image. This leaves existing images unchanged.')); ?></p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('ps_core'); ?>
-    <input type="hidden" name="action" value="ps_core"><input type="hidden" name="revision" value="<?php echo sb_core_rev(); ?>">
-    <?php foreach(sb_core() as $key=>$size): ?>
-    <div class="sb-core">
-    <label><input type="checkbox" name="active[<?php echo $key; ?>]" value="1" <?php checked($size['active']); ?>> <strong><?php echo esc_html($size['name']); ?></strong></label>
-    <?php foreach(['w'=>sb_i('Breite','Width'),'h'=>sb_i('Höhe','Height')] as $axis=>$label): ?>
-    <label><?php echo $label; ?> <input type="number" min="0" max="32768" required name="<?php echo $axis.'['.$key.']'; ?>" value="<?php echo intval($size[$axis]); ?>"> px</label>
-    <?php endforeach; ?>
-    <?php if($key==='thumbnail'): ?><label><input type="checkbox" name="crop" value="1" <?php checked(get_option('thumbnail_crop')); ?>> <?php echo sb_i('Exakt zuschneiden','Crop to exact size'); ?></label><?php endif; ?>
-    </div>
-    <?php endforeach; ?>
-    <p><label><input type="checkbox" name="monthly" value="1" <?php checked(get_option('uploads_use_yearmonth_folders')); ?>> <?php echo sb_i('Uploads nach Jahr und Monat organisieren','Organize uploads by year and month'); ?></label></p>
-    <p><button class="button button-primary"><?php echo sb_i('Standardgrößen speichern','Save default sizes'); ?></button></p></form><hr>
-    <h3><?php echo sb_i('Größenvorschläge für SmartBeaver','Suggested sizes for SmartBeaver'); ?></h3>
-    <p><?php echo sb_i('Die Werte stehen für Vorschaubild, mittlere und große Kopie. Wähle die kompakteren Maße für typische mobile Galerien oder die größeren für detailreiche Ansichten.','The numbers are thumbnail, medium and large. Use the smaller sizes for typical mobile galleries or the larger sizes for more detailed previews.'); ?></p>
+    <input type="hidden" name="action" value="ps_core"><input type="hidden" name="revision" value="<?php echo esc_attr(sb_core_rev()); ?>">
+    <table class="sb-core-sizes" aria-describedby="sb-core-help">
+        <thead><tr>
+            <th scope="col"><?php echo esc_html(sb_i('Kopie erstellen','Create copy')); ?></th>
+            <th scope="col"><?php echo esc_html(sb_i('Breite (px)','Width (px)')); ?></th>
+            <th scope="col"><?php echo esc_html(sb_i('Höhe (px)','Height (px)')); ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach(sb_core() as $key=>$size): ?>
+            <tr>
+                <th scope="row"><label><input type="checkbox" name="active[<?php echo esc_attr($key); ?>]" value="1" <?php checked($size['active']); ?>> <?php echo esc_html($size['name']); ?></label></th>
+                <?php foreach(['w'=>sb_i('Breite','Width'),'h'=>sb_i('Höhe','Height')] as $axis=>$label): ?>
+                    <td><input type="number" min="0" max="32768" required
+                        aria-label="<?php echo esc_attr($size['name'].' · '.$label); ?>"
+                        name="<?php echo esc_attr($axis.'['.$key.']'); ?>" value="<?php echo intval($size[$axis]); ?>"></td>
+                <?php endforeach; ?>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p><label><input type="checkbox" name="crop" value="1" <?php checked(get_option('thumbnail_crop')); ?>> <?php echo esc_html(sb_i('Vorschaubild auf die eingetragenen Maße zuschneiden','Crop the thumbnail to the specified dimensions')); ?></label></p>
+    <p><label><input type="checkbox" name="monthly" value="1" <?php checked(get_option('uploads_use_yearmonth_folders')); ?>> <?php echo esc_html(sb_i('Neue Dateien in Jahres- und Monatsordnern ablegen','Store new files in year and month folders')); ?></label></p>
+    <p><button class="button button-primary"><?php echo esc_html(sb_i('Standardgrößen speichern','Save default sizes')); ?></button></p></form><hr>
+    <h3><?php echo esc_html(sb_i('Größenvorschläge für SmartBeaver','Suggested sizes for SmartBeaver')); ?></h3>
+    <p><?php echo esc_html(sb_i('Die Werte stehen für Vorschaubild, mittlere und große Kopie. Wähle die kompakteren Maße für typische mobile Galerien oder die größeren für detailreiche Ansichten.','The numbers are thumbnail, medium and large. Use the smaller sizes for typical mobile galleries or the larger sizes for more detailed previews.')); ?></p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('ps_core'); ?>
         <input type="hidden" name="action" value="ps_core"><input type="hidden" name="revision" value="<?php echo esc_attr(sb_core_rev()); ?>">
@@ -61,7 +72,7 @@ function sb_apply_core_preset($key,$revision){
         foreach($saved[$size] as $axis=>$value)update_option($size.'_size_'.$axis,$value);
     }
     update_option('ps_last_sizes',$saved,false);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     foreach(sb_core() as $size=>$values){
         if(!$values['active']||$values['w']!==$saved[$size]['w']||$values['h']!==$saved[$size]['h']){
             return new \WP_Error('media_save',sb_i('Die Bildgrößen konnten nicht vollständig gespeichert werden.','Could not save all image sizes.'));
@@ -73,27 +84,28 @@ function sb_apply_core_preset($key,$revision){
 function sb_save_core(){
     if(!current_user_can('manage_options'))wp_die('403');
     check_admin_referer('ps_core');
-    if(($_POST['revision']??'')!==sb_core_rev())wp_die(sb_i('Bitte neu laden.','Please reload.'));
+    $revision=sb_post_text('revision');
+    if($revision!==sb_core_rev())wp_die(esc_html(sb_i('Bitte neu laden.','Please reload.')));
     $saved=[];
     $preset=sanitize_key($_POST['preset']??'');
     if(isset(sb_core_presets()[$preset])){
-        $result=sb_apply_core_preset($preset,$_POST['revision']);
+        $result=sb_apply_core_preset($preset,$revision);
         if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['back_link'=>true]);
         sb_saved(admin_url('admin.php?page=ps-studio&core_saved=1#images'));
     }
     foreach(sb_core() as $key=>$size){
         foreach(['w','h'] as $axis){
-            $value=filter_var($_POST[$axis][$key]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>32768]]);
+            $value=filter_var(sb_post_array($axis)[$key]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>32768]]);
             if($value===false)wp_die('0–32768 px');
             $saved[$key][$axis]=$value;
         }
-        if(isset($_POST['active'][$key])&&!array_sum($saved[$key]))wp_die(sb_i('Bitte eine Breite oder Höhe eingeben.','Enter a width or height.'));
+        if(isset($_POST['active'][$key])&&!array_sum($saved[$key]))wp_die(esc_html(sb_i('Bitte eine Breite oder Höhe eingeben.','Enter a width or height.')));
     }
     update_option('ps_last_sizes',$saved,false);
     foreach($saved as $key=>$dims)foreach($dims as $axis=>$value)update_option($key.'_size_'.$axis,isset($_POST['active'][$key])?$value:0);
     update_option('thumbnail_crop',isset($_POST['crop'])?1:0);
     update_option('uploads_use_yearmonth_folders',isset($_POST['monthly'])?1:0);
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&core_saved=1#images'));
 }
 add_action('admin_post_ps_core',__NAMESPACE__.'\\sb_save_core');
@@ -107,31 +119,31 @@ function sb_disabled(){
 function sb_opt_panel(){
     ?>
     <div class="hs-section" data-tab="optimize" id="sb-opt" data-action="ps_opt" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_opt')); ?>">
-    <h2><?php echo sb_i('Optimierung','Optimization'); ?></h2>
+    <h2><?php echo esc_html(sb_i('Optimierung','Optimization')); ?></h2>
     <?php sb_page_cache_panel(); ?>
-    <h3><?php echo sb_i('Mediathek','Media library'); ?></h3>
-    <p><?php echo sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.'); ?></p>
-    <button class="button button-primary" data-mode="storage"><?php echo sb_i('Speicher berechnen','Calculate storage'); ?></button>
+    <h3><?php echo esc_html(sb_i('Mediathek','Media library')); ?></h3>
+    <p><?php echo esc_html(sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.')); ?></p>
+    <button class="button button-primary" data-mode="storage"><?php echo esc_html(sb_i('Speicher berechnen','Calculate storage')); ?></button>
     <div id="sb-totals"></div>
     <?php sb_webp_panel(); ?>
-    <h3><?php echo sb_i('Verwendung prüfen','Check usage'); ?></h3>
-    <p><?php echo sb_i('Geprüft werden unter anderem Seiten, Beiträge, Metadaten, Einstellungen und Galerien. Direkte Links von außen, individueller Code und eigene Plugin-Tabellen können fehlen. Prüfe jeden Treffer und erstelle vor dem Löschen ein Backup.','Checks include pages, posts, metadata, settings and galleries. External links, custom code and plugin tables may be missed. Review each result and make a backup before deleting.'); ?></p>
+    <h3><?php echo esc_html(sb_i('Verwendung prüfen','Check usage')); ?></h3>
+    <p><?php echo esc_html(sb_i('Geprüft werden unter anderem Seiten, Beiträge, Metadaten, Einstellungen und Galerien. Direkte Links von außen, individueller Code und eigene Plugin-Tabellen können fehlen. Prüfe jeden Treffer und erstelle vor dem Löschen ein Backup.','Checks include pages, posts, metadata, settings and galleries. External links, custom code and plugin tables may be missed. Review each result and make a backup before deleting.')); ?></p>
     <div class="sb-tools">
     <?php foreach(['unused'=>sb_i('Ungenutzte Medien','Unused media'),'pdf'=>'PDF','font'=>sb_i('Lokale Schriften','Local fonts'),'formats'=>sb_i('Andere Bildformate','Other image formats')] as $k=>$label): ?>
-    <button type="button" class="button" data-mode="<?php echo $k; ?>"><?php echo $label; ?></button>
+    <button type="button" class="button" data-mode="<?php echo esc_attr($k); ?>"><?php echo esc_html($label); ?></button>
     <?php endforeach; ?>
     </div>
-    <p><?php echo sb_i('Andere Bildformate zeigt alle Bilder außer JPG/JPEG, WebP und AVIF. Die Löschoption erscheint nur bei fehlendem Verwendungsnachweis. Bei Schriften bleiben aktive Familien sowie Theme- und Plugin-Dateien geschützt.','Other image formats lists images except JPG/JPEG, WebP and AVIF. Only items with no detected use can be deleted. Active font families and theme and plugin files are protected.'); ?></p>
-    <h3><?php echo sb_i('Deaktivierte Größen bereinigen','Clean up disabled sizes'); ?></h3>
+    <p><?php echo esc_html(sb_i('Andere Bildformate zeigt alle Bilder außer JPG/JPEG, WebP und AVIF. Die Löschoption erscheint nur bei fehlendem Verwendungsnachweis. Bei Schriften bleiben aktive Familien sowie Theme- und Plugin-Dateien geschützt.','Other image formats lists images except JPG/JPEG, WebP and AVIF. Only items with no detected use can be deleted. Active font families and theme and plugin files are protected.')); ?></p>
+    <h3><?php echo esc_html(sb_i('Deaktivierte Größen bereinigen','Clean up disabled sizes')); ?></h3>
     <?php if(sb_disabled()): ?>
-    <select aria-label="<?php echo sb_i('Deaktivierte Größe','Disabled size'); ?>"><?php foreach(sb_disabled() as $k=>$label)echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>'; ?></select>
-    <button class="button" data-mode="size"><?php echo sb_i('Kopien prüfen','Review copies'); ?></button>
-    <?php else: ?><p><?php echo sb_i('Keine deaktivierten Größen. Ändere die Auswahl unter Bildgrößen.','No disabled sizes. Change your selection under Image sizes.'); ?></p><?php endif; ?>
+    <select aria-label="<?php echo esc_attr(sb_i('Deaktivierte Größe','Disabled size')); ?>"><?php foreach(sb_disabled() as $k=>$label)echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>'; ?></select>
+    <button class="button" data-mode="size"><?php echo esc_html(sb_i('Kopien prüfen','Review copies')); ?></button>
+    <?php else: ?><p><?php echo esc_html(sb_i('Keine deaktivierten Größen. Ändere die Auswahl unter Bildgrößen.','No disabled sizes. Change your selection under Image sizes.')); ?></p><?php endif; ?>
     <p id="sb-opt-info" role="status" hidden></p>
-    <button class="button" id="sb-halt" hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    <button class="button" id="sb-halt" hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
     <div class="sb-tools" id="sb-selection" hidden>
-    <label><input type="checkbox"> <?php echo sb_i('Alle verfügbaren Treffer auswählen','Select all eligible results'); ?></label>
-    <button type="button" class="button sb-danger" disabled><?php echo sb_i('Auswahl löschen','Delete selected'); ?></button>
+    <label><input type="checkbox"> <?php echo esc_html(sb_i('Alle verfügbaren Treffer auswählen','Select all eligible results')); ?></label>
+    <button type="button" class="button sb-danger" disabled><?php echo esc_html(sb_i('Auswahl löschen','Delete selected')); ?></button>
     <strong></strong></div>
     <div id="sb-opt-list"></div>
     </div>
@@ -150,26 +162,30 @@ function sb_files($id){
     foreach((array)get_post_meta($id,'_wp_attachment_backup_sizes',true) as $size)$add($size['file']??'','backup');
     return $files;
 }
-function sb_match_sql($sql,...$args){
-    global $wpdb;
-    $hit=$wpdb->get_var($wpdb->prepare($sql,...$args));
-    return $wpdb->last_error!==''||$hit!==null;
-}
 function sb_used($term,$id=0,$number=false,$font=false){
     global $wpdb;
     $pattern=$number?'(^|[^0-9])'.intval($term).'([^0-9]|$)':'%'.$wpdb->esc_like((string)$term).'%';
-    $op=$number?'REGEXP':'LIKE';
-    $exclude=$font?" AND post_type NOT IN ('wp_font_face','wp_font_family')":'';
-    if(sb_match_sql("SELECT ID FROM $wpdb->posts WHERE ID<>%d AND post_type<>'revision' $exclude AND (post_content $op %s OR post_excerpt $op %s) LIMIT 1",$id,$pattern,$pattern))return true;
-    $skip=$font?" AND meta_key<>'_wp_font_face_file'":'';
-    if(sb_match_sql("SELECT meta_id FROM $wpdb->postmeta WHERE post_id<>%d $skip AND meta_key NOT IN ('_edit_lock','_edit_last') ".($number?"AND meta_key NOT IN ('_wp_attachment_metadata','_wp_attachment_backup_sizes') ":'')."AND meta_value $op %s LIMIT 1",$id,$pattern))return true;
-    if(sb_match_sql("SELECT option_id FROM $wpdb->options WHERE option_name NOT LIKE %s AND option_name NOT LIKE %s AND option_name NOT IN ('ps_local_faces','hs_local_faces','ps_local_faces') AND option_value $op %s LIMIT 1",'_transient_%','_site_transient_%',$pattern))return true;
-    foreach([$wpdb->termmeta,$wpdb->usermeta] as $table)if(sb_match_sql("SELECT 1 FROM $table WHERE meta_value $op %s LIMIT 1",$pattern))return true;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Scan content and excerpts together against freshly saved data before deleting a media file.
+    $hit=$wpdb->get_var($wpdb->prepare("SELECT ID FROM %i WHERE ID<>%d AND post_type<>'revision' AND (%d=0 OR post_type NOT IN ('wp_font_face','wp_font_family')) AND (CASE WHEN %d=1 THEN post_content REGEXP %s OR post_excerpt REGEXP %s ELSE post_content LIKE %s OR post_excerpt LIKE %s END) LIMIT 1",$wpdb->posts,$id,(int)$font,(int)$number,$pattern,$pattern,$pattern,$pattern));
+    if($wpdb->last_error!==''||$hit!==null)return true;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Search all eligible metadata without loading entire serialized post records or relying on stale deletion checks.
+    $hit=$wpdb->get_var($wpdb->prepare("SELECT meta_id FROM %i WHERE post_id<>%d AND (%d=0 OR meta_key<>'_wp_font_face_file') AND meta_key NOT IN ('_edit_lock','_edit_last') AND (%d=0 OR meta_key NOT IN ('_wp_attachment_metadata','_wp_attachment_backup_sizes')) AND (CASE WHEN %d=1 THEN meta_value REGEXP %s ELSE meta_value LIKE %s END) LIMIT 1",$wpdb->postmeta,$id,(int)$font,(int)$number,(int)$number,$pattern,$pattern));
+    if($wpdb->last_error!==''||$hit!==null)return true;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The Options API cannot search serialized values in the options table; deletion requires current results.
+    $hit=$wpdb->get_var($wpdb->prepare("SELECT option_id FROM %i WHERE option_name NOT LIKE %s AND option_name NOT LIKE %s AND option_name NOT IN ('ps_local_faces','hs_local_faces') AND (CASE WHEN %d=1 THEN option_value REGEXP %s ELSE option_value LIKE %s END) LIMIT 1",$wpdb->options,$wpdb->esc_like('_transient_').'%',$wpdb->esc_like('_site_transient_').'%',(int)$number,$pattern,$pattern));
+    if($wpdb->last_error!==''||$hit!==null)return true;
+    foreach([$wpdb->termmeta,$wpdb->usermeta] as $table){
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Both identifiers come from wpdb; these fresh lookups protect references outside posts.
+        $hit=$wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE (CASE WHEN %d=1 THEN meta_value REGEXP %s ELSE meta_value LIKE %s END) LIMIT 1',$table,(int)$number,$pattern,$pattern));
+        if($wpdb->last_error!==''||$hit!==null)return true;
+    }
     return false;
 }
 function sb_shared($path,$id){
     global $wpdb;
-    return sb_match_sql("SELECT meta_id FROM $wpdb->postmeta WHERE post_id<>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND meta_value LIKE %s LIMIT 1",$id,'%'.$wpdb->esc_like(wp_basename($path)).'%');
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Re-check shared references immediately before a file can be replaced.
+    $hit=$wpdb->get_var($wpdb->prepare("SELECT meta_id FROM %i WHERE post_id<>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND meta_value LIKE %s LIMIT 1",$wpdb->postmeta,$id,'%'.$wpdb->esc_like(wp_basename($path)).'%'));
+    return $wpdb->last_error!==''||$hit!==null;
 }
 function sb_stamp($type,$id,$key,$paths){
     $list=[];
@@ -319,8 +335,8 @@ add_action('wp_ajax_ps_opt',static function(){
     $key=sanitize_key($_POST['key']??'');
     if(!in_array($mode,['unused','pdf','formats','storage','font','size'],true))wp_send_json_error('invalid',400);
     if(isset($_POST['remove'])){
-        if($mode==='storage'||($_POST['confirm']??'')!=='delete'||!sb_opt_remove($mode,sanitize_key($_POST['remove']),$key,$_POST['ticket']??''))wp_send_json_error('protected',409);
-        if(!empty($_POST['last']))do_action('breeze_clear_all_cache');
+        if($mode==='storage'||sb_post_text('confirm')!=='delete'||!sb_opt_remove($mode,sanitize_key(sb_post_text('remove')),$key,sb_post_text('ticket')))wp_send_json_error('protected',409);
+        if(!empty($_POST['last']))sb_clear_cache();
         wp_send_json_success(true);
     }
     if($mode==='font'){
@@ -403,8 +419,10 @@ function sb_replace_large($id,$ticket){
         if(!hash_equals(sb_stamp('large',$id,'',$files),$ticket))return false;
         foreach($files as $kind=>$file){
             $bak=$file.'.'.wp_generate_password(24,false).'.bak';
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- The validated files are on the same filesystem; the backup must be moved atomically.
             if(!rename($file,$bak))return false;
             $moved[$kind]=$bak;
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Use an atomic move without WP_Filesystem_Direct's copy-and-delete fallback.
             if(!rename($pending[$kind],$file))return false;
             unset($pending[$kind]);
         }
@@ -415,6 +433,7 @@ function sb_replace_large($id,$ticket){
     }finally{
         foreach($moved as $kind=>$bak){
             if($ok)wp_delete_file_from_directory($bak,dirname($bak));
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Restore the validated backup atomically on rollback.
             else rename($bak,$files[$kind]);
         }
         foreach($pending as $file)wp_delete_file_from_directory($file,dirname($file));

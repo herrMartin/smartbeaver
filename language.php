@@ -20,19 +20,19 @@ function sb_dock_fields($cfg){
     $defaults=sb_dock_defaults();
     $corners=['tl'=>'↖ '.sb_i('Oben links','Top left'),'tr'=>'↗ '.sb_i('Oben rechts','Top right'),'bl'=>'↙ '.sb_i('Unten links','Bottom left'),'br'=>'↘ '.sb_i('Unten rechts','Bottom right')];
     ?>
-    <h3><?php echo sb_i('Position am Desktop','Desktop position'); ?></h3>
-    <p><?php echo sb_i('Pfeile und Umschalter bleiben innerhalb der Breite aus „Website → Navigation“. Mit 3 % liegen sie auf Höhe der seitlichen Kopfzeilenränder. Größere Werte rücken sie weiter nach innen. Der obere Abstand beginnt unter der Kopfzeile. Auf dem Handy und dem iPad im Hochformat sitzt der Schalter bei beiden Leuchttischen immer unten rechts.','Arrows and switch stay within the width set in Website → Navigation. At 3% they align with the header edges. Higher values move them inward. Top offsets start below the header. Both vertical light tables keep the switch at the bottom right on phones and portrait iPads.'); ?></p>
+    <h3><?php echo esc_html(sb_i('Position am Desktop','Desktop position')); ?></h3>
+    <p><?php echo esc_html(sb_i('Pfeile und Umschalter bleiben innerhalb der Breite aus „Website → Navigation“. Mit 3 % liegen sie auf Höhe der seitlichen Kopfzeilenränder. Größere Werte rücken sie weiter nach innen. Der obere Abstand beginnt unter der Kopfzeile. Auf dem Handy und dem iPad im Hochformat sitzt der Schalter bei beiden Leuchttischen immer unten rechts.','Arrows and switch stay within the width set in Website → Navigation. At 3% they align with the header edges. Higher values move them inward. Top offsets start below the header. Both vertical light tables keep the switch at the bottom right on phones and portrait iPads.')); ?></p>
     <?php foreach(['mode'=>sb_i('Galerieschalter','Gallery switch'),'arrows'=>sb_i('Galeriepfeile','Gallery arrows')] as $group=>$label):
       $key=$group.'_corner'; ?>
-      <fieldset class="sb-dock"><legend><?php echo $label; ?></legend>
-      <label><?php echo sb_i('Ecke','Corner'); ?> <select name="switch[<?php echo $key; ?>]" data-default="<?php echo $defaults[$key]; ?>">
-      <?php foreach($corners as $code=>$text)echo '<option value="'.$code.'" '.selected($cfg[$key],$code,false).'>'.esc_html($text).'</option>'; ?>
+      <fieldset class="sb-dock"><legend><?php echo esc_html($label); ?></legend>
+      <label><?php echo esc_html(sb_i('Ecke','Corner')); ?> <select name="switch[<?php echo esc_attr($key); ?>]" data-default="<?php echo esc_attr($defaults[$key]); ?>">
+      <?php foreach($corners as $code=>$text)echo '<option value="'.esc_attr($code).'" '.selected($cfg[$key],$code,false).'>'.esc_html($text).'</option>'; ?>
       </select></label>
       <?php foreach(['x'=>[sb_i('Horizontal','Horizontal'),40,'%'],'y'=>[sb_i('Vertikal','Vertical'),320,'px']] as $axis=>[$title,$max,$unit]):$key=$group.'_'.$axis; ?>
-      <label><?php echo $title; ?> <output><?php echo (int)$cfg[$key].' '.$unit; ?></output>
-      <input type="range" min="0" max="<?php echo $max; ?>" step="1" name="switch[<?php echo $key; ?>]" data-default="<?php echo $defaults[$key]; ?>" data-suffix="<?php echo $unit; ?>" value="<?php echo (int)$cfg[$key]; ?>"></label>
+      <label><?php echo esc_html($title); ?> <output><?php echo (int)$cfg[$key].' '.esc_html($unit); ?></output>
+      <input type="range" min="0" max="<?php echo esc_attr($max); ?>" step="1" name="switch[<?php echo esc_attr($key); ?>]" data-default="<?php echo esc_attr($defaults[$key]); ?>" data-suffix="<?php echo esc_attr($unit); ?>" value="<?php echo (int)$cfg[$key]; ?>"></label>
       <?php endforeach; ?>
-      <button type="button" class="button-link" data-dock-reset><?php echo sb_i('Standard wiederherstellen','Restore defaults'); ?></button>
+      <button type="button" class="button-link" data-dock-reset><?php echo esc_html(sb_i('Standard wiederherstellen','Restore defaults')); ?></button>
       </fieldset>
     <?php endforeach;
 }
@@ -95,26 +95,27 @@ function sb_header(){
     <input type="hidden" name="action" value="ps_language">
     <?php wp_nonce_field('ps_language'); ?>
     <?php foreach(['admin'=>'Studio','site'=>'Website'] as $k=>$label): ?>
-    <label><?php echo $label; ?><select name="<?php echo $k; ?>"><option value="de" <?php selected($lang[$k],'de'); ?>>Deutsch</option><option value="en" <?php selected($lang[$k],'en'); ?>>English</option></select></label>
+    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($k); ?>"><option value="de" <?php selected($lang[$k],'de'); ?>>Deutsch</option><option value="en" <?php selected($lang[$k],'en'); ?>>English</option></select></label>
     <?php endforeach; ?>
     <button class="button" type="submit">Sprache speichern</button>
     </form></div>
-    <?php if(isset($_GET['language_saved']))echo '<p role="status">Sprache gespeichert.</p>'; ?>
+    <?php if(sb_admin_query_flag('language_saved'))echo '<p role="status">Sprache gespeichert.</p>'; ?>
     <?php
 }
 add_action('admin_post_ps_language',static function(){
-    if(!current_user_can('manage_options'))wp_die(sb_text('403'));
+    if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('403')));
     check_admin_referer('ps_language');
     $current=$values=sb_languages();
-    $field=$_POST['language_field']??'';
-    if(!in_array($field,['','admin','site'],true))wp_die(sb_text('400'));
+    $field=sb_post_text('language_field');
+    if(!in_array($field,['','admin','site'],true))wp_die(esc_html(sb_text('400')));
     foreach($field?[$field]:['admin','site'] as $key){
-        if(!in_array($_POST[$key]??null,['en','de'],true))wp_die(sb_text('400'));
-        $values[$key]=$_POST[$key];
+        $choice=sb_post_text($key);
+        if(!in_array($choice,['en','de'],true))wp_die(esc_html(sb_text('400')));
+        $values[$key]=$choice;
     }
     update_option('ps_language',$values,false);
-    if(sb_languages()!==$values)wp_die(sb_text('400'));
-    if($values['site']!==$current['site'])do_action('breeze_clear_all_cache');
+    if(sb_languages()!==$values)wp_die(esc_html(sb_text('400')));
+    if($values['site']!==$current['site'])sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&language_saved=1'));
 });
 function sb_die($id){
@@ -129,32 +130,34 @@ function sb_switch_fields(){
     $cfg=sb_buttons();
     ?>
     <div class="sb-card">
-    <span class="sb-mark">03 · <?php echo sb_i('Startseite','Homepage'); ?></span><h2>Galerieschalter</h2>
-    <p><label><?php echo sb_i('Startansicht am Desktop','Desktop start view'); ?> <select name="switch[start]">
-    <option value="shuffle" data-start-layout <?php selected($cfg['start'],'shuffle'); ?>><?php echo sb_i('Gewähltes Layout','Selected layout'); ?></option>
-    <option value="clean" <?php selected($cfg['start'],'clean'); ?>><?php echo sb_i('Clean up · Raster','Clean up · grid'); ?></option>
+    <span class="sb-mark">03 · <?php echo esc_html(sb_i('Startseite','Homepage')); ?></span><h2>Galerieschalter</h2>
+    <p><label><?php echo esc_html(sb_i('Startansicht am Desktop','Desktop start view')); ?> <select name="switch[start]">
+    <option value="shuffle" data-start-layout <?php selected($cfg['start'],'shuffle'); ?>><?php echo esc_html(sb_i('Gewähltes Layout','Selected layout')); ?></option>
+    <option value="clean" <?php selected($cfg['start'],'clean'); ?>><?php echo esc_html(sb_i('Clean up · Raster','Clean up · grid')); ?></option>
     </select></label></p>
     <?php sb_dock_fields($cfg); ?>
-    <p><?php echo sb_i('Der Schalter zeigt die nächste Ansicht. „Ordnen“ öffnet am Desktop das Raster und am senkrechten Leuchttisch eine Spalte mit Einzelbildern. „Mischen“ bringt dich zum gewählten Leuchttisch zurück.','The switch shows the next view. Clean up opens the grid on desktop and a single column on vertical light tables. Shuffle returns to your selected light table.'); ?></p>
+    <p><?php echo esc_html(sb_i('Der Schalter zeigt die nächste Ansicht. „Ordnen“ öffnet am Desktop das Raster und am senkrechten Leuchttisch eine Spalte mit Einzelbildern. „Mischen“ bringt dich zum gewählten Leuchttisch zurück.','The switch shows the next view. Clean up opens the grid on desktop and a single column on vertical light tables. Shuffle returns to your selected light table.')); ?></p>
     <p data-layout-action hidden></p>
     <?php foreach(['clean'=>sb_i('Fotos ordnen · alle vier Layouts','Clean up · all four layouts'),'shuffle'=>sb_i('Fotos mischen · nur Leuchttisch (frei und versetzt)','Shuffle · light table only (free and staggered)')] as $key=>$name): ?>
-    <fieldset class="sb-switch" data-action-key="<?php echo $key; ?>"><legend><?php echo esc_html($name); ?></legend>
+    <fieldset class="sb-switch" data-action-key="<?php echo esc_attr($key); ?>"><legend><?php echo esc_html($name); ?></legend>
     <?php foreach(['de'=>'Deutsch','en'=>'English'] as $code=>$title): ?>
-    <label><?php echo $title; ?><input type="text" name="switch[<?php echo $key.'_'.$code; ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
+    <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key).'_'.esc_html($code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
     <?php endforeach; ?>
-    <label>Symbol<select name="switch[<?php echo $key; ?>_icon]">
-    <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo $id; ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo $glyph?:'Kein Symbol'; ?></option><?php endforeach; ?>
+    <label>Symbol<select name="switch[<?php echo esc_attr($key); ?>_icon]">
+    <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph)?:'Kein Symbol'; ?></option><?php endforeach; ?>
     </select></label>
-    <label class="sb-size">Symbolgröße (px)<input type="number" min="12" max="48" step="1" required name="switch[<?php echo $key; ?>_size]" value="<?php echo (int)$cfg[$key.'_size']; ?>"></label>
-    <label class="sb-char">Eigenes Zeichen<input type="text" maxlength="8" name="switch[<?php echo $key; ?>_char]" value="<?php echo esc_attr($cfg[$key.'_char']); ?>"></label>
-    <?php foreach(array_keys(sb_icons()) as $id)if(sb_die($id)): ?><template data-die="<?php echo $id; ?>"><?php echo sb_die($id); ?></template><?php endif; ?>
+    <label class="sb-size">Symbolgröße (px)<input type="number" min="12" max="48" step="1" required name="switch[<?php echo esc_attr($key); ?>_size]" value="<?php echo esc_attr($cfg[$key.'_size']); ?>"></label>
+    <label class="sb-char">Eigenes Zeichen<input type="text" maxlength="8" name="switch[<?php echo esc_attr($key); ?>_char]" value="<?php echo esc_attr($cfg[$key.'_char']); ?>"></label>
+    <?php foreach(array_keys(sb_icons()) as $id)if(sb_die($id)): ?><template data-die="<?php echo esc_attr($id); ?>"><?php
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sb_die() builds SVG from fixed numeric coordinates for the built-in dice icons.
+    echo sb_die($id); ?></template><?php endif; ?>
     <output class="sb-switch-preview"></output></fieldset>
     <?php endforeach; ?>
     </div>
     <?php
 }
 function sb_switch_input(){
-    $posted=wp_unslash($_POST['switch']??[]);
+    $posted=sb_post_array('switch');
     $buttons=sb_buttons();
     foreach($buttons as $k=>$default){
         $value=$posted[$k]??$default;
@@ -171,9 +174,9 @@ function sb_switch_input(){
             $buttons[$k]=preg_match('/^\X$/u',$char) && strlen($char)<=32?$char:'✦';
             continue;
         }
-        if(!is_string($value)||trim(sanitize_text_field($value))===''||strlen($value)>100)wp_die(sb_text('Bitte die Beschriftung prüfen.'));
+        if(!is_string($value)||trim(sanitize_text_field($value))===''||strlen($value)>100)wp_die(esc_html(sb_text('Bitte die Beschriftung prüfen.')));
         if($k==='start'&&!in_array($value,['clean','shuffle'],true))wp_die('Invalid selection');
-        if(str_ends_with($k,'_icon')&&!isset(sb_icons()[$value]))wp_die(sb_text('400'));
+        if(str_ends_with($k,'_icon')&&!isset(sb_icons()[$value]))wp_die(esc_html(sb_text('400')));
         $buttons[$k]=sanitize_text_field($value);
     }
     return $buttons;
@@ -186,7 +189,8 @@ function sb_switch(){
         $id=$cfg[$key.'_icon'];
         $size=max(12,min(48,(int)$cfg[$key.'_size']));
         $icon=sb_die($id)?:esc_html($id==='custom'?$cfg[$key.'_char']:(sb_icons()[$id]??''));
-        echo '<span class="hs-action-'.$key.'">'.($icon!==''?'<span aria-hidden="true" style="font-size:'.$size.'px;display:inline-flex;gap:.12em">'.$icon.'</span>':'').esc_html($cfg[$key.'_'.$code]).'</span>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon is either generated by sb_die() or already escaped as plain text above.
+        echo '<span class="hs-action-'.esc_attr($key).'">'.($icon!==''?'<span aria-hidden="true" style="font-size:'.esc_attr($size).'px;display:inline-flex;gap:.12em">'.$icon.'</span>':'').esc_html($cfg[$key.'_'.$code]).'</span>';
     }
     echo '</button>';
 }

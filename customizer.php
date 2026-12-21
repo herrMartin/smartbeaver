@@ -15,8 +15,8 @@ add_action('customize_register',static function($customizer){
         public function render_content(){
             $studio=admin_url('admin.php?page=ps-studio&sb_customizer=1#grid');
             ?>
-            <p><?php echo sb_i('Gestalte Galerien, Hintergrund, Übergänge und Schriften oder öffne die Designbibliothek. Die Einstellungen speichern wie im SmartBeaver-Studio.','Edit galleries, background, transitions and fonts, or open the design library. Settings save just as they do in SmartBeaver Studio.'); ?></p>
-            <button type="button" class="button sb-customizer-width" aria-pressed="false"><?php echo sb_i('Breitere Ansicht','Wider controls'); ?></button>
+            <p><?php echo esc_html(sb_i('Gestalte Galerien, Hintergrund, Übergänge und Schriften oder öffne die Designbibliothek. Die Einstellungen speichern wie im SmartBeaver-Studio.','Edit galleries, background, transitions and fonts, or open the design library. Settings save just as they do in SmartBeaver Studio.')); ?></p>
+            <button type="button" class="button sb-customizer-width" aria-pressed="false"><?php echo esc_html(sb_i('Breitere Ansicht','Wider controls')); ?></button>
             <iframe id="sb-customizer-studio" loading="lazy" src="<?php echo esc_url($studio); ?>" title="<?php echo esc_attr(sb_i('SmartBeaver-Gestaltung','SmartBeaver Design')); ?>"></iframe>
             <?php
         }
@@ -30,11 +30,11 @@ add_action('customize_controls_enqueue_scripts',static function(){
 });
 
 function sb_in_customizer(){
-    return ($_GET['sb_customizer']??'')==='1'&&current_user_can('manage_options');
+    return sb_admin_query_text('sb_customizer')==='1'&&current_user_can('manage_options');
 }
 
 add_filter('wp_redirect',static function($location){
-    if(($_POST['sb_customizer']??'')!=='1'||!current_user_can('manage_options'))return $location;
+    if(sb_post_text('sb_customizer')!=='1'||!current_user_can('manage_options'))return $location;
     $target=wp_parse_url($location);
     $admin=wp_parse_url(admin_url('admin.php'));
     if(($target['path']??null)!==$admin['path']||($target['host']??null)!==$admin['host'])return $location;

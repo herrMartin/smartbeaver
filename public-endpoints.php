@@ -3,7 +3,8 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 function sb_requested_public_file(){
-    $path=wp_parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+    $uri=isset($_SERVER['REQUEST_URI'])?esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])):'';
+    $path=wp_parse_url($uri,PHP_URL_PATH);
     $root=trailingslashit((string)wp_parse_url(home_url('/'),PHP_URL_PATH));
     if(!is_string($path)||!str_starts_with($path,$root))return '';
     return rtrim(substr($path,strlen($root)),'/');
@@ -54,5 +55,6 @@ function sb_portfolio_head($key){
     if(!$viewport)echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
     $summary=$description?'':sb_portfolio_description($key);
     if($summary!=='')echo '<meta name="description" content="'.esc_attr($summary).'">';
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Replay the captured wp_head() output verbatim, including enqueued scripts and styles.
     echo $head;
 }

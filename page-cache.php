@@ -11,7 +11,7 @@ function sb_page_cache_panel(){
     ?>
     <h3><?php echo esc_html(sb_i('Seiten-Cache','Page cache')); ?></h3>
     <p><?php echo esc_html(sb_i('WP Super Cache speichert fertige Seiten für Gäste. Änderungen in SmartBeaver leeren den Cache automatisch.','WP Super Cache stores rendered pages for visitors. SmartBeaver changes automatically clear the cache.')); ?></p>
-    <?php if(isset($_GET['cache_cleared'])): ?><p role="status"><?php echo esc_html(sb_i('Seiten-Cache geleert.','Page cache cleared.')); ?></p><?php endif; ?>
+    <?php if(sb_admin_query_flag('cache_cleared')): ?><p role="status"><?php echo esc_html(sb_i('Seiten-Cache geleert.','Page cache cleared.')); ?></p><?php endif; ?>
     <?php if($active): ?>
         <p><?php echo esc_html(sb_i(
             'Wähle in WP Super Cache den einfachen Modus und aktiviere den Cache nur für Gäste. SmartBeaver hält seine Kontaktseite frisch.',
@@ -58,6 +58,7 @@ add_action('admin_post_ps_clear_page_cache',static function(){
 });
 
 function sb_skip_page_cache(){
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard cache-plugin signal to keep this response dynamic.
     if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
     if(!headers_sent())nocache_headers();
 }

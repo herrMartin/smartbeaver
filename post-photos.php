@@ -52,7 +52,7 @@ function post_box_inner($post) {
     echo '<p><button type="button" class="button" data-choice="all">Alle auswählen</button> <button type="button" class="button" data-choice="none">Auswahl aufheben</button> <strong data-total>'.count(array_intersect($ids,$home)).' von '.count($ids).' ausgewählt</strong></p>';
     echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px">';
     foreach($ids as $i=>$id){
-        echo '<label style="cursor:pointer"><img style="display:block;width:100%;height:122px;object-fit:contain;background:#f5f5f5;margin-bottom:6px" src="'.esc_url(wp_get_attachment_image_url($id,'medium')).'" alt=""><input type="checkbox" value="'.absint($id).'" '.checked(in_array($id,$home,true),true,false).'> Bild '.($i+1).'</label>';
+        echo '<label style="cursor:pointer"><img style="display:block;width:100%;height:122px;object-fit:contain;background:#f5f5f5;margin-bottom:6px" src="'.esc_url(wp_get_attachment_image_url($id,'medium')).'" alt=""><input type="checkbox" value="'.absint($id).'" '.checked(in_array($id,$home,true),true,false).'> Bild '.(esc_html($i)+1).'</label>';
     }
     echo '</div><p><button class="button button-primary" type="button" data-choice="save">Startseitenbilder speichern</button> <span role="status"></span></p>';
     echo '<p><a href="'.esc_url(url('home')).'" target="_blank" rel="noopener">Startseite ansehen ↗</a></p></div>';
@@ -90,17 +90,17 @@ function post_labels_panel($post,$ids) {
     <?php foreach($ids as $i=>$id):
         if(!current_user_can('edit_post',$id)) continue; ?>
         <div data-photo="<?php echo (int)$id; ?>" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid #ddd">
-        <div style="width:76px"><?php echo wp_get_attachment_image($id,[64,64]); ?><br>Bild <?php echo $i+1; ?></div>
+        <div style="width:76px"><?php echo wp_get_attachment_image($id,[64,64]); ?><br>Bild <?php echo esc_html($i)+1; ?></div>
         <?php foreach(['series'=>'Serienname','model'=>'Modelname'] as $key=>$name):
             $mode=get_post_meta($id,'_ps_'.$key.'_display',true); ?>
             <div style="flex:1;min-width:min(100%,260px)">
-            <label><?php echo $name; ?><br><input type="text" style="width:52%" data-field="<?php echo $key; ?>_label" placeholder="<?php echo esc_attr($key==='series'?($titles[$id]??'Automatisch'):'Optional'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_ps_'.$key.'_label',true)); ?>"></label>
-            <select aria-label="<?php echo $name.' Bild '.($i+1); ?> anzeigen" data-field="<?php echo $key; ?>_display">
+            <label><?php echo esc_html($name); ?><br><input type="text" style="width:52%" data-field="<?php echo esc_attr($key); ?>_label" placeholder="<?php echo esc_attr($key==='series'?($titles[$id]??'Automatisch'):'Optional'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_ps_'.$key.'_label',true)); ?>"></label>
+            <select aria-label="<?php echo esc_attr($name).' Bild '.(esc_html($i)+1); ?> anzeigen" data-field="<?php echo esc_attr($key); ?>_display">
             <option value="">Standard (<?php echo $defaults[$key]?'an':'aus'; ?>)</option>
             <option value="show" <?php selected($mode,'show'); ?>>Anzeigen</option>
             <option value="hide" <?php selected($mode,'hide'); ?>>Ausblenden</option>
             </select>
-            <br><button class="button-link" type="button" data-copy="<?php echo $key; ?>"><?php echo $name; ?> und Anzeige für alle übernehmen</button>
+            <br><button class="button-link" type="button" data-copy="<?php echo esc_attr($key); ?>"><?php echo esc_html($name); ?> und Anzeige für alle übernehmen</button>
             </div>
         <?php endforeach; ?>
         </div>
@@ -117,7 +117,8 @@ add_action('wp_ajax_ps_save_labels',static function(){
     $post=get_post($id);
     if ($post->post_status!=='publish'||$post->post_password!=='') wp_send_json_error(sb_text('Nur für öffentliche Beiträge.'),403);
     $ids=post_images($post);
-    $changes=json_decode(wp_unslash((string)($_POST['changes']??'')),true);
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate each decoded row and sanitize each changed caption below.
+    $changes=isset($_POST['changes'])&&is_string($_POST['changes'])?json_decode(wp_unslash($_POST['changes']),true,12):null;
     if (!is_array($changes)||!$changes) wp_send_json_error(sb_text('Keine Änderungen.'));
     $updates=[];
     foreach ($changes as $change) {
@@ -135,7 +136,7 @@ add_action('wp_ajax_ps_save_labels',static function(){
         else update_post_meta($photo,$key,wp_slash($value));
         $saved[]=get_post_meta($photo,$key,true);
     }
-    do_action('breeze_clear_all_cache');
+    sb_clear_cache();
     if ($saved!==array_column($updates,2)) wp_send_json_error(sb_text('Nicht alles gespeichert. Bitte neu laden.'));
     wp_send_json_success($saved);
 });

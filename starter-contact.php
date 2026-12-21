@@ -26,7 +26,8 @@ function sb_starter_form(){
         'failed'=>$de?'Die Nachricht konnte nicht gesendet werden. Bitte versuche es später erneut.':'Your message could not be sent. Please try again later.',
         'challenge'=>$de?'Bestätige die Spam-Prüfung und sende die Nachricht erneut.':'Complete the spam check and send your message again.',
     ];
-    $status=$_GET['sb_message']??'';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status, limited to the translated messages above.
+    $status=sanitize_key(wp_unslash($_GET['sb_message']??''));
     ?>
     <form class="hs-form sb-starter-contact" id="sb-contact" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php if(is_string($status)&&isset($messages[$status]))echo '<p role="status">'.esc_html($messages[$status]).'</p>'; ?>
@@ -48,7 +49,8 @@ function sb_starter_form(){
     <?php
 }
 
-function sb_starter_send($id,$fields){
+function sb_starter_send($id,$fields=null){
+    $fields??=wp_unslash($_POST);
     if(!sb_starter_form_enabled($id)||!is_string($fields['sb_token']??null)
         ||!wp_verify_nonce($fields['sb_token'],'ps_starter_message_'.$id)
         ||($fields['sb_company']??'')!==''||!is_string($fields['sb_email']??null)
@@ -59,7 +61,7 @@ function sb_starter_send($id,$fields){
         ||strlen($message)>20000||preg_match('/^.{5001}/su',$message))return 'invalid';
     $recipient=sb_turnstile_settings()['recipient']?:get_option('admin_email');
     if(!is_email($recipient))return 'failed';
-    $limit='ps_message_'.wp_hash($_SERVER['REMOTE_ADDR']??'');
+    $limit='ps_message_'.wp_hash(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']??'')));
     if(get_transient($limit))return 'wait';
     if(!sb_turnstile_verified($fields['cf-turnstile-response']??null))return 'challenge';
     set_transient($limit,1,MINUTE_IN_SECONDS);
@@ -70,8 +72,8 @@ function sb_starter_send($id,$fields){
 
 function sb_starter_receive(){
     $id=pages()['contact']??0;
-    if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!sb_starter_form_enabled($id))wp_die('Invalid request','',['response'=>400]);
-    $status=sb_starter_send($id,wp_unslash($_POST));
+    if(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']??''))!=='POST'||!sb_starter_form_enabled($id))wp_die('Invalid request','',['response'=>400]);
+    $status=sb_starter_send($id);
     wp_safe_redirect(add_query_arg('sb_message',$status,get_permalink($id)).'#sb-contact',303);
     exit;
 }

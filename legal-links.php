@@ -39,7 +39,7 @@ add_action('wp_footer',static function(){
     if(!$links)return;
     $settings=get_option('ps_links',[])+sb_nav_defaults();
     $surface=$settings['menu_style']==='custom'?'custom':'auto';
-    echo '<nav class="sb-legal-links" data-surface="'.$surface.'" aria-label="'.esc_attr(sb_de()?'Rechtliche Informationen':'Legal information').'">';
+    echo '<nav class="sb-legal-links" data-surface="'.esc_attr($surface).'" aria-label="'.esc_attr(sb_de()?'Rechtliche Informationen':'Legal information').'">';
     $current=is_singular()?get_permalink(get_queried_object_id()):null;
     $brackets=$settings['menu_wrap']==='brackets';
     foreach($links as $link){
@@ -56,5 +56,5 @@ add_action('transition_post_status',static function($status,$previous,$post){
     if($status===$previous||($status!=='publish'&&$previous!=='publish'))return;
     $config=configuration();
     $legal=[(int)$config['imprint'],(int)get_option('wp_page_for_privacy_policy'),(int)($config['pages']['privacy']??0)];
-    if(in_array($post->ID,$legal,true))do_action('breeze_clear_all_cache');
+    if(in_array($post->ID,$legal,true))sb_clear_cache();
 },10,3);
