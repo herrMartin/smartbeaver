@@ -388,7 +388,7 @@ jQuery(function($){
    section.querySelector('summary small').textContent=active.selectedOptions[0].textContent+' · '+(count?count+(english?' overrides':' eigene Werte'):(english?'Default':'Standard'));
   });
  }
- $(grid).on('input change',event=>{if(!event.target.matches('[data-hits]'))refresh()}).on('click','[data-inherit]',function(){
+ $(grid).on('input change',event=>{if(!event.target.matches('[data-hits]')&&!pair.contains(event.target))refresh()}).on('click','[data-inherit]',function(){
   this.closest('details').querySelectorAll('[data-field]').forEach(el=>el.value='');refresh();
  });
  refresh();

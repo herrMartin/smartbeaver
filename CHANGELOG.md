@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.15
+
+- Die Auswahl von primärem und sekundärem Layout bleibt beim Wechsel im Auswahlfeld erhalten.
+
 ## 2.0.14
 
 - Der Link zur Shop- oder Kundengalerieseite kann im Hauptmenü, unten mittig oder am linken beziehungsweise rechten Rand des Portfolios stehen.

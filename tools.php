@@ -166,7 +166,7 @@ function sb_render_studio_preview($nonce){
     sb_skip_page_cache();
     show_admin_bar(false);
     foreach(sb_design(true) as $key=>$value)add_filter('pre_option_ps_'.$key,static fn()=>$value);
-    add_filter('smartbeaver_studio_preview','__return_true');
+    add_filter(BASE.'_studio_preview','__return_true');
     add_action('wp_footer',static function(){
         echo '<script>document.addEventListener("click",function(e){if(e.target.closest("a:not(.hs-shot)"))e.preventDefault()},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);</script>';
     });
