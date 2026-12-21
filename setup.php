@@ -12,6 +12,7 @@ function page_roles(){
 }
 function setup_panel(){
     $config=configuration();
+    $seriesPosts=get_posts(['post_type'=>'post','post_status'=>['publish','draft','private','pending','future'],'numberposts'=>-1,'orderby'=>'title','order'=>'ASC','update_post_term_cache'=>false,'update_post_meta_cache'=>false]);
     $pages=get_pages(['post_status'=>['publish','draft','private','pending'],'sort_column'=>'post_title','hierarchical'=>false]);
     ?>
     <h2>Einrichtung</h2>
@@ -26,9 +27,9 @@ function setup_panel(){
     <?php foreach($pages as $page): ?><option value="<?php echo $page->ID; ?>" <?php selected($config['pages'][$key]??0,$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option><?php endforeach; ?>
     </select></label></p>
     <?php endforeach; ?>
-    <details><summary style="cursor:pointer"><strong>Serienseiten auswählen (<?php echo count(series_keys()); ?>)</strong></summary>
+    <details><summary style="cursor:pointer"><strong><?php echo sb_i('Serien auswählen','Choose series'); ?> (<?php echo count(series_keys()); ?>)</strong></summary>
     <div style="max-height:300px;overflow:auto;background:white;padding:12px">
-    <?php foreach($pages as $page): ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo $page->ID; ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.')'); ?></label></p><?php endforeach; ?>
+    <?php foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo $page->ID; ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
     </div></details>
     <h3>Logo</h3>
     <input type="hidden" id="ps-logo-id" name="logo" value="<?php echo (int)$config['logo']; ?>">
@@ -54,8 +55,9 @@ add_action('admin_post_ps_setup',static function(){
     }
     foreach(wp_parse_id_list(wp_unslash($_POST['series_pages']??[])) as $id)if($id)$map['series-'.$id]=$id;
     if(count($map)!==count(array_unique($map)))wp_die(sb_text('Bitte jeder Seite nur eine Rolle zuweisen.'));
-    foreach($map as $id){
-        if(get_post_type($id)!=='page'||!current_user_can('edit_post',$id)||$id===(int)get_option('page_for_posts'))wp_die(sb_text('Unzulässige Seite oder Beitragsindex.'));
+    foreach($map as $key=>$id){
+        $type=get_post_type($id);
+        if(($type!=='page'&&($type!=='post'||!str_starts_with($key,'series-')))||!current_user_can('edit_post',$id)||$id===(int)get_option('page_for_posts'))wp_die(sb_text('Unzulässige Seite oder Beitragsindex.'));
     }
     $logo=absint($_POST['logo']??0);
     $form=0;
@@ -74,8 +76,10 @@ function logo_url(){
     return $url?:'';
 }
 function role($id){
-    if(!$id||get_post_type($id)!=='page')return '';
-    return array_search((int)$id,pages(),true)?:'';
+    if(!$id)return '';
+    $key=array_search((int)$id,pages(),true)?:'';
+    $type=$key?get_post_type($id):'';
+    return $type==='page'||($type==='post'&&str_starts_with($key,'series-'))?$key:'';
 }
 function portfolio_content($key){
     if($key==='home'){

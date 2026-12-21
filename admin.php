@@ -339,14 +339,14 @@ function panel(){
     echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.(pages()?'background':'setup').'">';
     sb_header();
     if(isset($_GET['sb_done']))echo '<p role="status">'.sb_i('Änderung gespeichert.','Change saved.').'</p>';
-    $tabs=['series'=>sb_i('Serien','Series'),'check'=>sb_i('Galerie-Check','Gallery check')]+$tabs+['history'=>sb_i('Verlauf','History'),'updates'=>'Updates'];
+    $tabs=['series'=>sb_i('Serien','Series'),'check'=>sb_i('Galerie-Check','Gallery check')]+$tabs+['types'=>sb_i('Umwandeln','Convert'),'history'=>sb_i('Verlauf','History'),'updates'=>'Updates'];
     $tabs['design']=sb_i('Designbibliothek','Design library');
     $tabs['pages']=sb_i('Seiten','Pages');
     $areas=[
         'portfolio'=>['Portfolio',['series','photos','check']],
         'design'=>[sb_i('Gestaltung','Design'),['grid','background','fonts','design']],
         'website'=>['Website',['navigation','pages','contact','images','setup']],
-        'system'=>['System',['optimize','history','updates']]
+        'system'=>['System',['optimize','types','history','updates']]
     ];
     echo '<nav class="sb-nav" aria-label="SmartBeaver"><div class="sb-nav-top"><div class="sb-areas">';
     foreach($areas as $area=>[$title,$items]){

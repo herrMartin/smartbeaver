@@ -7,6 +7,9 @@ body.hs-body{background:white;margin:0;color:#101010}
  :root:active-view-transition #hs-site :is(.hs-main,footer){opacity:1!important}
 }
 #hs-site .hs-viewer::backdrop{background:transparent}
+#hs-site .hs-viewer img.hs-linked{cursor:pointer}
+#hs-site .hs-viewer a.hs-story{display:inline-block;text-decoration:underline;text-underline-offset:.22em;text-decoration-color:currentColor;white-space:nowrap}
+#hs-site .hs-viewer a.hs-story:hover{text-decoration-thickness:2px}
 #hs-site .hs-viewer img.hs-previous{position:absolute;inset:0 7% auto;pointer-events:none}
 #hs-site{font-family:inherit;font-weight:500;font-size:17px;line-height:1.45;--pad:3vw;--bar:var(--wp-admin--admin-bar--height,0px);position:relative;isolation:isolate}
 #hs-site *{box-sizing:border-box}

@@ -24,11 +24,11 @@ function sb_menu_targets(){
     };
     foreach(pages() as $key=>$id){
         if(!$id||in_array($key,['home','series','privacy'],true)||role($id)!==$key)continue;
-        $page=$describe($id,'page');
+        $page=$describe($id,get_post_type($id));
         if($page)$targets['pages'][$key]=$page;
     }
     foreach(array_keys($links['post']??[]) as $id){
-        if(!current_user_can('edit_post',$id))continue;
+        if(role($id)||!current_user_can('edit_post',$id))continue;
         $post=$describe($id,'post');
         if($post)$targets['posts'][$id]=$post;
     }

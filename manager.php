@@ -18,8 +18,8 @@ function sb_require($ok,$de='Bitte neu laden und erneut prüfen.',$en='Reload an
     if(!$ok)wp_die(esc_html(sb_i($de,$en)),'',['response'=>409]);
 }
 function sb_series_create($title){
-    sb_require(current_user_can('manage_options')&&current_user_can('edit_pages')&&$title!=='');
-    $id=wp_insert_post(wp_slash(['post_type'=>'page','post_status'=>'draft','post_title'=>$title]),true);
+    sb_require(current_user_can('manage_options')&&current_user_can('edit_posts')&&$title!=='');
+    $id=wp_insert_post(wp_slash(['post_type'=>'post','post_status'=>'draft','post_title'=>$title]),true);
     sb_require(!is_wp_error($id)&&$id);
     $config=configuration();
     $config['pages']['series-'.$id]=$id;
@@ -94,29 +94,29 @@ function sb_series_links($key){
     $id=pages()[$key]??0;
     echo '<div class="sb-tools"><button type="button" class="button" data-photos="'.esc_attr($key).'">'.sb_i('Fotos bearbeiten','Edit photos').'</button>';
     if($id&&role($id)===$key&&current_user_can('edit_post',$id)){
-        echo '<a href="'.esc_url(get_edit_post_link($id,'raw')).'">'.sb_i('Seite bearbeiten','Edit page').'</a>';
+        echo '<a href="'.esc_url(get_edit_post_link($id,'raw')).'">'.(get_post_type($id)==='post'?sb_i('Beitrag bearbeiten','Edit post'):sb_i('Seite bearbeiten','Edit page')).'</a>';
         if(url($key))echo '<button type="button" class="button-link" data-preview-page="'.$id.'">'.sb_i('Live-Vorschau','Live preview').'</button>';
     }
     echo '</div>';
 }
 function sb_series_panel(){
-    echo '<h2>'.sb_i('Serien verwalten','Manage series').'</h2><p>'.sb_i('Neue Serien beginnen als Entwurf im Untermenü. Fotos und Reihenfolge unter Galerien bearbeiten. Den Menüplatz unter Navigation ändern.','New series start as drafts in the submenu. Edit photos and order in Galleries. Change menu placement in Navigation.').'</p>';
-    if(current_user_can('edit_pages')){
+    echo '<h2>'.sb_i('Serien verwalten','Manage series').'</h2><p>'.sb_i('Neue Serien werden als WordPress-Beitrag im Entwurf angelegt. Unter „Galerien & Reihenfolge“ wählst du Fotos aus. Den Menüplatz änderst du unter „Navigation“.','New series start as draft WordPress posts. Choose photos in Galleries & order and set the menu position in Navigation.').'</p>';
+    if(current_user_can('edit_posts')){
         sb_manage_form('create');
         echo '<label>'.sb_i('Neue Serie','New series').' <input type="text" name="title" maxlength="160" required></label><button class="button button-primary">'.sb_i('Entwurf anlegen','Create draft').'</button></form>';
     }
     foreach(series_keys() as $key){
         $id=pages()[$key];
         $page=get_post($id);
-        if(!$page||$page->post_type!=='page'||$page->post_status==='trash')continue;
-        echo '<article class="sb-entry"><div class="sb-tools"><strong>'.esc_html($page->post_title).'</strong><span class="sb-chip">'.esc_html(get_post_status_object($page->post_status)->label??$page->post_status).'</span> '.count(gallery_ids($key)).sb_i(' Fotos',' photos').'</div>';
+        if(!$page||!in_array($page->post_type,['page','post'],true)||$page->post_status==='trash')continue;
+        echo '<article class="sb-entry"><div class="sb-tools"><strong>'.esc_html($page->post_title).'</strong><span class="sb-chip">'.sb_type_label($page->post_type).' · '.esc_html(get_post_status_object($page->post_status)->label??$page->post_status).'</span> '.count(gallery_ids($key)).sb_i(' Fotos',' photos').'</div>';
         sb_series_links($key);
         if(current_user_can('edit_post',$id)&&role($id)===$key){
             echo '<details><summary>'.sb_i('Titel und Veröffentlichung','Title and publication').'</summary>';
             sb_manage_form('series',$key);
             echo '<input type="hidden" name="revision" value="'.sb_page_rev($page).'"><input aria-label="'.sb_i('Titel','Title').'" type="text" maxlength="160" name="title" value="'.esc_attr($page->post_title).'" required>
                 <button class="button" name="mode" value="rename">'.sb_i('Titel speichern','Save title').'</button>';
-            if(current_user_can('publish_pages')&&$page->post_status==='draft'&&!$page->post_password){
+            if(current_user_can(get_post_type_object($page->post_type)->cap->publish_posts)&&$page->post_status==='draft'&&!$page->post_password){
                 echo '<button class="button button-primary" name="mode" value="publish" data-confirm="'.sb_i('Serie mit den gespeicherten Bildern veröffentlichen?','Publish series with the saved photos?').'">'.sb_i('Veröffentlichen','Publish').'</button>';
             }
             echo '</form></details>';
@@ -134,7 +134,7 @@ function sb_change_series($key,$title,$mode,$revision){
         &&sb_page_rev($page)===$revision&&$title!==''&&in_array($mode,['rename','publish'],true));
     $change=['ID'=>$id,'post_title'=>$title];
     if($mode==='publish'){
-        sb_require(current_user_can('publish_pages')&&$page->post_status==='draft'&&!$page->post_password);
+        sb_require(current_user_can(get_post_type_object($page->post_type)->cap->publish_posts)&&$page->post_status==='draft'&&!$page->post_password);
         $report=sb_audit($key);
         sb_require($report['ready']>0,'Zuerst Fotos mit passender Bildgröße auswählen.','Select photos with an available image size first.');
         $change['post_status']='publish';
@@ -266,6 +266,10 @@ add_action('admin_post_ps_manage',static function(){
         case 'series':sb_change_series($key,$title,$_POST['mode']??'',$rev);sb_go('series');break;
         case 'restore':sb_restore($key,sanitize_key($_POST['uid']??''),$rev);sb_go('history');break;
         case 'store':case 'remove':sb_library_change($op,$key,$title);sb_go('design');break;
+        case 'convert':
+            $result=sb_apply_type(absint($key),$rev);
+            if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['response'=>409,'back_link'=>true]);
+            sb_go('types');break;
         case 'updates':sb_update_settings();sb_go('updates');break;
         default:wp_die('400');
     }
@@ -360,6 +364,7 @@ function sb_manager_panel(){
         <div aria-live="polite" id="sb-report"></div>
     </div>
     <div class="hs-section" data-tab="history" data-action="ps_history" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_history')); ?>" aria-live="polite"></div>
+    <div class="hs-section" data-tab="types" data-action="ps_types" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_types')); ?>"><?php sb_types_panel(); ?></div>
     <div class="hs-section" data-tab="updates"><?php sb_updates_panel(); ?></div>
     <dialog id="sb-focus" aria-labelledby="sb-focus-title" data-action="ps_focus" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_focus')); ?>">
         <h2 id="sb-focus-title"><?php echo sb_i('Bildausschnitt festlegen','Set the crop'); ?></h2>

@@ -33,6 +33,30 @@ jQuery(function(){
  }
  new MutationObserver(showHistory).observe(historyPanel,{attributes:true,attributeFilter:['hidden']});
  showHistory();
+ const types=root.querySelector('[data-tab="types"]');
+ if(types){
+  const search=types.querySelector('[data-type-search]'),results=types.querySelector('[data-type-result]');
+  let serial=0;
+  async function loadTypes(extra={}){
+   const current=++serial;
+   results.textContent=t('Wird geladen …','Loading …');
+   try{
+    const html=await request(types,{...Object.fromEntries(new FormData(search)),...extra});
+    if(current===serial)results.innerHTML=html;
+   }catch{if(current===serial)results.textContent=error}
+  }
+  search.onsubmit=e=>{e.preventDefault();loadTypes()};
+  search.elements.kind.onchange=()=>loadTypes();
+  search.elements.query.oninput=()=>{serial++;results.replaceChildren()};
+  results.addEventListener('click',e=>{
+   const button=e.target.closest('button');
+   if(button?.dataset.typeCheck)loadTypes({id:button.dataset.typeCheck});
+   if(button?.dataset.typePage)loadTypes({list_page:button.dataset.typePage});
+  });
+  const refresh=()=>{if(!types.hidden)loadTypes()};
+  new MutationObserver(refresh).observe(types,{attributes:true,attributeFilter:['hidden']});
+  refresh();
+ }
  root.addEventListener('submit',event=>{
   const message=event.submitter?.dataset.confirm;
   if(message&&!confirm(message))event.preventDefault();

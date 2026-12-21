@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Fotogalerien, Typografie, Menü und Kontakt für GeneratePress und GenerateBlocks.
- * Version: 1.15.0
+ * Version: 1.16.0
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -34,6 +34,8 @@ require_once __DIR__.'/studio-options.php';
 require_once __DIR__.'/images.php';
 require_once __DIR__.'/layout.php';
 require_once __DIR__.'/sources.php';
+require_once __DIR__.'/photo-links.php';
+require_once __DIR__.'/types.php';
 // Public requests only need the shared media helpers and URL filters.
 if(is_admin()||wp_doing_ajax()||(defined('WP_CLI')&&WP_CLI)){
     require_once __DIR__.'/tools.php';
@@ -67,8 +69,11 @@ function panel_page_css(){
     $css='#hs-site{'.panel_vars($v).'}';
     if(!$v['pagefade'])return $css;
     // Both documents must opt in. Direct visits and older browsers use a content fade.
-    return $css.'@media (prefers-reduced-motion:no-preference){#hs-site{--hs-enter:sb-page-in}@view-transition{navigation:auto}'.
-        '::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:'.$v['pagefade'].'ms;animation-timing-function:ease-in-out}}';
+    return $css.sb_page_transition($v['pagefade'],'#hs-site{--hs-enter:sb-page-in}');
+}
+function sb_page_transition($duration,$fallback){
+    return '@media (prefers-reduced-motion:no-preference){'.$fallback.'@view-transition{navigation:auto}'.
+        '::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:'.(int)$duration.'ms;animation-timing-function:ease-in-out}}';
 }
 function panel_vars($v=null) {
     $v??=panel_values();
@@ -126,13 +131,17 @@ function menu_series() {
 function caption_settings() {
     return get_option('ps_caption_fields',['series'=>true,'model'=>false]);
 }
-function caption_series($key) {
+function caption_series($key,&$seriesLinks=null) {
     $titles=[];
     foreach ($key==='home' ? menu_series() : [$key] as $k) {
         if (!in_array($k,series_keys(),true)) continue;
         $page=get_post(pages()[$k]);
         if (!$page || $page->post_status!=='publish' || $page->post_password!=='') continue;
-        foreach (gallery_ids($k) as $id) $titles[$id] ??= $page->post_title;
+        $href=is_array($seriesLinks)&&$key==='home'?get_permalink($page):'';
+        foreach (gallery_ids($k) as $id){
+            $titles[$id] ??= $page->post_title;
+            if($href)$seriesLinks[$id] ??= $href;
+        }
     }
     return $titles;
 }
@@ -157,9 +166,11 @@ function sb_gallery_image($id,$settings,$sizes,$alt,$shown){
 }
 function gallery($key,$fallback) {
     $fields=caption_settings();
-    $titles=caption_series($key);
+    $seriesLinks=[];
+    $titles=caption_series($key,$seriesLinks);
     $images='';
     $ids=gallery_ids($key);
+    $stories=$key==='home'?sb_story_links(array_diff($ids,array_keys($seriesLinks))):[];
     $settings=sb_source_settings($key,$sizes,null,count($ids));
     sb_prime_photos($ids);
     $variants=sb_variants();
@@ -174,6 +185,8 @@ function gallery($key,$fallback) {
         $sample = !$settings&&$key==='home' ? wp_get_attachment_image_url($id,'medium') : '';
         $hint = $sample ? ' data-sample="'.esc_url(wp_make_link_relative($sample)).'"' : '';
         $hint.=sb_candidates($id,$variants);
+        if(!empty($seriesLinks[$id]))$hint.=' data-series="'.esc_url($seriesLinks[$id],['http','https']).'"';
+        elseif(!empty($stories[$id]))$hint.=' data-story="'.esc_url($stories[$id],['http','https']).'"';
         $caption=photo_caption($id,$fields,$titles);
         if ($caption!=='') $hint.=' data-caption="'.esc_attr($caption).'"';
         $point=get_post_meta($id,'_ps_focus',true);
@@ -213,7 +226,7 @@ function render_part($html,$block) {
     return $html;
 }
 add_filter('template_include',static function($file) {
-    if (!is_page() || post_password_required() || !role(get_queried_object_id())) return $file;
+    if (!is_singular(['page','post']) || post_password_required() || !role(get_queried_object_id())) return $file;
     wp_enqueue_style(BASE,plugins_url('studio.css',__FILE__),[],sb_version());
     wp_add_inline_style(BASE,panel_page_css().site_type_css().sb_layout_css().(configuration()['invert']?'':'#hs-site.hs-ready .hs-logo[data-ink] img{filter:none}'));
     wp_enqueue_script(BASE,plugins_url('studio.js',__FILE__),[],sb_version(),true);

@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 1.16.0 · 21.12.2026
+
+- Im Vollbild mit dem Mausrad oder einer horizontalen Wischgeste vor- und zurückblättern.
+- Auf der Startseite führt ein zweiter Klick auf das große Foto zur ersten passenden sichtbaren Serie oder zum neuesten passenden öffentlichen Beitrag. Die Einstellung für Seitenwechsel gilt auch hier.
+- Neue Serien beginnen als WordPress-Beitragsentwurf. Bestehende Serien behalten ihren Typ.
+- Unter System → Umwandeln lassen sich Seiten und Beiträge einzeln prüfen und mit gleicher ID umwandeln. Verknüpfte klassische Menüeinträge folgen dem neuen Typ.
+
 ## 1.15.0 · 21.12.2026
 
 - Die Galerie ermittelt Vollbildvarianten gemeinsam und berücksichtigt weiterhin individuelle WordPress-Bildfilter.

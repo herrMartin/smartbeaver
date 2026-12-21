@@ -7,26 +7,14 @@ function can_select($id) {
         && current_user_can('edit_post',pages()['home']) && current_user_can('publish_pages');
 }
 function post_images($post) {
-    $ids=[];
-    $walk=static function($blocks) use (&$walk,&$ids) {
-        foreach ($blocks as $block) {
-            $attrs=$block['attrs']??[];
-            switch($block['blockName']){
-                case 'core/image': case 'core/cover': $ids[]=$attrs['id']??0; break;
-                case 'core/media-text': case 'generateblocks/media': $ids[]=$attrs['mediaId']??0; break;
-                case 'generateblocks/image': $ids[]=$attrs['mediaId']??$attrs['id']??0; break;
-                case 'core/gallery': $ids=array_merge($ids,(array)($attrs['ids']??[])); break;
-            }
-            if (!empty($block['innerBlocks'])) $walk($block['innerBlocks']);
-        }
-    };
-    $walk(parse_blocks($post->post_content));
-    preg_match_all('/\bwp-image-(\d+)\b/',$post->post_content,$matches);
-    $ids=array_merge($ids,$matches[1]);
+    $key=role($post->ID);
+    if(str_starts_with($key,'series-')){
+        return array_values(array_filter(wp_parse_id_list(gallery_ids($key)),static fn($id)=>wp_attachment_is_image($id)&&current_user_can('read_post',$id)));
+    }
+    $ids=sb_post_image_ids($post);
     foreach (has_shortcode($post->post_content,'gallery') ? get_post_galleries($post,false) : [] as $gallery) {
         if (!empty($gallery['ids'])) $ids=array_merge($ids,wp_parse_id_list($gallery['ids']));
     }
-    $ids[]=get_post_thumbnail_id($post);
     return array_values(array_filter(wp_parse_id_list($ids),static fn($id)=>$id && wp_attachment_is_image($id) && current_user_can('read_post',$id)));
 }
 function merge_selection($home,$before,$after) {

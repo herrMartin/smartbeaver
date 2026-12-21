@@ -11,6 +11,12 @@ Die aktuelle Versionsnummer steht in der WordPress-Pluginliste und oben in Smart
 5. Unter Navigation je Ebene Haken setzen. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
 6. Erst wenn die Vorschau stimmt, unter Einstellungen → Lesen die gewünschte Seite als statische Startseite auswählen. Die Aktivierung veröffentlicht keine Seiten und ändert die WordPress-Startseite nicht.
 
+## Serien und Vollbild
+
+Neue Serien unter **Portfolio → Serien** werden als Beitragsentwürfe angelegt. Bestehende Seiten behalten ihren Typ. Mit **System → Umwandeln** kannst du eine einzelne Seite oder einen Beitrag suchen, die angezeigte Änderung prüfen und bestätigen. Die ID, die Galerie und die verknüpften klassischen Menüeinträge bleiben erhalten. Prüfe anschließend die Adresse, manuelle Links und Blockmenüs. Veröffentlichte Beiträge können im Blog und Feed erscheinen.
+
+Im Vollbild führt das Mausrad nach unten oder ein Wischen nach links zum nächsten Bild. Nach oben oder nach rechts geht es zurück. Ist neben dem Zähler ein Link sichtbar, öffnet ein weiterer Klick aufs große Startseitenfoto die erste passende öffentliche Serie in Menüreihenfolge. Ohne passende Serie führt er zum neuesten öffentlichen Beitrag mit demselben Foto.
+
 ## Einstellungen
 
 - Sprache oben im Kopfbereich getrennt für SmartBeaver und die Bedienelemente der Website einstellen und speichern. Inhalte, Seitentitel und die Texte des GenerateBlocks-Formulars bleiben unverändert. Im Bereich Galerieschalter lassen sich für jede Aktion deutsche und englische Texte sowie ein Symbol wählen. Änderungen an den Schaltern gemeinsam mit dem Hintergrund speichern.

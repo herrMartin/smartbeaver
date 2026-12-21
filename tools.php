@@ -161,7 +161,7 @@ add_action('admin_post_ps_preset',static function(){
     exit;
 });
 add_action('template_redirect',static function(){
-    if(!isset($_POST['sb_nonce'])||!is_page()||!role(get_queried_object_id()))return;
+    if(!isset($_POST['sb_nonce'])||!is_singular(['page','post'])||!role(get_queried_object_id()))return;
     if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce(wp_unslash($_POST['sb_nonce']),'ps_preview'))wp_die('403');
     if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
     nocache_headers();

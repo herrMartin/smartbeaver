@@ -435,7 +435,7 @@ function type_panel(){
 
 // GeneratePress can emit hints even after the font files have been localized.
 function sb_font_hints($urls,$relation){
-    if(is_admin() || !is_page() || !role(get_queried_object_id()) || !in_array($relation,['preconnect','dns-prefetch'],true))return $urls;
+    if(is_admin() || !is_singular(['page','post']) || !role(get_queried_object_id()) || !in_array($relation,['preconnect','dns-prefetch'],true))return $urls;
     return array_filter($urls,static function($entry){
         $href=is_array($entry)?($entry['href']??''):$entry;
         if(!is_string($href))return true;

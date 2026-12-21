@@ -189,7 +189,9 @@ all('.hs-main a:not(.hs-shot),footer a').forEach(a=>{
 });
 // Desktop and vertical light tables have independent, per-visit views.
 let index=0,clean=site.dataset.start==='clean',verticalClean=false,offset=0;
+let swipe=null,wheelTime=-Infinity,wheelDelta=0,wheelMoved=false;
 function show(i){
+ swipe=null;
  index=(i+shots.length)%shots.length;
  const shot=shots[index];
  const thumb=shot.querySelector('img'),opening=!dialog.open;
@@ -243,14 +245,66 @@ function show(i){
  const caption=shots[index].dataset.caption;
  const output=dialog.querySelector('output');
  output.textContent=caption ? caption+'　'+count : count;
- dialog.classList.toggle('has-caption',!!caption);
+ const series=shot.dataset.series;
+ const story=site.classList.contains('is-home')&&(series||shot.dataset.story);
+ dialog.classList.toggle('has-caption',!!(caption||story));
+ if(story){
+  const link=document.createElement('a');
+  link.className='hs-story';
+  link.href=story;
+  const de=site.dataset.lang==='de';
+  link.textContent=series?(de?'Zur Serie ↗':'View series ↗'):(de?'Zum Beitrag ↗':'View post ↗');
+  output.append('　',link);
+  next.className='hs-linked';
+  next.onclick=()=>{if(next===img&&dialog.open&&!zoomed())link.click()};
+ }
  if(opening){
+  wheelTime=-Infinity;
   dialog.showModal();
   if(duration)photoFade=dialog.animate([{opacity:0},{opacity:1}],timing);
  }
 }
 shots.forEach((a,i)=>a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();if(a.hasAttribute('href'))show(i)});
 q('.hs-close').onclick=()=>dialog.close();
+// One change per wheel gesture, including the inertial tail on trackpads.
+const zoomed=()=>window.visualViewport?.scale>1.01;
+dialog.addEventListener('wheel',e=>{
+ if(!dialog.open||shots.length<2||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||zoomed())return;
+ const caption=e.target.closest('output');
+ if(caption&&caption.scrollHeight>caption.clientHeight)return;
+ const {deltaMode,deltaX,deltaY}=e;
+ if(Math.abs(deltaY)<=Math.abs(deltaX))return;
+ e.preventDefault();
+ const now=performance.now();
+ if(now-wheelTime>160||Math.sign(deltaY)!==Math.sign(wheelDelta)){
+  wheelDelta=0;
+  wheelMoved=false;
+ }
+ wheelTime=now;
+ if(wheelMoved)return;
+ wheelDelta+=deltaY;
+ if(deltaMode===0&&Math.abs(wheelDelta)<24)return;
+ wheelMoved=true;
+ show(index+Math.sign(wheelDelta));
+},{passive:false});
+// Keep native pinch zoom, vertical scrolling and the viewer controls available.
+dialog.addEventListener('touchstart',e=>{
+ swipe=dialog.open&&shots.length>1&&e.touches.length===1&&!zoomed()&&!e.target.closest('button,output')?e.touches[0]:null;
+},{passive:true});
+dialog.addEventListener('touchcancel',()=>{swipe=null},{passive:true});
+dialog.addEventListener('touchend',e=>{
+ const start=swipe;
+ swipe=null;
+ if(!start||!dialog.open||zoomed()||e.touches.length||e.changedTouches.length!==1)return;
+ const end=e.changedTouches[0];
+ if(end.identifier!==start.identifier)return;
+ const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+ const threshold=Math.min(72,Math.max(40,innerWidth*.1));
+ if(Math.abs(dx)<threshold||Math.abs(dx)<=Math.abs(dy)*1.5)return;
+ // A completed swipe must not become a tap on the next photo's post link.
+ if(e.cancelable)e.preventDefault();
+ show(index-Math.sign(dx));
+},{passive:false});
 all('[data-slide]').forEach(b=>b.onclick=()=>show(index+Number(b.dataset.slide)));
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!dialog.open){
@@ -817,7 +871,7 @@ if(actions&&shots.length){
   if(!small.matches&&!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;update()});
  },{passive:true});
  gallery.addEventListener('wheel',e=>{
-  if(actions.hidden||site.dataset.phone||e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+  if(dialog.open||actions.hidden||site.dataset.phone||e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
   const x=gallery.scrollLeft;
   gallery.scrollLeft+=e.deltaY*(e.deltaMode===1?20:1);
   if(x!==gallery.scrollLeft)e.preventDefault()

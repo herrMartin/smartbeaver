@@ -13,7 +13,11 @@
 | **Homepage** | Layer photographs on a free light table, leave space between them with the staggered layout, hang them on a clothesline or display them as framed prints in Exhibition. |
 | **Series** | Preserve each image’s proportions with Masonry or use square crops in Grid. Set the column count for each screen size and override it for individual series. |
 | **Phones and portrait tablets** | Set the density of each vertical light table separately. Visitors can tap **Clean up** for a single column and **Shuffle** to return to the same arrangement. |
-| **Full screen** | Show optional series and model names. Set a focal point for cropped previews while keeping the full photograph intact. |
+| **Full screen** | Use the mouse wheel, swipe left or right, or use the arrow keys to browse. Show optional series and model names. Set a focal point for cropped previews while keeping the full photograph intact. |
+
+On the homepage, open a photo and click it again to visit its series. SmartBeaver looks for a public series in menu order, then for the most recent public post that uses the same media ID. A link beside the counter shows when a destination is available.
+
+**System → Convert** previews the change between a page and a post before you apply it. The ID, content, status, photographs and linked classic menu items stay with the item. Check custom links, block navigation, templates and the final permalink afterwards. Published posts can appear in the blog and feed. Back up your site before changing published content.
 
 ## Install
 
@@ -28,7 +32,7 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 1. **Assign a page.** Create a blank WordPress page and select it under **Website → Setup → Portfolio homepage**. Choose **Save assignments**. This leaves your WordPress front page setting unchanged.
 2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
 3. **Try a layout.** Open **Design → Gallery layouts → Homepage**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
-4. **Add a series.** In **Portfolio → Series**, create a draft. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
+4. **Add a series.** In **Portfolio → Series**, create a draft WordPress post. Existing series keep their page or post type. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
 5. **Go live.** Publish the portfolio page when you are ready. To make it your site’s front page, select it as the static homepage under **Settings → Reading** in WordPress.
 
 > [!TIP]

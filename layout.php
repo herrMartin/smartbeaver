@@ -409,7 +409,8 @@ add_action('admin_post_ps_grid',static function(){
     sb_saved(admin_url('admin.php?page=ps-studio&grid_saved=1#'.(isset($values['sb_delivery'])?'images':'grid')));
 });
 
-add_action('add_meta_boxes_page',static function($post){
+add_action('add_meta_boxes',static function($type,$post){
+    if(!in_array($type,['page','post'],true)||($type==='post'&&!str_starts_with(role($post->ID),'series-')))return;
     add_meta_box('ps_series_layout','SmartBeaver · '.sb_i('Galerieansicht','Gallery layout'),static function($page){
         wp_nonce_field('ps_layout_'.$page->ID,'ps_grid_nonce');
         wp_enqueue_script(BASE.'-columns',plugins_url('layout.js',__FILE__),['jquery'],sb_version(),true);
@@ -419,9 +420,10 @@ add_action('add_meta_boxes_page',static function($post){
         echo '</select><p>'.sb_i('Gilt für SmartBeaver-Seriengalerien. Die Startseite hat eine eigene Ansicht.','For SmartBeaver series galleries. The homepage has its own layout.').'</p>';
         echo '<strong>'.sb_i('Spalten pro Gerät','Columns by device').'</strong>';
         sb_ranges_ui(get_option('ps_grid',[])+sb_grid_defaults(),'ps_columns',sb_page_config($page->ID));
-    },'page','side');
-});
-add_action('save_post_page',static function($id){
+    },$type,'side');
+},10,2);
+add_action('save_post',static function($id){
+    if(get_post_type($id)!=='page'&&!str_starts_with(role($id),'series-'))return;
     if(wp_is_post_revision($id)||wp_is_post_autosave($id)||!current_user_can('edit_post',$id)||!isset($_POST['ps_grid_nonce'],$_POST['ps_grid_override'])||!wp_verify_nonce(wp_unslash($_POST['ps_grid_nonce']),'ps_layout_'.$id))return;
     if(isset($_POST['ps_columns'])&&is_array($_POST['ps_columns'])){
         $saved=sb_page_config($id);
