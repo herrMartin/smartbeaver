@@ -35,7 +35,7 @@ const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (p
 // A narrow desktop window is still a desktop. The Studio iframe simulates touch devices.
 const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
-const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('details');
+const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('.sb-series-menu'),sharing=nav.querySelector('.sb-sharing');
 // Measurements can change the observed element's size. Defer those writes
 // until the next frame and coalesce repeated notifications during a resize.
 function observeLayout(update){
@@ -49,6 +49,22 @@ function observeLayout(update){
  });
 }
 if(!nav.querySelector('a'))menu.hidden=nav.hidden=true;
+// Right-aligned menus share the CSS inset. The edge of a centred menu depends
+// on its labels and font, independently of the content below it.
+if(!site.classList.contains('is-home')&&nav.dataset.align==='center'&&!nav.hidden){
+ const header=q('.hs-top');
+ const alignMenu=()=>{
+  if(small.matches||!nav.offsetWidth){site.style.removeProperty('--sb-menu-end');return}
+  const end=nav.getBoundingClientRect().right-header.getBoundingClientRect().left;
+  site.style.setProperty('--sb-menu-end',end+'px');
+ };
+ if(window.ResizeObserver){
+  const watch=observeLayout(alignMenu);
+  watch.observe(header,{box:'border-box'});
+  watch.observe(nav);
+ }else window.addEventListener('resize',alignMenu);
+ alignMenu();
+}
 // The privacy block can be narrower than the page. Follow its heading
 // without moving the navigation or binding the theme to a fixed text width.
 const privacyTitle=q('.hs-main [data-hs="privacy"] h1');
@@ -68,6 +84,7 @@ if(privacyTitle){
 let dropdownMotion,closing=false;
 function toggleSeries(open){
  if(!details)return;
+ if(open&&sharing)sharing.open=false;
  const box=details.querySelector('div');
  if(dropdownMotion){dropdownMotion.onfinish=null;dropdownMotion.cancel();dropdownMotion=null}
  closing=false;
@@ -120,6 +137,7 @@ function settleMenu(){
   if(dropdownMotion){dropdownMotion.onfinish=null;dropdownMotion.cancel();dropdownMotion=null}
   closing=false;
   if(details)details.open=false;
+  if(sharing)sharing.open=false;
  }
 }
 function mobileMenu(open,instant=false){
@@ -140,10 +158,14 @@ function mobileMenu(open,instant=false){
 }
 function close(){
  clearTimeout(hoverTimer);
+ if(sharing)sharing.open=false;
  if(mainOpen)mobileMenu(false);
  else if(!mainMotion&&details?.open&&!closing)toggleSeries(false);
 }
 menu.onclick=()=>mobileMenu(!mainOpen);
+sharing?.addEventListener('toggle',()=>{
+ if(sharing.open&&details?.open&&!closing)toggleSeries(false);
+});
 document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});
 const gallery=q('.hs-gallery'),shots=all('.hs-gallery .hs-shot'),dialog=q('.hs-viewer');
 let img=dialog.querySelector('img'),previous,photoFade;
@@ -156,22 +178,6 @@ function stopPhotoFade(){
 dialog.addEventListener('close',()=>{if(!dialog.open)stopPhotoFade()});
 less.addEventListener('change',()=>{if(less.matches)stopPhotoFade()});
 if(site.classList.contains('is-series')&&shots.length){
- // Right-aligned menus share the CSS inset. The end of a centred menu
- // depends on its labels and font, independently of the gallery's width.
- if(nav.dataset.align==='center'&&getComputedStyle(site).getPropertyValue('--sb-align-menu').trim()==='1'){
-  const header=q('.hs-top');
-  const alignMenu=()=>{
-   if(small.matches||!nav.offsetWidth){gallery.style.removeProperty('--sb-menu-end');return}
-   const end=nav.getBoundingClientRect().right-header.getBoundingClientRect().left;
-   gallery.style.setProperty('--sb-menu-end',end+'px');
-  };
-  if(window.ResizeObserver){
-   const watch=observeLayout(alignMenu);
-   watch.observe(header,{box:'border-box'});
-   watch.observe(nav);
-  }else window.addEventListener('resize',alignMenu);
-  alignMenu();
- }
  // Column balancing can leave whole columns empty. Offsets exclude the
  // visual translation, so repeated measurements do not shift the gallery.
  const centreSeries=()=>{
@@ -196,23 +202,6 @@ if(site.classList.contains('is-series')&&shots.length){
  }
  centreSeries();
 }
-let staticPhotoLinks;
-function syncPhotoLinks(){
- // Only the compact phone tables need tap-to-enlarge. The full-width list stays static.
- const staticList=small.matches&&!site.dataset.phone;
- if(staticList===staticPhotoLinks)return;
- staticPhotoLinks=staticList;
- for(const shot of shots){
-  if(staticList&&shot.hasAttribute('href')){
-   shot.dataset.full=shot.getAttribute('href');
-   shot.removeAttribute('href');
-  }else if(!staticList&&shot.dataset.full){
-   shot.setAttribute('href',shot.dataset.full);
-   delete shot.dataset.full;
-  }
- }
-}
-if(!site.classList.contains('is-home'))syncPhotoLinks();
 all('.hs-main a:not(.hs-shot),footer a').forEach(a=>{
  if(a.origin===location.origin && a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'') && !a.hash)a.setAttribute('aria-current','page');
 });
@@ -240,7 +229,7 @@ function show(i){
   previous.before(next);
  }else img.replaceWith(next);
  img=next;
- const original=shot.href,source=variants[match]||original;
+ const original=shot.dataset.full||shot.href,source=variants[match]||original;
  // Show a cached, uncropped gallery image while the full resolution loads.
  const preview=thumb.naturalWidth&&Math.abs(thumb.naturalWidth/thumb.naturalHeight-Number(shot.dataset.ratio))<.01?thumb.currentSrc:'';
  const reveal=()=>{
@@ -293,7 +282,11 @@ function show(i){
   if(duration)photoFade=dialog.animate([{opacity:0},{opacity:1}],timing);
  }
 }
-shots.forEach((a,i)=>a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();if(a.hasAttribute('href'))show(i)});
+shots.forEach((a,i)=>a.onclick=e=>{
+ if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!a.hasAttribute('href'))return;
+ e.preventDefault();
+ show(i);
+});
 q('.hs-close').onclick=()=>dialog.close();
 // One change per wheel gesture, including the inertial tail on trackpads.
 const zoomed=()=>window.visualViewport?.scale>1.01;
@@ -338,6 +331,7 @@ all('[data-slide]').forEach(b=>b.onclick=()=>show(index+Number(b.dataset.slide))
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!dialog.open){
   if(mainOpen)menu.focus();
+  else if(sharing?.open)sharing.querySelector('summary').focus();
   else if(details?.open)details.querySelector('summary').focus();
   close();
  }
@@ -357,10 +351,12 @@ function labelLayout(style){
 // a same-origin WordPress thumbnail as a fallback for the light meter.
 const maps=new WeakMap();
 const targets=all('#hs-nav,.hs-logo,.hs-actions>div,.hs-mode');
+const legalNav=document.querySelector('.sb-legal-links');
+const legalTargets=site.classList.contains('is-home')&&legalNav?.dataset.surface==='auto'?[...legalNav.querySelectorAll('a')]:[];
 const arrows=actions?.querySelector('div'),[prev,next]=all('.hs-actions [data-move]');
 let frame=0,until=0,meterFrames=null;
 function measureFor(ms=0){
- if(!actions||actions.hidden||site.dataset.phone)return;
+ if(!legalTargets.length&&(!actions||actions.hidden||site.dataset.phone))return;
  until=Math.max(until,performance.now()+ms);
  if(!frame)frame=requestAnimationFrame(measure);
 }
@@ -400,12 +396,14 @@ if(backdropPhoto){
 }
 function measure(now){
  frame=0;
- if(!actions||actions.hidden||site.dataset.phone)return;
+ const activeTargets=(!actions||actions.hidden||site.dataset.phone)?legalTargets:[...targets,...legalTargets];
+ if(!activeTargets.length)return;
  if(site.classList.contains('hs-exhibition')){
-  for(const el of targets)if(el.dataset.ink!=='black')el.dataset.ink='black';
+  for(const el of activeTargets)if(el.dataset.ink!=='black')el.dataset.ink='black';
   return;
  }
- const controls=targets.map(el=>({el,b:el.getBoundingClientRect()})).filter(t=>t.b.width);
+ const controls=activeTargets.map(el=>({el,b:el.getBoundingClientRect()})).filter(t=>t.b.width);
+ if(!controls.length)return;
  const layers=[];
  // Only skip prints whose entire rotated frame is clear of every control.
  // During a transition their current position can differ from the target.
@@ -492,7 +490,7 @@ function positionControls(){
  const inset=Math.max(0,(parseFloat(getComputedStyle(q('.hs-top')).paddingLeft)||0)-frame.left);
  const css=getComputedStyle(actions);
  const safe=side=>parseFloat(css.getPropertyValue('padding-'+side))||0;
- const avoid=[header,q('.sb-footer')?.getBoundingClientRect(),details?.open?details.querySelector('div').getBoundingClientRect():null]
+ const avoid=[header,legalNav?.getBoundingClientRect(),details?.open?details.querySelector('div').getBoundingClientRect():null]
   .filter(r=>r?.height&&r.width)
   .map(r=>({left:r.left-frame.left,right:r.right-frame.left,top:r.top-frame.top,bottom:r.bottom-frame.top}));
  for(const [key,element] of [['mode',mode],['arrows',arrows]]){
@@ -683,12 +681,7 @@ function verticalTable(style,gap,tilt,density){
  const cursors=Array.from({length:columns},(_,lane)=>pad+lane*pitch*(free?.17:.28));
  // Vary the prints without reshuffling when the phone turns or its toolbar hides.
  // Each entry gives the width, lateral offset, spacing below and angle.
- const composition=[
-  [1.18,-.03,-.12,-.87],[.79,.09,.04,.68],[1.08,-.05,-.10,-.31],
-  [1.24,.03,-.17,.95],[.94,.04,.03,-.58],[.82,-.14,-.12,.24],
-  [1.15,.12,-.02,-.96],[.91,-.12,-.16,.52],[1.23,.05,-.13,-.23],
-  [.77,.10,.08,.82],[1.08,-.07,-.09,.39],[1.19,.08,-.13,-.66]
- ];
+ const composition=JSON.parse(site.dataset.verticalPrints);
  let bottom=0,previousTop=0;
  const frames=shots.map((shot,i)=>{
   const image=shot.querySelector('img');
@@ -726,7 +719,21 @@ function clearPosition(a){
  // Preserve the focus point and other inline metadata on mobile.
  for(const prop of ['left','top','width','height','transform'])a.style.removeProperty(prop);
 }
-let currentStyle='table',layoutFrame=0;
+let currentStyle='table',layoutFrame=0,orderedGallerySize='';
+const responsivePhotos=shots.map(shot=>shot.querySelector('img')).filter(photo=>photo.hasAttribute('srcset'));
+function syncOrderedImageSizes(size){
+ if(size===orderedGallerySize)return;
+ orderedGallerySize=size;
+ for(const photo of responsivePhotos){
+  if(size){
+   photo.dataset.sbInitialSizes??=photo.getAttribute('sizes')||'100vw';
+   photo.sizes=size;
+  }else if(photo.dataset.sbInitialSizes){
+   photo.sizes=photo.dataset.sbInitialSizes;
+   delete photo.dataset.sbInitialSizes;
+  }
+ }
+}
 // Free layout positions are percentages. Preserve the same horizontal section on resize.
 let freeWidth=0,freePage=0;
 const layoutAnimations=new Set();
@@ -819,8 +826,8 @@ function arrange(animate=false,keepScroll=false){
   arrows.hidden=true;
  }else if(wasPhone)delete site.dataset.phone;
  const ordered=vertical?verticalClean:!mobile&&clean;
+ syncOrderedImageSizes(vertical&&ordered?css.getPropertyValue(tablet?'--sb-tabletwidth':'--sb-mobile').trim()+'vw':'');
  if((wasPhone&&!vertical)||(vertical&&ordered))gallery.style.removeProperty('aspect-ratio');
- syncPhotoLinks();
  actions.hidden=mobile&&!vertical;
  site.classList.toggle('hs-ready',!mobile);
  site.classList.toggle('hs-clean',ordered);
@@ -861,7 +868,7 @@ function arrange(animate=false,keepScroll=false){
   Object.assign(a.style,{left:x+'%',top:y+'%',width:'calc('+w+'% + 0.6px)',height:'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
  });
  freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
- if(mobile)return;
+ if(mobile){measureFor();return}
  gallery.scrollLeft=freeWidth?freePage*freeWidth:keepScroll?scroll:(clean?0:offset);
  if(motion&&(art||leaving)){
   trackLayout(gallery.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'cubic-bezier(.2,.6,.35,1)'}));
@@ -906,6 +913,23 @@ if(actions&&shots.length){
   if(x!==gallery.scrollLeft)e.preventDefault()
  },{passive:false});
  arrange();
+ requestAnimationFrame(()=>{
+  // The biggest visible print can follow several smaller ones on a vertical light table.
+  if(!site.dataset.phone)return;
+  const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+  let largest=null,area=0;
+  for(const shot of shots){
+   const image=shot.querySelector('img');
+   const rect=image.getBoundingClientRect();
+   const visible=Math.max(0,Math.min(rect.right,width)-Math.max(rect.left,0))*
+    Math.max(0,Math.min(rect.bottom,height)-Math.max(rect.top,0));
+   if(visible>area){largest=image;area=visible}
+  }
+  if(largest){
+   largest.setAttribute('fetchpriority','high');
+   largest.loading='eager';
+  }
+ });
  const reposition=()=>{
   if(actions.hidden||site.dataset.phone)return;
   if(!small.matches&&(!clean||layoutAnimations.size))reflow();
@@ -917,6 +941,7 @@ if(actions&&shots.length){
  },true);
  window.addEventListener('resize',reposition);
  details?.addEventListener('toggle',positionControls);
+ sharing?.addEventListener('toggle',positionControls);
  if(window.ResizeObserver){
   observeLayout(()=>{if(!actions.hidden&&!site.dataset.phone&&!clean)reflow()}).observe(gallery);
   const observer=observeLayout(positionControls);
@@ -928,7 +953,7 @@ if(actions&&shots.length){
 small.addEventListener('change',()=>{
  clearTimeout(hoverTimer);mobileMenu(false,true);
  if(!(site.dataset.phone&&(small.matches||phoneLandscape.matches||(tabletInput.matches&&tabletPortrait.matches))))dialog.close();
- if(actions&&shots.length)arrange();else syncPhotoLinks();
+ if(actions&&shots.length)arrange();
 });
 if(actions)for(const query of [phoneLandscape,tabletPortrait,tabletInput])query.addEventListener('change',()=>{
  if(!small.matches)reflow();

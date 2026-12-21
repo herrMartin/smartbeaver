@@ -16,3 +16,11 @@ These are unmodified [Twenty Twenty-Five theme images](https://github.com/WordPr
 | sample-10.webp | [Parthenon, Rhomaides Frères](https://www.rawpixel.com/image/13759051) | parthenon-square.webp |
 | sample-11.webp | [Llano, Texas](https://www.rawpixel.com/image/8800058) | services-subscriber-photo.webp |
 | sample-12.webp | [Cliff Palace, Mesa Verde](https://www.rawpixel.com/image/8802835) | ruins-image.webp |
+
+# Social media icons
+
+The social icons are from [Bootstrap Icons 1.13.1](https://github.com/twbs/icons/tree/v1.13.1/icons) and bundled as a local SVG sprite. See [Bootstrap-Icons-LICENSE.txt](Bootstrap-Icons-LICENSE.txt) for the MIT license.
+
+# SmartBeaver logo
+
+The original beaver mascot was created for SmartBeaver using OpenAI image generation. The logo and its icon variants are distributed under the plugin’s GPL-2.0-or-later license.

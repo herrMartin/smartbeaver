@@ -36,8 +36,14 @@ function sb_variants(){
     foreach(sb_heights() as $height=>$enabled)if($enabled)$sizes['sb-height-'.$height]=['width'=>0,'height'=>(int)$height,'crop'=>false];
     return $sizes;
 }
+function sb_preview_sizes(){
+    return [
+        'smartbeaver-preview-320'=>['width'=>320,'height'=>0,'crop'=>false],
+        'smartbeaver-preview-480'=>['width'=>480,'height'=>0,'crop'=>false],
+    ];
+}
 add_action('init',static function(){
-    foreach(sb_variants() as $name=>$args)add_image_size($name,0,$args['height'],false);
+    foreach(sb_variants()+sb_preview_sizes() as $name=>$args)add_image_size($name,$args['width'],$args['height'],false);
 });
 add_filter('image_size_names_choose',static function($names){
     foreach(sb_variants() as $name=>$args)$names[$name]='SmartBeaver · '.$args['height'].' px '.sb_i('Höhe','high');
@@ -94,8 +100,8 @@ function sb_build_sizes($id){
     $file=get_attached_file($id);
     if(!$meta||!$file||!is_file($file))return false;
     $pending=[];
-    foreach(sb_variants() as $key=>$args){
-        if($args['height']>=$meta['height'])continue;
+    foreach(sb_variants()+sb_preview_sizes() as $key=>$args){
+        if($args['height']>=$meta['height']||$args['width']>=$meta['width'])continue;
         if(!empty($meta['sizes'][$key]['file'])&&is_file(dirname($file).'/'.basename($meta['sizes'][$key]['file'])))continue;
         $pending[$key]=$args;
     }
@@ -158,7 +164,7 @@ function sb_image_panel(){
     <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights'); ?></summary>
     <?php sb_core_form(); sb_height_fields(); ?>
     </details>
-    <details class="sb-size-task">
+    <details class="sb-size-task" <?php if(isset($_GET['sb_preview_sizes']))echo 'open'; ?>>
     <summary><span aria-hidden="true" class="dashicons dashicons-images-alt2"></span> <?php echo sb_i('Vorhandene Fotos · Kopien erstellen','Existing photos · Generate copies'); ?></summary>
     <?php sb_rebuild_panel(); ?>
     </details>

@@ -1,5 +1,79 @@
 # SmartBeaver · Portable
 
+## 2.0.0
+
+- Die MCP-Anbindung unter „Datenschutz & Sicherheit“ und im erweiterten Assistenten steuert den freigegebenen Lese- und Schreibzugriff auf Portfolio-Galerien und ausgewählte Einstellungen.
+- Das farbige Biber-Maskottchen ist das offizielle SmartBeaver-Logo im Studio, in den WordPress-Menüs und als Ersatz-Website-Icon.
+- Unter „System → SmartBeaver unterstützen“ lässt sich ein freiwilliger Spendenlink hinterlegen.
+- Die WebP-Umwandlung führt durch Suche, Bildvergleich und Umwandlung mit Sicherungsoption.
+
+## 1.20.0
+
+- Ein einfacher und ein erweiterter Einrichtungsassistent erklären jede Einstellung und speichern den jeweiligen Fortschritt.
+- SmartBeaver zeigt im WordPress-Dashboard Portfolio-Status, Serienentwürfe und häufige Aktionen an.
+- „Clean up“ ist die Standard-Startansicht, solange keine andere Ansicht gespeichert ist.
+- Das SmartBeaver-Symbol steht mit mehr Abstand rechts in der WordPress-Werkzeugleiste.
+
+## 1.19.9
+
+- Social-Media-Icons erscheinen ohne Klammern. Im Hauptmenü hat ihre Gruppe auf Desktop und Mobilgeräten mehr Abstand zu den Textlinks.
+- Social-Media-Profile öffnen sich in einem neuen Tab.
+
+## 1.19.8
+
+- Der Bildausschnitt-Dialog lädt Fotos aus zugeordneten Galerien wieder und zeigt die Vorschauen für Startseite und Serien an.
+- Bei der ersten Aktivierung auf einer Website mit WordPress-Standardlinks wird „Beitragsname“ verwendet. SmartBeaver deaktiviert neue Kommentare und Pingbacks als Voreinstellung.
+- Der Menüpunkt „Kommentare“ und das Kommentarsymbol in der WordPress-Werkzeugleiste folgen dem SmartBeaver-Schalter für Kommentare und Pingbacks.
+- Ohne eigenes Website-Icon erscheint das SmartBeaver-Icon im Tab und als PNG auf dem iPhone- und iPad-Home-Bildschirm.
+- Die Turnstile-Einstellungen erklären den Schutz vor automatisiertem Spam. Der Galerie-Check ist zusätzlich unter „System“ erreichbar.
+- Unter „System → Optimierung“ lässt sich WP Super Cache installieren, einrichten, leeren und im Website-Zustand prüfen. Kontaktformulare bleiben dynamisch.
+- Veröffentlichte Portfolio-Startseiten und Serien haben ein abschaltbares Teilen-Menü mit Facebook, WhatsApp und E-Mail.
+- Im Bereich „Website → Social-Media-Profile“ lassen sich sieben Profil-Links mit passenden Icons einzeln im Hauptmenü, Fußbereich und auf der Kontaktseite platzieren.
+
+## 1.19.7
+
+- Einrichtung und WordPress sind direkt im Obermenü erreichbar. Tracking und Turnstile stehen unter „Datenschutz & Sicherheit“.
+- Die Seitenzuordnung richtet Auswahlfelder und Aktionen gleichmäßig aus. Bei „Shop / Kundengalerie“ erklärt ein Hinweis, wo die Pictrs-Adresse eingetragen wird.
+
+## 1.19.6
+
+- Impressum und Datenschutz übernehmen Schrift, Klammerstil, Hervorhebungen und den gewählten Menüstil in kleinerer Größe. Im automatischen Stil bleibt der Hintergrund transparent, die Schriftfarbe passt sich auf der Startseite an die Fotos an.
+
+## 1.19.5
+
+- Die Kontakt-Zeile unter Einrichtung legt einen zugeordneten Gutenberg-Entwurf mit SmartBeaver-Formular an und öffnet die Turnstile-Einstellungen. Für das Formular lässt sich eine eigene Empfängeradresse hinterlegen.
+- Öffentliche SmartBeaver-Skripte werden komprimiert ausgeliefert. Der mobile Leuchttisch meldet das voraussichtliche Hauptbild bereits im HTML mit hoher Ladepriorität.
+- Bei aktiver SmartBeaver-Typografie verwenden auch die über WordPress eingebundenen Theme-Schriften auf Portfolio-Seiten `font-display: swap`.
+
+## 1.19.4
+
+- Ein Impressums-Assistent erstellt aus Geschäfts-, Adress- und Kontaktangaben einen editierbaren Gutenberg-Entwurf auf Deutsch oder Englisch. Ohne bestehende Zuordnung wird der Entwurf direkt als Impressum hinterlegt.
+- Direkte Rechtstextlinks stehen unten mittig in einer kleineren Variante des Menü-Stils mit 44 Pixel hohen Klickflächen.
+- Portfolio-Seiten und Serien richten ihre maximale Inhaltsbreite an der Menüleiste aus.
+
+## 1.19.3
+
+- Veröffentlichte Impressums- und Datenschutzseiten sind über dezente Direktlinks am unteren Rand jeder Seite erreichbar. Impressumsentwürfe lassen sich in der Einrichtung erstellen.
+
+## 1.19.2
+
+- Fotos in der einspaltigen mobilen Galerie lassen sich antippen, um das Vollbild zu öffnen. Die Vollbild-Bedienelemente sind mindestens 44 Pixel breit.
+
+## 1.19.1
+
+- Die Startseite lädt das vollständige Galerie-CSS. Der mobile Menüknopf hat eine Mindestgröße von 44 × 44 Pixeln, und Galerielinks bleiben echte Links.
+- Unter Website → Mobile Optimierung sind Menügröße, Linkziel der Startseitenfotos und die Vorschaugrößen erreichbar.
+- Die SmartBeaver-Startgalerie übernimmt vorhandene Bilder und Leuchttisch-Einstellungen beim Öffnen in Gutenberg.
+- Unter Seiten und Serien lassen sich das WordPress-Beitragsbild festlegen und fehlende responsive Kopien für das ausgewählte Bild ergänzen.
+
+## 1.19.0
+
+- Seriengalerien sind Gutenberg-Blöcke mit Mediathek, Reihenfolge, Layout und Spalten pro Gerät. Bestehende Serien zeigen ihren Galerieblock beim Öffnen, und der Editor und das Studio verwenden dieselbe Auswahl.
+- Der WordPress-Customizer öffnet die SmartBeaver-Gestaltung mit denselben Einstellungen. Die Studio-Reiter erscheinen beim Laden in ihrer vorgesehenen Anordnung.
+- Unter Website stehen einzelne Beispielseiten, WordPress-Einstellungen, Tracking und Turnstile bereit. Der Pictrs-Block bindet Shops und Kundengalerien bei Bedarf ein.
+- Neue Galerie-Vorschauen mit 320 und 480 Pixeln Breite verbessern die mobile Bildauswahl. Der Leuchttisch priorisiert große sichtbare Fotos. Auf der Portfolio-Startseite wird das Layout-CSS im Dokument ausgegeben.
+- Die WordPress-Ausgabe für robots.txt funktioniert auch mit einfachen Permalinks. Das Portfolio ergänzt bei Bedarf eine Meta-Beschreibung.
+
 ## 1.18.0 · 21.12.2026
 
 - Im Ausschnitt-Dialog speichern die Pfeile den Fokuspunkt vor dem Bildwechsel. Ein eigener Knopf fügt das Foto direkt zur Startseite hinzu.

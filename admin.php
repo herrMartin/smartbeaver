@@ -5,11 +5,19 @@ require_once __DIR__.'/post-photos.php';
 require_once __DIR__.'/manager.php';
 require_once __DIR__.'/menu-sync.php';
 require_once __DIR__.'/starter.php';
+require_once __DIR__.'/setup-assistant.php';
+require_once __DIR__.'/dashboard.php';
+require_once __DIR__.'/project-support.php';
 add_action('admin_menu',static function(){
-    $icon='data:image/svg+xml;base64,'.base64_encode(file_get_contents(__DIR__.'/studio-icon.svg'));
+    $icon=sb_logo_url();
     $top=add_menu_page('SmartBeaver','SmartBeaver','manage_options','ps-studio',__NAMESPACE__.'\\panel',$icon,3);
     $hook=add_media_page('SmartBeaver','SmartBeaver','manage_options',BASE,__NAMESPACE__.'\\panel');
     foreach([$top,$hook] as $screen) add_action('load-'.$screen, static function(){
+        if(sb_in_customizer()){
+            add_filter('admin_body_class',static fn($class)=>$class.' sb-customizer-studio');
+            wp_enqueue_script(BASE.'-customizer',plugins_url('customizer.js',__FILE__),[],sb_version(),true);
+            wp_enqueue_style(BASE.'-customizer',plugins_url('customizer.css',__FILE__),[],sb_version());
+        }
         wp_enqueue_media();
         wp_enqueue_script(BASE.'-frames',plugins_url('studio.js',__FILE__),[],sb_version(),true);
         wp_enqueue_script(BASE.'-manager',plugins_url('manager.js',__FILE__),['ps-design',BASE.'-frames'],sb_version(),true);
@@ -22,43 +30,6 @@ add_action('admin_menu',static function(){
         wp_enqueue_script('ps-curate',plugins_url('curate.js',__FILE__),['jquery-ui-sortable','media-editor'],sb_version(),true);
     });
 });
-function sb_gallery_snapshot(){
-    $galleries=[];
-    foreach(array_merge(['home'],series_keys()) as $key)$galleries[$key]=gallery_ids($key);
-    return $galleries;
-}
-function sb_gallery_revision($galleries){
-    return hash('sha256',serialize([$galleries,get_option('ps_photos',[]),caption_settings()]));
-}
-function sb_gallery_changes($photos,$reset,$revision){
-    $current=sb_gallery_snapshot();
-    if($revision!==sb_gallery_revision($current)){
-        return new \WP_Error('stale',sb_i('Die Galerien haben sich geändert. Bitte neu laden.','The galleries changed. Please reload.'));
-    }
-    $selected=get_option('ps_photos',[]);
-    if(!is_array($photos)||!is_array($reset))return new \WP_Error('invalid','Invalid galleries');
-    foreach($current as $key=>$ids){
-        if(!array_key_exists($key,$photos))continue;
-        if(!empty($reset[$key])){
-            unset($selected[$key]);
-            continue;
-        }
-        $input=$photos[$key];
-        if(!is_string($input)||($input!==''&&!preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*)*$/D',$input))){
-            return new \WP_Error('invalid',sb_i('Ungültige Bildauswahl.','Invalid photo selection.'));
-        }
-        if($input===implode(',',$ids))continue;
-        $list=$input===''?[]:array_values(wp_parse_id_list($input));
-        sb_prime_photos($list);
-        foreach($list as $id){
-            if(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)){
-                return new \WP_Error('missing',sb_i('Bild nicht verfügbar. Bitte Auswahl prüfen.','Photo unavailable. Check your selection.'));
-            }
-        }
-        $selected[$key]=$list;
-    }
-    return $selected;
-}
 add_action('admin_post_ps_save',static function(){
     if (!current_user_can('manage_options')) wp_die(sb_text('Keine Berechtigung.'));
     check_admin_referer('ps_edit');
@@ -251,6 +222,7 @@ add_action('admin_post_ps_navigation',static function(){
     if(isset($_POST['nav_current']))update_option('ps_links',sb_layout_values(wp_unslash($_POST),'links'),false);
     update_option('ps_layout',$items,false);
     if(isset($_POST['sticky_present']))update_option('ps_sticky_nav',isset($_POST['sticky_nav'])?'1':'0',false);
+    if(isset($_POST['sharing_present']))update_option('ps_sharing_enabled',empty($_POST['sharing_enabled'])?'0':'1',false);
     if(nav_layout()!==$items)wp_die(sb_text('Menü konnte nicht gespeichert werden.'));
     do_action('breeze_clear_all_cache');
     sb_saved(admin_url('admin.php?page=ps-studio&menu_saved=1#navigation'));
@@ -265,6 +237,8 @@ function navigation_panel(){
     <?php sb_link_panel(); ?>
     <input type="hidden" name="sticky_present" value="1">
     <p><label><input type="checkbox" name="sticky_nav" value="1" <?php checked(get_option('ps_sticky_nav','1'),'1'); ?>> <strong>Menü beim Scrollen oben halten</strong></label></p>
+    <input type="hidden" name="sharing_present" value="1">
+    <p><label><input type="checkbox" name="sharing_enabled" value="1" <?php checked(sb_sharing_enabled()); ?>> <strong><?php echo esc_html(sb_i('Teilen-Links auf Startseite und Seriengalerien anzeigen','Show share links on the homepage and series galleries')); ?></strong></label></p>
     <?php if(isset($_GET['menu_saved'])) echo '<p role="status">Menü gespeichert.</p>'; ?>
     <p><?php echo sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.'); ?></p>
     <?php foreach(nav_layout() as $group=>$rows): ?>
@@ -326,6 +300,7 @@ function sb_pages_panel(){
             <a class="button" href="<?php echo esc_url(get_edit_post_link($id,'raw')); ?>"><?php echo sb_i('Bearbeiten','Edit'); ?></a>
             <?php if($href=url($key)): ?><a class="button" href="<?php echo esc_url($href); ?>" target="_blank" rel="noopener"><?php echo $published?sb_i('Ansehen ↗','View ↗'):sb_i('Vorschau ↗','Preview ↗'); ?></a><?php endif; ?>
             </div>
+            <?php sb_featured_image_form($id,'pages'); ?>
         </div>
         <?php endforeach; ?>
     <?php endforeach;
@@ -334,17 +309,21 @@ function panel(){
     if (!current_user_can('manage_options')) return;
     ob_start(''.__NAMESPACE__.'\\sb_translate_markup');
     $areas=sb_studio_areas();
-    echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.(pages()?'background':'setup').'">';
+    $embedded=sb_in_customizer();
+    $start=$embedded?'grid':(pages()?'background':'setup');
+    $start_area=$start==='setup'?'setup':'design';
+    echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.$start.'"'.($embedded?' data-customizer':'').'>';
     sb_header();
     if(isset($_GET['sb_done']))echo '<p role="status">'.sb_i('Änderung gespeichert.','Change saved.').'</p>';
     echo '<nav class="sb-nav" aria-label="SmartBeaver"><div class="sb-nav-top"><div class="sb-areas">';
     foreach($areas as $area=>[$title,$items]){
-        echo '<button type="button" class="sb-area" data-area="'.$area.'" aria-controls="sb-area-'.$area.'" aria-pressed="false">'.esc_html($title).'</button>';
+        echo '<button type="button" class="sb-area" data-area="'.$area.'" aria-controls="sb-area-'.$area.'" aria-pressed="'.($area===$start_area?'true':'false').'">'.esc_html($title).'</button>';
     }
     echo '</div></div>';
     foreach($areas as $area=>[$title,$items]){
-        echo '<div class="sb-sub" id="sb-area-'.$area.'" data-group="'.$area.'" role="group" aria-label="'.esc_attr($title).'">';
-        foreach($items as $slug=>$label)echo '<a class="nav-tab" href="#'.$slug.'">'.esc_html($label).'</a>';
+        $direct=count($items)===1&&isset($items[$area]);
+        echo '<div class="sb-sub" id="sb-area-'.$area.'" data-group="'.$area.'"'.($direct?' data-direct style="display:none"':'').' role="group" aria-label="'.esc_attr($title).'"'.($area===$start_area?'':' hidden').'>';
+        foreach($items as $slug=>$label)echo '<a class="nav-tab'.($slug===$start?' nav-tab-active':'').'" href="#'.$slug.'"'.($slug===$start?' aria-current="page"':'').'>'.esc_html($label).'</a>';
         echo '</div>';
     }
     echo '</nav><div class="hs-section" data-tab="setup">';
@@ -357,6 +336,22 @@ function panel(){
     navigation_panel();
     echo '</div><div class="hs-section" data-tab="pages">';
     sb_pages_panel();
+    echo '</div><div class="hs-section" data-tab="social">';
+    sb_social_panel();
+    if(sb_tracking_allowed()){
+        echo '</div><div class="hs-section" data-tab="tracking">';
+        sb_tracking_panel();
+    }
+    echo '</div><div class="hs-section" data-tab="wordpress">';
+    sb_wordpress_panel();
+    echo '</div><div class="hs-section" data-tab="mobile">';
+    sb_mobile_panel();
+    echo '</div><div class="hs-section" data-tab="turnstile">';
+    sb_turnstile_panel();
+    echo '</div><div class="hs-section" data-tab="mcp">';
+    sb_mcp_panel();
+    echo '</div><div class="hs-section" data-tab="project">';
+    sb_project_support_panel();
     if(forms_available()){
         echo '</div><div class="hs-section" data-tab="contact">';
         contact_panel();

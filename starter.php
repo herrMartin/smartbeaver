@@ -158,11 +158,14 @@ function sb_starter_create(){
         sb_starter_import($media);
         if(!sb_starter_empty()||configuration()!==$config)throw new \RuntimeException('existing');
         foreach(sb_starter_content() as $key=>[$title,$body]){
+            $series=$key==='news'||str_starts_with($key,'post');
+            $home=$key==='home';
             $id=wp_insert_post(wp_slash([
                 'post_type'=>str_starts_with($key,'post')?'post':'page',
-                'post_status'=>'draft','post_title'=>$title,'post_content'=>$body,
+                'post_status'=>'draft','post_title'=>$title,
+                'post_content'=>$home?sb_home_block_markup():($series?sb_series_block_markup():$body),
                 'comment_status'=>'closed','ping_status'=>'closed',
-                'meta_input'=>['_ps_starter'=>$key],
+                'meta_input'=>['_ps_starter'=>$key]+($home?[SB_HOME_PLACED=>'1']:($series?[SB_SERIES_PLACED=>'1']:[])),
             ]),true);
             if(!$id||is_wp_error($id))throw new \RuntimeException('content');
             $ids[$key]=$id;
@@ -187,7 +190,6 @@ function sb_starter_create(){
         $sub+=['about'=>false,$news=>false,'contact'=>false];
         $config['pages']=$map;
         $config['imprint']=$ids['imprint'];
-        $config['imprint_scope']='all';
         $config['imprint_label']='Impressum';
         $columns=['grid_cols_desktop'=>1,'grid_cols_tablet'=>1,'grid_cols_mobile'=>1];
         foreach(['_ps_grid_space'=>$columns,'_ps_grid_layout'=>'masonry','_ps_align_menu'=>'1'] as $name=>$value){

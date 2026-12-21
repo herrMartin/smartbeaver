@@ -43,7 +43,7 @@ function sb_dock_data(){
 
 
 function sb_buttons(){
-    return get_option('ps_buttons',[])+sb_dock_defaults()+['start'=>'shuffle','shuffle_en'=>'Shuffle','clean_en'=>'Clean up','shuffle_de'=>'Mischen','clean_de'=>'Ordnen','shuffle_icon'=>'shuffle','clean_icon'=>'grid','shuffle_size'=>'18','clean_size'=>'18','shuffle_char'=>'✦','clean_char'=>'✦'];
+    return get_option('ps_buttons',[])+sb_dock_defaults()+['start'=>'clean','shuffle_en'=>'Shuffle','clean_en'=>'Clean up','shuffle_de'=>'Mischen','clean_de'=>'Ordnen','shuffle_icon'=>'shuffle','clean_icon'=>'grid','shuffle_size'=>'18','clean_size'=>'18','shuffle_char'=>'✦','clean_char'=>'✦'];
 }
 function sb_text($s){
     if(sb_languages()['admin']!=='en')return $s;
@@ -86,7 +86,7 @@ function sb_header(){
     ?>
     <div class="sb-head">
     <div class="sb-brand">
-        <div class="sb-emblem"><img src="<?php echo esc_url(plugins_url('studio-icon.svg',__FILE__)); ?>" alt=""></div>
+        <div class="sb-emblem"><img src="<?php echo esc_url(sb_logo_url()); ?>" width="46" height="46" alt=""></div>
         <div class="sb-brand-copy"><div class="sb-wordmark"><h1>SmartBeaver</h1><span class="sb-version"><?php echo esc_html(sb_version()); ?></span></div>
         <div class="sb-subtitle"><?php echo esc_html(get_bloginfo('name')?:'Portable'); ?></div></div>
     </div>

@@ -71,7 +71,7 @@ function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
         '(max-width: 700px) '.$vw('mobile').', (max-width: 1024px) '.$vw('tablet').', '.$vw('desktop');
     return $names==='auto'?null:[explode(',',$names),$sizes];
 }
-function sb_source_image($id,$settings,$alt,$index){
+function sb_source_image($id,$settings,$alt,$loading,$high){
     $url=wp_get_attachment_url($id);
     if(!$url)return '';
     $base=substr($url,0,strrpos($url,'/')+1);
@@ -86,7 +86,7 @@ function sb_source_image($id,$settings,$alt,$index){
     [$src,$height]=$files[$width];
     $set=[];
     foreach($files as $w=>[$u])$set[]=$u.' '.$w.'w';
-    return '<img alt="'.esc_attr($alt).'" width="'.$width.'" height="'.$height.'" decoding="async" loading="'.($index<8?'eager':'lazy').'" sizes="'.esc_attr($settings[1]).'" srcset="'.implode(', ',$set).'" src="'.$src.'">';
+    return '<img alt="'.esc_attr($alt).'" width="'.$width.'" height="'.$height.'" decoding="async" loading="'.esc_attr($loading).'"'.($high?' fetchpriority="high"':'').' sizes="'.esc_attr($settings[1]).'" srcset="'.implode(', ',$set).'" src="'.$src.'">';
 }
 function sb_webp_links($html){
     if(!is_string($html)||stripos($html,'.jp')===false)return $html;
@@ -192,6 +192,7 @@ function sb_rebuild_panel(){
     <button class="button" type="button" data-pick-image hidden><?php echo sb_i('Bild wählen','Select image'); ?></button>
     </div>
     <div class="sb-tools">
+    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo sb_i('320/480-px-Vorschauen ergänzen','Generate missing 320/480 px previews'); ?></button>
     <button class="button" type="button" data-create="missing"><?php echo sb_i('Nur fehlende ergänzen','Generate missing only'); ?></button>
     <button class="button" type="button" data-create="all"><?php echo sb_i('Auswahl neu erzeugen','Regenerate selected sizes'); ?></button>
     <button class="button" type="button" data-break hidden><?php echo sb_i('Anhalten','Stop'); ?></button>

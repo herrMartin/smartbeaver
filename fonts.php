@@ -62,6 +62,16 @@ function face_css(){
     }
     return $css;
 }
+function sb_print_theme_fonts_with_swap(){
+    $families=\WP_Font_Face_Resolver::get_fonts_from_theme_json();
+    if(!$families)return;
+    foreach($families as &$faces){
+        foreach($faces as &$face)$face['font-display']='swap';
+        unset($face);
+    }
+    unset($faces);
+    wp_print_font_faces($families);
+}
 function site_type_css(){
     $local=get_option('ps_type',[]);
     if(!$local)return '';
@@ -74,6 +84,7 @@ function site_type_css(){
     $selectors['primary-sub-menu-items']='#hs-site #hs-nav details a';
     $selectors['primary-menu-toggle']='#hs-site .hs-menu';
     $selectors['footer']='#hs-site footer';
+    $smallLinks=':is(.sb-legal-links,.sb-social-footer,.sb-social-contact)';
     foreach(range(1,6) as $n)$selectors['h'.$n]='#hs-site h'.$n;
     foreach($rules as $id=>[, $selector]){
         if(!isset($selectors[$selector]))continue;
@@ -83,16 +94,23 @@ function site_type_css(){
                 $gpSize=$opts['typography'][substr($rules[$id][2],1)]['fontSize']??'';
                 if($size!==$gpSize)$size='';
             }
-            if($size!=='')$css.=$selectors[$selector].'{font-size:'.$size.'}';
+            if($size!==''){
+                $css.=$selectors[$selector].'{font-size:'.$size.'}';
+                if($selector==='primary-menu-items')$css.=$smallLinks.'{--sb-legal-size:max(10px,calc('.$size.' * .75))}';
+            }
         }
         $weight=$sync?($rules[$id][4]??''):($local['weights'][$id]??'');
-        if($weight!==''&&in_array($weight,sb_weights(),true))$css.=$selectors[$selector].'{font-weight:'.$weight.'}';
+        if($weight!==''&&in_array($weight,sb_weights(),true)){
+            $css.=$selectors[$selector].'{font-weight:'.$weight.'}';
+            if($selector==='primary-menu-items')$css.=$smallLinks.'{--sb-legal-weight:'.$weight.'}';
+        }
         $name=$sync?($rules[$id][3]??''):($local[$id]??'');
         if($selector==='body'&&$name==='')$name='inherit';
         elseif($name===''||!isset($catalog[$name]))continue;
         if($name==='System Default')$name='system-ui, sans-serif';
         if(str_starts_with($catalog[$name]??'','Lokal'))$name='"'.$name.'", Arial, sans-serif';
         $css.=$selectors[$selector].'{font-family:'.$name.'}';
+        if($selector==='body'||$selector==='primary-menu-items')$css.=$smallLinks.'{--sb-legal-family:'.$name.'}';
     }
     return $css;
 }

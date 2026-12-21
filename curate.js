@@ -61,6 +61,22 @@ jQuery(function($){
   });
   frame.open();
  });
+ const identity=document.getElementById('sb-identity');
+ if(identity){
+  const field=identity.querySelector('[name="site_icon"]');
+  const preview=identity.querySelector('[data-site-icon-preview]');
+  const clear=identity.querySelector('[data-site-icon-clear]');
+  identity.querySelector('[data-site-icon-select]').onclick=()=>{
+   const frame=wp.media({title:isEnglish?'Select site icon':'Website-Icon auswählen',multiple:false,library:{type:'image'}});
+   frame.on('select',()=>{
+    const image=frame.state().get('selection').first().toJSON();
+    field.value=image.id;preview.src=image.sizes?.thumbnail?.url||image.url;
+    clear.hidden=false;
+   });
+   frame.open();
+  };
+  clear.onclick=()=>{field.value='0';preview.src=preview.dataset.defaultIcon;clear.hidden=true};
+ }
  const place=document.getElementById('sb-place-form');
  if(place){
   const picker=place.elements.form_id,edit=place.querySelector('[data-original]');
@@ -244,10 +260,15 @@ jQuery(function($){
   const showCaptions=hash==='hs-captions'||hash==='captions';
   const target=showCaptions?'photos':hash;
   if(showCaptions&&captions)captions.open=true;
-  const key=sections.toArray().some(el=>el.dataset.tab===target)?target:$('#ps-studio').attr('data-start');
-  sections.each(function(){this.hidden=this.dataset.tab!==key});
-  if(lastTab&&lastTab!==key)fadePanel(sections.toArray().find(el=>!el.hidden));
-  lastTab=key;
+  const hasLink=links.toArray().some(link=>link.hash==='#'+target);
+  const key=hasLink?target:$('#ps-studio').attr('data-start');
+  const section=key==='system-check'?'check':key;
+  sections.each(function(){
+   const hidden=this.dataset.tab!==section;
+   if(this.hidden!==hidden)this.hidden=hidden;
+  });
+  if(lastTab&&lastTab!==section)fadePanel(sections.toArray().find(el=>!el.hidden));
+  lastTab=section;
   for(const a of shortcuts){
    if(a.hash==='#'+key)a.setAttribute('aria-current','page');
    else a.removeAttribute('aria-current');
@@ -265,9 +286,10 @@ jQuery(function($){
  }
  tab();
  const root=links.closest('#ps-studio')[0];
+ root.dataset.tabsReady='1';
  root.addEventListener('sb-panel-change',event=>fadePanel(event.target));
- const formsToSave=Array.from(root.querySelectorAll('.hs-section form')).filter(f=>f.id!=='hs-bind'&&
-  /^ps_(blur|grid|navigation|captions|heights|core|binding|type|save|setup|webp_settings)$/.test(f.elements.namedItem('action')?.value));
+ const formsToSave=Array.from(root.querySelectorAll('.hs-section form')).filter(f=>f.id!=='hs-bind'&&!f.querySelector('button[name="preset"]')&&
+  /^ps_(blur|grid|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings)$/.test(f.elements.namedItem('action')?.value));
  const status=$('<span role="status" class="sb-save-status"></span>').insertAfter(root.querySelector('.sb-nav'));
  const hint=isEnglish?'Settings save on tab change. Save series, focus, history, designs and updates separately.':'Einstellungen speichern beim Reiterwechsel. Serien, Fokus, Verlauf, Designs und Updates separat speichern.';
  status.text(hint);
@@ -318,6 +340,7 @@ jQuery(function($){
       if(!result.success||result.data?.saved!==true)throw Error();
       if(f.id==='sb-grid')f.dispatchEvent(new Event('sb-grid-saved'));
       saved.set(f,JSON.stringify([...data]));
+      root.dispatchEvent(new Event('sb-settings-saved'));
       continue;
      }
      // Older handlers or proxies may still return the normal WordPress redirect.
@@ -328,6 +351,7 @@ jQuery(function($){
      }
      if(f.id==='sb-grid')f.dispatchEvent(new Event('sb-grid-saved'));
      saved.set(f,JSON.stringify([...data]));
+     root.dispatchEvent(new Event('sb-settings-saved'));
     }
     status.text(isEnglish?'Saved. '+hint:'Gespeichert. '+hint);
    }catch(error){
@@ -379,7 +403,10 @@ jQuery(function($){
   trigger?.setAttribute('aria-expanded','false');
   await switchTab(a.hash);
   if(current===a.hash){
-   links.filter('.nav-tab-active')[0]?.focus({preventScroll:true});
+   const active=links.filter('.nav-tab-active')[0];
+   const group=active?.parentElement;
+   const focus=group?.hasAttribute('data-direct')?[...areas].find(button=>button.dataset.area===group.dataset.group):active;
+   focus?.focus({preventScroll:true});
    root.scrollIntoView({block:'start'});
   }
  });

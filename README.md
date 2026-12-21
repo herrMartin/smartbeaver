@@ -47,15 +47,19 @@ On an empty site open **Website → Setup**. Check the publication box and selec
 5. **Go live.** Publish the portfolio page when you are ready. To make it your site’s front page, select it as the static homepage under **Settings → Reading** in WordPress.
 
 > [!TIP]
-> On the portfolio homepage, the gallery takes the place of the page content once it has photos to show. On a series page, write an introduction in the WordPress editor and the gallery will appear below it.
+> Place the SmartBeaver Homepage Gallery or Series Gallery block anywhere among your normal Gutenberg text and image blocks. An older homepage that still displays its gallery automatically can use the Homepage Gallery block to choose its position. Save the page to keep that block position.
 
-To line up a series with your navigation, open its post or page in WordPress. In **SmartBeaver → Gallery layout**, enable **Align single-column gallery with menu** and save. At screen sizes set to one column, photos start at the heading and end at the right edge of the menu or mobile menu button. Other column counts keep their spacing.
+## MCP connections
+
+Open **Privacy & Security → MCP connection** in SmartBeaver or the **Advanced setup** assistant. Choose read-only access or explicitly enable changes to supported portfolio, design, social and image-size settings. Use a separate WordPress account with the **SmartBeaver MCP** role. SmartBeaver MCP requires WordPress 7.1 or later and HTTPS.
+
+Install the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/). Clients that support WordPress application passwords can use the dedicated URL shown in SmartBeaver. For ChatGPT and Claude browser connectors, set up OAuth using [Enable Abilities for MCP](https://wordpress.org/plugins/enable-abilities-for-mcp/) and use its connection URL. Use only the dedicated account when authorizing it. SmartBeaver records the account, tool name and time of successful changes. To stop access, set the connection to **Off** and revoke the session in your authorization provider or the account’s application password settings.
+
+To line up a series with your navigation, select its gallery block, enable **Align single-column gallery with menu** in the block settings and save.
 
 ## Footer and contact
 
-Under **Website → Setup → Footer**, select a separate WordPress page for your legal notice (*Impressum*). Choose a link label and show it on the portfolio homepage, the other portfolio pages or both. The page keeps its theme template. Publish it without password protection to make the link visible. Choose **No link** to remove the link and keep the page.
-
-On the desktop light table the link sits between the controls. On phones it follows the gallery. The privacy link on other portfolio pages is independent. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+Under **Website → Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **Website → WordPress settings → Privacy**. Once published and accessible without a password, the two pages are linked directly at the bottom of every page. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
 
 ## Before changing an existing site
 
@@ -98,6 +102,6 @@ For development, clone the repository into `wp-content/plugins/smartbeaver` on a
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-The project includes the [SmartBeaver icon](studio-icon.svg), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
+The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 
 The [font catalogue](google-fonts.json) is derived from the [WordPress Google Fonts collection](https://s.w.org/images/fonts/wp-7.2/collections/google-fonts-with-preview.json). The plugin ZIP contains no font binaries. Imported fonts retain their own licenses. See the [SIL Open Font License for Lexend Deca](Lexend-Deca-OFL.txt).

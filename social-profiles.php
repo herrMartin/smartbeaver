@@ -1,0 +1,134 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH') || exit;
+
+function sb_social_platforms(){
+    return [
+        'instagram'=>'Instagram',
+        'tiktok'=>'TikTok',
+        'facebook'=>'Facebook',
+        'reddit'=>'Reddit',
+        'twitter-x'=>'X',
+        'bluesky'=>'Bluesky',
+        'mastodon'=>'Mastodon',
+    ];
+}
+
+function sb_social_placements(){
+    return [
+        'menu'=>sb_i('Hauptmenü','Main menu'),
+        'footer'=>sb_i('Fußbereich','Footer'),
+        'contact'=>sb_i('Kontaktseite','Contact page'),
+    ];
+}
+
+function sb_social_profiles($placement){
+    $profiles=get_option('ps_social_profiles',[]);
+    return array_filter(is_array($profiles)?$profiles:[],static function($profile)use($placement){
+        return is_array($profile)&&!empty($profile['url'])&&in_array($placement,$profile['placements']??[],true);
+    });
+}
+
+function sb_social_icon($platform){
+    $sprite=add_query_arg('ver',sb_version(),plugins_url('social-icons.svg',__FILE__));
+    echo '<svg width="16" height="16" aria-hidden="true" focusable="false"><use href="'.esc_url($sprite.'#'.$platform).'"></use></svg>';
+}
+
+function sb_social_links($placement){
+    $profiles=sb_social_profiles($placement);
+    if(!$profiles)return;
+    $style=get_option('ps_links',[])+sb_links_default();
+    $surface=$style['menu_style']==='custom'?'custom':'auto';
+    ?>
+    <div class="sb-social-links sb-social-<?php echo esc_attr($placement); ?>" data-surface="<?php echo esc_attr($surface); ?>" role="group" aria-label="<?php echo esc_attr(sb_de()?'Social-Media-Profile':'Social media profiles'); ?>">
+        <?php foreach(sb_social_platforms() as $key=>$label):
+            if(!isset($profiles[$key]))continue;
+            $description=$label.(sb_de()?' (öffnet in einem neuen Tab)':' (opens in a new tab)'); ?>
+            <a href="<?php echo esc_url($profiles[$key]['url'],['https']); ?>" aria-label="<?php echo esc_attr($description); ?>" target="_blank" rel="<?php echo $key==='mastodon'?'me noopener noreferrer':'noopener noreferrer'; ?>">
+                <span class="sb-social-mark">
+                    <?php sb_social_icon($key); ?>
+                </span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+function sb_social_input($input){
+    $profiles=[];
+    $placements=array_keys(sb_social_placements());
+    foreach(sb_social_platforms() as $key=>$label){
+        $profile=$input[$key]??[];
+        $url=is_string($profile['url']??null)?trim($profile['url']):'';
+        if($url==='')continue;
+        $url=esc_url_raw($url,['https']);
+        $parts=wp_parse_url($url);
+        if(($parts['scheme']??'')!=='https'||empty($parts['host'])||isset($parts['user'])||isset($parts['pass'])){
+            return new \WP_Error('profile_url',sprintf(sb_i('Trage für %s eine vollständige HTTPS-Adresse ein.','Enter a complete HTTPS URL for %s.'),$label));
+        }
+        $selected=(array)($profile['placements']??[]);
+        $profiles[$key]=[
+            'url'=>$url,
+            'placements'=>array_values(array_filter($placements,static fn($name)=>in_array($name,$selected,true))),
+        ];
+    }
+    return $profiles;
+}
+
+function sb_social_panel(){
+    $profiles=get_option('ps_social_profiles',[]);
+    ?>
+    <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles')); ?></h2>
+    <p><?php echo esc_html(sb_i(
+        'Trage je Profil die vollständige HTTPS-Adresse ein und wähle, wo das Icon erscheint. Das Hauptmenü gehört zum Portfolio. Der Fußbereich erscheint auf der ganzen Website und „Kontaktseite“ auf der zugeordneten Kontaktseite.',
+        'Enter each profile’s full HTTPS URL and choose where the icon appears. The main menu is part of the portfolio. The footer appears site-wide and “Contact page” applies to the assigned Contact page.'
+    )); ?></p>
+    <?php if(isset($_GET['social_saved'])): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php wp_nonce_field('ps_social_profiles'); ?>
+        <input type="hidden" name="action" value="ps_social_profiles">
+        <div class="sb-profile-grid">
+            <?php foreach(sb_social_platforms() as $key=>$label):
+                $profile=$profiles[$key]??['url'=>'','placements'=>['menu']]; ?>
+                <fieldset class="sb-profile">
+                    <legend><?php sb_social_icon($key); ?> <?php echo esc_html($label); ?></legend>
+                    <label class="screen-reader-text" for="sb-profile-<?php echo esc_attr($key); ?>"><?php echo esc_html($label.' '.sb_i('Profiladresse','profile URL')); ?></label>
+                    <input type="url" id="sb-profile-<?php echo esc_attr($key); ?>" name="profiles[<?php echo esc_attr($key); ?>][url]" placeholder="https://" value="<?php echo esc_attr($profile['url']); ?>">
+                    <div class="sb-tools">
+                        <?php foreach(sb_social_placements() as $placement=>$text): ?>
+                            <label><input type="checkbox" name="profiles[<?php echo esc_attr($key); ?>][placements][]" value="<?php echo esc_attr($placement); ?>" <?php checked(in_array($placement,$profile['placements'],true)); ?>> <?php echo esc_html($text); ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+            <?php endforeach; ?>
+        </div>
+        <?php submit_button(sb_i('Profile speichern','Save profiles')); ?>
+    </form>
+    <?php
+}
+
+add_action('admin_post_ps_social_profiles',static function(){
+    if(!current_user_can('manage_options'))wp_die('403','',['response'=>403]);
+    check_admin_referer('ps_social_profiles');
+    $profiles=sb_social_input(wp_unslash($_POST['profiles']??[]));
+    if(is_wp_error($profiles))wp_die(esc_html($profiles->get_error_message()),'',['back_link'=>true]);
+    update_option('ps_social_profiles',$profiles,false);
+    do_action('breeze_clear_all_cache');
+    sb_saved(admin_url('admin.php?page=ps-studio&social_saved=1#social'));
+});
+
+add_action('wp_enqueue_scripts',static function(){
+    $role=role(get_queried_object_id());
+    if(!sb_social_profiles('footer')&&!($role&&sb_social_profiles('menu'))&&!($role==='contact'&&sb_social_profiles('contact')))return;
+    $handle=BASE.'-social';
+    wp_enqueue_style($handle,plugins_url('social-profiles.css',__FILE__),[],sb_version());
+    $style=get_option('ps_links',[])+sb_links_default();
+    $marks=sb_link_marks($style);
+    $css='.sb-social-links a:is(:hover,:active) .sb-social-mark{'.($marks[$style['nav_hover']]??'').'}';
+    if($style['nav_hover']==='line')$css.='.sb-social-links a:is(:hover,:active) svg{border-bottom:1px solid currentColor}';
+    if($style['nav_hover']==='bold')$css.='.sb-social-links a:is(:hover,:active) svg{filter:drop-shadow(.4px 0 currentColor)}';
+    if($style['menu_style']==='custom')$css.='.sb-social-links{'.sb_nav_surface_properties($style).'}';
+    wp_add_inline_style($handle,$css);
+});
+
+add_action('wp_footer',static fn()=>sb_social_links('footer'),4);

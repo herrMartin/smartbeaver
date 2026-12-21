@@ -24,21 +24,13 @@ function merge_selection($home,$before,$after) {
         array_diff($after,$before)
     )));
 }
-function save_galleries($new) {
-    $old=get_option('ps_photos',[]);
-    if($old!==$new)sb_record_galleries($old,$new);
-    if (update_option('ps_photos',$new,false)) {
-        if(isset(pages()['home']))clean_post_cache(pages()['home']);
-        do_action('breeze_clear_all_cache');
-    }
-}
 add_action('add_meta_boxes_post',static function($post){
     if (!can_select($post->ID)) return;
     add_meta_box('ps-post-photos',sb_text('SmartBeaver · Startseite und Vollbild'),__NAMESPACE__.'\\post_box','post','normal','high');
 });
 add_action('admin_enqueue_scripts',static function($hook){
     if (in_array($hook,['post.php','post-new.php'],true) && get_current_screen()->post_type==='post') {
-        wp_enqueue_script('ps-post-photos',plugins_url('post-photos.js',__FILE__),[],sb_version(),true);
+        wp_enqueue_script('ps-post-photos',sb_frontend_script('post-photos'),[],sb_version(),true);
     }
 });
 function post_box($post) {

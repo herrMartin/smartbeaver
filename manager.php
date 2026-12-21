@@ -19,16 +19,10 @@ function sb_require($ok,$de='Bitte neu laden und erneut prüfen.',$en='Reload an
 }
 function sb_series_create($title){
     sb_require(current_user_can('manage_options')&&current_user_can('edit_posts')&&$title!=='');
-    $id=wp_insert_post(wp_slash(['post_type'=>'post','post_status'=>'draft','post_title'=>$title]),true);
+    $id=wp_insert_post(wp_slash(['post_type'=>'post','post_status'=>'draft','post_title'=>$title,'post_content'=>sb_series_block_markup(),
+        'meta_input'=>[SB_SERIES_PLACED=>'1']]),true);
     sb_require(!is_wp_error($id)&&$id);
-    $config=configuration();
-    $config['pages']['series-'.$id]=$id;
-    update_option('ps_configuration',$config,false);
-    $key=role($id);
-    sb_require(str_starts_with($key,'series-'));
-    $nav=nav_layout();
-    $nav['sub'][$key]=true;
-    update_option('ps_layout',$nav,false);
+    sb_require(sb_assign_series($id)!=='');
     return $id;
 }
 function sb_audit($key){
@@ -87,6 +81,7 @@ function sb_audit_panel(){
             echo '</details>';
         }
         sb_series_links($key);
+        sb_featured_image_form($id,'series');
         echo '</article>';
     }
 }
@@ -143,19 +138,6 @@ function sb_change_series($key,$title,$mode,$revision){
     if($mode==='publish')sb_require(get_post_status($id)==='publish');
 }
 
-function sb_remember($key,$data){
-    $log=get_option('ps_history',[]);
-    $log[$key]??=[];
-    if($log[$key]&&reset($log[$key])['data']===$data)return;
-    $entry=['time'=>time(),'user'=>get_current_user_id(),'data'=>$data];
-    $log[$key]=array_slice([wp_generate_uuid4()=>$entry]+$log[$key],0,10,true);
-    sb_require(update_option('ps_history',$log,false));
-}
-function sb_record_galleries($old,$new){
-    foreach(array_merge(['home'],series_keys()) as $key){
-        if(($old[$key]??null)!==($new[$key]??null))sb_remember($key,gallery_ids($key));
-    }
-}
 const SB_DESIGN_KEYS=['background','buttons','backdrop','type','grid','links','sticky_nav'];
 function sb_design_state(){
     $data=[];
@@ -167,7 +149,7 @@ function sb_design_before($value,$old){
     static $done=false;
     if(!$done&&$value!==$old&&current_user_can('manage_options')){
         $done=true;
-        sb_remember('design',sb_design_state());
+        sb_require(sb_remember('design',sb_design_state()));
     }
     return $value;
 }
@@ -308,7 +290,7 @@ function sb_focus_views($id,$selection=null){
         if(!$post||$post->post_status!=='publish'||$post->post_password!=='')continue;
         $ids=array_map('intval',$selection[$key]??gallery_ids($key));
         if(!in_array($id,$ids,true)||role($page)!==$key)continue;
-        $settings=sb_source_settings($key,$sizes,$page);
+        $settings=sb_source_settings($key,$sizes,$page,count($ids));
         // The home frame depends on the visible index and the length of the last column.
         if(!$home)$ids=[$id];
         sb_prime_photos($ids);
@@ -316,7 +298,7 @@ function sb_focus_views($id,$selection=null){
         $count=0;
         foreach($ids as $candidate){
             if(!sb_full($candidate)||!wp_attachment_is_image($candidate))continue;
-            if(!sb_gallery_image($candidate,$settings,$sizes,'',$count))continue;
+        if(!sb_gallery_image($candidate,$settings,$sizes,'',$count,1))continue;
             if($candidate===$id)$index=$count;
             $count++;
         }

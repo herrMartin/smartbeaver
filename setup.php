@@ -2,7 +2,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 function configuration(){
-    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_scope'=>'all','imprint_label'=>''];
+    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_label'=>''];
 }
 function pages(){
     // Keep trashed assignments in storage so WordPress can restore them with their galleries.
@@ -22,8 +22,80 @@ function pages(){
     return $active;
 }
 function page_roles(){
-    return ['home'=>'Portfolio-Startseite','about'=>'Über uns','news'=>'News','contact'=>'Kontakt','privacy'=>'Datenschutz'];
+    return ['home'=>'Portfolio-Startseite','about'=>'Über uns','news'=>'News','contact'=>'Kontakt','privacy'=>'Datenschutz','shop'=>sb_i('Shop / Kundengalerie','Shop / client gallery')];
 }
+function sb_example_page($role){
+    $site=esc_html(get_bloginfo('name'));
+    $examples=[
+        'home'=>[sb_i('Portfolio','Portfolio'),[sb_i("Willkommen bei $site. Hier findest du eine Auswahl meiner fotografischen Arbeiten.","Welcome to $site. Explore a selection of my photographic work.")]],
+        'about'=>[sb_i('Über uns','About'),[sb_i("Hinter $site stehen Menschen, die Geschichten in Bildern erzählen.","The people behind $site tell stories in photographs."),sb_i('Hier kannst du dein Team, deine Arbeit und deine Schwerpunkte vorstellen.','Introduce your team, your work and your interests here.')]],
+        'news'=>['News',[sb_i('Hier findest du Neuigkeiten zu meinen Fotoprojekten, Ausstellungen und Veröffentlichungen.','Find news about my photo projects, exhibitions and publications here.')]],
+        'contact'=>[sb_i('Kontakt','Contact'),[sb_i('Du möchtest über ein Fotoprojekt sprechen? Schreib mir gern, worum es geht und wann du das Projekt umsetzen möchtest.','Want to talk about a photo project? Tell me what you have in mind and when you would like to do it.'),sb_i('Ergänze hier deine Kontaktmöglichkeiten.','Add your contact details here.')]],
+        'privacy'=>[sb_i('Datenschutz','Privacy'),[sb_i('Entwurf zur Bearbeitung. Ergänze die verantwortliche Stelle und beschreibe, welche Daten deine Website tatsächlich verarbeitet.','Draft for editing. Identify the data controller and describe the data your website actually processes.'),sb_i('Ergänze Angaben zu Hosting, Kontaktanfragen und den von dir eingesetzten Diensten. Prüfe den vollständigen Text vor der Veröffentlichung.','Add information about hosting, contact requests and the services you use. Review the full text before publishing.')]],
+        'imprint'=>[sb_i('Impressum','Legal notice'),[sb_i('Entwurf zur Bearbeitung. Ergänze die zutreffenden Angaben zum Anbieter dieser Website und dessen Kontaktmöglichkeiten vor der Veröffentlichung.','Draft for editing. Add the applicable site owner and contact details before publishing.')]],
+        'shop'=>[sb_i('Shop und Kundengalerien','Shop and client galleries'),[sb_i('Hier kannst du Fotos aus meinem Shop bestellen oder deine persönliche Auswahlgalerie öffnen.','Order photos from my shop or open your client gallery here.')]],
+    ];
+    [$title,$paragraphs]=$examples[$role];
+    $blocks=['<!-- wp:heading {"level":1} --><h1 class="wp-block-heading">'.esc_html($title).'</h1><!-- /wp:heading -->'];
+    foreach($paragraphs as $paragraph)$blocks[]='<!-- wp:paragraph --><p>'.wp_kses($paragraph,[]).'</p><!-- /wp:paragraph -->';
+    if($role==='shop')$blocks[]='<!-- wp:'.SB_PICTRS_BLOCK.' /-->';
+    if($role==='home')$blocks[]=sb_home_block_markup();
+    return [$title,implode("\n\n",$blocks)];
+}
+
+function sb_create_example_page($role){
+    $imprint=$role==='imprint';
+    if(!current_user_can('manage_options')||!current_user_can(get_post_type_object('page')->cap->create_posts)||(!$imprint&&!isset(page_roles()[$role]))){
+        return new \WP_Error('access',sb_i('Keine Berechtigung.','You cannot create this page.'));
+    }
+    require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
+    if(!\WP_Upgrader::create_lock('ps_example_page',60)){
+        return new \WP_Error('busy',sb_i('Eine Seite wird gerade erstellt. Bitte lade die Einrichtung neu.','A page is being created. Reload Setup.'));
+    }
+    try{
+        $config=configuration();
+        $assigned=(int)($imprint?$config['imprint']:($config['pages'][$role]??0));
+        if($assigned&&get_post($assigned)){
+            return new \WP_Error('assigned',sb_i('Für diese Rolle gibt es bereits eine Seite.','This role already has a page.'));
+        }
+        $existing=get_posts([
+            'post_type'=>'page','post_status'=>'draft','posts_per_page'=>1,'fields'=>'ids',
+            'meta_key'=>'_ps_example_role','meta_value'=>$role,'post_author'=>get_current_user_id(),
+        ]);
+        if($existing&&!in_array((int)$existing[0],$config['pages'],true)){
+            $id=(int)$existing[0];
+        }else{
+            [$title,$content]=sb_example_page($role);
+            $id=wp_insert_post(wp_slash([
+                'post_type'=>'page','post_status'=>'draft','post_title'=>$title,'post_content'=>$content,
+                'meta_input'=>['_ps_example_role'=>$role]+match($role){
+                    'home'=>[SB_HOME_PLACED=>'1'],'contact'=>['_ps_contact_form'=>'1'],default=>[],
+                },
+            ]),true);
+            if(is_wp_error($id))return $id;
+        }
+        $config=configuration();
+        $assigned=(int)($imprint?$config['imprint']:($config['pages'][$role]??0));
+        if($assigned&&get_post($assigned))return new \WP_Error('assigned',sb_i('Die Rolle ist inzwischen vergeben.','This role has already been assigned.'));
+        if($imprint)$config['imprint']=$id;
+        else $config['pages'][$role]=$id;
+        if(!update_option('ps_configuration',$config,false)&&configuration()!==$config){
+            return new \WP_Error('mapping',sb_i('Der Entwurf ist vorhanden. Die Zuordnung konnte nicht gespeichert werden.','The draft exists. The assignment could not be saved.'));
+        }
+        if($role==='privacy'&&current_user_can('manage_privacy_options'))update_option('wp_page_for_privacy_policy',$id);
+        return $id;
+    }finally{
+        \WP_Upgrader::release_lock('ps_example_page');
+    }
+}
+
+add_action('admin_post_ps_create_example_page',static function(){
+    $role=sanitize_key($_POST['role']??'');
+    check_admin_referer('ps_create_example_'.$role);
+    $id=sb_create_example_page($role);
+    if(is_wp_error($id))wp_die(esc_html($id->get_error_message()),'',['back_link'=>true]);
+    sb_saved(admin_url('admin.php?page=ps-studio&example_page='.$id.'#setup'));
+});
 // A separate action keeps draft creation out of the automatic tab save.
 function sb_create_home_draft(){
     if(!current_user_can('manage_options')||!current_user_can(get_post_type_object('page')->cap->create_posts)){
@@ -31,7 +103,8 @@ function sb_create_home_draft(){
     }
     $config=configuration();
     if(!empty(pages()['home']))return new \WP_Error('assigned',sb_i('Es ist bereits eine Startseite zugeordnet.','A homepage is already assigned.'));
-    $id=wp_insert_post(['post_type'=>'page','post_status'=>'draft','post_title'=>'Portfolio','post_content'=>''],true);
+    $id=wp_insert_post(['post_type'=>'page','post_status'=>'draft','post_title'=>'Portfolio',
+        'post_content'=>sb_home_block_markup(),'meta_input'=>[SB_HOME_PLACED=>'1']],true);
     if(is_wp_error($id))return $id;
     $config['pages']['home']=$id;
     if(!update_option('ps_configuration',$config,false)){
@@ -52,6 +125,13 @@ function setup_panel(){
     $pages=get_pages(['post_status'=>['publish','draft','private','pending'],'sort_column'=>'post_title','hierarchical'=>false]);
     ?>
     <h2>Einrichtung</h2>
+    <?php if(isset($_GET['wizard_pause'])): ?><p role="status"><?php echo esc_html(sb_i('Fortschritt gespeichert. Du kannst im Assistenten jederzeit an dieser Stelle fortfahren.','Progress saved. You can resume the assistant at this step anytime.')); ?></p><?php endif; ?>
+    <?php if(isset($_GET['wizard_next'])): ?><p role="status"><?php echo esc_html(sb_i('Einrichtungsassistent abgeschlossen.','Setup assistant completed.')); ?></p><?php endif; ?>
+    <?php sb_wizard_entry(); ?>
+    <?php if(isset($_GET['example_page'])&&current_user_can('edit_post',absint($_GET['example_page']))): ?>
+    <p role="status"><?php echo sb_i('Beispielseite als Entwurf erstellt.','Example page created as a draft.'); ?>
+        <a href="<?php echo esc_url(get_edit_post_link(absint($_GET['example_page']))); ?>"><?php echo sb_i('Entwurf bearbeiten','Edit draft'); ?></a></p>
+    <?php endif; ?>
     <?php if(isset($_GET['configured']))echo '<p role="status">Zuordnung gespeichert.</p>'; ?>
     <?php if(!$home)sb_starter_panel(); ?>
     <p><?php echo sb_i('Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout. Dein Theme bleibt aktiv. Bei manueller Einrichtung wählst du die Startseite unter „Einstellungen → Lesen“.','Only assigned pages and series use the portfolio layout. Your theme stays active. For manual setup, choose your homepage under Settings → Reading.'); ?></p>
@@ -77,32 +157,95 @@ function setup_panel(){
         <a class="button" href="<?php echo esc_url(get_edit_post_link($home)); ?>"><?php echo sb_i('Seite bearbeiten','Edit page'); ?></a>
     </div></div>
     <?php endif; ?>
+    <?php $examples=[];
+    if(current_user_can(get_post_type_object('page')->cap->create_posts)){
+        foreach(array_keys(page_roles()) as $key){
+            if($key==='contact')continue;
+            $assigned=(int)($config['pages'][$key]??0);
+            if(!$assigned||!get_post($assigned))$examples[$key]='ps-example-'.$key;
+        }
+    }
+    foreach($examples as $key=>$form_id): ?>
+    <form id="<?php echo esc_attr($form_id); ?>" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <input type="hidden" name="action" value="ps_create_example_page">
+        <input type="hidden" name="role" value="<?php echo esc_attr($key); ?>">
+        <?php wp_nonce_field('ps_create_example_'.$key); ?>
+    </form>
+    <?php endforeach; ?>
+    <?php $contact=(int)(pages()['contact']??0);
+    $contactPost=$contact?get_post($contact):null;
+    $prepareContact=$contactPost
+        ?current_user_can('edit_post',$contact)&&!sb_contact_has_other_form($contactPost)
+        :current_user_can(get_post_type_object('page')->cap->create_posts); ?>
+    <?php if($prepareContact): ?>
+    <form id="ps-prepare-contact-setup" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <input type="hidden" name="action" value="ps_prepare_contact">
+        <?php wp_nonce_field('ps_prepare_contact'); ?>
+    </form>
+    <?php endif; ?>
+    <?php if(current_user_can(get_post_type_object('page')->cap->create_posts)): ?>
+    <form id="ps-imprint-assistant" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <input type="hidden" name="action" value="ps_create_imprint_draft">
+        <?php wp_nonce_field('ps_create_imprint_draft'); ?>
+    </form>
+    <?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <input type="hidden" name="action" value="ps_setup"><?php wp_nonce_field('ps_setup'); ?>
+    <div class="sb-page-mappings">
     <?php foreach(page_roles() as $key=>$name): ?>
-    <p><label><strong style="display:inline-block;width:185px"><?php echo esc_html($name); ?></strong>
-    <select name="mapping[<?php echo $key; ?>]"><option value="0">Nicht zugeordnet</option>
+    <div class="sb-page-mapping">
+    <label for="sb-map-<?php echo esc_attr($key); ?>"><?php echo esc_html($name); ?></label>
+    <select id="sb-map-<?php echo esc_attr($key); ?>" name="mapping[<?php echo esc_attr($key); ?>]"<?php if($key==='shop')echo ' aria-describedby="sb-map-shop-help"'; ?>>
+    <option value="0"><?php echo esc_html(sb_i('Nicht zugeordnet','Not assigned')); ?></option>
     <?php foreach($pages as $page): ?><option value="<?php echo $page->ID; ?>" <?php selected($config['pages'][$key]??0,$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option><?php endforeach; ?>
-    </select></label></p>
+    </select>
+    <div class="sb-page-mapping-actions">
+    <?php if(isset($examples[$key])): ?>
+        <button form="<?php echo esc_attr($examples[$key]); ?>" type="submit" class="button"><?php echo sb_i('Beispielseite erstellen','Create example page'); ?></button>
+    <?php elseif(isset(pages()[$key])&&current_user_can('edit_post',pages()[$key])): ?>
+        <a class="button" href="<?php echo esc_url(get_edit_post_link(pages()[$key])); ?>"><?php echo sb_i('Seite bearbeiten','Edit page'); ?></a>
+    <?php endif; ?>
+    <?php if($key==='contact'&&$prepareContact): ?>
+        <button form="ps-prepare-contact-setup" type="submit" class="button"><?php echo esc_html($contactPost
+            ?sb_i('Formular und Turnstile vorbereiten','Prepare form and Turnstile')
+            :sb_i('Kontaktseite mit Formular und Turnstile vorbereiten','Prepare Contact page with form and Turnstile')); ?></button>
+    <?php endif; ?>
+    </div>
+    <?php if($key==='contact'&&$prepareContact): ?>
+        <p class="sb-page-mapping-hint description"><?php echo esc_html(sb_turnstile_help()); ?></p>
+    <?php endif; ?>
+    <?php if($key==='shop'): ?>
+        <p id="sb-map-shop-help" class="sb-page-mapping-hint description"><?php echo esc_html(!empty(pages()['shop'])
+            ?sb_i('Öffne die Seite und trage im Pictrs-Block die HTTPS-Adresse deines Shops oder deiner Kundengalerie ein. Falls der Block fehlt, füge ihn im Editor hinzu.','Open the page and enter the HTTPS address of your shop or client gallery in the Pictrs block. Add the block in the editor if needed.')
+            :sb_i('Die Beispielseite enthält einen Pictrs-Block. Trage dort die HTTPS-Adresse deines Shops oder deiner Kundengalerie ein.','The example page includes a Pictrs block. Enter the HTTPS address of your shop or client gallery there.')); ?></p>
+    <?php endif; ?>
+    </div>
     <?php endforeach; ?>
+    </div>
     <details><summary style="cursor:pointer"><strong><?php echo sb_i('Serien auswählen','Choose series'); ?> (<?php echo count(series_keys()); ?>)</strong></summary>
     <div style="max-height:300px;overflow:auto;background:white;padding:12px">
     <?php foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo $page->ID; ?>" <?php checked(isset($config['pages']['series-'.$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
     </div></details>
-    <h3><?php echo sb_i('Fußzeile','Footer'); ?></h3>
-    <p><?php echo sb_i('Verlinke eine Impressumsseite. Sie behält ihr eigenes Layout. Der Link erscheint erst, wenn die Seite öffentlich und ohne Passwort erreichbar ist.','Link a legal notice page. It keeps its own layout. The link appears once the page is public and has no password.'); ?></p>
+    <h3><?php echo sb_i('Rechtliche Links','Legal links'); ?></h3>
+    <p><?php echo sb_i('Impressum und Datenschutzerklärung erscheinen auf jeder Seite als direkte Links am unteren Rand, sobald die Zielseiten veröffentlicht und ohne Passwort erreichbar sind.','The legal notice and privacy policy appear as direct links at the bottom of every page once their pages are published and accessible without a password.'); ?></p>
+    <?php $imprintDraft=absint($_GET['imprint_draft']??0);
+    if($imprintDraft&&current_user_can('edit_post',$imprintDraft)&&get_post_meta($imprintDraft,'_ps_imprint_assistant',true)): ?>
+        <p role="status"><?php echo esc_html($imprintDraft===(int)$config['imprint']
+            ?sb_i('Impressumsentwurf erstellt und zugeordnet.','Legal notice draft created and assigned.')
+            :sb_i('Impressumsentwurf erstellt. Du kannst ihn unten auswählen und die Zuordnung speichern.','Legal notice draft created. Select it below and save the assignment when ready.')); ?>
+            <a href="<?php echo esc_url(get_edit_post_link($imprintDraft)); ?>"><?php echo esc_html(sb_i('Entwurf im Editor öffnen','Open draft in the editor')); ?></a></p>
+    <?php endif; ?>
     <p><label><?php echo sb_i('Impressum','Legal notice'); ?> <select name="imprint">
     <option value="0"><?php echo sb_i('Kein Link','No link'); ?></option>
     <?php foreach($pages as $page): if(!current_user_can('edit_post',$page->ID))continue; ?>
     <option value="<?php echo $page->ID; ?>" <?php selected($config['imprint'],$page->ID); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.' · '.$page->post_status.')'); ?></option>
     <?php endforeach; ?>
-    </select></label></p>
-    <p><label><?php echo sb_i('Linktext','Link text'); ?> <input name="imprint_label" type="text" maxlength="60" placeholder="<?php echo sb_de()?'Impressum':'Legal notice'; ?>" value="<?php echo esc_attr($config['imprint_label']); ?>"></label>
-    <label><?php echo sb_i('Anzeigen auf','Show on'); ?> <select name="imprint_scope">
-    <?php foreach(['all'=>sb_i('Allen Portfolio-Seiten','All portfolio pages'),'home'=>sb_i('Nur der Portfolio-Startseite','Portfolio homepage only'),'inner'=>sb_i('Allen Portfolio-Unterseiten','All other portfolio pages')] as $value=>$label): ?>
-    <option value="<?php echo $value; ?>" <?php selected($config['imprint_scope'],$value); ?>><?php echo esc_html($label); ?></option>
-    <?php endforeach; ?>
-    </select></label></p>
+    </select></label>
+    <?php if($config['imprint']&&current_user_can('edit_post',(int)$config['imprint'])): ?>
+        <a class="button" href="<?php echo esc_url(get_edit_post_link((int)$config['imprint'])); ?>"><?php echo sb_i('Impressum bearbeiten','Edit legal notice'); ?></a>
+    <?php endif; ?></p>
+    <p><label><?php echo sb_i('Linktext fürs Impressum','Legal notice link text'); ?> <input name="imprint_label" type="text" maxlength="60" placeholder="<?php echo sb_de()?'Impressum':'Legal notice'; ?>" value="<?php echo esc_attr($config['imprint_label']); ?>"></label></p>
+    <?php sb_imprint_assistant_fields((int)$config['imprint']); ?>
     <h3>Logo</h3>
     <input type="hidden" id="ps-logo-id" name="logo" value="<?php echo (int)$config['logo']; ?>">
     <p id="ps-logo-preview"><?php if($config['logo'])echo wp_get_attachment_image($config['logo'],[90,90]); ?></p>
@@ -143,13 +286,10 @@ add_action('admin_post_ps_setup',static function(){
     if(!empty($_POST['email'])&&!is_email($email))wp_die(sb_text('E-Mail ungültig.'));
     if(isset($_POST['imprint'])){
         $id=absint($_POST['imprint']);
-        $scope=$_POST['imprint_scope']??'all';
-        if(!in_array($scope,['all','home','inner'],true))wp_die(sb_i('Ungültige Auswahl.','Invalid selection.'));
         if($id&&(get_post_type($id)!=='page'||!current_user_can('edit_post',$id)||in_array($id,$map,true)||$id===(int)get_option('page_for_posts'))){
             wp_die(sb_i('Wähle für das Impressum eine eigene Seite ohne Portfolio-Rolle.','Choose a separate page without a portfolio role for the legal notice.'));
         }
         $config['imprint']=$id;
-        $config['imprint_scope']=$scope;
         $config['imprint_label']=wp_html_excerpt(sanitize_text_field(wp_unslash($_POST['imprint_label']??'')),60);
     }
     // Missing form fields for trashed content are not a request to discard it.
@@ -157,31 +297,12 @@ add_action('admin_post_ps_setup',static function(){
         if(get_post_status($id)==='trash')$map[$key]=$id;
     }
     update_option('ps_configuration',array_replace($config,['pages'=>$map,'email'=>$email,'logo'=>$logo,'invert'=>isset($_POST['invert'])]),false);
+    if(($map['privacy']??0)!==($config['pages']['privacy']??0)&&current_user_can('manage_privacy_options')){
+        update_option('wp_page_for_privacy_policy',(int)($map['privacy']??0));
+    }
     do_action('breeze_clear_all_cache');
     sb_saved(admin_url('admin.php?page=ps-studio&configured=1#setup'));
 });
-function sb_portfolio_footer($key){
-    $links=[];
-    $home=$key==='home';
-    $config=configuration();
-    $id=(int)$config['imprint'];
-    $visible=in_array($config['imprint_scope'],['all',$home?'home':'inner'],true);
-    if($id && $visible && $id!==get_queried_object_id()){
-        $page=get_post($id);
-        if($page && $page->post_type==='page' && $page->post_status==='publish' && $page->post_password===''){
-            $links[get_permalink($page)]=$config['imprint_label']?:(sb_de()?'Impressum':'Legal notice');
-        }
-    }
-    if(!$home && $key!=='privacy'){
-        $privacy=url('privacy');
-        if($privacy)$links[$privacy]??=get_the_title($config['pages']['privacy']);
-        elseif($privacy=contact_privacy_url())$links[$privacy]??=sb_de()?'Datenschutz':'Privacy';
-    }
-    if(!$links)return;
-    echo '<footer class="sb-footer">';
-    foreach($links as $href=>$label)echo '<a href="'.esc_url($href).'">'.esc_html($label).'</a>';
-    echo '</footer>';
-}
 function logo_url(){
     $logo=configuration()['logo']?:get_theme_mod('custom_logo');
     $url=$logo?wp_get_attachment_image_url($logo,'full'):'';
@@ -196,6 +317,10 @@ function role($id){
 }
 function portfolio_content($key){
     if($key==='home'){
+        if(has_block(SB_HOME_BLOCK)||get_post_meta(get_the_ID(),SB_HOME_PLACED,true)){
+            the_content();
+            return;
+        }
         $out=gallery($key,'');
         if(str_contains($out,'hs-shot'))echo $out;
         elseif(is_preview()&&current_user_can('manage_options')&&trim(get_post_field('post_content',get_the_ID()))===''){
@@ -206,7 +331,7 @@ function portfolio_content($key){
     if(str_starts_with($key,'series-')){
         echo '<h1>'.esc_html(get_the_title()).'</h1>';
         the_content();
-        echo gallery($key,'');
+        if(!has_block(SB_SERIES_BLOCK)&&!get_post_meta(get_the_ID(),SB_SERIES_PLACED,true))echo gallery($key,'');
         return;
     }
     echo '<div data-hs="'.esc_attr($key).'"><div>';

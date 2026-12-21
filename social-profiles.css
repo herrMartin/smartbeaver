@@ -1,0 +1,83 @@
+.sb-social-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+}
+
+.sb-social-links a, #hs-site .sb-social-links a, #hs-site #hs-nav .sb-social-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 2px;
+    color: inherit;
+}
+
+.sb-social-links a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+
+.sb-social-mark {
+    display: inline-flex;
+    align-items: center;
+}
+
+.sb-social-mark svg {
+    width: 1.1em;
+    height: 1.1em;
+    min-width: 16px;
+    min-height: 16px;
+    fill: currentColor;
+}
+
+#hs-site #hs-nav:has(.sb-social-menu) {
+    flex-wrap: wrap;
+}
+
+@media (min-width: 701px) {
+    #hs-site #hs-nav > .sb-social-menu:not(:first-child) {
+        margin-inline-start: clamp(12px, 1vw, 18px);
+    }
+}
+
+@media (max-width: 700px) {
+    #hs-site #hs-nav > .sb-social-menu:not(:first-child) {
+        margin-block-start: 12px;
+    }
+}
+
+.sb-social-footer, .sb-social-contact {
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--sb-legal-family, inherit);
+    font-weight: var(--sb-legal-weight, 500);
+    font-size: var(--sb-legal-size, .875rem);
+    line-height: 1.4;
+}
+
+.sb-social-footer {
+    margin: 12px auto;
+}
+
+.sb-social-contact {
+    margin-top: 20px;
+}
+
+.sb-social-footer[data-surface="custom"], .sb-social-contact[data-surface="custom"] {
+    color: var(--sb-text);
+    border: var(--sb-border) solid var(--sb-rule);
+    border-radius: var(--sb-radius);
+    padding-inline: calc(var(--sb-pad) / 2);
+    column-gap: calc(var(--sb-gap) / 2);
+    background: var(--sb-paper);
+    background: color-mix(in srgb, var(--sb-paper) var(--sb-alpha), transparent);
+    -webkit-backdrop-filter: blur(var(--sb-blur));
+    backdrop-filter: blur(var(--sb-blur));
+}
+
+body.sb-has-legal-links:has(#hs-site.is-home.hs-ready) .sb-social-footer {
+    margin-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}

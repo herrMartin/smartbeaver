@@ -11,7 +11,13 @@ function sb_core(){
     }
     return $out;
 }
-function sb_core_rev(){return hash('sha256',serialize([sb_core(),get_option('thumbnail_crop')]));}
+function sb_core_rev(){return hash('sha256',serialize([sb_core(),get_option('thumbnail_crop'),get_option('uploads_use_yearmonth_folders')]));}
+function sb_core_presets(){
+    return [
+        'mobile'=>['title'=>sb_i('Für mobile Galerien','For mobile galleries'),'dimensions'=>[160,480,1280]],
+        'detail'=>['title'=>sb_i('Für größere Galerieansichten','For larger galleries'),'dimensions'=>[192,640,1600]],
+    ];
+}
 function sb_core_form(){
     ?>
     <h2><?php echo sb_i('WordPress-Standardgrößen','WordPress default sizes'); ?></h2>
@@ -28,14 +34,53 @@ function sb_core_form(){
     <?php if($key==='thumbnail'): ?><label><input type="checkbox" name="crop" value="1" <?php checked(get_option('thumbnail_crop')); ?>> <?php echo sb_i('Exakt zuschneiden','Crop to exact size'); ?></label><?php endif; ?>
     </div>
     <?php endforeach; ?>
+    <p><label><input type="checkbox" name="monthly" value="1" <?php checked(get_option('uploads_use_yearmonth_folders')); ?>> <?php echo sb_i('Uploads nach Jahr und Monat organisieren','Organize uploads by year and month'); ?></label></p>
     <p><button class="button button-primary"><?php echo sb_i('Standardgrößen speichern','Save default sizes'); ?></button></p></form><hr>
+    <h3><?php echo sb_i('Größenvorschläge für SmartBeaver','Suggested sizes for SmartBeaver'); ?></h3>
+    <p><?php echo sb_i('Die Werte stehen für Vorschaubild, mittlere und große Kopie. Wähle die kompakteren Maße für typische mobile Galerien oder die größeren für detailreiche Ansichten.','The numbers are thumbnail, medium and large. Use the smaller sizes for typical mobile galleries or the larger sizes for more detailed previews.'); ?></p>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php wp_nonce_field('ps_core'); ?>
+        <input type="hidden" name="action" value="ps_core"><input type="hidden" name="revision" value="<?php echo esc_attr(sb_core_rev()); ?>">
+        <p class="sb-tools">
+        <?php foreach(sb_core_presets() as $key=>$preset): ?>
+            <button type="submit" class="button" name="preset" value="<?php echo esc_attr($key); ?>"><?php echo esc_html($preset['title'].' · '.implode(' / ',$preset['dimensions']).' px'); ?></button>
+        <?php endforeach; ?>
+        </p>
+    </form>
     <?php
 }
+function sb_apply_core_preset($key,$revision){
+    if($revision!==sb_core_rev()){
+        return new \WP_Error('media_stale',sb_i('Die Bildgrößen haben sich geändert. Lade die Seite neu.','Image sizes have changed. Reload this page.'));
+    }
+    $preset=is_string($key)?(sb_core_presets()[$key]??null):null;
+    if(!$preset)return new \WP_Error('media_preset',sb_i('Wähle einen gültigen Größenvorschlag.','Choose a valid image-size preset.'));
+    $saved=[];
+    foreach(array_combine(['thumbnail','medium','large'],$preset['dimensions']) as $size=>$px){
+        $saved[$size]=['w'=>$px,'h'=>$px];
+        foreach($saved[$size] as $axis=>$value)update_option($size.'_size_'.$axis,$value);
+    }
+    update_option('ps_last_sizes',$saved,false);
+    do_action('breeze_clear_all_cache');
+    foreach(sb_core() as $size=>$values){
+        if(!$values['active']||$values['w']!==$saved[$size]['w']||$values['h']!==$saved[$size]['h']){
+            return new \WP_Error('media_save',sb_i('Die Bildgrößen konnten nicht vollständig gespeichert werden.','Could not save all image sizes.'));
+        }
+    }
+    return true;
+}
+
 function sb_save_core(){
     if(!current_user_can('manage_options'))wp_die('403');
     check_admin_referer('ps_core');
     if(($_POST['revision']??'')!==sb_core_rev())wp_die(sb_i('Bitte neu laden.','Please reload.'));
     $saved=[];
+    $preset=sanitize_key($_POST['preset']??'');
+    if(isset(sb_core_presets()[$preset])){
+        $result=sb_apply_core_preset($preset,$_POST['revision']);
+        if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['back_link'=>true]);
+        sb_saved(admin_url('admin.php?page=ps-studio&core_saved=1#images'));
+    }
     foreach(sb_core() as $key=>$size){
         foreach(['w','h'] as $axis){
             $value=filter_var($_POST[$axis][$key]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>32768]]);
@@ -47,8 +92,9 @@ function sb_save_core(){
     update_option('ps_last_sizes',$saved,false);
     foreach($saved as $key=>$dims)foreach($dims as $axis=>$value)update_option($key.'_size_'.$axis,isset($_POST['active'][$key])?$value:0);
     update_option('thumbnail_crop',isset($_POST['crop'])?1:0);
+    update_option('uploads_use_yearmonth_folders',isset($_POST['monthly'])?1:0);
     do_action('breeze_clear_all_cache');
-    sb_saved(admin_url('admin.php?page=ps-studio&sizes_saved=1#images'));
+    sb_saved(admin_url('admin.php?page=ps-studio&core_saved=1#images'));
 }
 add_action('admin_post_ps_core',__NAMESPACE__.'\\sb_save_core');
 function sb_disabled(){
@@ -62,6 +108,8 @@ function sb_opt_panel(){
     ?>
     <div class="hs-section" data-tab="optimize" id="sb-opt" data-action="ps_opt" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_opt')); ?>">
     <h2><?php echo sb_i('Optimierung','Optimization'); ?></h2>
+    <?php sb_page_cache_panel(); ?>
+    <h3><?php echo sb_i('Mediathek','Media library'); ?></h3>
     <p><?php echo sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.'); ?></p>
     <button class="button button-primary" data-mode="storage"><?php echo sb_i('Speicher berechnen','Calculate storage'); ?></button>
     <div id="sb-totals"></div>

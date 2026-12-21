@@ -1,6 +1,19 @@
 # SmartBeaver · Portable
 
-SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
+SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
+
+## Serien, Gestaltung und Website
+
+- Öffne eine vorhandene Serie in Gutenberg und speichere den eingefügten Block **SmartBeaver-Seriengalerie**, um seine Position zu übernehmen. Verschiebe ihn zwischen anderen Blöcken oder lege mit dem Block eine neue Serie an. Bildauswahl und Layout sind auch im Studio verfügbar.
+- Die zugeordnete Portfolio-Startseite zeigt beim Öffnen in Gutenberg den Block **SmartBeaver-Startgalerie**. Dort bearbeitest du die Fotoauswahl und die Leuchttisch-Ansicht pro Gerät. Speichere die Seite, um die Blockposition zu übernehmen.
+- Unter **Design → Anpassen → SmartBeaver · Gestaltung** stehen die gleichen Design-Reiter wie im Studio bereit. Speichere Änderungen mit den SmartBeaver-Bedienelementen im Customizer.
+- Unter **Website → Einrichtung** kannst du einzelne Beispielseiten als Entwurf erstellen. Für einen Shop oder eine Auswahlgalerie füge den Block **Pictrs** ein und trage die HTTPS-Adresse aus deinem Shop ein. Besucher können die eingebettete Ansicht laden oder direkt zu Pictrs wechseln.
+- Unter **Website → WordPress-Einstellungen** änderst du Titel, Untertitel, Website-Icon, Permalinks, Diskussion, Lesen und die Datenschutzseite.
+- Unter **Website → Bildgrößen** findest du die WordPress-Medienwerte und zwei Größenvorschläge. Für vorhandene Bilder wähle unter **Vorhandene Fotos · Kopien erstellen** die Vorschauen mit 320 und 480 Pixeln und ergänze die fehlenden Dateien.
+- Unter **Website → Mobile Optimierung** kannst du den Menüknopf vergrößern und das Linkziel der Startseitenfotos einstellen. Über **Vorschaubilder verwalten** gelangst du zur Erzeugung fehlender responsiver Kopien.
+- Unter **Website → Seiten** und **Portfolio → Serien** kannst du das WordPress-Beitragsbild auswählen und speichern. **Fehlende Größen ergänzen** erzeugt die benötigten Kopien für das ausgewählte Bild.
+- Unter **Website → Tracking** wählst du Umami, Matomo oder Google Analytics 4. Für selbst gehostetes Umami verwende die Skriptadresse deiner Instanz und ihre Website-ID. Bei einem Proxy kannst du zusätzlich die abweichende Serveradresse angeben.
+- Unter **Website → Turnstile** hinterlegst du Site Key und Secret Key. Der Schutz greift beim eingebauten SmartBeaver-Kontaktformular und lädt das Skript beim Ausgeben des Formulars.
 
 ## Start mit Beispielbildern
 
@@ -23,7 +36,7 @@ Fahre mit der Maus über das Biber-Symbol oder tippe es auf einem Touchscreen an
 1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade das Plugin-ZIP unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website. Öffne SmartBeaver über das Biber-Symbol oben in der WordPress-Werkzeugleiste oder über den Eintrag links im Dashboard.
 2. Unter **SmartBeaver → Website → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
-4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten folgt sie dem Seiteninhalt. Vorhandene Galerien im Inhalt bleiben erhalten. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
+4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten bestimmt der Galerieblock die Position. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
 5. Unter Navigation je Ebene die gewünschten Einträge aktivieren. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
 6. Unter **Website → Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
 
@@ -37,13 +50,11 @@ Ab 1.17.1 sucht die aktive öffentliche Ausgabe bei der regulären WordPress-Akt
 
 Für die Prüfung ruft dein Server eine kleine signierte Versionsdatei von GitHub ab. Bei der Installation lädt er das ZIP der geprüften Version. Bei ungültiger Signatur oder abweichender Prüfsumme bricht SmartBeaver ab. Die Prüfung benötigt kein GitHub-Konto. Das Installationspaket ist das ZIP, die Versionsdatei dient dem Updater.
 
-## Impressum in der Fußzeile
+## Impressum und Datenschutz
 
-1. Lege in WordPress eine eigene Seite für das Impressum an. Sie behält das Layout deines Themes.
-2. Wähle die Seite unter **Website → Einrichtung → Fußzeile**. Bei leerem Linktext erscheint je nach Website-Sprache „Impressum“ oder „Legal notice“.
-3. Wähle alle Portfolio-Seiten, nur die Portfolio-Startseite oder nur die Unterseiten. Speichere die Zuordnung. Der Link erscheint bei einer veröffentlichten Seite ohne Passwort. „Kein Link“ blendet ihn aus und lässt die Seite bestehen.
-
-Auf dem Leuchttisch am Desktop steht der Link unten mittig, auf dem Handy unter den Fotos. Der vorhandene Datenschutzlink bleibt separat.
+1. Wähle unter **Website → Einrichtung → Rechtliche Links** eine Impressumsseite oder lege dort einen Impressumsentwurf an. Der Linktext lässt sich dort ändern.
+2. Wähle die Datenschutzerklärung unter **Website → WordPress-Einstellungen → Datenschutz** aus.
+3. Sobald die Seiten veröffentlicht und ohne Passwort erreichbar sind, erscheinen ihre Links am unteren Rand jeder Seite.
 
 ## Serien und Vollbild
 

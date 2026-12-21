@@ -2,13 +2,19 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
-// Only the generated Contact page can receive starter form submissions.
+function sb_contact_has_other_form($page){
+    if(has_block('generateblocks-pro/form-render',$page))return true;
+    $binding=form_binding();
+    return forms_available()&&!empty($binding['form'])&&(int)$binding['page']===(int)$page->ID;
+}
+
+// Only the assigned Contact page can receive the built-in form submissions.
 function sb_starter_form_enabled($id){
-    if(!$id||($id!==(pages()['contact']??0))||get_post_meta($id,'_ps_starter',true)!=='contact')return false;
+    if(!$id||((int)$id!==(int)(pages()['contact']??0)))return false;
+    if(get_post_meta($id,'_ps_starter',true)!=='contact'&&!get_post_meta($id,'_ps_contact_form',true)&&!sb_turnstile_settings()['form'])return false;
     $page=get_post($id);
     return $page && $page->post_type==='page' && $page->post_status==='publish' && $page->post_password===''
-        && !has_block('generateblocks-pro/form-render',$page)
-        && !(forms_available()&&!empty(form_binding()['form'])&&(int)form_binding()['page']===$id);
+        && !sb_contact_has_other_form($page);
 }
 
 function sb_starter_form(){
@@ -18,6 +24,7 @@ function sb_starter_form(){
         'wait'=>$de?'Bitte warte einen Moment vor der nächsten Nachricht.':'Please wait a moment before sending another message.',
         'invalid'=>$de?'Prüfe deine E-Mail-Adresse und den Nachrichtentext.':'Check your email address and message.',
         'failed'=>$de?'Die Nachricht konnte nicht gesendet werden. Bitte versuche es später erneut.':'Your message could not be sent. Please try again later.',
+        'challenge'=>$de?'Bestätige die Spam-Prüfung und sende die Nachricht erneut.':'Complete the spam check and send your message again.',
     ];
     $status=$_GET['sb_message']??'';
     ?>
@@ -35,6 +42,7 @@ function sb_starter_form(){
         <?php if($privacy=contact_privacy_url()): ?>
             <a href="<?php echo esc_url($privacy); ?>"><?php echo $de?'Datenschutz':'Privacy'; ?></a>
         <?php endif; ?>
+        <?php sb_turnstile_render(); ?>
         <button type="submit"><?php echo $de?'Senden':'Send'; ?> ↗</button>
     </form>
     <?php
@@ -49,10 +57,11 @@ function sb_starter_send($id,$fields){
     $message=sanitize_textarea_field($fields['sb_text']);
     if(strlen($email)>254||!is_email($email)||preg_match('/[\r\n]/',$email)||$message===''
         ||strlen($message)>20000||preg_match('/^.{5001}/su',$message))return 'invalid';
-    $recipient=get_option('admin_email');
+    $recipient=sb_turnstile_settings()['recipient']?:get_option('admin_email');
     if(!is_email($recipient))return 'failed';
     $limit='ps_message_'.wp_hash($_SERVER['REMOTE_ADDR']??'');
     if(get_transient($limit))return 'wait';
+    if(!sb_turnstile_verified($fields['cf-turnstile-response']??null))return 'challenge';
     set_transient($limit,1,MINUTE_IN_SECONDS);
     $subject=sb_de()?'Neue Nachricht über das Kontaktformular':'New contact form message';
     $sent=wp_mail($recipient,$subject,$email."\n\n".$message,['Reply-To: '.$email,'Content-Type: text/plain; charset=UTF-8']);

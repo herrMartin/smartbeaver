@@ -4,6 +4,7 @@ jQuery(function($){
  const find=s=>root.querySelector(s),t=(de,en)=>root.closest('[lang]').lang==='en'?en:de;
  const qty=find('[name=quality]'),photo=find('[data-photo]'),backup=find('[data-backup]'),msg=find('[data-progress]'),preview=find('[data-preview]');
  const scan=find('[data-scan]'),sample=find('[data-sample]'),one=find('[data-single]'),all=find('[data-run]'),stop=find('[data-stop]');
+ const results=find('[data-results]'),conversion=find('[data-conversion]'),errors=find('[data-errors]');
  const size=b=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(b>=1048576?b/1048576:b/1024)+(b>=1048576?' MiB':' KiB');
  const diff=(a,b)=>size(a)+' → '+size(b)+' ('+(b>a?'+':'')+((b/a-1)*100).toFixed(1)+' %)';
  let items=[],batch='',privateDir=false,working=false,paused=false,timer,revision=0,showing=false;
@@ -11,11 +12,12 @@ jQuery(function($){
  function buttons(){
   for(const button of downloads.querySelectorAll('[data-delete-backup]'))button.disabled=working;
   if(!scan)return;
+  results.hidden=conversion.hidden=!items.length;
   scan.disabled=qty.disabled=backup.disabled=working;
   sample.disabled=photo.disabled=working||!items.length;
   one.disabled=all.disabled=working||!items.length||(backup.checked&&!privateDir);
-  all.textContent=t('Alle JPEGs ersetzen','Replace all JPEGs')+' ('+items.length+')';
-  find('form button').disabled=working;
+  all.textContent=t('Alle gefundenen Bilder ersetzen','Replace all found images')+' ('+items.length+')';
+  find('form button[type=submit]').disabled=working;
  }
  async function request(mode,args={}){
   const res=await fetch(window.ajaxurl,{method:'POST',body:new URLSearchParams({action:root.dataset.action,nonce:root.dataset.nonce,mode,quality:qty?.value||'',...args})});
@@ -52,7 +54,8 @@ jQuery(function($){
    const result=await request('list');
    items=result.items;batch=result.batch;privateDir=result.private;
    selectItems();
-   msg.textContent=items.length+t(' JPEG-Bilder gefunden.',' JPEG images found.');
+   msg.textContent=items.length?items.length+t(' JPEG-Bilder gefunden. Wähle ein Bild für den Vergleich.',' JPEG images found. Pick one to compare.')
+    :t('Keine umwandelbaren JPEG-Bilder gefunden.','No JPEG images available for conversion.');
   }catch{items=[];selectItems();msg.textContent=t('Prüfung fehlgeschlagen.','Scan failed.')}
   finally{working=false;buttons()}
  };
@@ -124,7 +127,7 @@ jQuery(function($){
   const warning=backup.checked?t('Private JPEG-Sicherung anlegen.','Keep a private JPEG backup.'):t('OHNE SICHERUNG · Die JPEGs werden unwiderruflich gelöscht.','NO BACKUP · JPEGs will be permanently deleted.');
   if(!confirm((many?subset.length+' '+t('Bilder','images'):subset[0].name)+' · WebP '+qty.value+'\n'+t('Originale und alle registrierten JPEG-Größen ersetzen? URLs ändern sich.','Replace originals and all registered JPEG sizes? URLs will change.')+'\n'+warning))return;
   working=true;paused=false;showing=false;revision++;buttons();stop.hidden=!many;
-  preview.replaceChildren();find('ul').replaceChildren();find('details').hidden=true;
+  preview.replaceChildren();errors.querySelector('ul').replaceChildren();errors.hidden=true;
   let before=0,after=0,remaining=0,failed=0;
   const done=new Set();
   try{
@@ -141,8 +144,8 @@ jQuery(function($){
      const item=subset[pos++];
      if(Number(item.id)!==result.id)throw Error('response');
      if(result.error){
-      failed++;find('details').hidden=false;
-      $('<li>').text(item.name+' · '+result.error).appendTo(find('ul'));
+      failed++;errors.hidden=false;
+      $('<li>').text(item.name+' · '+result.error).appendTo(errors.querySelector('ul'));
      }else{
       done.add(item.id);before+=result.before;after+=result.after;remaining+=result.left;
      }

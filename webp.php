@@ -103,27 +103,45 @@ function sb_webp_panel(){
     ?>
     <section id="sb-webp" data-action="ps_webp" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_webp')); ?>">
     <h3><?php echo sb_i('JPEG in WebP umwandeln','Convert JPEG to WebP'); ?></h3>
-    <p><?php echo sb_i('Ersetzt lokale JPG- und JPEG-Dateien samt Originalen und registrierten JPEG-Größen. Abmessungen und Mediathek-ID bleiben gleich. Die URL endet anschließend auf .webp. Externe Links, CSS und eingebettete Metadaten können verloren gehen.','Replaces local JPEGs including originals and registered JPEG sizes. Dimensions and attachment IDs stay the same. URLs change to .webp. External links, CSS references and embedded metadata may be lost.'); ?></p>
+    <p><?php echo sb_i('WebP kann die Dateigröße deiner Fotos verringern. Vergleiche zuerst ein Bild und entscheide dann, welche JPEGs du ersetzen möchtest.','WebP can make your photo files smaller. Compare one image first, then choose which JPEGs to replace.'); ?></p>
     <?php if($ready): ?>
+    <div class="sb-webp-step">
+        <h4><?php echo sb_i('1. JPEGs suchen','1. Find JPEGs'); ?></h4>
+        <p><?php echo sb_i('Die Suche prüft deine Mediathek und ändert keine Dateien.','The scan checks your media library without changing files.'); ?></p>
+        <button type="button" class="button button-primary" data-scan><?php echo sb_i('Mediathek nach JPEGs durchsuchen','Scan media library for JPEGs'); ?></button>
+    </div>
+    <p role="status" aria-live="polite" data-progress></p>
+    <div class="sb-webp-step" data-results hidden>
+    <h4><?php echo sb_i('2. Ein Bild vergleichen','2. Compare an image'); ?></h4>
+    <div class="sb-tools">
+        <label><?php echo sb_i('Bild auswählen','Choose an image'); ?> <select data-photo disabled></select></label>
+        <button type="button" class="button" data-sample disabled><?php echo sb_i('JPEG und WebP vergleichen','Compare JPEG and WebP'); ?></button>
+    </div>
+    <details class="sb-webp-quality"><summary><?php echo sb_i('Bildqualität anpassen','Adjust image quality'); ?></summary>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('ps_webp_settings'); ?>
     <input type="hidden" name="action" value="ps_webp_settings">
     <label><strong><?php echo sb_i('WebP-Qualität','WebP quality'); ?> <output></output></strong>
     <input type="range" min="1" max="100" name="quality" value="<?php echo (int)get_option('ps_webp_quality',82); ?>"></label>
-    <small><?php echo sb_i('1 · stärkste Kompression bis 100 · höchste Qualität. Standard 82.','1 · strongest compression to 100 · highest quality. Default 82.'); ?></small>
-    <button class="button"><?php echo sb_i('Qualität speichern','Save quality'); ?></button>
+    <small><?php echo sb_i('82 ist ein guter Ausgangspunkt. Höhere Werte erhalten mehr Details und können größere Dateien ergeben.','82 is a good starting point. Higher values retain more detail and can produce larger files.'); ?></small>
+    <button class="button" type="submit"><?php echo sb_i('Als Standard speichern','Save as default'); ?></button>
     </form>
-    <p><label><input type="checkbox" data-backup checked> <?php echo sb_i('JPEGs vor dem Ersetzen in einem privaten Ordner sichern und als ZIP anbieten','Back up JPEGs in a private folder before replacing and offer a ZIP download'); ?></label></p>
-    <?php if(!$root): ?><p><?php echo sb_i('Kein beschreibbarer Ordner außerhalb des Webverzeichnisses verfügbar. Für die Sicherung SMARTBEAVER_PRIVATE_DIR konfigurieren.','No writable folder outside the web root. Configure SMARTBEAVER_PRIVATE_DIR for backups.'); ?></p><?php endif; ?>
-    <p><label><?php echo sb_i('Bild für Vorschau oder Einzelaktion','Image for preview or single action'); ?> <select data-photo disabled></select></label></p>
-    <div class="sb-tools">
-    <button type="button" class="button" data-scan><?php echo sb_i('JPEGs prüfen','Scan JPEGs'); ?></button>
-    <button type="button" class="button" data-sample disabled><?php echo sb_i('Vorschau testen','Test preview'); ?></button>
-    <button type="button" class="button" data-single disabled><?php echo sb_i('Dieses JPEG ersetzen','Replace this JPEG'); ?></button>
-    <button type="button" class="button button-primary" data-run disabled><?php echo sb_i('Alle JPEGs ersetzen','Replace all JPEGs'); ?></button>
-    <button type="button" class="button" data-stop hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+    </details>
+    <div data-preview></div>
     </div>
-    <p role="status" aria-live="polite" data-progress></p><div data-preview></div><details hidden><summary><?php echo sb_i('Übersprungene Bilder','Skipped images'); ?></summary><ul></ul></details>
+    <div class="sb-webp-step" data-conversion hidden>
+        <h4><?php echo sb_i('3. In WebP umwandeln','3. Convert to WebP'); ?></h4>
+        <p><?php echo sb_i('Die Umwandlung ersetzt Dateien und ändert ihre Adressen auf .webp. Bildabmessungen und Mediathek-Zuordnung bleiben erhalten. Externe Dateilinks und Bildmetadaten können betroffen sein.','Conversion replaces files and changes their URLs to .webp. Dimensions and media library assignments stay the same. External file links and image metadata may be affected.'); ?></p>
+        <p><label><input type="checkbox" data-backup checked> <?php echo sb_i('Original-JPEGs sichern','Keep a backup of the original JPEGs'); ?></label>
+        <br><small><?php echo sb_i('Die Sicherung steht danach hier als ZIP zum Download bereit.','The backup appears here as a downloadable ZIP.'); ?></small></p>
+        <?php if(!$root): ?><p><?php echo sb_i('Der Server stellt keinen privaten Sicherungsordner bereit. Mit aktivierter Sicherung wird nichts ersetzt.','The server has no private backup folder. Conversion is unavailable while backup is enabled.'); ?></p><?php endif; ?>
+        <div class="sb-tools">
+            <button type="button" class="button button-primary" data-single disabled><?php echo sb_i('Ausgewähltes Bild ersetzen','Replace selected image'); ?></button>
+            <button type="button" class="button" data-run disabled><?php echo sb_i('Alle gefundenen Bilder ersetzen','Replace all found images'); ?></button>
+            <button type="button" class="button" data-stop hidden><?php echo sb_i('Anhalten','Stop'); ?></button>
+        </div>
+    </div>
+    <details data-errors hidden><summary><?php echo sb_i('Übersprungene Bilder','Skipped images'); ?></summary><ul></ul></details>
     <?php else: ?><p><?php echo sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.'); ?></p><?php endif; ?>
     <div data-downloads>
     <?php if($root)foreach(glob($root.'/*',GLOB_ONLYDIR)?:[] as $dir)echo sb_webp_backup_row(basename($dir)); ?>

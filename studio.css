@@ -44,6 +44,9 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site details{position:relative}
 #hs-site details div{position:absolute;top:calc(100% + 10px);left:-14px;background:white;color:black;padding:14px;width:max-content;max-width:70vw}
 #hs-site details a{display:block;padding:9px 0}
+@media(min-width:701px){
+ #hs-site #hs-nav .sb-sharing div{inset-inline: auto 0}
+}
 #hs-site .hs-menu{display:none}
 #hs-site .hs-main,#hs-site footer{padding:3vw var(--pad)}
 #hs-site.is-home,#hs-site.is-home :is(.hs-main,.hs-gallery){width:100%;max-width:none;padding-inline:0}
@@ -69,19 +72,6 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site :is([data-hs="contact"],[data-hs="about"]){display:grid;grid-template-columns:1fr 1fr;gap:6vw}
 #hs-site [data-hs^="story-"]{padding:18px 0;border-top:1px solid}
 #hs-site .hs-end,#hs-site footer{margin-top:30px;border-top:1px solid;padding-top:20px}
-#hs-site .sb-footer{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:13px;overflow-wrap:anywhere}
-#hs-site .sb-footer a{display:inline-flex;align-items:center;min-height:44px}
-#hs-site.is-home[data-phone] .sb-footer{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
-@media(min-width:701px){
- #hs-site.is-home.hs-ready .sb-footer{
-  position:fixed;z-index:5;inset:auto 0 max(22px,env(safe-area-inset-bottom));width:fit-content;
-  max-width:min(38vw,340px);margin:0 auto;padding:0;border:0;text-align:center
- }
- #hs-site.is-home.hs-ready .sb-footer a{
-  padding:0 15px;border-radius:22px;background:rgba(255,255,255,.92);color:#171717;
-  justify-content:center;box-shadow:0 1px 5px #0001
- }
-}
 #hs-site .hs-form .gb-form-field{margin-bottom:20px}
 #hs-site .hs-form :is(input:not([type=checkbox],[type=hidden]),textarea){background:white;color:black;border:0;border-bottom:1px solid #111;border-radius:0;padding:8px 0;width:100%;font:inherit}
 #hs-site .hs-form [type=checkbox]{accent-color:black;margin-right:8px}
@@ -95,7 +85,7 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:white;color:#111;padding:0;border:0;margin:0}
 body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site dialog img{width:86%;height:90%;margin:2vh auto 0;object-fit:contain}
-#hs-site dialog button{position:absolute;top:46%;font:clamp(32px,3.8vw,60px) Arial;width:7%;min-height:52px}
+#hs-site dialog button{position:absolute;top:46%;font:clamp(32px,3.8vw,60px) Arial;width:max(44px,7%);min-height:52px}
 #hs-site [data-slide="-1"]{left:0}
 #hs-site [data-slide="1"],#hs-site .hs-close{right:0}
 #hs-site .hs-close{top:2%}
@@ -116,14 +106,15 @@ body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site .hs-top{position:sticky;top:0;background:white;padding-block:9px}
 #hs-site .hs-logo{padding:0}
 #hs-site .hs-logo img{width:64px}
-#hs-site .hs-menu{display:block;text-transform:uppercase;height:44px}
+#hs-site .hs-menu{display:block;text-transform:uppercase;min-width:var(--sb-menu-touch-size,44px);min-height:var(--sb-menu-touch-size,44px);padding-inline:6px;touch-action:manipulation}
+#hs-site .hs-menu:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #hs-site nav{display:none}
 #hs-site nav.open{position:absolute;inset:100% 0 auto;background:white;display:grid;gap:0;padding:0 var(--pad) 24px;font-size:16px;max-height:70dvh;overflow:auto}
 #hs-site nav :is(a,summary){display:block;padding:12px 0}
 #hs-site details div{position:static;padding:0 16px}
-#hs-site .hs-gallery{columns:1;margin:20px calc(-1 * var(--pad))}
+#hs-site .hs-gallery{columns:1;margin:20px 0}
 #hs-site.is-home .hs-gallery{margin:0}
-#hs-site .hs-shot{margin:0;pointer-events:none}
+#hs-site .hs-shot{margin:0}
 #hs-site :is([data-hs="contact"],[data-hs="about"]){display:block}
 #hs-site .hs-form{margin-top:36px}
 }
@@ -139,7 +130,8 @@ body:has(#hs-site dialog[open]){overflow:hidden}
  #hs-site.hs-ready :is(nav,.hs-logo,.hs-actions>div,.hs-actions>.hs-mode)[data-ink="white"]{--fog:0 0 0;color:#fff}
  #hs-site.hs-ready .hs-logo[data-ink="white"] img{filter:invert(1)}
  #hs-site.hs-ready :is(nav>a,nav summary,.hs-actions button){position:relative;isolation:isolate}
- #hs-site.hs-ready :is(nav>a,nav summary,.hs-logo,.hs-actions button)::after{
+ #hs-site.hs-ready :is(nav>a,nav summary,.hs-logo,.hs-actions button)::after,
+ body.hs-body:has(#hs-site.is-home.hs-ready) .sb-legal-links[data-surface=auto] a[data-ink]::after{
 
   content:"";display:var(--hs-panel,none);position:absolute;z-index:-1;pointer-events:none;
   inset:calc(var(--trim-y,0px) - var(--hs-spread,8px)) calc(var(--trim-x,0px) - var(--hs-spread,8px));
@@ -150,6 +142,7 @@ body:has(#hs-site dialog[open]){overflow:hidden}
   mask-composite:intersect;
  }
  #hs-site.hs-ready .hs-actions button::after{--trim-y:12px;--trim-x:10px}
+ .sb-legal-links a::after{--trim-y:14px;--trim-x:5px}
  #hs-site.hs-ready .hs-actions button[data-move]::after{--trim-y:8px;--trim-x:9px}
  #hs-site.hs-ready .hs-top{overflow:visible}
  #hs-site.hs-ready{overflow:clip}
@@ -178,9 +171,8 @@ body:has(#hs-site dialog[open]){overflow:hidden}
  #hs-site #hs-nav details[open]::before{content:"";position:absolute;inset:100% 0 auto;height:11px}
  /* Anchor to the viewport, independently of gallery margins and scrollbars. */
  #hs-site{--edge:max(3vw,calc((100vw - var(--sb-head-limit,1360px)) / 2))}
- /* The per-series option uses this width only at single-column breakpoints. */
- #hs-site.is-series .hs-gallery{
-  --sb-menu-width:calc(var(--sb-menu-end,calc(100vw - var(--edge))) - var(--pad))
+ #hs-site:not(.is-home) .hs-main{
+  max-width:min(100%,calc(var(--sb-menu-end,100vw - var(--edge)) + var(--pad)));
  }
  #hs-site .hs-top{
   --logo:clamp(72px,8.4vw,112px);
@@ -250,7 +242,7 @@ body.hs-body #hs-site.hs-ready .hs-top[data-sticky="0"]{position:absolute;top:0}
  -webkit-tap-highlight-color:transparent
 }
 #hs-site[data-phone] .hs-shot:focus-visible{z-index:1;outline:2px solid currentColor;outline-offset:3px}
-#hs-site[data-phone] .hs-viewer button{width:max(44px,7%);min-height:48px;line-height:1;color:#111;text-shadow:0 0 3px #fff,0 0 6px #fff}
+#hs-site[data-phone] .hs-viewer button{min-height:48px;line-height:1;color:#111;text-shadow:0 0 3px #fff,0 0 6px #fff}
 #hs-site[data-phone] .hs-viewer .hs-close{top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px)}
 #hs-site[data-phone] .hs-viewer output{font-size:13px;line-height:1.35;padding:0 12px max(6px,env(safe-area-inset-bottom))}
 @media(min-width:701px) and (max-width:1100px) and (orientation:portrait){

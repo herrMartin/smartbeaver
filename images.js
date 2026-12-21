@@ -9,6 +9,41 @@ jQuery(function($){
   if(!result.success)throw Error();
   return result.data;
  };
+ for(const form of root.closest('#ps-studio').querySelectorAll('[data-featured-image]')){
+  const field=form.elements.image_id,preview=form.querySelector('[data-featured-preview]');
+  const pick=form.querySelector('[data-featured-pick]'),clear=form.querySelector('[data-featured-clear]');
+  const optimize=form.querySelector('[data-featured-optimize]'),result=form.querySelector('[role=status]');
+  function selected(id,url){
+   field.value=id;
+   preview.hidden=!url;
+   const image=preview.querySelector('img');
+   if(url)image.src=url;else image.removeAttribute('src');
+   clear.hidden=!id;
+   optimize.disabled=!id||!form.dataset.sizes;
+   result.textContent=t('Auswahl speichern, um das Beitragsbild festzulegen.','Save the selection to set the featured image.');
+  }
+  if(pick)pick.onclick=()=>{
+   const frame=wp.media({title:t('Beitragsbild auswählen','Choose featured image'),library:{type:'image'},multiple:false});
+   frame.on('select',()=>{
+    const image=frame.state().get('selection').first().toJSON();
+    selected(image.id,image.sizes?.thumbnail?.url||image.url);
+   });
+   frame.open();
+  };
+  clear.onclick=()=>selected(0,'');
+  optimize.onclick=async()=>{
+   const controls=[...form.querySelectorAll('button')].map(button=>[button,button.disabled]);
+   controls.forEach(([button])=>button.disabled=true);
+   result.textContent=t('Größen werden ergänzt …','Generating sizes …');
+   try{
+    const made=await request({scope:'rebuild',id:field.value,keys:form.dataset.sizes,mode:'missing'});
+    if(made)await request({scope:'refresh'});
+    result.textContent=made?made+t(' Größen ergänzt.',' sizes generated.'):
+     t('Für dieses Bild wurden keine weiteren Größen benötigt.','No additional sizes were needed for this image.');
+   }catch{result.textContent=t('Größen konnten nicht ergänzt werden. Prüfe das Bildformat und deine Berechtigungen.','Sizes could not be generated. Check the image format and your permissions.')}
+   finally{controls.forEach(([button,disabled])=>button.disabled=disabled)}
+  };
+ }
  const heights=root.querySelector('#sb-heights'), build=root.querySelector('#sb-build'),stop=root.querySelector('#sb-stop'),progress=root.querySelector('#sb-progress');
  const dirty=()=>{build.disabled=true;progress.textContent=t('Bitte zuerst speichern.','Please save first.')};
  function heightSummary(){
@@ -58,7 +93,7 @@ jQuery(function($){
  pauseGen.onclick=()=>halt=true;
  root.querySelectorAll('form').forEach(f=>f.addEventListener('input',()=>needsSave=true));
  rebuild.querySelectorAll('[data-create]').forEach(button=>button.onclick=async()=>{
-  const keys=checks.filter(el=>el.checked).map(el=>el.value);
+  const keys=button.dataset.previewSizes?.split(',')||checks.filter(el=>el.checked).map(el=>el.value);
   if(needsSave){notice.textContent=t('Bitte zuerst die Bildgrößen speichern.','Save image size settings first.');return}
   if(!keys.length||(targetScope.value==='single'&&!currentId)){notice.textContent=t('Bitte Größen und Bildauswahl prüfen.','Choose sizes and images first.');return}
   const scope=targetScope.value,mode=button.dataset.create;

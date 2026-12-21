@@ -94,13 +94,23 @@ function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
     $css='#hs-site{--sb-head-limit:'.$limit.'px}';
     if($settings['menu_style']!=='custom')return $css;
-    $css.='#hs-site #hs-nav{';
+    return $css.'#hs-site #hs-nav{'.sb_nav_surface_properties($settings).'}';
+}
+function sb_nav_surface_properties($settings){
+    $css='';
     foreach(['paper','text','rule'] as $name)$css.='--sb-'.$name.':'.(sanitize_hex_color($settings['menu_'.$name])?:'#ffffff').';';
     foreach(sb_nav_ranges() as $key=>[$min,$max,$base,$unit])$css.='--sb-'.substr($key,5).':'.max($min,min($max,(int)$settings[$key])).$unit.';';
-    return $css.'}';
+    return $css;
 }
 function sb_links_default(){
     return ['nav_current'=>'line','nav_hover'=>'line','body_current'=>'line','body_hover'=>'line','mark_color'=>'#ffe597']+sb_nav_defaults();
+}
+function sb_link_marks($settings){
+    $color=sanitize_hex_color($settings['mark_color'])?:'#ffe597';
+    $rgb=sscanf($color,'#%02x%02x%02x');
+    $ink=($rgb[0]*54+$rgb[1]*183+$rgb[2]*19)<32768?'white':'black';
+    return ['none'=>'text-decoration:none','line'=>'text-decoration:underline;text-underline-offset:4px',
+        'bold'=>'text-decoration:none;font-weight:700','mark'=>'text-decoration:none;background:'.$color.';color:'.$ink];
 }
 function sb_layout_values($fields,$kind){
     $ranges=sb_ranges();
@@ -367,7 +377,7 @@ function sb_layout_css(){
         $gallery='#hs-site:not(.is-home) .hs-gallery';
         $cols='var(--sb-cols)';
         $n=(int)$grid[$device==='wide'?'grid_cols_desktop':'grid_cols_mobile'];
-        $css.='@media('.$query.'){'.$gallery.'{--sb-cols:'.$n.';column-count:var(--sb-cols);margin:'.$v('top').' calc(min(34vw,'.$v('right').') - var(--pad)) '.$v('bottom').' calc(min(34vw,'.$v('left').') - var(--pad));column-gap:min(12vw,'.$v('x').')}'.
+        $css.='@media('.$query.'){'.$gallery.'{--sb-cols:'.$n.';column-count:var(--sb-cols);margin:'.$v('top').' max(0px,min(34vw,'.$v('right').') - var(--pad)) '.$v('bottom').' max(0px,min(34vw,'.$v('left').') - var(--pad));column-gap:min(12vw,'.$v('x').')}'.
             $gallery.' .hs-shot{margin-bottom:'.$v('y').'}}';
         if($layout==='grid'){
 
@@ -382,15 +392,12 @@ function sb_layout_css(){
             if((int)$grid['grid_cols_'.$device]===1)$single[]=$query;
         }
         if($single){
-            $css.='#hs-site.is-series{--sb-align-menu:1}@media '.implode(',',$single).'{#hs-site.is-series .hs-main .hs-gallery{margin-inline:0;width:var(--sb-menu-width,auto)}}';
+            $css.='@media '.implode(',',$single).'{#hs-site.is-series .hs-main .hs-gallery{margin-inline:0}}';
         }
     }
     $links=get_option('ps_links',[])+sb_links_default();
     $css.=sb_nav_css($links);
-    $color=sanitize_hex_color($links['mark_color'])?:'#ffe597';
-    $rgb=sscanf($color,'#%02x%02x%02x');
-    $ink=($rgb[0]*54+$rgb[1]*183+$rgb[2]*19)<32768?'white':'black';
-    $styles=['none'=>'text-decoration:none','line'=>'text-decoration:underline;text-underline-offset:4px','bold'=>'text-decoration:none;font-weight:700','mark'=>'text-decoration:none;background:'.$color.';color:'.$ink];
+    $styles=sb_link_marks($links);
     $text=':is(.hs-main,footer) a:not(.hs-shot)';
     foreach(['nav_current'=>'nav :is(a[aria-current="page"],details:has([aria-current="page"]) summary)','nav_hover'=>'nav :is(a,summary):is(:hover,:active)','body_current'=>$text.'[aria-current="page"]','body_hover'=>$text.':is(:hover,:active)'] as $key=>$selector){
         $css.='body.hs-body #hs-site '.$selector.'{'.($styles[$links[$key]]??'').'}';
@@ -436,7 +443,7 @@ add_action('add_meta_boxes',static function($type,$post){
             echo '<p><label><input type="checkbox" name="ps_align_menu" value="1" '.checked($align,'1',false).'> '.sb_i('Einspaltige Galerie am Menü ausrichten','Align single-column gallery with menu').'</label></p>';
             echo '<p class="description">'.sb_i('Bei einer Spalte ersetzen die Kanten von Überschrift und Menü die seitlichen Abstände. Auf dem Handy gilt der Menüknopf.','With one column, the heading and menu edges replace the side margins. On phones, the menu button sets the right edge.').'</p>';
         }
-    },$type,'side');
+    },$type,'side','default',['__back_compat_meta_box'=>true]);
 },10,2);
 add_action('save_post',static function($id){
     if(get_post_type($id)!=='page'&&!str_starts_with(role($id),'series-'))return;

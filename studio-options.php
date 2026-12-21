@@ -232,6 +232,7 @@ function contact_panel(){
     <a class="button" href="<?php echo esc_url(admin_url('post-new.php?post_type=gblocks_form')); ?>" target="_blank" rel="noopener">Neues Formular ↗</a></p>
     <p>Über „Formular bearbeiten“ änderst du Felder, Empfänger, Nachrichten und Datenschutzhinweise im Original. Entwürfe erscheinen erst nach Veröffentlichung. Die Portfolio-Startseite ist für die Galerie reserviert.</p>
     <h3>Spam-Schutz</h3>
+    <p><?php echo esc_html(sb_turnstile_help()); ?></p>
     <p>Aktuell <strong id="hs-current-spam"></strong> · Turnstile-Schlüssel <?php echo keys_ready()?'hinterlegt':'fehlen'; ?></p>
     <label>Schutz einstellen <select name="spam">
     <option value="keep">Einstellung des Formulars beibehalten</option>
