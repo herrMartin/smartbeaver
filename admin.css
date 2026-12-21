@@ -488,7 +488,7 @@
 #ps-studio .sb-form-extras{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
 #ps-studio .sb-form-extras summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){#ps-studio .sb-destinations>div{grid-template-columns:1fr auto}#ps-studio .sb-destinations label{grid-column:1/-1}}
-#sb-delivery{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:24px}
+#sb-delivery{margin-top:24px}
 #sb-delivery .sb-delivery-section{border-top:1px solid var(--line);padding:14px 0;scroll-margin-top:90px}
 #sb-delivery .sb-delivery-section>summary{cursor:pointer;font-weight:600}
 #sb-delivery .button-primary{margin-top:12px}

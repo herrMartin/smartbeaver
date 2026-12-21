@@ -154,12 +154,8 @@ function sb_candidates($id,$variants=null){
 function sb_image_panel(){
     ?>
     <div class="hs-section" data-tab="images" id="sb-images" data-action="ps_image_check" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_check')); ?>">
-    <div id="sb-delivery" hidden>
-    <h2><?php echo sb_i('Auslieferung','Delivery'); ?></h2>
-    <p><?php echo sb_i('Wähle die Größen, die Besucher in der Galerie laden können. Das Vollbild bleibt separat.','Choose the sizes visitors can load in the gallery. Full screen stays separate.'); ?></p>
-    <div data-delivery-list></div>
-    <button class="button button-primary" type="submit" form="sb-grid" name="sb_delivery" value="1"><?php echo sb_i('Auslieferung speichern','Save delivery settings'); ?></button>
-    </div>
+    <h2><?php echo esc_html(sb_i('Bildgrößen','Image sizes')); ?></h2>
+    <p><?php echo esc_html(sb_i('Lege zuerst die Größen für neue Uploads fest und ergänze bei Bedarf Kopien vorhandener Fotos. Unter „Auslieferung“ wählst du anschließend die Größen für deine Galerien.','Set the sizes for new uploads first and generate copies for existing photos as needed. Then choose the sizes for your galleries under Delivery.')); ?></p>
     <details class="sb-size-task" <?php if(isset($_GET['sizes_saved'])||isset($_GET['core_saved']))echo 'open'; ?>>
     <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights'); ?></summary>
     <?php sb_core_form(); sb_height_fields(); ?>
@@ -176,6 +172,12 @@ function sb_image_panel(){
     <button class="button" type="button" data-scope="library"><?php echo sb_i('Mediathek prüfen','Check media library'); ?></button>
     <p role="status" hidden></p><div class="sb-results"></div>
     </details>
+    <div id="sb-delivery" hidden>
+    <h3><?php echo esc_html(sb_i('Auslieferung','Delivery')); ?></h3>
+    <p><?php echo esc_html(sb_i('Wähle die Größen, die Besucher in der Galerie laden können. Das Vollbild hat eigene Einstellungen.','Choose the sizes visitors can load in the gallery. Full screen has its own settings.')); ?></p>
+    <div data-delivery-list></div>
+    <button class="button button-primary" type="submit" form="sb-grid" name="sb_delivery" value="1"><?php echo esc_html(sb_i('Auslieferung speichern','Save delivery settings')); ?></button>
+    </div>
     </div>
     <?php
 }

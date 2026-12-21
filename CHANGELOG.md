@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.4
+
+- Unter „Bildgrößen“ stehen die Einstellungen für Uploads und vorhandene Fotos vor der Auslieferung.
+
 ## 2.0.3
 
 - Bilder ohne eigenen Alternativtext verwenden den Titel der Galerie. Der Galerie-Check zeigt diese Bilder mit einem Link zur Mediathek.
