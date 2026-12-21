@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 1.17.1 · 21.12.2026
+
+- WordPress sucht bei aktiver öffentlicher Ausgabe standardmäßig auf GitHub nach signierten Releases. Die automatische Installation lässt sich in der WordPress-Pluginliste pro Plugin einschalten.
+- Die Versionsprüfung lädt nur eine kleine signierte Datei. Erst bei der Installation lädt SmartBeaver das passende ZIP und vergleicht es mit der signierten Prüfsumme.
+- Eigene Updatequellen bleiben erhalten. Unter „System → Updates“ kannst du GitHub prüfen, eine andere Quelle wählen oder die Suche abschalten.
+
 ## 1.17.0 · 21.12.2026
 
 - Mit Twenty Twenty-Five auf einer leeren Website starten. Unter „Website → Einrichtung“ eine leere Portfolio-Seite als Entwurf anlegen oder eine vorhandene Seite zuordnen. Die WordPress-Startseite bleibt unverändert.

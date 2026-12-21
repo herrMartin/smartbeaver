@@ -11,6 +11,16 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Fiv
 5. Unter Navigation je Ebene die gewünschten Einträge aktivieren. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
 6. Unter **Website → Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
 
+## Updates von GitHub
+
+Ab 1.17.1 sucht die aktive öffentliche Ausgabe bei der regulären WordPress-Aktualisierungssuche nach neuen Versionen. Das funktioniert bei Einzelinstallationen mit PHP-OpenSSL und einer Verbindung zu GitHub. Für den Umstieg von 1.17.0 oder älter einmal das neue ZIP über **Plugins → Installieren → Plugin hochladen** einspielen und die bestehende Version ersetzen. Der Plugin-Ordner muss `smartbeaver` heißen.
+
+1. Öffne **SmartBeaver → System → Updates**. Bei einer Neuinstallation ist GitHub voreingestellt. Bereits gewählte Quellen bleiben erhalten. Dort kannst du GitHub als Quelle aktivieren und die Verbindung prüfen.
+2. Wähle unter **Plugins → Installierte Plugins** bei SmartBeaver **Automatische Aktualisierungen aktivieren**. Wenn du die Automatik ausgeschaltet lässt, kannst du jedes verfügbare Update einzeln freigeben.
+3. Um auch die Suche zu stoppen, wähle unter **System → Updates → Andere Quelle oder Updatesuche ausschalten** die entsprechende Option.
+
+Für die Prüfung ruft dein Server eine kleine signierte Versionsdatei von GitHub ab. Bei der Installation lädt er das ZIP der geprüften Version. Bei ungültiger Signatur oder abweichender Prüfsumme bricht SmartBeaver ab. Die Prüfung benötigt kein GitHub-Konto. Das Installationspaket ist das ZIP, die Versionsdatei dient dem Updater.
+
 ## Impressum in der Fußzeile
 
 1. Lege in WordPress eine eigene Seite für das Impressum an. Sie behält das Layout deines Themes.

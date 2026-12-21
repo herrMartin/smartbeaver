@@ -51,7 +51,18 @@ On the desktop light table the link sits between the controls. On phones it foll
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
 - **Navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **System → Optimization** can replace or delete files. Back up your uploads and database before using them.
-- **Updates.** To update manually, upload the newer plugin ZIP and review the versions in WordPress before replacing the installed copy. The optional signed updater requires a single-site installation, OpenSSL and a configured source or signed update file.
+
+## Updates from GitHub
+
+Starting with **1.17.1**, the active plugin checks the latest stable SmartBeaver release during regular WordPress update checks. This works on single-site installations with PHP OpenSSL and access to GitHub. If you have 1.17.0 or earlier, upload the new release ZIP once through **Plugins → Add New Plugin → Upload Plugin** and replace the installed version. Keep the folder name `smartbeaver`.
+
+1. Open **SmartBeaver → System → Updates**. On a new installation, **GitHub** is already selected. Existing custom sources stay in place. Use **Check GitHub now** to check the connection.
+2. Open **Plugins → Installed Plugins**. Choose **Enable auto-updates** next to SmartBeaver to allow automatic installation. Leave it off to review updates before installing them.
+3. To stop GitHub checks, use **System → Updates → Other sources or disable update checks**. Turning off automatic installation in WordPress alone still lets you see updates.
+
+The checker requests [a signed manifest](https://github.com/herrMartin/smartbeaver/releases/latest/download/smartbeaver-manifest.json) from GitHub. It downloads the versioned ZIP only during installation and checks its SHA-256 digest against the signed value. GitHub and its download hosts receive the server’s network request. No photos, settings, site address or GitHub token are included by the updater.
+
+**For maintainers.** Each stable `vX.Y.Z` release must attach the matching `smartbeaver-X.Y.Z.zip` and `smartbeaver-manifest.json` together. The manifest contains the slug, version, SHA-256 digest and signature of the release. Automatic GitHub source archives are not installation packages.
 
 ## Optional integrations
 
