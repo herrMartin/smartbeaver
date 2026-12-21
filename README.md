@@ -25,7 +25,7 @@ You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. 
 
 1. Download the attached **`smartbeaver-<version>.zip`** from [Releases](https://github.com/herrMartin/smartbeaver/releases/latest). GitHub also lists automatic source archives. Use the plugin ZIP so WordPress installs it in the `smartbeaver` folder.
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Select the ZIP, install it and activate SmartBeaver.
-3. Open **SmartBeaver** in the dashboard. The editor starts in German. Select **English** under **Studio** to follow the steps below. Use **Website** to set the language visitors see. Your page content stays in its original language.
+3. Click the beaver icon in the top WordPress toolbar or open **SmartBeaver** in the dashboard sidebar. The editor starts in German. Select **English** under **Studio** to follow the steps below. Use **Website** to set the language visitors see. Your page content stays in its original language.
 
 ## Build your first portfolio
 

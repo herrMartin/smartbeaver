@@ -4,7 +4,7 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Twenty Twenty-Fiv
 
 ## Installation und erste Schritte
 
-1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade smartbeaver.zip unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website.
+1. Sichere die Website und teste die Einrichtung auf einer Kopie. Lade das Plugin-ZIP unter Plugins → Installieren → Plugin hochladen hoch. Aktiviere SmartBeaver. Verwende nur eine Studio-Variante pro Website. Öffne SmartBeaver über das Biber-Symbol oben in der WordPress-Werkzeugleiste oder über den Eintrag links im Dashboard.
 2. Unter **SmartBeaver → Website → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
 4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten folgt sie dem Seiteninhalt. Vorhandene Galerien im Inhalt bleiben erhalten. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.

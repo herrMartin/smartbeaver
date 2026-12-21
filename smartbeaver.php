@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 1.17.1
+ * Version: 1.17.2
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires PHP: 8.0
  * License: GPL v2 or later
@@ -232,5 +232,24 @@ add_filter('template_include',static function($file) {
     wp_enqueue_script(BASE,plugins_url('studio.js',__FILE__),[],sb_version(),true);
     return __DIR__.'/portfolio.php';
 },99);
+// WordPress initializes the toolbar on both the dashboard and the public site.
+add_action('admin_bar_init',static function(){
+    if(is_network_admin() || is_user_admin() || !current_user_can('manage_options')) return;
+    wp_add_inline_style('admin-bar','
+        #wpadminbar li#wp-admin-bar-smartbeaver{display:block}
+        #wpadminbar #wp-toolbar #wp-admin-bar-smartbeaver .ab-icon{display:grid;place-items:center;height:100%;margin:0;padding:0}
+        #wpadminbar #wp-admin-bar-smartbeaver svg{width:20px;height:20px}
+        #wpadminbar #wp-admin-bar-smartbeaver path{fill:currentColor}
+    ');
+    add_action('admin_bar_menu',static function($bar){
+        $icon=file_get_contents(__DIR__.'/studio-icon.svg');
+        $bar->add_node([
+            'id'=>BASE,
+            'href'=>admin_url('admin.php?page=ps-studio'),
+            'title'=>'<span class="ab-icon" aria-hidden="true">'.$icon.'</span><span class="screen-reader-text">SmartBeaver</span>',
+            'meta'=>['title'=>'SmartBeaver']
+        ]);
+    },31);
+});
 if (is_admin()) require __DIR__.'/admin.php';
 

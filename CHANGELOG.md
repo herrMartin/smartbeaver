@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 1.17.2 · 21.12.2026
+
+- Das Biber-Symbol in der oberen WordPress-Werkzeugleiste führt direkt zu SmartBeaver. Wer die Website-Einstellungen verwalten darf, sieht es im Dashboard und beim Besuch der Website mit eingeblendeter Werkzeugleiste. Der Name bleibt als Tooltip und für Screenreader verfügbar.
+
 ## 1.17.1 · 21.12.2026
 
 - WordPress sucht bei aktiver öffentlicher Ausgabe standardmäßig auf GitHub nach signierten Releases. Die automatische Installation lässt sich in der WordPress-Pluginliste pro Plugin einschalten.
