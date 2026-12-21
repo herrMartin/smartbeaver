@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.2
+
+- Der Spendenbutton verweist direkt auf den offiziellen SmartBeaver-Spendenlink.
+
 ## 2.0.1
 
 - Das Biber-Logo passt in die WordPress-Seitenleiste, auch wenn sie eingeklappt ist.
