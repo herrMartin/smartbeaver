@@ -64,6 +64,12 @@ function sb_clean_formats($value){
     $formats=['1:1','3:2','5:4','16:9','2:3','4:5','9:16'];
     return array_values(array_intersect($formats,is_string($value)?explode(',',$value):[]));
 }
+function sb_home_layout_names($language){
+    $de=$language==='de';
+    return ['clean'=>'Clean up','table'=>$de?'Leuchttisch · frei':'Light table · Free',
+        'offset'=>$de?'Leuchttisch · versetzt':'Light table · Staggered',
+        'line'=>$de?'Wäscheleine':'Clothesline','exhibition'=>'Exhibition'];
+}
 function sb_grid_defaults(){
     $result=['grid_layout'=>'masonry','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
     $result+=['grid_home_clip'=>'graphite','grid_home_cord'=>'#817d75','grid_home_density'=>'3'];
@@ -232,7 +238,7 @@ function sb_grid_panel(){
     <div class="sb-tools">
     <label><strong><?php echo esc_html(sb_i('Desktop und iPad im Querformat','Desktop and landscape iPad')); ?></strong>
     <select name="grid_home_style">
-    <?php foreach(['table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered'),'line'=>sb_i('Wäscheleine','Clothesline'),'exhibition'=>'Exhibition'] as $value=>$label): ?>
+    <?php foreach(array_diff_key(sb_home_layout_names(sb_languages()['admin']),['clean'=>true]) as $value=>$label): ?>
     <option value="<?php echo esc_attr($value); ?>" <?php selected($vals['grid_home_style'],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>

@@ -161,9 +161,7 @@ add_action('admin_post_ps_preset',static function(){
     wp_safe_redirect(admin_url('admin.php?page=ps-studio&preset_saved=1#design'));
     exit;
 });
-add_action('template_redirect',static function(){
-    $nonce=sb_post_text('sb_nonce');
-    if($nonce===''||!is_singular(['page','post'])||!role(get_queried_object_id()))return;
+function sb_render_studio_preview($nonce){
     if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce($nonce,'ps_preview'))wp_die('403');
     sb_skip_page_cache();
     show_admin_bar(false);
@@ -172,6 +170,6 @@ add_action('template_redirect',static function(){
     add_action('wp_footer',static function(){
         echo '<script>document.addEventListener("click",function(e){if(e.target.closest("a:not(.hs-shot)"))e.preventDefault()},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);</script>';
     });
-},1);
+}
 
 

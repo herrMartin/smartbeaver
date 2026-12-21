@@ -2,8 +2,16 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 function configuration(){
-    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_label'=>''];
+    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
 }
+function sb_shop_position($position){
+    return in_array($position,['menu','bottom','left','right'],true)?$position:'menu';
+}
+add_action('transition_post_status',static function($status,$previous,$post){
+    if($status!==$previous&&($status==='publish'||$previous==='publish')&&$post->ID===(configuration()['pages']['shop']??0)){
+        sb_clear_cache();
+    }
+},10,3);
 function pages(){
     // Keep trashed assignments in storage so WordPress can restore them with their galleries.
     static $previous=null,$changed=null,$active=[];
@@ -227,9 +235,16 @@ function setup_panel(){
         <p class="sb-page-mapping-hint description"><?php echo esc_html(sb_turnstile_help()); ?></p>
     <?php endif; ?>
     <?php if($key==='shop'): ?>
-        <p id="sb-map-shop-help" class="sb-page-mapping-hint description"><?php echo esc_html(!empty(pages()['shop'])
-            ?sb_i('Öffne die Seite und trage im Pictrs-Block die HTTPS-Adresse deines Shops oder deiner Kundengalerie ein. Falls der Block fehlt, füge ihn im Editor hinzu.','Open the page and enter the HTTPS address of your shop or client gallery in the Pictrs block. Add the block in the editor if needed.')
-            :sb_i('Die Beispielseite enthält einen Pictrs-Block. Trage dort die HTTPS-Adresse deines Shops oder deiner Kundengalerie ein.','The example page includes a Pictrs block. Enter the HTTPS address of your shop or client gallery there.')); ?></p>
+    <p id="sb-map-shop-help" class="sb-page-mapping-hint description"><?php echo esc_html(!empty(pages()['shop'])
+        ?sb_i('Trage die HTTPS-Adresse deiner Galerie im Pictrs-Block der Seite ein.','Enter the HTTPS address of your gallery in the page’s Pictrs block.')
+        :sb_i('Die Beispielseite enthält einen Pictrs-Block für die HTTPS-Adresse deiner Galerie.','The example page includes a Pictrs block for your gallery’s HTTPS address.')); ?></p>
+    <label for="sb-shop-position"><?php echo esc_html(sb_i('Shop-Link im Portfolio','Shop link in the portfolio')); ?></label>
+    <select id="sb-shop-position" name="shop_position" aria-describedby="sb-shop-position-help">
+    <?php foreach(['menu'=>sb_i('Im Hauptmenü','In the main menu'),'bottom'=>sb_i('Unten mittig','Bottom center'),'left'=>sb_i('Am linken Seitenrand','Left edge'),'right'=>sb_i('Am rechten Seitenrand','Right edge')] as $position=>$label): ?>
+        <option value="<?php echo esc_attr($position); ?>" <?php selected(sb_shop_position($config['shop_position']),$position); ?>><?php echo esc_html($label); ?></option>
+    <?php endforeach; ?>
+    </select>
+    <p id="sb-shop-position-help" class="sb-page-mapping-hint description"><?php echo esc_html(sb_i('Der Link erscheint nach Veröffentlichung der zugeordneten Seite. Auf schmalen Bildschirmen wandern seitliche Links nach unten in die Mitte.','The link appears once the assigned page is published. Side links move to the bottom center on narrow screens.')); ?></p>
     <?php endif; ?>
     </div>
     <?php endforeach; ?>
@@ -308,7 +323,14 @@ add_action('admin_post_ps_setup',static function(){
     foreach(array_diff_key($config['pages'],$map) as $key=>$id){
         if(get_post_status($id)==='trash')$map[$key]=$id;
     }
-    update_option('ps_configuration',array_replace($config,['pages'=>$map,'email'=>$email,'logo'=>$logo,'invert'=>isset($_POST['invert'])]),false);
+    $shop_position=sb_shop_position(sb_post_text('shop_position',$config['shop_position']));
+    if($shop_position==='menu'&&!empty($map['shop'])&&($config['shop_position']!=='menu'||$map['shop']!==($config['pages']['shop']??0))){
+        $layout=get_option('ps_layout',[]);
+        $layout['main']['shop']=true;
+        $layout['sub']['shop']=false;
+        update_option('ps_layout',$layout,false);
+    }
+    update_option('ps_configuration',array_replace($config,['pages'=>$map,'email'=>$email,'logo'=>$logo,'invert'=>isset($_POST['invert']),'shop_position'=>$shop_position]),false);
     if(($map['privacy']??0)!==($config['pages']['privacy']??0)&&current_user_can('manage_privacy_options')){
         update_option('wp_page_for_privacy_policy',(int)($map['privacy']??0));
     }

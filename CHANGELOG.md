@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.0.14
+
+- Der Link zur Shop- oder Kundengalerieseite kann im Hauptmenü, unten mittig oder am linken beziehungsweise rechten Rand des Portfolios stehen.
+- In den Desktop-Galerielayouts lässt sich festlegen, welche der beiden Ansichten zuerst öffnet. Der Galerieschalter zeigt den Namen der nächsten Ansicht neben dem Symbol.
+- Die Studio-Live-Vorschau verarbeitet ungespeicherte Einstellungen wieder auf der Website. Der Formatwechsel für Clean up ist dort verfügbar.
+
 ## 2.0.13
 
 - Clean up füllt auf dem Desktop die Fensterhöhe mit mindestens 320 Pixel breiten Fotos. Weitere Reihen setzen sich nach unten fort.

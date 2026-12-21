@@ -6,6 +6,13 @@ $smartbeaver_key=role(get_queried_object_id());
 $smartbeaver_home=$smartbeaver_key==='home';
 $smartbeaver_items=nav_active('main');
 $smartbeaver_series=array_filter(nav_active('sub'),static fn($smartbeaver_k)=>url($smartbeaver_k));
+$smartbeaver_shop_position=sb_shop_position(configuration()['shop_position']);
+$smartbeaver_shop=pages()['shop']??0;
+$smartbeaver_shop_url=$smartbeaver_shop&&get_post_status($smartbeaver_shop)==='publish'?url('shop'):'';
+if(!$smartbeaver_shop_url||$smartbeaver_shop_position!=='menu'){
+    $smartbeaver_items=array_diff($smartbeaver_items,['shop']);
+    $smartbeaver_series=array_diff($smartbeaver_series,['shop']);
+}
 ?><!doctype html>
 <html <?php language_attributes(); ?>><head><meta charset="<?php bloginfo('charset'); ?>"><?php sb_portfolio_head($smartbeaver_key); ?></head>
 <body <?php body_class('hs-body'); ?>><?php wp_body_open(); ?>
@@ -44,6 +51,9 @@ endforeach; ?>
     <?php endif; ?>
 <?php endif; ?>
 </main>
+<?php if($smartbeaver_shop_url&&$smartbeaver_shop_position!=='menu'&&$smartbeaver_key!=='shop'): ?>
+    <a class="hs-shop-link" data-position="<?php echo esc_attr($smartbeaver_shop_position); ?>" href="<?php echo esc_url($smartbeaver_shop_url); ?>"><?php echo esc_html(sb_menu_label('main','shop')?:sb_menu_label('sub','shop')); ?></a>
+<?php endif; ?>
 <dialog aria-label="<?php echo sb_de()?'Foto':'Photograph'; ?>" class="hs-viewer"><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
 </div><?php wp_footer(); ?></body></html>
 <?php

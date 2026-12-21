@@ -386,13 +386,15 @@ function placeCleanGrid(columns,ratio){
  syncOrderedImageSizes(Math.ceil(100/smallest)+'vw');
 }
 const layoutAction=mode?.querySelector('.hs-action-shuffle');
-const tableAction=layoutAction?[...layoutAction.childNodes]:[];
-function labelLayout(style){
- if(!layoutAction||layoutAction.dataset.layout===style)return;
- layoutAction.dataset.layout=style;
- if(style==='line')layoutAction.textContent=site.dataset.lang==='de'?'Wäscheleine':'Clothesline';
- else if(style==='exhibition')layoutAction.textContent='Exhibition';
- else layoutAction.replaceChildren(...tableAction);
+const cleanAction=mode?.querySelector('.hs-action-clean');
+const layoutLabel=layoutAction?.querySelector('.hs-mode-label'),cleanLabel=cleanAction?.querySelector('.hs-mode-label');
+const mobileLayoutLabel=layoutLabel?.textContent,mobileCleanLabel=cleanLabel?.textContent;
+const layoutNames=JSON.parse(mode?.dataset.layoutLabels||'{}');
+function labelLayout(style,vertical){
+ const nextLayout=vertical?mobileLayoutLabel:layoutNames[style]||mobileLayoutLabel;
+ const nextClean=vertical?mobileCleanLabel:layoutNames.clean||mobileCleanLabel;
+ if(layoutLabel.textContent!==nextLayout)layoutLabel.textContent=nextLayout;
+ if(cleanLabel.textContent!==nextClean)cleanLabel.textContent=nextClean;
 }
 // Read each photo once. ShortPixel can serve a cross-origin copy, so keep
 // a same-origin WordPress thumbnail as a fallback for the light meter.
@@ -884,9 +886,9 @@ function arrange(animate=false,keepScroll=false){
  site.classList.toggle('hs-clean',ordered);
  const number=(prop,base)=>parseFloat(css.getPropertyValue('--sb-'+prop).trim()||base);
  const gap=number('gap',100)/100,tilt=number('tilt',3);
- labelLayout(vertical?choice:currentStyle);
- mode.querySelector('.hs-action-clean').setAttribute('aria-hidden',String(ordered));
- mode.querySelector('.hs-action-shuffle').setAttribute('aria-hidden',String(!ordered));
+ labelLayout(currentStyle,vertical);
+ cleanAction.setAttribute('aria-hidden',String(ordered));
+ layoutAction.setAttribute('aria-hidden',String(!ordered));
  const line=!vertical&&!clean&&currentStyle==='line';
  site.classList.toggle('hs-exhibition',art);
  gallery.querySelector('.hs-wall-end')?.remove();

@@ -70,6 +70,29 @@ jQuery(function($){
  const phone=grid.elements.grid_home_phone,tablet=grid.elements.grid_home_tablet;
  const desktop=grid.elements.grid_home_style,start=grid.elements.grid_home_start;
  const otherStart=document.querySelector('[name="switch[start]"]');
+ const roleLabels=english?['Primary layout','Secondary layout']:['Primäres Layout','Sekundäres Layout'];
+ const desktopOptions=[{value:'clean',textContent:'Clean up'},...desktop.options];
+ const pair=document.createElement('div');
+ pair.className='sb-desktop-pair';
+ const roleSelectors=roleLabels.map((title,index)=>{
+  const label=document.createElement('label'),select=document.createElement('select');
+  for(const option of desktopOptions)select.add(new Option(option.textContent,option.value));
+  select.onchange=()=>pickDesktop(select.value,index);
+  label.append(title,select);pair.append(label);
+  return select;
+ });
+ const pairHelp=document.createElement('p');
+ pairHelp.textContent=english
+  ?'The primary layout opens first. The gallery switch moves between Clean up and your chosen layout.'
+  :'Das primäre Layout öffnet zuerst. Der Galerieschalter wechselt zwischen Clean up und deinem gewählten Layout.';
+ pair.append(pairHelp);
+ function pickDesktop(value,index){
+  const previous=desktop.value;
+  if(value!=='clean')desktop.value=value;
+  start.value=(value==='clean')===(index===0)?'clean':'shuffle';
+  start.dispatchEvent(new Event('change',{bubbles:true}));
+  if(desktop.value!==previous)desktop.dispatchEvent(new Event('change',{bubbles:true}));
+ }
  const formatField=grid.elements.grid_home_clean_formats;
  const formats=[...grid.querySelectorAll('[data-clean-format]')];
  for(const format of formats)$(format).on('input change',()=>{
@@ -90,7 +113,7 @@ jQuery(function($){
   const group=document.createElement('div'),label=select.closest('label');
   group.className='sb-diagrams';
   group.setAttribute('role','group');group.setAttribute('aria-label',label.firstChild.textContent.trim()||label.querySelector('strong').textContent);
-  const options=select===desktop?[{value:'clean',textContent:'Clean up'},...select.options]:select.options;
+  const options=select===desktop?desktopOptions:select.options;
   for(const option of options){
    const button=document.createElement('button');
    button.type='button';
@@ -102,17 +125,14 @@ jQuery(function($){
    button.innerHTML='<svg aria-hidden="true" viewBox="0 0 96 48" fill="currentColor">'+icon+'</svg>';
    button.append(document.createTextNode(option.textContent));
    button.onclick=()=>{
-    if(select===desktop){
-     start.value=option.value==='clean'?'clean':'shuffle';
-     start.dispatchEvent(new Event('change',{bubbles:true}));
-     if(option.value==='clean')return;
-    }
+    if(select===desktop){pickDesktop(option.value,0);return}
     select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));
    };
    group.append(button);layoutButtons.push({select,button,option});
   }
   select.hidden=true;
   label.parentElement.after(group);
+  if(select===desktop)group.after(pair);
  }
  const linePanel=grid.querySelector('[data-line-settings]');
  const clip=grid.elements.grid_home_clip,cord=grid.elements.grid_home_cord;
@@ -294,13 +314,15 @@ jQuery(function($){
  document.querySelector('#sb-apply')?.addEventListener('submit',approveSizes);
  function refresh(){
   const clean=start.value==='clean';
+  roleSelectors[0].value=clean?'clean':desktop.value;
+  roleSelectors[1].value=clean?desktop.value:'clean';
   for(const {select,button,option} of layoutButtons){
    const active=select===desktop&&clean?'clean':select.value;
    button.setAttribute('aria-pressed',String(active===option.value));
   }
   const enabledFormats=formatField.value.split(',');
   for(const option of formats)option.checked=enabledFormats.includes(option.value);
-  const style=desktop.value,art=!clean&&style==='exhibition';
+  const style=desktop.value,art=style==='exhibition';
   for(const select of [phone,tablet]){
    const section=select.closest('section'),automatic=select.value==='auto';
    section.querySelector('.sb-density').hidden=automatic;
@@ -318,15 +340,15 @@ jQuery(function($){
   grid.querySelector('[data-key=grid_home_mobile] strong').textContent=phone.value==='auto'?(english?'Width':'Breite'):(english?'Table width':'Leuchttischbreite');
   const panel=grid.querySelector('[data-exhibition]');
   panel.hidden=!art;
-  grid.querySelector('[data-table-note]').hidden=clean||art||style==='line';
-  linePanel.hidden=clean||style!=='line';
+  grid.querySelector('[data-table-note]').hidden=art||style==='line';
+  linePanel.hidden=style!=='line';
   samples.style.setProperty('--cord',cord.value);
   for(const btn of samples.children)btn.setAttribute('aria-pressed',String(clip.value===btn.dataset.clip));
   for(const btn of swatches)btn.setAttribute('aria-pressed',String(cord.value===btn.dataset.cord));
   const name=style==='line'?grid.elements.grid_home_style.selectedOptions[0].textContent:'Shuffle';
   grid.querySelector('[data-key="grid_home_scale"] strong').textContent=name+(english?' · Size':' · Bildgröße');
   for(const key of ['print','space','mat','scale','gap','tilt','sag']){
-   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=clean||(key==='sag'?style!=='line':art!==['print','space','mat'].includes(key));
+   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=key==='sag'?style!=='line':art!==['print','space','mat'].includes(key);
   }
   refreshFiles();
   sync();

@@ -22,13 +22,8 @@ jQuery(function($){
   }
  }
  function updateSwitch(){
-  const style=$('[name=grid_home_style]').val();
-  const fixed=style==='line'||style==='exhibition';
-  const layoutName=en=>style==='line'?(en?'Clothesline':'Wäscheleine'):style==='exhibition'?'Exhibition':'Shuffle';
-  $('[data-start-layout]').text(layoutName(isEnglish));
-  $('[data-layout-action]').prop('hidden',!fixed).text((isEnglish?'From the grid to ':'Vom Raster zu ')+layoutName($('.sb-language select[name=site]').val()==='en'));
-  const vertical=$('[name=grid_home_phone],[name=grid_home_tablet]').is(function(){return this.value!=='auto'});
-  $('[data-action-key=shuffle]').prop('hidden',fixed&&!vertical);
+  const layout=$('[name=grid_home_style] option:selected').text();
+  if(layout)$('[data-start-layout]').text(layout);
   $('.sb-switch').each(function(){
    const row=$(this),language=$('.sb-language select[name=site]').val();
    const icon=row.find('select option:selected');
