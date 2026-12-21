@@ -13,7 +13,7 @@ function sb_ranges(){
         'grid_home_print'=>[45,80,66,sb_i('Bildhöhe','Print height'),'%'],
         'grid_home_space'=>[40,220,120,sb_i('Bildabstand','Print spacing'),' px'],
         'grid_home_mat'=>[0,64,32,sb_i('Passepartout','Mat width'),' px'],
-        'grid_home_rows'=>[1,8,4,sb_i('Clean up · Spalten','Clean up · Columns')],
+        'grid_home_rows'=>[1,8,4,sb_i('Clean up · Max. Spalten','Clean up · Max columns')],
         'grid_home_mobile'=>[50,100,100,sb_i('Breite','Width'),'%'],
         'grid_home_phonegap'=>[50,180,100,sb_i('Abstand','Spacing'),'%'],
         'grid_home_phonetilt'=>[0,15,7,sb_i('Neigung','Tilt'),'°'],
@@ -244,7 +244,7 @@ function sb_grid_panel(){
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
     <div data-clean-settings>
-    <p><?php echo esc_html(sb_i('Clean up zeigt alle Galeriebilder beim Scrollen nach unten. Wähle die Formate, zwischen denen Besucher wechseln dürfen. Das erste aktive Format öffnet sich automatisch. Ohne Auswahl erscheinen die Bilder in ihren ursprünglichen Proportionen.','Clean up shows every gallery photo as visitors scroll down. Choose which formats they can switch between. The first enabled format opens automatically. With no formats selected, photos keep their original proportions.')); ?></p>
+    <p><?php echo esc_html(sb_i('Clean up füllt den Desktop-Bildschirm mit mindestens 320 Pixel breiten Fotos. Weitere Bilder folgen beim Scrollen. In der Vorschau kannst du die ausgewählten Formate vergleichen. Die öffentliche Galerie verwendet das erste ausgewählte Format. Ohne Auswahl verwendet sie die ursprünglichen Proportionen.','Clean up fills the desktop viewport with photos at least 320 pixels wide. More photos follow as you scroll. Compare the selected formats in the preview. The public gallery uses the first selected format, or the original proportions if none is selected.')); ?></p>
     <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
     <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate für Clean up','Clean up photo formats')); ?>">
     <?php foreach([

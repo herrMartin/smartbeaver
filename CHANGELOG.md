@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.0.13
+
+- Clean up füllt auf dem Desktop die Fensterhöhe mit mindestens 320 Pixel breiten Fotos. Weitere Reihen setzen sich nach unten fort.
+- Besucher sehen das im Studio eingestellte Bildformat. Der Formatwechsel bleibt in der Vorschau.
+- Die Live-Vorschau steht neben „Unterstützen“. Clean up lässt sich direkt in „Layout ausprobieren“ auswählen.
+
 ## 2.0.12
 
 - Der Unterstützen-Bereich erklärt, wie berufliche WordPress-Erfahrung in Bedienung, Bildoptimierung und Galerien einfließt.

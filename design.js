@@ -14,7 +14,7 @@ jQuery(function($){
   return list;
  };
  const snapshot=preview=>({format:'SmartBeaver/1',fields:Object.fromEntries(fields(preview).map(el=>[el.name,el.type==='checkbox'?el.checked:el.value]))});
- const tools=$('<div class="sb-tools sb-access">').appendTo(root.querySelector('.sb-nav-top'));
+ const tools=$('<div class="sb-access">').appendTo(root.querySelector('.sb-brand-actions'));
  const show=$('<button type="button" class="button button-primary">').text(t('Live-Vorschau','Live preview')).appendTo(tools);
  show.attr('title',t('Mit ungespeicherten Änderungen','Includes unsaved changes'));
  if(!page.options.length){tools.hide();}
@@ -57,13 +57,13 @@ jQuery(function($){
   resize();
   form.submit();
  }
- let trying=false,seriesTrial=null;
+ let trying=false,seriesTrial=null,previewLayout;
  const tryButton=root.querySelector('#sb-shuffle-preview');
  const phoneButton=root.querySelector('#sb-phone-preview');
  const tabletButton=root.querySelector('#sb-tablet-preview');
  const home=Array.from(page.options).find(o=>o.dataset.home==='1');
  const grid=root.querySelector('#sb-grid');
- const tryingCleanup=()=>width>820&&grid.elements.grid_home_start.value==='clean';
+ const tryingCleanup=()=>width>820&&previewLayout?.value==='clean';
  if(tryButton)tryButton.hidden=!home;
  if(phoneButton)phoneButton.hidden=!home;
  if(tabletButton)tabletButton.hidden=!home;
@@ -81,6 +81,10 @@ jQuery(function($){
    const original=grid.elements['grid_home_'+key],copy=original.cloneNode(true);
    copy.hidden=false;
    copy.removeAttribute('name');
+   if(key==='style'){
+    copy.add(new Option('Clean up','clean'),0);
+    previewLayout=copy;
+   }
    const label=document.createElement('label'),title=original.closest('label').querySelector('strong');
    label.append(title.cloneNode(true));
    const output=document.createElement('output');
@@ -92,8 +96,8 @@ jQuery(function($){
   function draw(){
    if(!trying)return;
    const scene=frame.contentDocument?.querySelector('#hs-site.is-home');
-   const style=controls.get('style').copy.value;
    const cleanup=tryingCleanup();
+   const style=previewLayout.value==='clean'?grid.elements.grid_home_style.value:previewLayout.value;
    const phone=controls.get('phone').copy.value;
    const tablet=controls.get('tablet').copy.value;
    for(const [key,{copy,output,label,original}] of controls){
@@ -102,7 +106,7 @@ jQuery(function($){
     }else if(tabletKeys.includes(key)){
      label.hidden=width!==820||(tablet==='auto'&&key!=='tablet');
     }else{
-     label.hidden=width<=820||(cleanup?key!=='rows':key==='rows'||(lineKeys.includes(key)?style!=='line':key!=='style'&&artKeys.includes(key)!==(style==='exhibition')));
+     label.hidden=width<=820||(cleanup?key!=='style'&&key!=='rows':key==='rows'||(lineKeys.includes(key)?style!=='line':key!=='style'&&artKeys.includes(key)!==(style==='exhibition')));
     }
     if(key==='mobile'){
      const title=phone==='auto'?t('Breite','Width'):t('Leuchttischbreite','Table width');
@@ -113,7 +117,7 @@ jQuery(function($){
      label.querySelector('strong').textContent=title;copy.setAttribute('aria-label',title);
     }
     if(copy.type==='range')output.textContent=copy.value+original.closest('.sb-slider').dataset.unit;
-    scene?.style.setProperty('--sb-'+key,key==='scale'?String(Number(copy.value)/100):copy.value);
+    scene?.style.setProperty('--sb-'+key,key==='style'?style:key==='scale'?String(Number(copy.value)/100):copy.value);
    }
    scene?.dispatchEvent(new CustomEvent('sb-shuffle-preview',{detail:{clean:cleanup}}));
    resize();
@@ -126,13 +130,17 @@ jQuery(function($){
   use.textContent=t('Ins Formular übernehmen','Copy to settings');
   bar.append(use);
   use.onclick=()=>{
-   for(const {original,copy} of controls.values())original.value=copy.value;
+   for(const [key,{original,copy}] of controls){
+    if(key!=='style'||previewLayout.value!=='clean')original.value=copy.value;
+   }
+   if(width>820)$(grid.elements.grid_home_start).val(tryingCleanup()?'clean':'shuffle').trigger('change');
    $(grid.elements.grid_home_style).trigger('change');
    live.close();
   };
   function tryHome(size){
    setWidth(size);
    for(const {original,copy} of controls.values())copy.value=original.value;
+   if(grid.elements.grid_home_start.value==='clean')previewLayout.value='clean';
    trying=true;page.value=home.value;page.disabled=true;bar.hidden=false;
    live.showModal();draw();render();
   }

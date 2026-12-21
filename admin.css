@@ -38,6 +38,9 @@
 #ps-studio .sb-emblem img{width:100%;height:auto;object-fit:contain}
 #ps-studio .sb-brand-copy{min-width:0}
 #ps-studio .sb-wordmark{display:flex;align-items:center;gap:12px;flex-wrap:wrap;row-gap:2px}
+#ps-studio .sb-brand-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+#ps-studio .sb-brand-actions .sb-access{margin:0}
+#ps-studio .sb-brand-actions .sb-access button{min-height:36px;padding:4px 11px;line-height:1.4}
 #ps-studio h1{color:#202321;font-size:26px;letter-spacing:-.045em;font-weight:670;line-height:1.12;padding:0;margin:0}
 #ps-studio .sb-version{font-size:12px;font-weight:500;letter-spacing:.04em;line-height:1.2;color:var(--soft);border-left:1px solid #bbbdb9;padding-left:12px;font-variant-numeric:tabular-nums}
 #ps-studio .sb-wordmark .sb-support-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px;line-height:1.4;color:#4b320e;background:#ffe5a0;border-color:#b78121}
@@ -64,7 +67,7 @@
 #ps-studio .sb-mcp-copy label{display:grid;min-width:0;gap:4px}
 #ps-studio .sb-mcp-copy input{max-width:100%}
 #ps-studio .sb-mcp-copy [role="status"]{flex-basis:100%}
-@media(max-width:782px){#ps-studio .sb-wordmark .sb-support-link{min-height:44px}}
+@media(max-width:782px){#ps-studio .sb-brand-actions :is(.sb-support-link,.sb-access button){min-height:44px}}
 #ps-studio .sb-language{gap:12px;align-items:end}
 #ps-studio .sb-language label{display:grid;gap:4px;color:var(--soft);font-size:13px;font-weight:600}
 #ps-studio .sb-language select{min-width:112px}
@@ -275,8 +278,6 @@
 #ps-studio .sb-nav{display:block;border:1px solid var(--line);border-radius:11px;background:#fff;margin:0;padding:0;box-shadow:0 1px 3px #16201805}
 #ps-studio .sb-nav-top,#ps-studio .sb-areas,#ps-studio .sb-sub{display:flex;align-items:center}
 #ps-studio .sb-nav-top{justify-content:space-between;gap:14px;padding:0 18px;border-bottom:1px solid var(--line)}
-#ps-studio .sb-nav .sb-access{margin:0;padding-block:9px}
-#ps-studio .sb-nav .sb-access button{min-height:34px;padding:2px 14px;line-height:28px}
 #ps-studio .sb-areas{flex-wrap:wrap;gap:0 clamp(16px,2.4vw,36px)}
 #ps-studio .sb-area{font:600 15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em;color:var(--soft);border:0;border-bottom:2px solid transparent;background:none;padding:17px 1px 15px;cursor:pointer}
 #ps-studio .sb-area[aria-pressed=true]{color:var(--ink);border-color:var(--pine)}
@@ -351,8 +352,6 @@
  #ps-studio .sb-nav-top{flex-wrap:wrap;gap:0;justify-content:flex-end}
  #ps-studio .sb-areas{width:100%;justify-content:flex-start;gap:0 12px}
  #ps-studio .sb-area{font-size:clamp(12px,3.3vw,14px);padding:14px 0}
- #ps-studio .sb-nav .sb-access{order:-1;width:100%;padding:10px 0 0}
- #ps-studio .sb-nav .sb-access button{width:100%}
  #ps-studio .sb-sub{padding:7px}
  #ps-studio .sb-nav .sb-sub a.nav-tab{min-height:42px;overflow-wrap:anywhere}
  #ps-studio .sb-layout-choice button{flex:1}
