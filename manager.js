@@ -129,10 +129,13 @@ jQuery(function(){
     continue;
    }
    const home=t('Startseite · ','Homepage · ');
+   const [format]=view.cleanFormats||[];
+   const [w,h]=(format||'').split(':').map(Number);
+   const galleryView=format?{...view,ratio:w/h}:view;
    const vertical=device==='smartphone'?view.phone:device==='tablet'&&!landscape?view.tablet:null;
    if(['table','offset'].includes(vertical)){
     const name=vertical==='table'?t('Leuchttisch · frei','Light table · Free'):t('Leuchttisch · versetzt','Light table · Staggered');
-    const verticalView={...view,style:'phone'};
+    const verticalView={...galleryView,style:'phone'};
     preview(verticalView,home+name);
     preview(verticalView,home+'Clean up · '+t('Einzelbilder','Single column'));
     continue;
@@ -140,7 +143,7 @@ jQuery(function(){
    const labels={table:t('Leuchttisch','Light table'),offset:t('Versetzt','Staggered'),line:t('Wäscheleine','Clothesline'),exhibition:'Exhibition'};
    const shuffle=width>700&&['table','offset'].includes(view.style);
    const name=width<=700&&['table','offset'].includes(view.style)?t('Einzelbilder','Single column'):labels[view.style];
-   preview(view,home+(shuffle?'Shuffle'+(view.style==='offset'?' · '+labels.offset:''):name));
+   preview(galleryView,home+(shuffle?'Shuffle'+(view.style==='offset'?' · '+labels.offset:''):name));
    if(width>700){
     if(view.cleanFormats?.length){
      for(const format of view.cleanFormats){

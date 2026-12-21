@@ -339,6 +339,8 @@ body.hs-body #hs-site.hs-ready .hs-top[data-sticky="0"]{position:absolute;top:0}
 #hs-site .hs-wall-end{position:absolute;width:1px;height:1px;top:0;pointer-events:none}
 #hs-site.hs-changing .hs-gallery::before{content:"";position:absolute;left:var(--hs-motion-end,0);top:0;width:1px;height:1px;pointer-events:none}
 #hs-site.hs-prints:not(.hs-changing) .hs-gallery .hs-shot img{object-fit:contain;object-position:center}
+#hs-site.hs-home-format:is(.hs-exhibition,.hs-prints) .hs-gallery .hs-shot img{object-fit:cover;object-position:var(--sb-fx,50%) var(--sb-fy,50%)}
+#hs-site.hs-home-format:not(.hs-ready) .hs-gallery .hs-shot img{aspect-ratio:var(--sb-home-ratio);object-fit:cover}
 #hs-site.hs-ready.hs-prints .hs-shot:is(:hover,:focus-visible){scale:1.015}
 #hs-site.hs-exhibition .hs-plate{
  display:flex;align-items:center;gap:14px;position:absolute;inset:calc(100% + 17px) 0 auto;

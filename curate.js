@@ -33,8 +33,8 @@ jQuery(function($){
    const out=row.find('output').empty();
    if(id!=='none'){
     const mark=$('<span aria-hidden="true">').css('font-size',Math.min(48,Math.max(12,Number(size.val())))+'px').appendTo(out);
-    const die=studio.querySelector('template[data-die="'+id+'"]');
-    if(die)mark.append(die.content.cloneNode(true));
+    const template=studio.querySelector('template[data-switch-icon="'+id+'"]');
+    if(template)mark.append(template.content.cloneNode(true));
     else mark.text(id==='custom'?custom.val():icon.text());
    }
    const label=row.find('input[name$="_'+language+']"]').val();

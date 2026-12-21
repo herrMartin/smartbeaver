@@ -250,9 +250,9 @@ function sb_grid_panel(){
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
     <div data-clean-settings>
-    <p><?php echo esc_html(sb_i('Clean up füllt den Desktop-Bildschirm mit mindestens 320 Pixel breiten Fotos. Weitere Bilder folgen beim Scrollen. In der Vorschau kannst du die ausgewählten Formate vergleichen. Die öffentliche Galerie verwendet das erste ausgewählte Format. Ohne Auswahl verwendet sie die ursprünglichen Proportionen.','Clean up fills the desktop viewport with photos at least 320 pixels wide. More photos follow as you scroll. Compare the selected formats in the preview. The public gallery uses the first selected format, or the original proportions if none is selected.')); ?></p>
+    <p><?php echo esc_html(sb_i('Das erste ausgewählte Bildformat gilt für alle Galerielayouts auf der Startseite. In der Vorschau kannst du die ausgewählten Formate vergleichen. Ohne Auswahl verwendet jedes Layout seine bisherigen Bildausschnitte.','The first selected photo format applies to every homepage gallery layout. Compare the selected formats in the preview. With no format selected, each layout keeps its usual crops.')); ?></p>
     <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
-    <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate für Clean up','Clean up photo formats')); ?>">
+    <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate der Startseitengalerie','Homepage gallery photo formats')); ?>">
     <?php foreach([
         sb_i('Quadrat','Square')=>['1:1'],
         sb_i('Querformat','Landscape')=>['3:2','5:4','16:9'],
@@ -281,7 +281,7 @@ function sb_grid_panel(){
     <?php endforeach; ?>
     </div></div>
     <div data-exhibition hidden>
-    <p><?php echo esc_html(sb_i('Exhibition zeigt die Fotos im Originalformat auf einer gemeinsamen Mittelachse. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition keeps original proportions and aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.')); ?></p>
+    <p><?php echo esc_html(sb_i('Exhibition richtet die Fotos auf einer gemeinsamen Mittelachse aus. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.')); ?></p>
     <div class="sb-tools">
     <?php foreach(sb_exhibition_fields() as $key=>[$title,$choices]): ?>
     <label><strong><?php echo esc_html($title); ?></strong>

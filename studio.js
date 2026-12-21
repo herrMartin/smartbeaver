@@ -12,6 +12,16 @@ function tableFrame(i,factor,gap=1,tilt=3){
  y+=h*(1-factor)/2+(y+h/2-50)*(gap-1)*.32;
  return {x,y,w:w*factor,h:h*factor,r:r*tilt/3*(group%2?-1:1)};
 }
+function fitTableFrame(frame,ratio,width,height){
+ const {x,y,w,h,r}=frame;
+ const fittedWidth=Math.min(w,h*height*ratio/width);
+ const fittedHeight=fittedWidth*width/(height*ratio);
+ return {x:x+(w-fittedWidth)/2,y:y+(h-fittedHeight)/2,w:fittedWidth,h:fittedHeight,r};
+}
+function formatRatio(format){
+ const [w,h]=format.split(':').map(Number);
+ return w/h||0;
+}
 const cleanMinWidth=320;
 // Balance the rows so a short last row still spans the full gallery width.
 function cleanGridLayout(width,minHeight,maxColumns,proportions){
@@ -355,9 +365,8 @@ document.addEventListener('keydown',e=>{
 });
 const actions=q('.hs-actions'),mode=q('.hs-mode');
 const cleanControl=q('.hs-clean-format'),cleanSelect=cleanControl?.querySelector('select');
-function cleanRatio(){
- const [w,h]=(cleanSelect?.value??actions?.dataset.cleanFormat??'').split(':').map(Number);
- return w/h||0;
+function homePhotoRatio(){
+ return formatRatio(cleanSelect?.value??actions?.dataset.cleanFormat??'');
 }
 let cleanWidth=0;
 function placeCleanGrid(columns,ratio){
@@ -583,7 +592,7 @@ function drawString(width,period,top,sag){
  path.setAttribute('stroke-width','1.35');svg.append(path);
  gallery.prepend(svg);
 }
-function spread(style,scale,gap,tilt,sag){
+function spread(style,scale,gap,tilt,sag,cropRatio){
  const W=gallery.clientWidth,H=gallery.clientHeight;
  if(!W||!H)return;
  const line=style==='line',period=Math.max(W,1.35*H);
@@ -593,9 +602,8 @@ function spread(style,scale,gap,tilt,sag){
  const lanes=line||shots.length===1?1:2;
  const laneHeight=(H*.88-pitch*(lanes-1))/lanes;
  const cursors=[margin,margin+W*.085*gap];
- const sizes=shots.map(photoRatio);
  const boxes=shots.map((a,i)=>{
-  const ratio=sizes[i],angle=inclinations[i%8]*tilt,rad=angle*Math.PI/180;
+  const ratio=cropRatio||photoRatio(a),angle=inclinations[i%8]*tilt,rad=angle*Math.PI/180;
   const c=Math.cos(rad),s=Math.abs(Math.sin(rad));
   const lane=i%lanes;
   const available=line?H*.92-top-drop:laneHeight;
@@ -620,10 +628,9 @@ function spread(style,scale,gap,tilt,sag){
   left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:'rotate('+angle+'deg)'
  }));
 }
-// The mount surrounds the complete image. Fit each print inside the available
-// wall, keeping landscape prints slightly shorter than the portraits.
+// Fit each print and mount inside the available wall.
 let printStops=[];
-function exhibit(css,number,mobile){
+function exhibit(css,number,mobile,cropRatio){
  const wall=css.getPropertyValue('--sb-wall').trim()||'ivory';
  const edge=css.getPropertyValue('--sb-edge').trim()||'paper';
  const legend=css.getPropertyValue('--sb-legend').trim()||'caption';
@@ -637,8 +644,8 @@ function exhibit(css,number,mobile){
  const mat=Math.min(number('mat',32),W*.047,room*.09);
  const margin=Math.max(36,W*.075),gap=number('space',120);
  const target=number('print',66)*H/100;
- const ratios=shots.map(photoRatio);
- const boxes=ratios.map(ratio=>{
+ const boxes=shots.map(shot=>{
+  const ratio=cropRatio||photoRatio(shot);
   const factor=Math.min(1,Math.pow(.78/ratio,.38));
   const h=Math.min(target*factor,room-2*mat,(W-2*margin-2*mat)/ratio);
   return {w:h*ratio+2*mat,h:h+2*mat};
@@ -688,7 +695,7 @@ function advance(direction){
 }
 // On tablets, arrange complete prints in offset pairs instead of squeezing
 // the desktop collage into the shorter side of the screen.
-function placePrints(scale,gap,tilt){
+function placePrints(scale,gap,tilt,cropRatio){
  const W=gallery.clientWidth,H=gallery.clientHeight;
  const cols=W/H>1.18?3:2;
  const header=Math.min(.19*H,Math.max(76,q('.hs-top').offsetHeight+6));
@@ -697,7 +704,6 @@ function placePrints(scale,gap,tilt){
  // Vary the size and position, keep the same composition after a rotation.
  const rhythm=[[.47,.27,.95],[.53,.22,.74],[.46,.75,.71],[.53,.70,.97],
                [.55,.25,.78],[.45,.30,.93],[.44,.72,.92],[.59,.78,.72]];
- const ratios=shots.map(photoRatio);
  const pitch=step*(.58+.42*gap);
  let end=0;
  shots.forEach((a,i)=>{
@@ -705,7 +711,7 @@ function placePrints(scale,gap,tilt){
   const row=within>=cols?1:0;
   const [dx,dy,size]=rhythm[(Math.floor((page*cols+col)/2)*4+(page*cols+col)%2+2*row)%8];
   const r=inclinations[i%8]*tilt*.82,rad=r*Math.PI/180;
-  const ratio=ratios[i],sin=Math.abs(Math.sin(rad)),cos=Math.cos(rad);
+  const ratio=cropRatio||photoRatio(a),sin=Math.abs(Math.sin(rad)),cos=Math.cos(rad);
   const maxH=room*.51*size*scale,maxW=step*.93*size*scale;
   const h=Math.min(maxH,maxW/ratio,room*.68/(cos+ratio*sin),W*.76/(ratio*cos+sin));
   const w=h*ratio,bw=w*cos+h*sin,bh=h*cos+w*sin;
@@ -725,7 +731,7 @@ function placePrints(scale,gap,tilt){
 }
 // Work in units of 1% of the board width. The page handles scrolling, and
 // no layout reads or scroll listeners are needed when the browser bars move.
-function verticalTable(style,gap,tilt,density){
+function verticalTable(style,gap,tilt,density,cropRatio){
  const free=style==='table',single=shots.length===1;
  const columns=Math.min(shots.length,Math.max(2,Math.min(5,Math.round(density))));
  const pad=2.8,pitch=(100-2*pad)/columns;
@@ -739,7 +745,7 @@ function verticalTable(style,gap,tilt,density){
   const image=shot.querySelector('img');
   // A pre-cropped WordPress thumbnail may differ from the original file.
   const ratio=Number(image.getAttribute('width'))/Number(image.getAttribute('height'));
-  const aspect=Number.isFinite(ratio)&&ratio>0?ratio:photoRatio(shot);
+  const aspect=cropRatio||(Number.isFinite(ratio)&&ratio>0?ratio:photoRatio(shot));
   const [size,shift,space,turn]=composition[i%composition.length];
   const lane=i<columns?i:cursors.indexOf(Math.min(...cursors));
   const angle=single?0:turn*tilt*(free?1:.72);
@@ -879,9 +885,11 @@ function arrange(animate=false,keepScroll=false){
  }else if(wasPhone)delete site.dataset.phone;
  const ordered=vertical?verticalClean:!mobile&&clean;
  const cleanupGrid=ordered&&!mobile;
- const ratio=cleanupGrid?cleanRatio():0;
+ const ratio=homePhotoRatio();
  const columns=Number(css.getPropertyValue('--sb-rows'))||4,factor=Number(css.getPropertyValue('--sb-scale'))||1;
- if(cleanControl)cleanControl.hidden=mobile||!ordered||cleanSelect.options.length<2;
+ if(cleanControl)cleanControl.hidden=cleanSelect.options.length<2;
+ site.classList.toggle('hs-home-format',!!ratio);
+ if(ratio)site.style.setProperty('--sb-home-ratio',ratio);
  if(!cleanupGrid)syncOrderedImageSizes(vertical&&ordered?css.getPropertyValue(tablet?'--sb-tabletwidth':'--sb-mobile').trim()+'vw':'');
  if((wasPhone&&!vertical)||(vertical&&ordered))gallery.style.removeProperty('aspect-ratio');
  actions.hidden=mobile&&!vertical;
@@ -911,17 +919,21 @@ function arrange(animate=false,keepScroll=false){
  site.classList.toggle('hs-offset',!mobile&&!clean&&currentStyle==='offset');
  if(clean&&animate)offset=scroll;
  meterFrames=!mobile&&!clean&&!art&&!prints&&!custom&&shots.length>16?[]:null;
- if(vertical&&!ordered)verticalTable(choice,number(device+'gap',100)/100,number(device+'tilt',7),tablet?number('tabletdensity',4):number('density',3));
- else if(art)exhibit(css,number,mobile);
- else if(prints)placePrints(factor,gap,tilt);
- else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8));
- else shots.forEach((a,i)=>{
-  if(mobile||cleanupGrid){clearPosition(a);a.removeAttribute('tabindex');return}
-  const print=tableFrame(i,factor,gap,tilt);
-  if(meterFrames)meterFrames.push(print);
-  const {x,y,w,h,r}=print;
-  Object.assign(a.style,{left:x+'%',top:y+'%',width:'calc('+w+'% + 0.6px)',height:'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
- });
+ if(vertical&&!ordered)verticalTable(choice,number(device+'gap',100)/100,number(device+'tilt',7),tablet?number('tabletdensity',4):number('density',3),ratio);
+ else if(art)exhibit(css,number,mobile,ratio);
+ else if(prints)placePrints(factor,gap,tilt,ratio);
+ else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8),ratio);
+ else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);a.removeAttribute('tabindex')});
+ else{
+  const width=gallery.clientWidth,height=gallery.clientHeight;
+  shots.forEach((a,i)=>{
+   const base=tableFrame(i,factor,gap,tilt);
+   const print=ratio&&width&&height?fitTableFrame(base,ratio,width,height):base;
+   if(meterFrames)meterFrames.push(print);
+   const {x,y,w,h,r}=print;
+   Object.assign(a.style,{left:x+'%',top:y+'%',width:ratio?w+'%':'calc('+w+'% + 0.6px)',height:ratio?h+'%':'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
+  });
+ }
  if(cleanupGrid)placeCleanGrid(columns,ratio);
  freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
  if(mobile){measureFor();return}
@@ -994,7 +1006,7 @@ if(actions&&shots.length){
  };
  site.addEventListener('sb-shuffle-preview',event=>{clean=!!event.detail?.clean;verticalClean=false;reflow()});
  gallery.addEventListener('load',e=>{
-  if(e.target.tagName==='IMG'&&(!e.target.hasAttribute('width')||!e.target.hasAttribute('height'))&&(site.dataset.phone||(!small.matches&&(!clean||!cleanRatio()))))reflow();
+  if(e.target.tagName==='IMG'&&(!e.target.hasAttribute('width')||!e.target.hasAttribute('height'))&&!homePhotoRatio()&&(site.dataset.phone||!small.matches))reflow();
  },true);
  window.addEventListener('resize',reposition);
  details?.addEventListener('toggle',positionControls);

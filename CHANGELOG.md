@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.23
+
+- Das gewählte Seitenverhältnis gilt in allen Galerielayouts der Startseite. In der Studio-Vorschau lassen sich die Formate in jeder Ansicht vergleichen.
+- Für die Galerieschalter stehen sechs weitere Symbole zur Auswahl, darunter Fotos an der Leine und versetzte Kacheln.
+
 ## 2.0.22
 
 - Für alle fünf Desktop-Layouts lassen sich die Beschriftungen der Galerieschalter auf Deutsch und Englisch anpassen.

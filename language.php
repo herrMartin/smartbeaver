@@ -6,7 +6,20 @@ function sb_languages(){
     return get_option('ps_language',[])+['admin'=>'de','site'=>'en'];
 }
 function sb_de(){return sb_languages()['site']==='de';}
-function sb_icons(){return ['shuffle'=>'⤨','grid'=>'⊞','cross'=>'⤮','tiles'=>'▦','square'=>'□','circle'=>'○','star'=>'✳','plus'=>'+','arrows'=>'↔','die1'=>'⚀','die2'=>'⚁','die3'=>'⚂','die4'=>'⚃','die5'=>'⚄','die6'=>'⚅','pair'=>'Würfelpaar','custom'=>'Eigenes Zeichen','none'=>''];}
+function sb_layout_switch_icons(){
+    return [
+        'layout-grid'=>['de'=>'Gleichmäßiges Raster','en'=>'Even grid','shape'=>'<path d="M2.5 5h5v5h-5zM9.5 5h5v5h-5zM16.5 5h5v5h-5zM2.5 14h5v5h-5zM9.5 14h5v5h-5zM16.5 14h5v5h-5z"/>'],
+        'layout-free'=>['de'=>'Überlappende Fotos','en'=>'Overlapping photos','shape'=>'<path d="m8 7-5-1-2 12 6 1m11-2 4-1-2-12-5 1"/><rect x="7" y="6" width="11" height="14" rx="1"/>'],
+        'layout-offset'=>['de'=>'Versetzte Kacheln','en'=>'Staggered tiles','shape'=>'<path d="M3 3h7v10H3zM3 16h7v5H3zM14 3h7v5h-7zM14 11h7v10h-7z"/>'],
+        'layout-line'=>['de'=>'Fotos an der Leine','en'=>'Photos on a line','shape'=>'<path d="M2 4c6 4 14 4 20 0M3.5 5l6 1.7L7 18l-5.5-2zm7 2h5v13h-5zm6.5 0 4-1.6 2 10.6-4 1.2z"/>'],
+        'layout-exhibition'=>['de'=>'Ausstellungswand','en'=>'Exhibition wall','shape'=>'<rect x="2" y="5" width="5" height="14" rx=".7"/><rect x="10" y="8" width="5" height="8" rx=".7"/><rect x="18" y="5" width="4" height="14" rx=".7"/>'],
+        'layout-single'=>['de'=>'Einzelbilder untereinander','en'=>'Stacked single photos','shape'=>'<rect x="5" y="2.5" width="14" height="8" rx="1"/><rect x="5" y="13.5" width="14" height="8" rx="1"/>'],
+    ];
+}
+function sb_icons(){
+    $layouts=array_map(static fn($icon)=>$icon[sb_languages()['admin']],sb_layout_switch_icons());
+    return $layouts+['shuffle'=>'⤨','grid'=>'⊞','cross'=>'⤮','tiles'=>'▦','square'=>'□','circle'=>'○','star'=>'✳','plus'=>'+','arrows'=>'↔','die1'=>'⚀','die2'=>'⚁','die3'=>'⚂','die4'=>'⚃','die5'=>'⚄','die6'=>'⚅','pair'=>sb_i('Würfelpaar','Pair of dice'),'custom'=>sb_i('Eigenes Zeichen','Custom symbol'),'none'=>''];
+}
 function sb_dock_defaults(){
     return ['mode_corner'=>'br','mode_x'=>'3','mode_y'=>'22','arrows_corner'=>'bl','arrows_x'=>'3','arrows_y'=>'22'];
 }
@@ -136,6 +149,11 @@ function sb_die($id){
     foreach(str_split($faces[$id]) as $p)$svg.='<circle cx="'.(6+6*($p%3)).'" cy="'.(6+6*intdiv((int)$p,3)).'" r="1.8"/>';
     return $svg.'</svg>';
 }
+function sb_switch_svg($id){
+    $shape=sb_layout_switch_icons()[$id]['shape']??'';
+    if($shape==='')return sb_die($id);
+    return '<svg aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'.$shape.'</svg>';
+}
 function sb_switch_fields(){
     $cfg=sb_buttons();
     ?>
@@ -165,19 +183,29 @@ function sb_switch_fields(){
     <?php sb_switch_option_fields($cfg,$key); ?>
     </fieldset>
     <?php endforeach; ?>
-    <?php foreach(array_keys(sb_icons()) as $id)if(sb_die($id)): ?><template data-die="<?php echo esc_attr($id); ?>"><?php
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sb_die() builds SVG from fixed numeric coordinates for the built-in dice icons.
-    echo sb_die($id); ?></template><?php endif; ?>
+    <?php foreach(array_keys(sb_icons()) as $id):
+        $svg=sb_switch_svg($id);
+        if($svg==='')continue;
+        ?><template data-switch-icon="<?php echo esc_attr($id); ?>"><?php
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built-in SVG markup with fixed shapes.
+        echo $svg; ?></template><?php
+    endforeach; ?>
     </div>
     <?php
 }
 function sb_switch_option_fields($cfg,$key){
+    $icons=sb_icons();
+    $layout_icons=array_intersect_key($icons,sb_layout_switch_icons());
     ?>
     <?php foreach(['de'=>sb_i('Beschriftung auf Deutsch','German label'),'en'=>sb_i('Beschriftung auf Englisch','English label')] as $code=>$title): ?>
     <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key.'_'.$code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
     <?php endforeach; ?>
     <label><?php echo esc_html(sb_i('Symbol','Icon')); ?><select name="switch[<?php echo esc_attr($key); ?>_icon]">
-    <?php foreach(sb_icons() as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph?:sb_i('Kein Symbol','No icon')); ?></option><?php endforeach; ?>
+    <?php foreach([sb_i('Galerielayouts','Gallery layouts')=>$layout_icons,sb_i('Weitere Symbole','Other icons')=>array_diff_key($icons,$layout_icons)] as $group=>$choices): ?>
+    <optgroup label="<?php echo esc_attr($group); ?>">
+        <?php foreach($choices as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph?:sb_i('Kein Symbol','No icon')); ?></option><?php endforeach; ?>
+    </optgroup>
+    <?php endforeach; ?>
     </select></label>
     <label class="sb-size"><?php echo esc_html(sb_i('Symbolgröße (px)','Icon size (px)')); ?><input type="number" min="12" max="48" step="1" required name="switch[<?php echo esc_attr($key); ?>_size]" value="<?php echo esc_attr($cfg[$key.'_size']); ?>"></label>
     <label class="sb-char"><?php echo esc_html(sb_i('Eigenes Zeichen','Custom symbol')); ?><input type="text" maxlength="8" name="switch[<?php echo esc_attr($key); ?>_char]" value="<?php echo esc_attr($cfg[$key.'_char']); ?>"></label>
@@ -229,8 +257,8 @@ function sb_switch(){
 function sb_switch_face($cfg,$key,$label){
     $id=$cfg[$key.'_icon'];
     $size=max(12,min(48,(int)$cfg[$key.'_size']));
-    $icon=sb_die($id)?:esc_html($id==='custom'?$cfg[$key.'_char']:(sb_icons()[$id]??''));
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon comes from sb_die() or is escaped as plain text above.
+    $icon=sb_switch_svg($id)?:esc_html($id==='custom'?$cfg[$key.'_char']:(sb_icons()[$id]??''));
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built-in SVG markup or escaped plain text.
     if($icon!=='')echo '<span aria-hidden="true" style="font-size:'.esc_attr($size).'px;display:inline-flex;gap:.12em">'.$icon.'</span>';
     echo '<span class="hs-mode-label">'.esc_html($label).'</span>';
 }
