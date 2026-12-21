@@ -411,8 +411,9 @@ function panel(){
     $thumbs=[];
     $reuse=sb_standard_image_urls()&&!has_filter('wp_get_attachment_image')&&!has_filter('wp_get_attachment_image_attributes')
         &&!has_filter('wp_calculate_image_srcset')&&!has_filter('wp_calculate_image_sizes')&&!has_filter('wp_get_loading_optimization_attributes');
+    $open_gallery=sb_admin_query_text('sb_gallery');
     foreach($galleries as $k=>$ids){
-        echo '<section class="hs-set" data-gallery="'.esc_attr($k).'"><h2>'.esc_html($k==='home'?'Startseite':get_the_title(pages()[$k])).'</h2><div class="hs-sort" style="display:flex;flex-wrap:wrap;gap:8px">';
+        echo '<section class="hs-set" data-gallery="'.esc_attr($k).'"'.($open_gallery===$k?' data-open-gallery':'').'><h2>'.esc_html($k==='home'?'Startseite':get_the_title(pages()[$k])).'</h2><div class="hs-sort" style="display:flex;flex-wrap:wrap;gap:8px">';
         foreach(array_unique($ids) as $id){
             $variants=implode(',',sb_admin_variants($id));
             if(!$reuse||!isset($thumbs[$id])){

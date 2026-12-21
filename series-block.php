@@ -20,14 +20,15 @@ function sb_series_devices(){
     return ['desktop','tablet','mobile'];
 }
 
-function sb_assign_series($id){
+function sb_assign_series($id,$location='sub'){
     $config=configuration();
     $key='series-'.$id;
     $config['pages'][$key]=$id;
     if(!update_option('ps_configuration',$config,false)&&configuration()!==$config)return '';
     $nav=nav_layout();
-    $nav['sub'][$key]=true;
-    update_option('ps_layout',$nav,false);
+    $nav['sub'][$key]=$location!=='main';
+    if($location==='main')$nav['main'][$key]=true;
+    if(!update_option('ps_layout',$nav,false)&&get_option('ps_layout',[])!==$nav)return '';
     return $key;
 }
 

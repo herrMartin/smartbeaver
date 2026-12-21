@@ -104,6 +104,20 @@ function sb_series_panel(){
         sb_manage_form('create');
         echo '<label>'.esc_html(sb_i('Neue Serie','New series')).' <input type="text" name="title" maxlength="160" required></label><button class="button button-primary">'.esc_html(sb_i('Entwurf anlegen','Create draft')).'</button></form>';
     }
+    $existing=get_posts([
+        'post_type'=>['page','post'],'post_status'=>'publish','has_password'=>false,
+        'numberposts'=>30,'orderby'=>'modified','update_post_term_cache'=>false,
+    ]);
+    $existing=array_filter($existing,static fn($post)=>sb_standalone_gallery_ids($post)!==[]);
+    if($existing){
+        echo '<details class="sb-entry"><summary>'.esc_html(sb_i('Vorhandene Fotogalerie übernehmen','Bring an existing photo gallery into SmartBeaver')).'</summary>';
+        sb_manage_form('adopt_gallery');
+        echo '<label>'.esc_html(sb_i('Seite oder Beitrag','Page or post')).' <select name="gallery_id" required><option value="">'.esc_html(sb_i('Bitte auswählen','Select a gallery')).'</option>';
+        foreach($existing as $post){
+            echo '<option value="'.absint($post->ID).'">'.esc_html($post->post_title?:'#'.$post->ID).'</option>';
+        }
+        echo '</select></label><button class="button">'.esc_html(sb_i('Als Serie ins Hauptmenü übernehmen','Add series to the main menu')).'</button></form></details>';
+    }
     foreach(series_keys() as $key){
         $id=pages()[$key];
         $page=get_post($id);
@@ -254,6 +268,18 @@ add_action('admin_post_ps_manage',static function(){
     $rev=sb_post_text('revision');
     switch($op){
         case 'create':sb_series_create($title);sb_go('series');break;
+        case 'adopt_gallery':
+            $id=absint(sb_post_text('gallery_id'));
+            require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
+            sb_require(\WP_Upgrader::create_lock('ps_import_series_publish',60));
+            try{
+                $result=sb_import_convert_gallery($id?get_post($id):null);
+            }finally{
+                \WP_Upgrader::release_lock('ps_import_series_publish');
+            }
+            if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['response'=>409,'back_link'=>true]);
+            wp_safe_redirect(admin_url('admin.php?page=ps-studio&sb_done=1&sb_gallery=series-'.$id.'#photos'));
+            exit;
         case 'series':
             $mode=sb_post_text('mode');
             $saved=sb_change_series($key,$title,$mode,$rev);

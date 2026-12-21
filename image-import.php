@@ -21,6 +21,7 @@ function sb_publish_images_controls($type){
                 <?php echo esc_html($page?sb_i('Seite veröffentlichen','Publish page'):sb_i('Beitrag veröffentlichen','Publish post')); ?>
             </button>
         </div>
+        <p class="description"><?php echo esc_html(sb_i('Die neue Galerie erscheint im Hauptmenü deines Portfolios.','The new gallery appears in your portfolio’s main menu.')); ?></p>
         <p data-publish-result role="status"></p>
     </div>
     <?php
@@ -179,6 +180,52 @@ function sb_import_image_block($id){
         '<figure class="wp-block-image size-large"><img src="'.$url.'" alt="'.$alt.'" class="wp-image-'.absint($id).'"/></figure>');
 }
 
+function sb_import_series_photos_valid($ids){
+    if(!$ids||count($ids)>300)return false;
+    sb_prime_photos($ids);
+    foreach($ids as $image){
+        if(!wp_attachment_is_image($image)||get_post_status($image)==='trash'||!current_user_can('read_post',$image)||!sb_full($image))return false;
+    }
+    return true;
+}
+
+function sb_import_store_series($id,$ids){
+    $photos=get_option('ps_photos',[]);
+    $photos['series-'.$id]=$ids;
+    return save_galleries($photos)&&sb_assign_series($id,'main')!=='';
+}
+
+function sb_standalone_gallery_ids($post){
+    if(!$post||!in_array($post->post_type,['page','post'],true)||$post->post_status!=='publish'||$post->post_password
+        ||!current_user_can('edit_post',$post->ID)||!in_array(sb_series_target($post->ID),['new','series-'.$post->ID],true)
+        ||!has_block('core/gallery',$post))return [];
+    $blocks=array_values(array_filter(parse_blocks($post->post_content),static fn($block)=>$block['blockName']!==null||trim($block['innerHTML'])!==''));
+    if(count($blocks)!==1||$blocks[0]['blockName']!=='core/gallery')return [];
+    // Keep galleries with captions, custom styles or linked images in the WordPress editor.
+    if($blocks[0]['attrs']!==[]||str_contains($blocks[0]['innerHTML'],'figcaption'))return [];
+    $ids=[];
+    foreach($blocks[0]['innerBlocks'] as $image){
+        if($image['blockName']!=='core/image'||empty($image['attrs']['id'])||($image['attrs']['linkDestination']??'none')!=='none'
+            ||str_contains($image['innerHTML'],'figcaption'))return [];
+        $ids[]=(int)$image['attrs']['id'];
+    }
+    return array_values(array_unique($ids));
+}
+
+function sb_import_convert_gallery($post){
+    $ids=sb_standalone_gallery_ids($post);
+    if(!$ids||wp_check_post_lock($post->ID)||!sb_import_series_photos_valid($ids)){
+        return new \WP_Error('gallery',sb_i('Die Galerie ist nicht verfügbar oder wird gerade bearbeitet.','The gallery is unavailable or currently being edited.'));
+    }
+    $id=$post->ID;
+    if(!sb_import_store_series($id,$ids))return sb_series_save_error();
+    $updated=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>sb_series_block_markup(),'meta_input'=>[SB_SERIES_PLACED=>'1']]),true);
+    if(is_wp_error($updated))return $updated;
+    if(!$updated)return sb_series_save_error();
+    sb_clear_cache();
+    return true;
+}
+
 function sb_publish_selected_images($type,$title,$selection,$request){
     if(!sb_can_publish_images($type))return new \WP_Error('access',sb_i('Du darfst diesen Inhalt nicht veröffentlichen.','You cannot publish this content.'));
     if(!preg_match('/^.{1,160}$/usD',$title))return new \WP_Error('title',sb_i('Gib einen Titel mit bis zu 160 Zeichen ein.','Enter a title up to 160 characters.'));
@@ -187,36 +234,42 @@ function sb_publish_selected_images($type,$title,$selection,$request){
     }
 
     $key='ps_publish_images_'.get_current_user_id().'_'.$request;
+    $lock='ps_import_series_publish';
     require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
-    if(!\WP_Upgrader::create_lock($key,60)){
+    if(!\WP_Upgrader::create_lock($lock,60)){
         return new \WP_Error('busy',sb_i('Die Veröffentlichung läuft bereits. Versuche es gleich erneut.','Publication is already in progress. Try again shortly.'));
     }
     try{
         $id=(int)get_transient($key);
-        if(!$id){
+        if(!$id||get_post_status($id)==='draft'){
             $ids=array_values(wp_parse_id_list($selection));
-            sb_prime_photos($ids);
-            $blocks=[];
-            foreach($ids as $image){
-                if(!wp_attachment_is_image($image)||get_post_status($image)==='trash'||!current_user_can('read_post',$image)||($block=sb_import_image_block($image))===''){
-                    return new \WP_Error('image',sb_i('Mindestens ein Bild ist nicht mehr verfügbar. Prüfe deine Auswahl.','At least one image is no longer available. Check your selection.'));
-                }
-                $blocks[]=$block;
+            if(!sb_import_series_photos_valid($ids)){
+                return new \WP_Error('image',sb_i('Mindestens ein Bild ist nicht mehr verfügbar. Prüfe deine Auswahl.','At least one image is no longer available. Check your selection.'));
             }
-            $gallery=get_comment_delimited_block_content('core/gallery',[],
-                '<figure class="wp-block-gallery has-nested-images columns-default is-cropped">'.implode("\n\n",$blocks).'</figure>');
-            $id=wp_insert_post(wp_slash(['post_type'=>$type,'post_status'=>'publish','post_title'=>$title,'post_content'=>$gallery]),true);
-            if(is_wp_error($id))return $id;
-            if(!$id)return new \WP_Error('insert',sb_i('WordPress konnte den Inhalt nicht anlegen.','WordPress could not create the content.'));
-            set_transient($key,$id,HOUR_IN_SECONDS);
+            if(!$id){
+                $id=wp_insert_post(wp_slash([
+                    'post_type'=>$type,'post_status'=>'draft','post_title'=>$title,'post_content'=>sb_series_block_markup(),
+                    'meta_input'=>[SB_SERIES_PLACED=>'1'],
+                ]),true);
+                if(is_wp_error($id))return $id;
+                if(!$id)return new \WP_Error('insert',sb_i('WordPress konnte den Inhalt nicht anlegen.','WordPress could not create the content.'));
+                set_transient($key,$id,HOUR_IN_SECONDS);
+            }
+            if(!current_user_can('edit_post',$id)||!sb_import_store_series($id,$ids))return sb_series_save_error();
+            $published=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
+            if(is_wp_error($published))return $published;
             sb_clear_cache();
+        }elseif(get_post_status($id)==='publish'&&role($id)!=='series-'.$id){
+            $converted=sb_import_convert_gallery(get_post($id));
+            if(is_wp_error($converted))return $converted;
         }
         if(get_post_status($id)!=='publish'||!current_user_can('edit_post',$id)){
             return new \WP_Error('status',sb_i('WordPress hat den Inhalt nicht veröffentlicht. Prüfe seinen Status im Editor.','WordPress did not publish the content. Check its status in the editor.'));
         }
-        return ['url'=>esc_url_raw(get_permalink($id),['http','https']),'edit'=>esc_url_raw(get_edit_post_link($id,'raw'),['http','https'])];
+        $studio=admin_url('admin.php?page=ps-studio&sb_gallery=series-'.absint($id).'#photos');
+        return ['url'=>esc_url_raw(get_permalink($id),['http','https']),'studio'=>esc_url_raw($studio)];
     }finally{
-        \WP_Upgrader::release_lock($key);
+        \WP_Upgrader::release_lock($lock);
     }
 }
 

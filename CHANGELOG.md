@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.20
+
+- Neue Fotoseiten und Fotobeiträge werden direkt als SmartBeaver-Serien veröffentlicht und erscheinen im Hauptmenü.
+- Der Veröffentlichungslink öffnet die Bilder direkt in SmartBeaver. Bereits veröffentlichte einfache Fotogalerien lassen sich unter „Serien“ übernehmen.
+
 ## 2.0.19
 
 - Unter „Bilder ohne Galerie“ lassen sich markierte Bilder als neue Seite veröffentlichen. Der Bilderimport kann einen neuen Beitrag aus der Auswahl veröffentlichen. Beide verwenden einen bearbeitbaren WordPress-Galerieblock.

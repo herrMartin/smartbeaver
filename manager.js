@@ -61,16 +61,21 @@ jQuery(function(){
   const message=event.submitter?.dataset.confirm;
   if(message&&!confirm(message))event.preventDefault();
  });
+ function focusGallery(section){
+  if(!section)return;
+  requestAnimationFrame(()=>{
+   section.scrollIntoView({block:'center'});
+   section.querySelector('.hs-add').focus({preventScroll:true});
+  });
+ }
+ if(location.hash==='#photos')focusGallery(root.querySelector('[data-open-gallery]'));
  root.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button)return;
   if(button.dataset.photos){
    const section=Array.from(root.querySelectorAll('[data-gallery]')).find(el=>el.dataset.gallery===button.dataset.photos);
    root.querySelector('a[href="#photos"]').click();
-   if(section)requestAnimationFrame(()=>{
-    section.scrollIntoView({block:'center'});
-    section.querySelector('.hs-add').focus({preventScroll:true});
-   });
+   focusGallery(section);
   }
   if(button.dataset.previewPage){
    const select=root.querySelector('#sb-live select');

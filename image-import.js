@@ -46,13 +46,13 @@
                 view.href = data.data.url;
                 view.textContent = t('Ansehen', 'View');
                 const edit = document.createElement('a');
-                edit.href = data.data.edit;
-                edit.textContent = t('Im Editor öffnen', 'Open in editor');
+                edit.href = data.data.studio;
+                edit.textContent = t('Galerie in SmartBeaver bearbeiten', 'Edit gallery in SmartBeaver');
                 for (const link of [view, edit]) {
                     link.target = '_blank';
                     link.rel = 'noopener';
                 }
-                result.replaceChildren(t('Veröffentlicht. ', 'Published. '), view, ' · ', edit);
+                result.replaceChildren(t('Veröffentlicht. ', 'Published. '), edit, ' · ', view);
             } catch (error) {
                 result.textContent = error.message || t('Die Veröffentlichung konnte nicht bestätigt werden. Versuche es erneut.', 'Publication could not be confirmed. Try again.');
             } finally {
