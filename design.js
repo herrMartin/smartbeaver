@@ -51,7 +51,7 @@ jQuery(function($){
   const form=live.querySelector('form');
   form.action=target.href;
   const draft=snapshot(true);
-  if(trying)draft.fields['switch[start]']='shuffle';
+  if(trying)draft.fields['switch[start]']=tryingCleanup()?'clean':'shuffle';
   form.elements.design.value=JSON.stringify(draft);
   form.elements.scene.value=JSON.stringify(scene);
   resize();
@@ -63,6 +63,7 @@ jQuery(function($){
  const tabletButton=root.querySelector('#sb-tablet-preview');
  const home=Array.from(page.options).find(o=>o.dataset.home==='1');
  const grid=root.querySelector('#sb-grid');
+ const tryingCleanup=()=>width>820&&grid.elements.grid_home_start.value==='clean';
  if(tryButton)tryButton.hidden=!home;
  if(phoneButton)phoneButton.hidden=!home;
  if(tabletButton)tabletButton.hidden=!home;
@@ -76,7 +77,7 @@ jQuery(function($){
   const lineKeys=['sag','clip','cord'];
   const phoneKeys=['phone','density','mobile','phonegap','phonetilt'];
   const tabletKeys=['tablet','tabletdensity','tabletwidth','tabletgap','tablettilt'];
-  for(const key of ['style','scale','gap','tilt',...lineKeys,...artKeys,...phoneKeys,...tabletKeys]){
+  for(const key of ['style','scale','gap','tilt','rows',...lineKeys,...artKeys,...phoneKeys,...tabletKeys]){
    const original=grid.elements['grid_home_'+key],copy=original.cloneNode(true);
    copy.hidden=false;
    copy.removeAttribute('name');
@@ -92,6 +93,7 @@ jQuery(function($){
    if(!trying)return;
    const scene=frame.contentDocument?.querySelector('#hs-site.is-home');
    const style=controls.get('style').copy.value;
+   const cleanup=tryingCleanup();
    const phone=controls.get('phone').copy.value;
    const tablet=controls.get('tablet').copy.value;
    for(const [key,{copy,output,label,original}] of controls){
@@ -100,7 +102,7 @@ jQuery(function($){
     }else if(tabletKeys.includes(key)){
      label.hidden=width!==820||(tablet==='auto'&&key!=='tablet');
     }else{
-     label.hidden=width<=820||(lineKeys.includes(key)?style!=='line':key!=='style'&&artKeys.includes(key)!==(style==='exhibition'));
+     label.hidden=width<=820||(cleanup?key!=='rows':key==='rows'||(lineKeys.includes(key)?style!=='line':key!=='style'&&artKeys.includes(key)!==(style==='exhibition')));
     }
     if(key==='mobile'){
      const title=phone==='auto'?t('Breite','Width'):t('Leuchttischbreite','Table width');
@@ -113,7 +115,7 @@ jQuery(function($){
     if(copy.type==='range')output.textContent=copy.value+original.closest('.sb-slider').dataset.unit;
     scene?.style.setProperty('--sb-'+key,key==='scale'?String(Number(copy.value)/100):copy.value);
    }
-   scene?.dispatchEvent(new Event('sb-shuffle-preview'));
+   scene?.dispatchEvent(new CustomEvent('sb-shuffle-preview',{detail:{clean:cleanup}}));
    resize();
   }
   drawHome=draw;
@@ -300,7 +302,7 @@ jQuery(function($){
     if(value===undefined&&(el.name.startsWith('grid_')||el.name==='switch[start]'||el.closest('.sb-dock,.sb-fade,#sb-links')))continue;
     if(el.type==='checkbox'){if(typeof value!=='boolean')throw Error();}
     else {
-     const inherited=/^(font|weight)\[/.test(el.name)&&value==='';
+     const inherited=(/^(font|weight)\[/.test(el.name)||el.name==='grid_home_clean_formats')&&value==='';
      const max=['grid_files','grid_home_files'].includes(el.name)?2048:100;
      if(typeof value!=='string'||(!inherited&&value.trim()==='')||value.length>max)throw Error();
     }

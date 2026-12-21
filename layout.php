@@ -13,7 +13,7 @@ function sb_ranges(){
         'grid_home_print'=>[45,80,66,sb_i('Bildhöhe','Print height'),'%'],
         'grid_home_space'=>[40,220,120,sb_i('Bildabstand','Print spacing'),' px'],
         'grid_home_mat'=>[0,64,32,sb_i('Passepartout','Mat width'),' px'],
-        'grid_home_rows'=>[1,8,4,sb_i('Clean up · Reihen','Clean up · Rows')],
+        'grid_home_rows'=>[1,8,4,sb_i('Clean up · Spalten','Clean up · Columns')],
         'grid_home_mobile'=>[50,100,100,sb_i('Breite','Width'),'%'],
         'grid_home_phonegap'=>[50,180,100,sb_i('Abstand','Spacing'),'%'],
         'grid_home_phonetilt'=>[0,15,7,sb_i('Neigung','Tilt'),'°'],
@@ -60,10 +60,15 @@ function sb_exhibition_fields(){
 function sb_clips(){
     return ['graphite'=>sb_i('Graphit','Graphite'),'silver'=>sb_i('Silber','Silver'),'brass'=>sb_i('Messing','Brass'),'wood'=>sb_i('Holz','Wood'),'none'=>sb_i('Ohne Clip','No clip')];
 }
+function sb_clean_formats($value){
+    $formats=['1:1','3:2','5:4','16:9','2:3','4:5','9:16'];
+    return array_values(array_intersect($formats,is_string($value)?explode(',',$value):[]));
+}
 function sb_grid_defaults(){
     $result=['grid_layout'=>'masonry','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
     $result+=['grid_home_clip'=>'graphite','grid_home_cord'=>'#817d75','grid_home_density'=>'3'];
     $result+=['grid_home_tablet'=>'auto','grid_home_tabletdensity'=>'4'];
+    $result['grid_home_clean_formats']='';
     foreach(sb_ranges() as $key=>$spec)$result[$key]=(string)$spec[2];
     foreach(sb_exhibition_fields() as $key=>[, $choices])$result['grid_home_'.$key]=array_key_first($choices);
     foreach(['wide','phone'] as $side){
@@ -126,6 +131,9 @@ function sb_layout_values($fields,$kind){
         // Keep placement when importing a design or submitting a tab from an older version.
         $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true]);
     }
+    if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
+        $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true]);
+    }
     foreach($values as $key=>$v){
         $value=$fields[$key]??$v;
         if(!is_string($value))wp_die('Invalid setting');
@@ -146,6 +154,8 @@ function sb_layout_values($fields,$kind){
             if(!preg_match('/^[a-zA-Z0-9_-]+(?:,[a-zA-Z0-9_-]+)*$/D',$value)||strlen($value)>2048)wp_die('Invalid sizes');
             $list=explode(',',$value);
             if(in_array('full',$list,true)||(count($list)>1&&array_intersect(['thumbnail','auto'],$list)))wp_die('Invalid sizes');
+        }elseif($key==='grid_home_clean_formats'){
+            $value=implode(',',sb_clean_formats($value));
         }elseif(isset($ranges[$key])){
             [$min,$max]=$ranges[$key];
             if(!ctype_digit($value)||(int)$value<$min||(int)$value>$max)wp_die(esc_html(sb_i('Reglerwert prüfen.','Check slider value.')));
@@ -177,6 +187,7 @@ function sb_layout_values($fields,$kind){
 }
 function sb_grid_panel(){
     $vals=get_option('ps_grid',[])+sb_grid_defaults();
+    $start=sb_buttons()['start'];
     ?>
     <div class="hs-section" data-tab="grid">
     <div class="sb-layout-heading">
@@ -225,8 +236,29 @@ function sb_grid_panel(){
     <option value="<?php echo esc_attr($value); ?>" <?php selected($vals['grid_home_style'],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>
+    <label data-clean-start><?php echo esc_html(sb_i('Startansicht','Opening view')); ?>
+    <select name="grid_home_start">
+        <option value="clean" <?php selected($start,'clean'); ?>>Clean up</option>
+        <option value="shuffle" <?php selected($start,'shuffle'); ?>><?php echo esc_html(sb_i('Gewähltes Layout','Selected layout')); ?></option>
+    </select></label>
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
+    <div data-clean-settings>
+    <p><?php echo esc_html(sb_i('Clean up zeigt alle Galeriebilder beim Scrollen nach unten. Wähle die Formate, zwischen denen Besucher wechseln dürfen. Das erste aktive Format öffnet sich automatisch. Ohne Auswahl erscheinen die Bilder in ihren ursprünglichen Proportionen.','Clean up shows every gallery photo as visitors scroll down. Choose which formats they can switch between. The first enabled format opens automatically. With no formats selected, photos keep their original proportions.')); ?></p>
+    <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
+    <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate für Clean up','Clean up photo formats')); ?>">
+    <?php foreach([
+        sb_i('Quadrat','Square')=>['1:1'],
+        sb_i('Querformat','Landscape')=>['3:2','5:4','16:9'],
+        sb_i('Hochformat','Portrait')=>['2:3','4:5','9:16'],
+    ] as $orientation=>$formats): ?>
+        <div><strong><?php echo esc_html($orientation); ?></strong>
+        <?php foreach($formats as $format): ?>
+        <label><input type="checkbox" value="<?php echo esc_attr($format); ?>" data-clean-format <?php checked(in_array($format,sb_clean_formats($vals['grid_home_clean_formats']),true)); ?>> <?php echo esc_html($format); ?></label>
+        <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+    </div></div>
     <p data-table-note><?php echo esc_html(sb_i('Auf dem freien Leuchttisch dürfen sich Fotos überlappen. Versetzte Reihen halten die Bilder getrennt.','Photos can overlap on the free light table. Staggered rows keep them separate.')); ?></p>
     <div data-line-settings hidden>
     <p><?php echo esc_html(sb_i('Wähle einen Clip und die Farbe der Leine. Auf dem Handy hängt jedes Foto an einer eigenen Leine.','Choose a clip and a line color. On phones, each print hangs from its own line.')); ?></p>
@@ -408,6 +440,8 @@ add_action('admin_post_ps_grid',static function(){
     if(!current_user_can('manage_options'))wp_die('403');
     check_admin_referer('ps_grid');
     $values=wp_unslash($_POST);
+    $start=$values['grid_home_start']??null;
+    if($start!==null&&!in_array($start,['clean','shuffle'],true))wp_die('Invalid selection');
     $global=sb_layout_values($values,'grid');
     $changes=[];
     foreach(sb_grid_pages() as $id=>$title){
@@ -422,6 +456,9 @@ add_action('admin_post_ps_grid',static function(){
         clean_post_cache($id);
     }
     update_option('ps_grid',$global,false);
+    if($start!==null&&$start!==sb_buttons()['start']){
+        update_option('ps_buttons',['start'=>$start]+get_option('ps_buttons',[]),false);
+    }
     sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&grid_saved=1#'.(isset($values['sb_delivery'])?'images':'grid')));
 });

@@ -1,5 +1,16 @@
 # SmartBeaver · Portable
 
+## 2.0.10
+
+- Clean up ist direkt in den Galerielayouts als Startansicht wählbar und zeigt alle Fotos in einem vertikal scrollbaren Raster.
+- Die verfügbaren Bildformate der Clean-up-Galerie lassen sich einzeln freigeben. Die Auswahl umfasst quadratische Bilder sowie Hoch- und Querformat.
+- Der Unterstützen-Bereich erklärt den Nutzen einer Spende und stellt den SmartBeaver-Biber in den Mittelpunkt.
+
+## 2.0.9
+
+- Die MCP-Anbindung zeigt den Status der WordPress-Anmeldung und des Anwendungspassworts mit eigenen grünen Haken.
+- Die Browser-Verbindungsadresse lässt sich direkt kopieren. Die Anleitung nennt die Einstellungen in ChatGPT und Claude.
+
 ## 2.0.8
 
 - Bilder per Drag-and-drop importieren oder aus der Mediathek auswählen und in Galerien, auf der Startseite oder als Gutenberg-Bildblöcke einsetzen.

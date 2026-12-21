@@ -44,8 +44,21 @@
 #ps-studio .sb-wordmark .sb-support-link:hover,#ps-studio .sb-wordmark .sb-support-link[aria-current]{background:#ffd775;border-color:#8f5c13}
 #ps-studio .sb-support-link .dashicons{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;font-size:16px;line-height:1;color:#b4145e}
 #ps-studio .sb-support-link .dashicons::before{display:block;line-height:1}
+#ps-studio .sb-support-intro{display:grid;grid-template-columns:1fr auto;align-items:center;gap:clamp(12px,3vw,34px);padding:clamp(16px,3vw,30px);border:1px solid #e8cc8d;border-radius:14px;background:linear-gradient(112deg,#fff9e9,#ffebba)}
+#ps-studio .sb-support-intro h3{margin:0 0 8px;font-size:clamp(19px,2.6vw,29px);line-height:1.2}
+#ps-studio .sb-support-intro p{margin:0;color:#59421e;max-width:65ch}
+#ps-studio .sb-support-intro img{width:clamp(60px,10vw,112px);height:auto;padding:6px;border-radius:50%;background:#fffaf0;box-shadow:0 4px 12px #9b692830}
+#ps-studio .sb-support-reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;list-style:none;padding:0;margin:16px 0}
+#ps-studio .sb-support-reasons li{display:grid;align-content:start;gap:3px;padding:12px 14px;margin:0;border:1px solid var(--line);border-radius:8px;color:var(--soft)}
+#ps-studio .sb-support-actions p{margin-block:0 12px}
+#ps-studio .sb-support-actions>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+#ps-studio .button.sb-support-donate{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:#ffe5a0;border-color:#b78121;color:#4b320e}
+#ps-studio .button.sb-support-donate:hover{background:#ffd775;border-color:#8f5c13}
+#ps-studio .sb-support-donate .dashicons{color:#b4145e}
+#ps-studio .sb-support-thanks{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:#754d1a}
 #ps-studio .sb-mcp-installed{display:flex;align-items:center;gap:6px;color:#18643b;font-weight:600}
 #ps-studio .sb-mcp-installed .dashicons{flex:none}
+#ps-studio .sb-mcp-status{display:inline-flex;vertical-align:middle;margin-inline-start:8px;font-size:.9em}
 #ps-studio .sb-mcp-method{margin-block:14px}
 #ps-studio .sb-mcp-copy{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 #ps-studio .sb-mcp-copy label{display:grid;min-width:0;gap:4px}
@@ -278,6 +291,9 @@
 #ps-studio .sb-layout-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
 #ps-studio .sb-layout-heading h2{margin:0}
 #ps-studio .sb-layout-choice{display:flex;gap:5px}
+#ps-studio .sb-clean-formats{display:flex;flex-wrap:wrap;gap:10px 24px;margin:12px 0 16px}
+#ps-studio .sb-clean-formats>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 11px;background:var(--wash);border-radius:8px}
+#ps-studio .sb-clean-formats label{display:inline-flex;align-items:center;gap:4px;min-height:28px;white-space:nowrap}
 #ps-studio #sb-home-panel .sb-sliders{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 @media(max-width:940px){#ps-studio #sb-home-panel .sb-sliders{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:540px){#ps-studio #sb-home-panel .sb-sliders{grid-template-columns:minmax(0,1fr)!important}}

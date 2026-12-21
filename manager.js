@@ -86,7 +86,7 @@ jQuery(function(){
  const devices=dialog.querySelector('.sb-devices'),dimensions=dialog.querySelector('.sb-dimensions');
  const rotate=dialog.querySelector('[data-rotate]');
  const screens={desktop:[1600,1000],tablet:[820,1180],smartphone:[390,844]};
- const formats=[[1,1],[4,5],[5,4],[2,3],[3,2]];
+ const formats=[[1,1],[4,5],[5,4],[2,3],[3,2],[9,16],[16,9]];
  let views=[],device='desktop',landscape=false;
  function renderViews(){
   const compare=device==='image-crop'||!views.length;
@@ -136,7 +136,14 @@ jQuery(function(){
    const shuffle=width>700&&['table','offset'].includes(view.style);
    const name=width<=700&&['table','offset'].includes(view.style)?t('Einzelbilder','Single column'):labels[view.style];
    preview(view,home+(shuffle?'Shuffle'+(view.style==='offset'?' · '+labels.offset:''):name));
-   if(width>700)preview(view,home+'Clean up',true);
+   if(width>700){
+    if(view.cleanFormats?.length){
+     for(const format of view.cleanFormats){
+      const [w,h]=format.split(':').map(Number);
+      preview({...view,ratio:w/h},home+'Clean up · '+format,true);
+     }
+    }else preview(view,home+'Clean up',true);
+   }
   }
  }
  devices.onclick=event=>{

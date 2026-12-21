@@ -59,6 +59,7 @@ jQuery(function($){
  const english=grid.closest('[lang]').lang==='en';
  // Keep the native selects for form data, the compact live preview and no-script fallback.
  const diagrams={
+  clean:'<path d="M8 5h24v16H8zM36 5h24v16H36zM64 5h24v16H64zM8 25h24v16H8zM36 25h24v16H36zM64 25h24v16H64z"/>',
   table:'<g transform="rotate(-8 23 19)"><path opacity=".5" d="M7 6h27v26H7z"/></g><path opacity=".72" transform="rotate(6 70 17)" d="M57 5h31v21H57z"/><path transform="rotate(3 45 24)" d="M30 10h30v30H30z"/><path opacity=".42" transform="rotate(-5 72 33)" d="M65 24h15v18H65z"/>',
   offset:'<path d="M6 4h16v20H6zM46 3h23v18H46zM73 27h17v16H73z"/><path opacity=".52" d="M26 10h16v15H26zM73 7h17v16H73zM11 28h11v13H11zM26 29h16v15H26zM46 25h23v13H46z"/>',
   line:'<path d="M2 5Q48 23 94 5" fill="none" stroke="currentColor" stroke-width="1.5"/><path transform="rotate(12 20 11)" d="M10 10h20v26H10z"/><path opacity=".55" d="M36 13h24v28H36z"/><path transform="rotate(-12 76 11)" d="M66 10h20v26H66z"/>',
@@ -67,17 +68,30 @@ jQuery(function($){
   grid:'<path d="M16 3h19v19H16zM39 26h19v19H39zM62 3h19v19H62z"/><path opacity=".5" d="M16 26h19v19H16zM39 3h19v19H39zM62 26h19v19H62z"/>'
  };
  const phone=grid.elements.grid_home_phone,tablet=grid.elements.grid_home_tablet;
+ const desktop=grid.elements.grid_home_style,start=grid.elements.grid_home_start;
+ const otherStart=document.querySelector('[name="switch[start]"]');
+ const formatField=grid.elements.grid_home_clean_formats;
+ const formats=[...grid.querySelectorAll('[data-clean-format]')];
+ for(const format of formats)$(format).on('input change',()=>{
+  formatField.value=formats.filter(option=>option.checked).map(option=>option.value).join(',');
+ });
+ if(otherStart){
+  $(otherStart).on('change',()=>{start.value=otherStart.value;refresh()});
+  $(start).on('change',()=>{otherStart.value=start.value;refresh()});
+ }
+ start.closest('label').hidden=true;
  const phoneDiagrams={
   auto:'<path d="M37 5h22v16H37z"/><path opacity=".48" d="M37 23h22v20H37z"/>',
   table:'<path transform="rotate(-5 42 13)" d="M34 4h16v20H34z"/><path opacity=".55" transform="rotate(5 54 22)" d="M46 15h15v14H46z"/><path transform="rotate(-3 45 34)" d="M37 27h16v17H37z"/>',
   offset:'<path d="M35 4h11v15H35zM49 28h12v14H49z"/><path opacity=".5" d="M49 10h12v15H49zM35 22h11v14H35z"/>'
  };
  const layoutButtons=[];
- for(const select of [grid.elements.grid_home_style,grid.elements.grid_layout,phone,tablet]){
+ for(const select of [desktop,grid.elements.grid_layout,phone,tablet]){
   const group=document.createElement('div'),label=select.closest('label');
   group.className='sb-diagrams';
   group.setAttribute('role','group');group.setAttribute('aria-label',label.firstChild.textContent.trim()||label.querySelector('strong').textContent);
-  for(const option of select.options){
+  const options=select===desktop?[{value:'clean',textContent:'Clean up'},...select.options]:select.options;
+  for(const option of options){
    const button=document.createElement('button');
    button.type='button';
    if(select===phone)button.dataset.phone=option.value;
@@ -87,7 +101,14 @@ jQuery(function($){
    const icon=select===tablet&&option.value==='auto'?diagrams.table:icons[option.value];
    button.innerHTML='<svg aria-hidden="true" viewBox="0 0 96 48" fill="currentColor">'+icon+'</svg>';
    button.append(document.createTextNode(option.textContent));
-   button.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}))};
+   button.onclick=()=>{
+    if(select===desktop){
+     start.value=option.value==='clean'?'clean':'shuffle';
+     start.dispatchEvent(new Event('change',{bubbles:true}));
+     if(option.value==='clean')return;
+    }
+    select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));
+   };
    group.append(button);layoutButtons.push({select,button,option});
   }
   select.hidden=true;
@@ -272,8 +293,14 @@ jQuery(function($){
  grid.addEventListener('sb-before-save',approveSizes);
  document.querySelector('#sb-apply')?.addEventListener('submit',approveSizes);
  function refresh(){
-  for(const {select,button,option} of layoutButtons)button.setAttribute('aria-pressed',String(select.value===option.value));
-  const style=grid.elements.grid_home_style.value,art=style==='exhibition';
+  const clean=start.value==='clean';
+  for(const {select,button,option} of layoutButtons){
+   const active=select===desktop&&clean?'clean':select.value;
+   button.setAttribute('aria-pressed',String(active===option.value));
+  }
+  const enabledFormats=formatField.value.split(',');
+  for(const option of formats)option.checked=enabledFormats.includes(option.value);
+  const style=desktop.value,art=!clean&&style==='exhibition';
   for(const select of [phone,tablet]){
    const section=select.closest('section'),automatic=select.value==='auto';
    section.querySelector('.sb-density').hidden=automatic;
@@ -291,15 +318,15 @@ jQuery(function($){
   grid.querySelector('[data-key=grid_home_mobile] strong').textContent=phone.value==='auto'?(english?'Width':'Breite'):(english?'Table width':'Leuchttischbreite');
   const panel=grid.querySelector('[data-exhibition]');
   panel.hidden=!art;
-  grid.querySelector('[data-table-note]').hidden=art||style==='line';
-  linePanel.hidden=style!=='line';
+  grid.querySelector('[data-table-note]').hidden=clean||art||style==='line';
+  linePanel.hidden=clean||style!=='line';
   samples.style.setProperty('--cord',cord.value);
   for(const btn of samples.children)btn.setAttribute('aria-pressed',String(clip.value===btn.dataset.clip));
   for(const btn of swatches)btn.setAttribute('aria-pressed',String(cord.value===btn.dataset.cord));
   const name=style==='line'?grid.elements.grid_home_style.selectedOptions[0].textContent:'Shuffle';
   grid.querySelector('[data-key="grid_home_scale"] strong').textContent=name+(english?' · Size':' · Bildgröße');
   for(const key of ['print','space','mat','scale','gap','tilt','sag']){
-   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=key==='sag'?style!=='line':art!==['print','space','mat'].includes(key);
+   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=clean||(key==='sag'?style!=='line':art!==['print','space','mat'].includes(key));
   }
   refreshFiles();
   sync();

@@ -28,7 +28,21 @@ endforeach; ?>
 <?php while (have_posts()) { the_post(); portfolio_content($smartbeaver_key); } ?>
 <?php if($smartbeaver_key==='contact')sb_social_links('contact'); ?>
 <?php if (str_starts_with($smartbeaver_key,'series-') || $smartbeaver_key==='about'): ?><div class="hs-end"><?php link_to('contact'); ?></div><?php endif; ?>
-<?php if ($smartbeaver_home): ?><div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div><?php endif; ?>
+<?php if ($smartbeaver_home):
+    $smartbeaver_grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $smartbeaver_formats=sb_clean_formats($smartbeaver_grid['grid_home_clean_formats']); ?>
+    <div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div>
+    <?php if($smartbeaver_formats): ?>
+    <label class="hs-clean-format" hidden>
+        <?php echo esc_html(sb_de()?'Bildformat':'Photo format'); ?>
+        <select>
+        <?php foreach($smartbeaver_formats as $smartbeaver_format): ?>
+            <option value="<?php echo esc_attr($smartbeaver_format); ?>"><?php echo esc_html($smartbeaver_format); ?></option>
+        <?php endforeach; ?>
+        </select>
+    </label>
+    <?php endif; ?>
+<?php endif; ?>
 </main>
 <dialog aria-label="<?php echo sb_de()?'Foto':'Photograph'; ?>" class="hs-viewer"><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
 </div><?php wp_footer(); ?></body></html>

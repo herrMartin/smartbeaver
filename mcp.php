@@ -14,11 +14,60 @@ function sb_mcp_supported(){
     return function_exists('wp_register_ability')&&version_compare(get_bloginfo('version'),'7.1','>=');
 }
 
+function sb_mcp_account_allowed($user){
+    return $user->roles===[SB_MCP_ROLE]&&user_can($user,'read')
+        &&!user_can($user,'manage_options')&&!user_can($user,'edit_posts')&&!user_can($user,'unfiltered_html');
+}
+
 function sb_mcp_permission($write=false){
     $mode=sb_mcp_mode();
     return is_ssl()&&in_array($mode,['read','write'],true)&&(!$write||$mode==='write')
-        &&wp_get_current_user()->roles===[SB_MCP_ROLE]&&current_user_can('read')
-        &&!current_user_can('manage_options')&&!current_user_can('edit_posts')&&!current_user_can('unfiltered_html');
+        &&sb_mcp_account_allowed(wp_get_current_user());
+}
+
+function sb_mcp_connection_status(){
+    $status=['browser'=>false,'application_password'=>false];
+    if(!current_user_can('manage_options')||!sb_mcp_supported()||!is_ssl()
+        ||wp_parse_url(rest_url(),PHP_URL_SCHEME)!=='https'
+        ||!in_array(sb_mcp_mode(),['read','write'],true)
+        ||!(defined('WP_MCP_VERSION')||did_action('mcp_adapter_init'))){
+        return $status;
+    }
+
+    $browser_ready=function_exists('ewpa_oauth_server_is_enabled')
+        &&class_exists('\\WPMedia\\MCP\\OAuth\\Bootstrap')&&\ewpa_oauth_server_is_enabled();
+    $application_passwords_available=wp_is_application_passwords_available();
+    if(!$browser_ready&&!$application_passwords_available)return $status;
+
+    foreach(get_users(['role'=>SB_MCP_ROLE,'count_total'=>false]) as $user){
+        if(!sb_mcp_account_allowed($user))continue;
+        $status['browser']=$browser_ready;
+        if($application_passwords_available&&wp_is_application_passwords_available_for_user($user)
+            &&\WP_Application_Passwords::get_user_application_passwords($user->ID)){
+            $status['application_password']=true;
+            break;
+        }
+        if(!$application_passwords_available)break;
+    }
+    return $status;
+}
+
+function sb_mcp_status_badge($label){
+    echo '<span class="sb-mcp-installed sb-mcp-status"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>'.esc_html($label).'</span>';
+}
+
+function sb_mcp_copy_url($label,$route){
+    ?>
+    <div class="sb-mcp-copy">
+        <label><?php echo esc_html($label); ?>
+            <input type="url" class="regular-text" readonly value="<?php echo esc_url(rest_url($route)); ?>">
+        </label>
+        <button type="button" class="button" hidden data-copy-url
+            data-copied="<?php echo esc_attr(sb_i('Adresse kopiert.','URL copied.')); ?>"
+            data-manual="<?php echo esc_attr(sb_i('Adresse markiert. Du kannst sie jetzt kopieren.','URL selected. You can now copy it.')); ?>"><?php echo esc_html(sb_i('Kopieren','Copy')); ?></button>
+        <span role="status"></span>
+    </div>
+    <?php
 }
 
 function sb_mcp_choices(){
@@ -71,13 +120,13 @@ function sb_mcp_plugin_button($plugin,$installed,$label,$install_label,$activate
     echo '<p><a class="button" href="'.esc_url($url).'">'.esc_html($label).'</a></p>';
 }
 
-function sb_mcp_browser_control(){
+function sb_mcp_browser_control($ready){
     if(is_plugin_active(SB_MCP_OAUTH)){
         $url=admin_url('options-general.php?page=ewpa-settings#connection');
-        echo '<p><a class="button" href="'.esc_url($url).'">'.esc_html(sb_i('Verbindung einrichten','Set up connection')).'</a></p>';
+        $label=$ready?sb_i('Browser-Anmeldung verwalten','Manage browser sign-in'):sb_i('Browser-Anmeldung einrichten','Set up browser sign-in');
+        echo '<p><a class="button" href="'.esc_url($url).'">'.esc_html($label).'</a></p>';
         return;
     }
-    echo '<p>'.esc_html(sb_i('Installiere und aktiviere einmalig „Enable Abilities for MCP“, damit du dich beim Verbinden über WordPress anmelden kannst.','Install and activate Enable Abilities for MCP to sign in through WordPress when you connect.')).'</p>';
     sb_mcp_plugin_button(SB_MCP_OAUTH,is_file(WP_PLUGIN_DIR.'/'.SB_MCP_OAUTH),
         sb_i('OAuth-Erweiterung ansehen','View OAuth add-on'),sb_i('OAuth-Erweiterung installieren','Install OAuth add-on'),sb_i('OAuth-Erweiterung aktivieren','Activate OAuth add-on'));
 }
@@ -105,6 +154,7 @@ add_action('load-user-new.php',static function(){
 });
 
 function sb_mcp_fields(){
+    $status=sb_mcp_connection_status();
     ?>
     <p><?php echo esc_html(sb_i(
         'Über MCP können ChatGPT, Claude und andere Assistenten Galerien und Einstellungen aus SmartBeaver abrufen. Mit Schreibfreigabe können sie ausgewählte Einstellungen und die Fotoauswahl ändern.',
@@ -120,25 +170,34 @@ function sb_mcp_fields(){
     <?php sb_mcp_adapter_control(); ?>
     <?php sb_mcp_account_control(); ?>
     <details class="sb-mcp-method">
-        <summary><?php echo esc_html(sb_i('ChatGPT oder Claude im Browser verbinden','Connect ChatGPT or Claude in a browser')); ?></summary>
-        <?php sb_mcp_browser_control(); ?>
+        <summary>
+            <?php echo esc_html(sb_i('ChatGPT oder Claude im Browser verbinden','Connect ChatGPT or Claude in a browser')); ?>
+            <?php if($status['browser'])sb_mcp_status_badge(sb_i('WordPress-Anmeldung vorbereitet','WordPress sign-in ready')); ?>
+        </summary>
+        <p><?php echo esc_html(sb_i('„Enable Abilities for MCP“ stellt das WordPress-Anmeldefenster bereit, in dem du ChatGPT oder Claude den Zugriff erlaubst.','Enable Abilities for MCP provides the WordPress sign-in window where you approve access for ChatGPT or Claude.')); ?></p>
+        <?php sb_mcp_browser_control($status['browser']); ?>
+        <?php if($status['browser']): ?>
+            <?php sb_mcp_copy_url(sb_i('Verbindungsadresse für ChatGPT und Claude','Connection URL for ChatGPT and Claude'),'mcp/mcp-oauth-server'); ?>
+        <?php else: ?>
+            <p><?php echo esc_html(sb_i('Aktiviere in der Erweiterung „claude.ai OAuth Custom Connector“. Speichere die SmartBeaver-Freigabe und lege ein separates MCP-Konto an. Danach kannst du die Verbindungsadresse hier kopieren.','In the add-on, enable claude.ai OAuth Custom Connector. Save the SmartBeaver access level and create a dedicated MCP account. You can then copy the connection URL here.')); ?></p>
+        <?php endif; ?>
+        <h3><?php echo esc_html(sb_i('In ChatGPT einstellen','Set up in ChatGPT')); ?></h3>
+        <p><?php echo esc_html(sb_i('Aktiviere für ChatGPT zusätzlich „ChatGPT & Other OAuth Connectors“ in der WordPress-Erweiterung. Falls ChatGPT beim Einrichten eine Rücksprungadresse anzeigt, übernimm diese exakt in die Liste der erlaubten Adressen der Erweiterung.','For ChatGPT, also enable ChatGPT & Other OAuth Connectors in the WordPress add-on. If ChatGPT shows a callback URL during setup, add that exact URL to the add-on’s allowlist.')); ?></p>
         <ol>
-            <li><?php echo esc_html(sb_i('Öffne „Verbindung einrichten“. Aktiviere dort die Anmeldung für deinen Assistenten und kopiere die angezeigte Adresse.','Open Set up connection. Enable sign-in for your assistant and copy the URL shown there.')); ?></li>
-            <li><?php echo esc_html(sb_i('Füge die Adresse beim Anlegen eines eigenen Konnektors in ChatGPT oder Claude ein. Melde dich im WordPress-Fenster mit deinem separaten SmartBeaver-MCP-Konto an und bestätige den Zugriff.','Paste the URL when adding a custom connector in ChatGPT or Claude. In the WordPress window, sign in with your separate SmartBeaver MCP account and approve access.')); ?></li>
+            <li><?php echo esc_html(sb_i('Öffne in ChatGPT „Plugins“ und wähle über „+“ einen eigenen MCP-Server. Falls dein Arbeitsbereich noch „Apps“ verwendet, findest du den Einstieg unter „Apps → Erstellen“.','In ChatGPT, open Plugins and use the plus button to add a custom MCP server. If your workspace still uses Apps, go to Apps → Create.')); ?></li>
+            <li><?php echo esc_html(sb_i('Gib der Verbindung den Namen „SmartBeaver“. Füge die Verbindungsadresse von oben ein und wähle „OAuth“ als Anmeldung. Falls ChatGPT nach der Registrierungsmethode fragt, wähle „Dynamic Client Registration (DCR)“.','Name the connection SmartBeaver. Paste the connection URL from above and choose OAuth as the authentication method. If ChatGPT asks for a registration method, select Dynamic Client Registration (DCR).')); ?></li>
+            <li><?php echo esc_html(sb_i('Erstelle das Plugin und melde dich im WordPress-Fenster mit deinem separaten SmartBeaver-MCP-Konto an. Bestätige dort den Zugriff.','Create the plugin and sign in to WordPress with your dedicated SmartBeaver MCP account. Approve access in the WordPress window.')); ?></li>
         </ol>
+        <p><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer"><?php echo esc_html(sb_i('Plugins in ChatGPT öffnen','Open Plugins in ChatGPT')); ?></a></p>
+        <p><?php echo esc_html(sb_i('In Claude findest du die Einrichtung unter „Einstellungen → Konnektoren“. Verwende dieselbe Verbindungsadresse und melde dich mit dem MCP-Konto an.','In Claude, go to Settings → Connectors. Use the same connection URL and sign in with the MCP account.')); ?></p>
     </details>
     <details class="sb-mcp-method">
-        <summary><?php echo esc_html(sb_i('Mit einem Anwendungspasswort verbinden','Connect with an application password')); ?></summary>
-        <p><?php echo esc_html(sb_i('Erstelle im Profil des separaten MCP-Kontos ein Anwendungspasswort. Trage es zusammen mit dem Benutzernamen und dieser Adresse in deinen MCP-Client ein.','Create an application password in the separate MCP account’s profile. Enter it in your MCP client with the account name and this URL.')); ?></p>
-        <div class="sb-mcp-copy">
-            <label><?php echo esc_html(sb_i('SmartBeaver-MCP-Adresse','SmartBeaver MCP URL')); ?>
-                <input type="url" class="regular-text" readonly value="<?php echo esc_url(rest_url('mcp/smartbeaver')); ?>">
-            </label>
-            <button type="button" class="button" hidden data-copy-url
-                data-copied="<?php echo esc_attr(sb_i('Adresse kopiert.','URL copied.')); ?>"
-                data-manual="<?php echo esc_attr(sb_i('Adresse markiert. Du kannst sie jetzt kopieren.','URL selected. You can now copy it.')); ?>"><?php echo esc_html(sb_i('Kopieren','Copy')); ?></button>
-            <span role="status"></span>
-        </div>
+        <summary>
+            <?php echo esc_html(sb_i('Mit einem Anwendungspasswort verbinden','Connect with an application password')); ?>
+            <?php if($status['application_password'])sb_mcp_status_badge(sb_i('Anwendungspasswort eingerichtet','Application password set up')); ?>
+        </summary>
+        <p><?php echo esc_html(sb_i('Für MCP-Clients mit Anwendungspasswort genügt der offizielle MCP Adapter. Erstelle das Passwort im Profil des separaten MCP-Kontos und trage im Client den Benutzernamen, das Passwort und die folgende Adresse ein.','For MCP clients that support application passwords, the official MCP Adapter is sufficient. Create the password in the separate MCP account’s profile and enter the username, password, and following URL in your client.')); ?></p>
+        <?php sb_mcp_copy_url(sb_i('SmartBeaver-MCP-Adresse','SmartBeaver MCP URL'),'mcp/smartbeaver'); ?>
     </details>
     <p class="description"><?php echo esc_html(sb_i('Mit „Aus“ sperrst du den Zugriff auf SmartBeaver. Verbundene Apps und Anwendungspasswörter kannst du im Profil des MCP-Kontos widerrufen.','Choose Off to block access to SmartBeaver. You can revoke connected apps and application passwords from the MCP account profile.')); ?></p>
     <?php
