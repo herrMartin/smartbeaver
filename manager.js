@@ -129,7 +129,7 @@ jQuery(function(){
     continue;
    }
    const home=t('Startseite · ','Homepage · ');
-   const [format]=view.cleanFormats||[];
+   const format=view.defaultFormat;
    const [w,h]=(format||'').split(':').map(Number);
    const galleryView=format?{...view,ratio:w/h}:view;
    const vertical=device==='smartphone'?view.phone:device==='tablet'&&!landscape?view.tablet:null;

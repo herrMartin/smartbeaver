@@ -44,14 +44,15 @@ endforeach; ?>
 <?php if (str_starts_with($smartbeaver_key,'series-') || $smartbeaver_key==='about'): ?><div class="hs-end"><?php link_to('contact'); ?></div><?php endif; ?>
 <?php if ($smartbeaver_home):
     $smartbeaver_grid=get_option('ps_grid',[])+sb_grid_defaults();
-    $smartbeaver_formats=sb_clean_formats($smartbeaver_grid['grid_home_clean_formats']); ?>
-    <div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" data-clean-format="<?php echo esc_attr($smartbeaver_formats[0]??''); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div>
+    $smartbeaver_formats=sb_clean_formats($smartbeaver_grid['grid_home_clean_formats']);
+    $smartbeaver_default=sb_home_default_format($smartbeaver_grid['grid_home_default_format'],$smartbeaver_formats); ?>
+    <div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" data-clean-format="<?php echo esc_attr($smartbeaver_default); ?>" hidden><div><button data-move="-1" aria-label="<?php echo sb_de()?'Nach links':'Scroll left'; ?>">←</button><button data-move="1" aria-label="<?php echo sb_de()?'Nach rechts':'Scroll right'; ?>">→</button></div><?php sb_switch(); ?></div>
     <?php if($smartbeaver_formats&&sb_studio_preview()): ?>
     <label class="hs-clean-format" hidden>
         <?php echo esc_html(sb_de()?'Bildformat':'Photo format'); ?>
         <select>
         <?php foreach($smartbeaver_formats as $smartbeaver_format): ?>
-            <option value="<?php echo esc_attr($smartbeaver_format); ?>"><?php echo esc_html($smartbeaver_format); ?></option>
+            <option value="<?php echo esc_attr($smartbeaver_format); ?>" <?php selected($smartbeaver_default,$smartbeaver_format); ?>><?php echo esc_html($smartbeaver_format); ?></option>
         <?php endforeach; ?>
         </select>
     </label>

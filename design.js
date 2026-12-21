@@ -307,10 +307,14 @@ jQuery(function($){
    const edits=[],missing=[];
    for(const el of fields(false)){
     const value=data.fields[el.name];
+    if(value===undefined&&el.name==='grid_home_default_format'&&Object.hasOwn(data.fields,'grid_home_clean_formats')){
+     edits.push([el,'']);
+     continue;
+    }
     if(value===undefined&&(el.name.startsWith('grid_')||el.name==='switch[start]'||el.closest('.sb-dock,.sb-fade,#sb-links,[data-desktop-switch-settings]')))continue;
     if(el.type==='checkbox'){if(typeof value!=='boolean')throw Error();}
     else {
-     const inherited=(/^(font|weight)\[/.test(el.name)||el.name==='grid_home_clean_formats')&&value==='';
+     const inherited=(/^(font|weight)\[/.test(el.name)||['grid_home_clean_formats','grid_home_default_format'].includes(el.name))&&value==='';
      const max=['grid_files','grid_home_files'].includes(el.name)?2048:100;
      if(typeof value!=='string'||(!inherited&&value.trim()==='')||value.length>max)throw Error();
     }

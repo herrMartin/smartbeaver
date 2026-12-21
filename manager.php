@@ -326,6 +326,8 @@ function sb_focus_set($id,$x,$y){
 function sb_focus_views($id,$selection=null){
     $views=[];
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $formats=sb_clean_formats($grid['grid_home_clean_formats']);
+    $default_format=sb_home_default_format($grid['grid_home_default_format'],$formats);
     foreach(pages() as $key=>$page){
         $home=$key==='home';
         if(!$home&&!str_starts_with($key,'series-'))continue;
@@ -349,7 +351,7 @@ function sb_focus_views($id,$selection=null){
         $view=$home?[
             'style'=>$grid['grid_home_style'],'phone'=>$grid['grid_home_phone'],'tablet'=>$grid['grid_home_tablet'],'index'=>$index,'count'=>$count,
             'rows'=>(int)$grid['grid_home_rows'],'scale'=>(int)$grid['grid_home_scale']/100,
-            'cleanFormats'=>sb_clean_formats($grid['grid_home_clean_formats']),
+            'cleanFormats'=>$formats,'defaultFormat'=>$default_format,
         ]:[
             'style'=>sb_page_config($page)['grid_layout']??$grid['grid_layout'],
             'title'=>get_the_title($page),

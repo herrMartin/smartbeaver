@@ -213,12 +213,6 @@ body:has(#hs-site dialog[open]){overflow:hidden}
  }
  #hs-site .hs-top:has(.hs-logo img + .hs-logo-name){--logo:min(28vw,calc(var(--sb-logo-width,96px) + 5em))}
  #hs-site .hs-logo{justify-self:start;max-width:100%}
- /* Align the logo with the content independently of the navigation grid.
-    Keep the column gap available when a long menu needs the space. */
- #hs-site:not(.is-home) .hs-logo{
-  position:relative;
-  left:min(calc(var(--sb-title-left,var(--pad)) - var(--edge)),calc(100% - var(--logo)))
- }
  #hs-site #hs-nav{justify-content:center;margin-left:0}
  #hs-site .hs-top:has(#hs-nav[data-align=right]){grid-template-columns:minmax(var(--logo),1fr) minmax(0,max-content)}
  #hs-site #hs-nav[data-align=right]{justify-content:flex-end}
@@ -285,9 +279,9 @@ body.hs-body #hs-site.hs-ready .hs-top[data-sticky="0"]{position:absolute;top:0}
 @media(min-width:701px) and (max-width:1100px) and (orientation:portrait){
  #hs-site.is-home[data-phone] .hs-gallery{width:calc(var(--sb-tabletwidth,100)*1%)}
 }
-@media(min-width:701px){
- #hs-site[data-phone] .hs-top{padding-block:6px}
- #hs-site[data-phone] .hs-logo img{width:clamp(36px,calc(var(--sb-logo-width,96px) * .58),72px)}
+@media(min-width:701px) and (max-width:1100px) and (orientation:portrait){
+ #hs-site .hs-top{padding-block:6px}
+ #hs-site .hs-logo img{width:clamp(36px,calc(var(--sb-logo-width,96px) * .58),72px)}
 }
 #hs-site{--sb-fx:50%;--sb-fy:50%}
 #hs-site .hs-string{position:absolute;inset:0 auto auto 0;max-width:none;pointer-events:none}

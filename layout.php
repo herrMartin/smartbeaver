@@ -64,6 +64,9 @@ function sb_clean_formats($value){
     $formats=['1:1','3:2','5:4','16:9','2:3','4:5','9:16'];
     return array_values(array_intersect($formats,is_string($value)?explode(',',$value):[]));
 }
+function sb_home_default_format($preferred,array $formats){
+    return in_array($preferred,$formats,true)?$preferred:($formats[0]??'');
+}
 function sb_home_layout_names($language){
     $de=$language==='de';
     return ['clean'=>'Clean up','table'=>$de?'Leuchttisch · frei':'Light table · Free',
@@ -74,7 +77,7 @@ function sb_grid_defaults(){
     $result=['grid_layout'=>'masonry','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
     $result+=['grid_home_clip'=>'graphite','grid_home_cord'=>'#817d75','grid_home_density'=>'3'];
     $result+=['grid_home_tablet'=>'auto','grid_home_tabletdensity'=>'4'];
-    $result['grid_home_clean_formats']='';
+    $result+=['grid_home_clean_formats'=>'','grid_home_default_format'=>''];
     foreach(sb_ranges() as $key=>$spec)$result[$key]=(string)$spec[2];
     foreach(sb_exhibition_fields() as $key=>[, $choices])$result['grid_home_'.$key]=array_key_first($choices);
     foreach(['wide','phone'] as $side){
@@ -138,7 +141,7 @@ function sb_layout_values($fields,$kind){
         $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true]);
     }
     if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
-        $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true]);
+        $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true,'grid_home_default_format'=>true]);
     }
     foreach($values as $key=>$v){
         $value=$fields[$key]??$v;
@@ -162,6 +165,8 @@ function sb_layout_values($fields,$kind){
             if(in_array('full',$list,true)||(count($list)>1&&array_intersect(['thumbnail','auto'],$list)))wp_die('Invalid sizes');
         }elseif($key==='grid_home_clean_formats'){
             $value=implode(',',sb_clean_formats($value));
+        }elseif($key==='grid_home_default_format'){
+            $value=sb_home_default_format($value,sb_clean_formats($values['grid_home_clean_formats']));
         }elseif(isset($ranges[$key])){
             [$min,$max]=$ranges[$key];
             if(!ctype_digit($value)||(int)$value<$min||(int)$value>$max)wp_die(esc_html(sb_i('Reglerwert prüfen.','Check slider value.')));
@@ -194,6 +199,13 @@ function sb_layout_values($fields,$kind){
 function sb_grid_panel(){
     $vals=get_option('ps_grid',[])+sb_grid_defaults();
     $start=sb_buttons()['start'];
+    $enabled_formats=sb_clean_formats($vals['grid_home_clean_formats']);
+    $default_format=sb_home_default_format($vals['grid_home_default_format'],$enabled_formats);
+    $format_groups=[
+        sb_i('Quadrat','Square')=>['1:1'],
+        sb_i('Querformat','Landscape')=>['3:2','5:4','16:9'],
+        sb_i('Hochformat','Portrait')=>['2:3','4:5','9:16'],
+    ];
     ?>
     <div class="hs-section" data-tab="grid">
     <div class="sb-layout-heading">
@@ -250,21 +262,26 @@ function sb_grid_panel(){
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
     <div data-clean-settings>
-    <p><?php echo esc_html(sb_i('Das erste ausgewählte Bildformat gilt für alle Galerielayouts auf der Startseite. In der Vorschau kannst du die ausgewählten Formate vergleichen. Ohne Auswahl verwendet jedes Layout seine bisherigen Bildausschnitte.','The first selected photo format applies to every homepage gallery layout. Compare the selected formats in the preview. With no format selected, each layout keeps its usual crops.')); ?></p>
+    <p><?php echo esc_html(sb_i('Wähle die Bildformate, die du in der Vorschau vergleichen möchtest. Das Standardformat gilt für alle Galerielayouts der Startseite. Ohne Auswahl verwendet jedes Layout seine eigenen Bildausschnitte.','Choose the photo formats you want to compare in the preview. The default format applies to every homepage gallery layout. With no format selected, each layout uses its own crops.')); ?></p>
     <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
     <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate der Startseitengalerie','Homepage gallery photo formats')); ?>">
-    <?php foreach([
-        sb_i('Quadrat','Square')=>['1:1'],
-        sb_i('Querformat','Landscape')=>['3:2','5:4','16:9'],
-        sb_i('Hochformat','Portrait')=>['2:3','4:5','9:16'],
-    ] as $orientation=>$formats): ?>
+    <?php foreach($format_groups as $orientation=>$formats): ?>
         <div><strong><?php echo esc_html($orientation); ?></strong>
         <?php foreach($formats as $format): ?>
-        <label><input type="checkbox" value="<?php echo esc_attr($format); ?>" data-clean-format <?php checked(in_array($format,sb_clean_formats($vals['grid_home_clean_formats']),true)); ?>> <?php echo esc_html($format); ?></label>
+        <label><input type="checkbox" value="<?php echo esc_attr($format); ?>" data-clean-format <?php checked(in_array($format,$enabled_formats,true)); ?>> <?php echo esc_html($format); ?></label>
         <?php endforeach; ?>
         </div>
     <?php endforeach; ?>
-    </div></div>
+    </div>
+    <p<?php if(count($enabled_formats)<2)echo ' hidden'; ?>><label><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?>
+        <select name="grid_home_default_format">
+        <option value="" <?php selected($default_format,''); ?> <?php if($enabled_formats)echo ' hidden disabled'; ?>><?php echo esc_html(sb_i('Layoutabhängig','Depends on layout')); ?></option>
+        <?php foreach(array_merge(...array_values($format_groups)) as $format): ?>
+        <option value="<?php echo esc_attr($format); ?>" <?php selected($default_format,$format); ?> <?php if(!in_array($format,$enabled_formats,true))echo ' hidden disabled'; ?>><?php echo esc_html($format); ?></option>
+        <?php endforeach; ?>
+        </select>
+    </label></p>
+    </div>
     <p data-table-note><?php echo esc_html(sb_i('Auf dem freien Leuchttisch dürfen sich Fotos überlappen. Versetzte Reihen halten die Bilder getrennt.','Photos can overlap on the free light table. Staggered rows keep them separate.')); ?></p>
     <div data-line-settings hidden>
     <p><?php echo esc_html(sb_i('Wähle einen Clip und die Farbe der Leine. Auf dem Handy hängt jedes Foto an einer eigenen Leine.','Choose a clip and a line color. On phones, each print hangs from its own line.')); ?></p>

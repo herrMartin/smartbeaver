@@ -106,6 +106,7 @@ jQuery(function($){
   if(desktop.value!==previous)desktop.dispatchEvent(new Event('change',{bubbles:true}));
  }
  const formatField=grid.elements.grid_home_clean_formats;
+ const defaultFormat=grid.elements.grid_home_default_format;
  const formats=[...grid.querySelectorAll('[data-clean-format]')];
  for(const format of formats)$(format).on('input change',()=>{
   formatField.value=formats.filter(option=>option.checked).map(option=>option.value).join(',');
@@ -334,8 +335,13 @@ jQuery(function($){
    const active=select===desktop&&clean?'clean':select.value;
    button.setAttribute('aria-pressed',String(active===option.value));
   }
-  const enabledFormats=formatField.value.split(',');
+  const enabledFormats=formatField.value.split(',').filter(Boolean);
   for(const option of formats)option.checked=enabledFormats.includes(option.value);
+  for(const option of defaultFormat.options){
+   option.hidden=option.disabled=enabledFormats.length?!enabledFormats.includes(option.value):option.value!=='';
+  }
+  if(!enabledFormats.includes(defaultFormat.value))defaultFormat.value=enabledFormats[0]??'';
+  defaultFormat.closest('p').hidden=enabledFormats.length<2;
   const style=desktop.value,art=style==='exhibition';
   for(const select of [phone,tablet]){
    const section=select.closest('section'),automatic=select.value==='auto';

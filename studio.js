@@ -14,9 +14,14 @@ function tableFrame(i,factor,gap=1,tilt=3){
 }
 function fitTableFrame(frame,ratio,width,height){
  const {x,y,w,h,r}=frame;
- const fittedWidth=Math.min(w,h*height*ratio/width);
- const fittedHeight=fittedWidth*width/(height*ratio);
- return {x:x+(w-fittedWidth)/2,y:y+(h-fittedHeight)/2,w:fittedWidth,h:fittedHeight,r};
+ const units=ratio*height/width;
+ const span=Math.max(w,h);
+ // Keep the print's area where possible, with a bound on very narrow or wide crops.
+ const fittedHeight=Math.min(Math.sqrt(w*h/units),span,span/units);
+ const fittedWidth=fittedHeight*units;
+ const left=Math.max(Math.min(0,x),x+(w-fittedWidth)/2);
+ const top=Math.max(Math.min(0,y),Math.min(Math.max(100,y+h)-fittedHeight,y+(h-fittedHeight)/2));
+ return {x:left,y:top,w:fittedWidth,h:fittedHeight,r};
 }
 function formatRatio(format){
  const [w,h]=format.split(':').map(Number);
@@ -90,22 +95,6 @@ if(!site.classList.contains('is-home')&&nav.dataset.align==='center'&&!nav.hidde
   watch.observe(nav);
  }else window.addEventListener('resize',alignMenu);
  alignMenu();
-}
-// The privacy block can be narrower than the page. Follow its heading
-// without moving the navigation or binding the theme to a fixed text width.
-const privacyTitle=q('.hs-main [data-hs="privacy"] h1');
-if(privacyTitle){
- const header=q('.hs-top');
- const alignPrivacyLogo=()=>{
-  const left=privacyTitle.getBoundingClientRect().left-header.getBoundingClientRect().left;
-  header.style.setProperty('--sb-title-left',left+'px');
- };
- if(window.ResizeObserver){
-  const watch=observeLayout(alignPrivacyLogo);
-  watch.observe(q('.hs-main'));
-  watch.observe(privacyTitle);
- }else window.addEventListener('resize',alignPrivacyLogo);
- alignPrivacyLogo();
 }
 let dropdownMotion,closing=false;
 function toggleSeries(open){
