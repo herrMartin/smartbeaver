@@ -1,4 +1,48 @@
+![SmartBeaver logo](smartbeaver-logo.png)
+
 # SmartBeaver performance
+
+The SmartBeaver 2.0.45 portfolio homepage uses **20.9 KB of gzipped SmartBeaver CSS and JavaScript**. Its own code weighs the same with Ipsum and Twenty Twenty-Five. With WordPress and theme assets included, **Twenty Twenty-Five is 1.1 KB smaller** than Ipsum with SmartBeaver enabled.
+
+## Ipsum and Twenty Twenty-Five
+
+Each run uses the same WordPress installation, homepage and six photos. The theme’s default template displays a standard WordPress gallery when SmartBeaver is disabled. With SmartBeaver enabled, its portfolio template displays the same photos with its own gallery, navigation and full-screen viewer.
+
+| Theme | Portfolio setup | CSS | JavaScript | Total, gzip |
+| --- | --- | ---: | ---: | ---: |
+| Ipsum 1.0 | Theme with the WordPress gallery | 19.2 KB | 20.4 KB | **39.5 KB** |
+| Ipsum 1.0 | Theme with SmartBeaver 2.0.45 | 14.4 KB | 14.7 KB | **29.1 KB** |
+| Twenty Twenty-Five 1.5 | Theme with the WordPress gallery | 15.2 KB | 19.9 KB | **35.1 KB** |
+| Twenty Twenty-Five 1.5 | Theme with SmartBeaver 2.0.45 | 13.3 KB | 14.7 KB | **28.0 KB** |
+
+In this test, both default theme templates preload the WordPress Interactivity module for their navigation. That module weighs **17.4 KB gzip**. With SmartBeaver enabled, its portfolio template supplies the navigation and the pages in this test omit that preload. This is the main reason the complete CSS and JavaScript total is lower in the SmartBeaver runs.
+
+Theme versions tested were [Ipsum 1.0](https://wordpress.org/themes/ipsum/) and [Twenty Twenty-Five 1.5](https://wordpress.org/themes/twentytwentyfive/).
+
+## SmartBeaver’s own code
+
+This breakdown counts SmartBeaver assets on the portfolio homepage. The base includes its gallery, menu and full-screen viewer.
+
+| Homepage configuration | CSS | JavaScript | Total, gzip |
+| --- | ---: | ---: | ---: |
+| Base portfolio | 7.6 KB | 13.3 KB | **20.9 KB** |
+| With legal links in the footer | 8.7 KB | 13.3 KB | **22.1 KB** |
+| With the analytics consent dialog | 7.6 KB | 14.3 KB | **21.9 KB** |
+| With both options | 8.7 KB | 14.3 KB | **23.0 KB** |
+
+The analytics row includes SmartBeaver’s consent and loading code. The external analytics provider loads after the visitor opts in.
+
+## How we measured
+
+We loaded each homepage as a guest on a local WordPress 7.2 installation. The theme comparison includes the local CSS and JavaScript referenced by the page, including preloaded JavaScript modules. Each file is counted once per page. Inline CSS and JavaScript blocks are compressed separately. The theme comparison uses SmartBeaver’s base portfolio configuration.
+
+We applied gzip at level 9 to each file and inline block, added the exact byte counts and rounded the displayed sizes to 0.1 KB. One KB equals 1,000 bytes. Images, fonts, HTML and third-party scripts are outside this measurement.
+
+**The live demo serves gzip.** Anonymous requests that advertised gzip support received **Content-Encoding: gzip** for both the homepage HTML and SmartBeaver’s main JavaScript file. The benchmark tables use separately calculated gzip sizes so every theme run uses the same compression settings. [SmartBeaver live demo](https://mpp-service.de/)
+
+SmartBeaver’s cache panel links to WP Super Cache settings, where compression can be enabled for cached pages. The live response encoding depends on the hosting and caching setup and the encodings accepted by the browser. Check the **Content-Encoding** header on the individual response to see what the browser received. [WP Super Cache settings](https://wordpress.org/plugins/wp-super-cache/#description) · [MDN guide to HTTP compression](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression)
+
+## Homepage timing with 120 photos
 
 In a local desktop test of SmartBeaver 2.0.35, a homepage with **120 photos** displayed its first gallery photo after **1.00 s**. All **11 photos in the initial viewport** had been painted after **1.19 s**. Both figures are medians of seven Chrome navigations with fresh browser profiles.
 
