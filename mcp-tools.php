@@ -7,7 +7,6 @@ function sb_mcp_fields_map(){
         'site_title'=>['blogname',null,['type'=>'string','minLength'=>1,'maxLength'=>180]],
         'tagline'=>['blogdescription',null,['type'=>'string','maxLength'=>240]],
         'comments_closed'=>['ps_discussion_closed',null,['type'=>'boolean']],
-        'sharing'=>['ps_sharing_enabled',null,['type'=>'boolean']],
         'start_view'=>['ps_buttons','start',['type'=>'string','enum'=>['clean','shuffle']]],
         'desktop_layout'=>['ps_grid','grid_home_style',['type'=>'string','enum'=>['table','offset','line','exhibition']]],
         'phone_layout'=>['ps_grid','grid_home_phone',['type'=>'string','enum'=>['auto','table','offset']]],
@@ -27,7 +26,7 @@ function sb_mcp_tools(){
     $key=['type'=>'string','pattern'=>'^(home|series-[1-9][0-9]*)$'];
     $fields=array_map(static fn($field)=>$field[2],sb_mcp_fields_map());
     $tools=[
-        'get-settings'=>['Read SmartBeaver settings','Read site identity, design, social profiles, image sizes, sharing, and integration status. Keys and private configuration are excluded.',
+        'get-settings'=>['Read SmartBeaver settings','Read site identity, design, social profiles, image sizes and integration status. Keys and private configuration are excluded.',
             $object(),__NAMESPACE__.'\\sb_mcp_get_settings',false],
         'list-galleries'=>['List public SmartBeaver galleries','List published homepage and series galleries with their page URLs and assigned photo counts.',
             $object(['offset'=>['type'=>'integer','minimum'=>0,'maximum'=>10000],'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>50]]),__NAMESPACE__.'\\sb_mcp_list_galleries',false],
@@ -36,7 +35,7 @@ function sb_mcp_tools(){
     ];
     if(sb_mcp_mode()!=='write')return $tools;
     return $tools+[
-        'update-settings'=>['Update selected SmartBeaver settings','Change selected design, mobile, site identity, sharing or discussion settings. Include only fields the user approved.',
+        'update-settings'=>['Update selected SmartBeaver settings','Change selected design, mobile, site identity or discussion settings. Include only fields the user approved.',
             $object(['changes'=>$object($fields),'revision'=>$revision,'confirm'=>$confirm],['changes','revision','confirm']),__NAMESPACE__.'\\sb_mcp_update_settings',true],
         'set-gallery-photos'=>['Set the photos in a public gallery','Replace the photo selection with the given already-uploaded public image IDs, in order. Other blocks, pages and media files are preserved.',
             $object(['gallery'=>$key,'revision'=>$revision,'photos'=>['type'=>'array','items'=>['type'=>'integer','minimum'=>1],'maxItems'=>300],'confirm'=>$confirm],
@@ -63,7 +62,7 @@ function sb_mcp_setting_values(){
     ];
     $result=[];
     foreach(sb_mcp_fields_map() as $field=>[$option,$key,$schema]){
-        $value=$key===null?get_option($option,$option==='ps_sharing_enabled'):($groups[$option][$key]??null);
+        $value=$key===null?get_option($option):($groups[$option][$key]??null);
         $result[$field]=match($schema['type']){
             'boolean'=>(bool)$value,
             'integer'=>(int)$value,

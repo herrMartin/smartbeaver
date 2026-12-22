@@ -261,7 +261,6 @@ add_action('admin_post_ps_navigation',static function(){
     if(isset($_POST['nav_current']))update_option('ps_links',sb_layout_values(wp_unslash($_POST),'links'),false);
     update_option('ps_layout',$items,false);
     if(isset($_POST['sticky_present']))update_option('ps_sticky_nav',isset($_POST['sticky_nav'])?'1':'0',false);
-    if(isset($_POST['sharing_present']))update_option('ps_sharing_enabled',empty($_POST['sharing_enabled'])?'0':'1',false);
     if(nav_layout()!==$items)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
     if($keep_menu_only!==$drafts_enabled){
         update_option('ps_menu_drafts',$keep_menu_only?'1':'0',false);
@@ -286,8 +285,6 @@ function navigation_panel(){
     <?php sb_link_panel(); ?>
     <input type="hidden" name="sticky_present" value="1">
     <p><label><input type="checkbox" name="sticky_nav" value="1" <?php checked(get_option('ps_sticky_nav','1'),'1'); ?>> <strong>Menü beim Scrollen oben halten</strong></label></p>
-    <input type="hidden" name="sharing_present" value="1">
-    <p><label><input type="checkbox" name="sharing_enabled" value="1" <?php checked(sb_sharing_enabled()); ?>> <strong><?php echo esc_html(sb_i('Teilen-Links auf Startseite und Seriengalerien anzeigen','Show share links on the homepage and series galleries')); ?></strong></label></p>
     <?php if(sb_admin_query_flag('menu_saved')) echo '<p role="status">Menü gespeichert.</p>'; ?>
     <p><?php echo esc_html(sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.')); ?></p>
     <?php foreach(nav_layout() as $group=>$rows): ?>

@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.41
+
+- Die öffentliche Navigation enthält keine Teilen-Links. Die Teilen-Vorschau am Foto ist angemeldeten Administratoren vorbehalten.
+- Unter System → Updates lässt sich ein verfügbares signiertes Update direkt mit „Jetzt aktualisieren“ starten.
+
 ## 2.0.40
 
 - Unter Website → Navigation → Hauptmenü lässt sich einstellen, dass Seiten und Beiträge außerhalb des aktiven SmartBeaver-Menüs auf Entwurf gesetzt werden. Die Einstellung ist standardmäßig deaktiviert.

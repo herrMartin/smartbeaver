@@ -46,7 +46,6 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site details div{position:absolute;top:calc(100% + 10px);left:-14px;background:white;color:black;padding:14px;width:max-content;max-width:70vw}
 #hs-site details a{display:block;padding:9px 0}
 @media(min-width:701px){
- #hs-site #hs-nav .sb-sharing div{inset-inline: auto 0}
 }
 #hs-site .hs-menu{display:none}
 #hs-site .hs-main,#hs-site footer{padding:3vw var(--pad)}

@@ -128,7 +128,7 @@ const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (p
 // A narrow desktop window is still a desktop. The Studio iframe simulates touch devices.
 const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
-const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('.sb-series-menu'),sharing=nav.querySelector('.sb-sharing');
+const menu=q('.hs-menu'),nav=q('#hs-nav'),details=nav.querySelector('.sb-series-menu');
 // Measurements can change the observed element's size. Defer those writes
 // until the next frame and coalesce repeated notifications during a resize.
 function observeLayout(update){
@@ -161,7 +161,6 @@ if(!site.classList.contains('is-home')&&nav.dataset.align==='center'&&!nav.hidde
 let dropdownMotion,closing=false;
 function toggleSeries(open){
  if(!details)return;
- if(open&&sharing)sharing.open=false;
  const box=details.querySelector('div');
  if(dropdownMotion){dropdownMotion.onfinish=null;dropdownMotion.cancel();dropdownMotion=null}
  closing=false;
@@ -214,7 +213,6 @@ function settleMenu(){
   if(dropdownMotion){dropdownMotion.onfinish=null;dropdownMotion.cancel();dropdownMotion=null}
   closing=false;
   if(details)details.open=false;
-  if(sharing)sharing.open=false;
  }
 }
 function mobileMenu(open,instant=false){
@@ -235,14 +233,10 @@ function mobileMenu(open,instant=false){
 }
 function close(){
  clearTimeout(hoverTimer);
- if(sharing)sharing.open=false;
  if(mainOpen)mobileMenu(false);
  else if(!mainMotion&&details?.open&&!closing)toggleSeries(false);
 }
 menu.onclick=()=>mobileMenu(!mainOpen);
-sharing?.addEventListener('toggle',()=>{
- if(sharing.open&&details?.open&&!closing)toggleSeries(false);
-});
 document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});
 const gallery=q('.hs-gallery'),shots=all('.hs-gallery .hs-shot'),dialog=q('.hs-viewer');
 const photoLink=shot=>shot.querySelector('.sb-photo-link')||shot;
@@ -471,7 +465,6 @@ all('[data-slide]').forEach(b=>b.onclick=()=>stepPhoto(Number(b.dataset.slide)))
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!dialog.open){
   if(mainOpen)menu.focus();
-  else if(sharing?.open)sharing.querySelector('summary').focus();
   else if(details?.open)details.querySelector('summary').focus();
   close();
  }
@@ -1218,7 +1211,6 @@ if(actions&&shots.length){
  },true);
  window.addEventListener('resize',reposition);
  details?.addEventListener('toggle',positionControls);
- sharing?.addEventListener('toggle',positionControls);
  if(window.ResizeObserver){
   observeLayout(()=>{if(!actions.hidden&&!site.dataset.phone&&(!clean||gallery.getBoundingClientRect().width!==cleanWidth))reflow()}).observe(gallery);
   const observer=observeLayout(positionControls);

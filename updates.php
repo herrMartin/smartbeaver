@@ -227,6 +227,7 @@ function sb_updates_panel(){
     $auto=in_array(SB_PLUGIN,(array)get_site_option('auto_update_plugins',[]),true);
     $source=sb_update_source();
     $labels=['github'=>'GitHub','https'=>sb_i('HTTPS-Quelle','HTTPS feed'),'file'=>sb_i('Lokales Paket','Local package'),'clear'=>sb_i('Aus','Off')];
+    $url=$source==='https'?get_option('ps_feed',''):'';
     $last=get_option('ps_last_check',[]);
     $release=sb_offer(sb_pending_release($source));
     echo '<p role="status">'.sb_i('Quelle','Source').' · <strong>'.$labels[$source].'</strong> · '.
@@ -237,6 +238,10 @@ function sb_updates_panel(){
     }
     echo '<p>'.sb_i('Die Suche über GitHub prüft bei der WordPress-Updatesuche eine signierte Versionsdatei. Erst bei der Installation lädt SmartBeaver das ZIP und prüft es. Automatische Updates aktivierst du in der Pluginliste.','The GitHub source checks a signed manifest during WordPress update checks. SmartBeaver downloads and verifies the ZIP at installation time. Enable auto-updates on the Plugins screen.').'</p>
     <p><a class="button" href="'.esc_url(admin_url('plugins.php?s=SmartBeaver')).'">'.sb_i('Pluginliste öffnen','Open Plugins').'</a> <a href="'.esc_url(SB_RELEASES).'">'.sb_i('Versionen auf GitHub','GitHub releases').'</a></p>';
+    if($release['package']){
+        $update=add_query_arg(['action'=>'upgrade-plugin','plugin'=>SB_PLUGIN],self_admin_url('update.php'));
+        echo '<p><a class="button button-primary" href="'.esc_url(wp_nonce_url($update,'upgrade-plugin_'.SB_PLUGIN)).'">'.esc_html(sb_i('Jetzt aktualisieren','Update now')).'</a></p>';
+    }
     sb_manage_form('updates');
     echo '<button class="button" name="source" value="github">'.($source==='github'?sb_i('GitHub jetzt prüfen','Check GitHub now'):sb_i('GitHub prüfen und als Quelle verwenden','Check and use GitHub instead')).'</button></form>';
     echo '<details><summary>'.sb_i('Andere Quelle oder Updatesuche ausschalten','Other sources or disable update checks').'</summary>';
