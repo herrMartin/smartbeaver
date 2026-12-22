@@ -142,7 +142,7 @@ function sb_webp_panel(){
     $root=sb_webp_root();
     $ready=wp_image_editor_supports(['mime_type'=>'image/webp']);
     ?>
-    <section id="sb-webp" data-action="ps_webp" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_webp')); ?>">
+    <section id="sb-webp" data-action="ps_webp" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_webp')); ?>"<?php if(sb_admin_query_flag('jpeg_scan'))echo ' data-autoscan="1"'; ?>>
     <h3><?php echo esc_html(sb_i('JPEG in WebP umwandeln','Convert JPEG to WebP')); ?></h3>
     <p><?php echo esc_html(sb_i(
         'Mit farbfähigem Imagick rechnet SmartBeaver eingebettete RGB- und CMYK-Farbprofile in sRGB um. Mit GD bleiben eingebettete RGB-Profile erhalten. CMYK-Dateien ohne nutzbares Profil bleiben als JPEG erhalten.',

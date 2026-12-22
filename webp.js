@@ -191,5 +191,6 @@ jQuery(function($){
  }
  one.onclick=()=>run(false);all.onclick=()=>run(true);
  buttons();
+ if(root.dataset.autoscan==='1')scan.click();
 });
 

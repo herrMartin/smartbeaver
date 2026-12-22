@@ -2,8 +2,17 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 function sb_i($de,$en){return sb_languages()['admin']==='en'?$en:$de;}
+function sb_studio_language_choice(){
+    $choice=get_user_meta(get_current_user_id(),'smartbeaver_studio_language',true);
+    return in_array($choice,['de','en'],true)?$choice:'auto';
+}
 function sb_languages(){
-    return get_option('ps_language',[])+['admin'=>'de','site'=>'en'];
+    $values=get_option('ps_language',[])+['admin'=>'de','site'=>'en'];
+    if(is_user_logged_in()){
+        $choice=sb_studio_language_choice();
+        $values['admin']=$choice==='auto'?(preg_match('/^de(?:[_-]|$)/i',get_user_locale())?'de':'en'):$choice;
+    }
+    return $values;
 }
 function sb_de(){return sb_languages()['site']==='de';}
 function sb_layout_switch_icons(){
@@ -118,7 +127,12 @@ function sb_header(){
     <input type="hidden" name="action" value="ps_language">
     <?php wp_nonce_field('ps_language'); ?>
     <?php foreach(['admin'=>'Studio','site'=>'Website'] as $k=>$label): ?>
-    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($k); ?>"><option value="de" <?php selected($lang[$k],'de'); ?>>Deutsch</option><option value="en" <?php selected($lang[$k],'en'); ?>>English</option></select></label>
+    <?php $choice=$k==='admin'?sb_studio_language_choice():$lang[$k]; ?>
+    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($k); ?>">
+        <?php if($k==='admin'): ?><option value="auto" <?php selected($choice,'auto'); ?>><?php echo esc_html(sb_i('Automatisch (WordPress-Profil)','Automatic (WordPress profile)')); ?></option><?php endif; ?>
+        <option value="de" <?php selected($choice,'de'); ?>>Deutsch</option>
+        <option value="en" <?php selected($choice,'en'); ?>>English</option>
+    </select></label>
     <?php endforeach; ?>
     <button class="button" type="submit">Sprache speichern</button>
     </form></div>
@@ -128,17 +142,29 @@ function sb_header(){
 add_action('admin_post_ps_language',static function(){
     if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('403')));
     check_admin_referer('ps_language');
-    $current=$values=sb_languages();
     $field=sb_post_text('language_field');
     if(!in_array($field,['','admin','site'],true))wp_die(esc_html(sb_text('400')));
+    $choices=[];
     foreach($field?[$field]:['admin','site'] as $key){
         $choice=sb_post_text($key);
-        if(!in_array($choice,['en','de'],true))wp_die(esc_html(sb_text('400')));
-        $values[$key]=$choice;
+        if(!in_array($choice,$key==='admin'?['auto','en','de']:['en','de'],true))wp_die(esc_html(sb_text('400')));
+        $choices[$key]=$choice;
     }
-    update_option('ps_language',$values,false);
-    if(sb_languages()!==$values)wp_die(esc_html(sb_text('400')));
-    if($values['site']!==$current['site'])sb_clear_cache();
+    if(isset($choices['admin'])){
+        $id=get_current_user_id();
+        if($choices['admin']==='auto')delete_user_meta($id,'smartbeaver_studio_language');
+        else update_user_meta($id,'smartbeaver_studio_language',$choices['admin']);
+        if(sb_studio_language_choice()!==$choices['admin'])wp_die(esc_html(sb_text('400')));
+    }
+    if(isset($choices['site'])){
+        $values=get_option('ps_language',[]);
+        if(($values['site']??'en')!==$choices['site']){
+            $values['site']=$choices['site'];
+            update_option('ps_language',$values,false);
+            if(sb_languages()['site']!==$choices['site'])wp_die(esc_html(sb_text('400')));
+            sb_clear_cache();
+        }
+    }
     sb_saved(admin_url('admin.php?page=ps-studio&language_saved=1'));
 });
 function sb_die($id){

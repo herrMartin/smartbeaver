@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.50
+
+- Die Studiosprache folgt standardmäßig dem WordPress-Benutzerprofil. Deutsch und Englisch lassen sich pro Benutzer fest einstellen.
+- Das Dashboard zeigt die installierte Version, die Anzahl der JPEGs in der Mediathek und den direkten Einstieg in die WebP-Optimierung.
+
 ## 2.0.49
 
 - Die eingestellte Website-Breite gilt für Kopfzeile, Texte, Galerien und Galeriebedienung. Alle beginnen am gemeinsamen Seitenrahmen.

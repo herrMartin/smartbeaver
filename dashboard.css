@@ -23,6 +23,7 @@
 
 #smartbeaver_dashboard .sb-dashboard-heading img { flex: 0 0 64px; object-fit: contain; }
 #smartbeaver_dashboard .sb-dashboard-heading h3 { margin-bottom: 4px; }
+#smartbeaver_dashboard .sb-dashboard-heading .sb-dashboard-version { margin-bottom: 4px; font-size: 12px; }
 
 #smartbeaver_dashboard .sb-dashboard-metrics {
     display: grid;

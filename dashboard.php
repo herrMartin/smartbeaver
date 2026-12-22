@@ -19,6 +19,11 @@ add_action('admin_enqueue_scripts',static function($screen){
 function sb_dashboard_widget(){
     $assigned=pages();
     $home=(int)($assigned['home']??0);
+    $jpeg_count=0;
+    if(current_user_can('upload_files')){
+        $attachments=wp_count_attachments('image/jpeg');
+        $jpeg_count=(int)($attachments->{'image/jpeg'}??0);
+    }
     $links=[
         'photos'=>sb_i('Fotos auswählen und sortieren','Choose and sort photos'),
         'series'=>sb_i('Serien verwalten','Manage series'),
@@ -38,15 +43,21 @@ function sb_dashboard_widget(){
         <img src="<?php echo esc_url(sb_logo_url()); ?>" width="64" height="64" alt="">
         <div>
             <h3><?php echo esc_html(sb_i('Portfolio-Startseite','Portfolio homepage')); ?></h3>
+            <p class="sb-dashboard-version"><?php echo esc_html(sprintf(sb_i('Installierte Version %s','Installed version %s'),sb_version())); ?></p>
             <?php if($home): sb_wizard_page_status($home); else: ?>
                 <p><?php echo esc_html(sb_i('Wähle im Einrichtungsassistenten eine Startseite für dein Portfolio.','Choose a portfolio homepage in the setup assistant.')); ?></p>
             <?php endif; ?>
         </div>
     </div>
-    <?php if($home): ?>
+    <?php if($home||$jpeg_count): ?>
         <dl class="sb-dashboard-metrics">
+            <?php if($home): ?>
             <div><dt><?php echo esc_html(sb_i('Fotos auf der Startseite','Homepage photos')); ?></dt><dd><?php echo esc_html(number_format_i18n(count(gallery_ids('home')))); ?></dd></div>
             <div><dt><?php echo esc_html(sb_i('Veröffentlichte Serien','Published series')); ?></dt><dd><?php echo esc_html(number_format_i18n($published)); ?></dd></div>
+            <?php endif; ?>
+            <?php if($jpeg_count): ?>
+            <div><dt><?php echo esc_html(sb_i('JPEGs zur WebP-Optimierung','JPEGs to review for WebP')); ?></dt><dd><?php echo esc_html(number_format_i18n($jpeg_count)); ?></dd></div>
+            <?php endif; ?>
         </dl>
     <?php endif; ?>
     <?php if($drafts): ?>
@@ -57,11 +68,14 @@ function sb_dashboard_widget(){
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
-    <?php if($home): ?>
+    <?php if($home||$jpeg_count): ?>
         <div class="sb-dashboard-actions">
-            <?php foreach($links as $tab=>$label): ?>
+            <?php foreach($home?$links:[] as $tab=>$label): ?>
                 <a class="button<?php echo $tab==='photos'?' button-primary':''; ?>" href="<?php echo esc_url(admin_url('admin.php?page=ps-studio#'.$tab)); ?>"><?php echo esc_html($label); ?></a>
             <?php endforeach; ?>
+            <?php if($jpeg_count&&wp_image_editor_supports(['mime_type'=>'image/webp'])): ?>
+                <a class="button" href="<?php echo esc_url(admin_url('admin.php?page=ps-studio&jpeg_scan=1#optimize')); ?>"><?php echo esc_html(sb_i('Jetzt optimieren','Optimize now')); ?></a>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
     <?php if(!sb_setup_ready()): ?>
