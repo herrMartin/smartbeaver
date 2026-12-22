@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.0.49
+
+- Die eingestellte Website-Breite gilt für Kopfzeile, Texte, Galerien und Galeriebedienung. Alle beginnen am gemeinsamen Seitenrahmen.
+- Ein eigener Platz für die Social-Media-Icons hält den Abstand der Menüpunkte stabil. Auf dunklen Menüflächen erscheinen die Icons hell.
+- SmartBeaver zeigt das zusätzliche Menü mit seinen Unterpunkten an und aktualisiert die Übersicht nach Änderungen im eingebetteten Editor.
+
 ## 2.0.48
 
 - Das zusätzliche WordPress-Menü übernimmt Unterpunkte als Dropdowns im Stil des Serienmenüs. Derselbe Menüeditor lässt sich auch direkt in SmartBeaver öffnen.

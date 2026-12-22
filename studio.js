@@ -142,22 +142,6 @@ function observeLayout(update){
  });
 }
 if(!nav.querySelector('a'))menu.hidden=nav.hidden=true;
-// Right-aligned menus share the CSS inset. The edge of a centred menu depends
-// on its labels and font, independently of the content below it.
-if(!site.classList.contains('is-home')&&nav.dataset.align==='center'&&!nav.hidden){
- const header=q('.hs-top');
- const alignMenu=()=>{
-  if(small.matches||!nav.offsetWidth){site.style.removeProperty('--sb-menu-end');return}
-  const end=nav.getBoundingClientRect().right-header.getBoundingClientRect().left;
-  site.style.setProperty('--sb-menu-end',end+'px');
- };
- if(window.ResizeObserver){
-  const watch=observeLayout(alignMenu);
-  watch.observe(header,{box:'border-box'});
-  watch.observe(nav);
- }else window.addEventListener('resize',alignMenu);
- alignMenu();
-}
 function setupDropdown(details){
  const box=details.querySelector('div');
  const summary=details.querySelector('summary');
@@ -267,31 +251,6 @@ dialog.addEventListener('close',()=>{
  stopPhotoFade();
 });
 less.addEventListener('change',()=>{if(less.matches)stopPhotoFade()});
-if(site.classList.contains('is-series')&&shots.length){
- // Column balancing can leave whole columns empty. Offsets exclude the
- // visual translation, so repeated measurements do not shift the gallery.
- const centreSeries=()=>{
-  let inset=0;
-  if(!small.matches){
-   const first=shots[0].offsetLeft;
-   let used=0;
-   for(const shot of shots)used=Math.max(used,Math.abs(shot.offsetLeft-first)+shot.offsetWidth);
-   const spare=gallery.clientWidth-used;
-   if(used&&spare>2)inset=spare/2;
-  }
-  const value=inset+'px';
-  if(site.style.getPropertyValue('--sb-centre')!==value)site.style.setProperty('--sb-centre',value);
- };
- if(window.ResizeObserver){
-  const observer=observeLayout(centreSeries);
-  observer.observe(gallery);
-  observer.observe(shots[0]);
- }else{
-  window.addEventListener('resize',centreSeries);
-  gallery.addEventListener('load',centreSeries,true);
- }
- centreSeries();
-}
 all('.hs-main a:not(.hs-shot,.sb-photo-link,.sb-front-photo-link),footer a').forEach(a=>{
  if(a.origin===location.origin && a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'') && !a.hash)a.setAttribute('aria-current','page');
 });

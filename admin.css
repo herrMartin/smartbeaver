@@ -658,3 +658,5 @@
 @media(max-width:480px){
  #sb-focus .sb-focus-label-fields{grid-template-columns:1fr}
 }
+.sb-menu-outline ul{padding-inline-start:1.6em;list-style:disc}
+.sb-menu-outline ul ul{margin-block:.35em;list-style:circle}

@@ -132,7 +132,15 @@ function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
     $css='#hs-site{--sb-head-limit:'.$limit.'px}';
     if($settings['menu_style']!=='custom')return $css;
-    return $css.'#hs-site #hs-nav{'.sb_nav_surface_properties($settings).'}';
+    $paper=sanitize_hex_color($settings['menu_paper'])?:'#ffffff';
+    if(strlen($paper)===4)$paper=preg_replace('/[0-9a-f]/i','$0$0',$paper);
+    $rgb=sscanf($paper,'#%02x%02x%02x');
+    $linear=array_map(static function($component){
+        $v=$component/255;
+        return $v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4;
+    },$rgb);
+    $icon_ink=$linear[0]*.2126+$linear[1]*.7152+$linear[2]*.0722>.179?'#000':'#fff';
+    return $css.'#hs-site #hs-nav{'.sb_nav_surface_properties($settings).'--sb-icon-ink:'.$icon_ink.'}';
 }
 function sb_nav_surface_properties($settings){
     $css='';
@@ -414,7 +422,7 @@ function sb_link_panel(){
     <div class="sb-menu-stage"><div class="hs-menu-preview" aria-live="polite"></div></div>
     <div class="sb-sub-sample"></div>
     <fieldset class="sb-position">
-    <legend><?php echo esc_html(sb_i('Menüposition','Menu position')); ?></legend>
+    <legend><?php echo esc_html(sb_i('Website-Breite und Menüposition','Site width and menu position')); ?></legend>
     <div class="sb-tools">
     <label><?php echo esc_html(sb_i('Ausrichtung','Alignment')); ?> <select name="menu_align">
     <?php foreach(['center'=>sb_i('Mittig','Centered'),'right'=>sb_i('Rechts','Right')] as $key=>$title)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_align'],$key,false).'>'.esc_html($title).'</option>'; ?>
@@ -423,9 +431,9 @@ function sb_link_panel(){
     <button class="button" type="button" data-limit="<?php echo esc_attr($w); ?>"><?php echo esc_html($label).' · '.esc_html($w).' px'; ?></button>
     <?php endforeach; ?>
     </div>
-    <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Breite der Bedienelemente','Maximum control width')); ?>
+    <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Website-Breite','Maximum site width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
-    <p><?php echo esc_html(sb_i('Ab 701 px gilt die Breite für Logo und Menü auf allen SmartBeaver-Seiten sowie für Pfeile und Umschalter auf der Startseite. Bei rechter Ausrichtung steht das Menü mit Social-Icons am rechten Fensterrand.','From 701 px, this width applies to the logo and menu on all SmartBeaver pages and to the arrows and switch on the homepage. A right-aligned menu with social icons sits at the right edge of the viewport.')); ?></p>
+    <p><?php echo esc_html(sb_i('Die Breite gilt für Kopfzeile, Texte, Galerien und Startseiten-Bedienelemente auf allen SmartBeaver-Seiten. Das Menü richtet sich innerhalb dieser Breite aus.','This width applies to the header, text, galleries and homepage controls on all SmartBeaver pages. The menu aligns within that width.')); ?></p>
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
     <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">

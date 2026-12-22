@@ -54,7 +54,7 @@ function sb_render_additional_menu($wrap,$existing){
         $text=trim(wp_strip_all_tags($item->title));
         if(!$href||$href==='#'||$text==='')return '';
         $label=$top?$wrap($text):$text;
-        return '<a href="'.$href.'"'.($top?' data-label="'.esc_attr($label).'"':'').
+        return '<a href="'.$href.'" data-label="'.esc_attr($label).'"'.
             ($id&&$id===get_queried_object_id()?' aria-current="page"':'').'>'.esc_html($label).'</a>';
     };
     foreach($groups[0]??[] as $item){
@@ -78,6 +78,28 @@ function sb_render_additional_menu($wrap,$existing){
     }
 }
 
+function sb_additional_menu_outline($menu){
+    $groups=sb_additional_menu_groups($menu);
+    if(empty($groups[0]))return '';
+    $html='<ul>';
+    foreach($groups[0] as $parent){
+        $html.='<li>'.esc_html(wp_strip_all_tags($parent->title));
+        if(!empty($groups[$parent->ID])){
+            $html.='<ul>';
+            foreach($groups[$parent->ID] as $child)$html.='<li>'.esc_html(wp_strip_all_tags($child->title)).'</li>';
+            $html.='</ul>';
+        }
+        $html.='</li>';
+    }
+    return $html.'</ul>';
+}
+
+add_action('wp_ajax_sb_additional_menu_outline',static function(){
+    if(!current_user_can('manage_options'))wp_send_json_error(null,403);
+    check_ajax_referer('ps_navigation','nonce');
+    wp_send_json_success(['html'=>sb_additional_menu_outline(absint(sb_admin_query_text('menu')))]);
+});
+
 function sb_additional_menu_control(){
     $id=sb_additional_menu_id();
     $url=admin_url('nav-menus.php');
@@ -99,6 +121,10 @@ function sb_additional_menu_control(){
         'Das WordPress-Menü ergänzt das Hauptmenü. Die erste Ebene und ihre Unterpunkte werden übernommen. Verknüpfte Seiten verwenden das SmartBeaver-Layout.',
         'The WordPress menu extends the main menu with its first level and submenu items. Linked pages use the SmartBeaver layout.'
     )); ?></p>
+    <div id="sb-additional-menu-outline" class="sb-menu-outline" aria-live="polite">
+        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The outline escapes all titles.
+        echo sb_additional_menu_outline($id); ?>
+    </div>
     <?php if($id&&current_user_can('edit_theme_options')): ?>
     <details class="sb-additional-menu-editor">
         <summary><?php echo esc_html(sb_i('Menü hier bearbeiten','Edit menu here')); ?></summary>

@@ -147,7 +147,8 @@ add_action('admin_init',static function(){
 });
 
 add_action('wp_enqueue_scripts',static function(){
-    $role=role(get_queried_object_id());
+    if(!is_user_logged_in())return;
+    $role=sb_portfolio_role(get_queried_object_id());
     if(!sb_social_profiles('footer')&&!($role&&sb_social_profiles('menu'))&&!($role==='contact'&&sb_social_profiles('contact')))return;
     $handle=BASE.'-social';
     wp_enqueue_style($handle,plugins_url('social-profiles.css',__FILE__),[],sb_version());
