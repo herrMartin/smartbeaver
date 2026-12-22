@@ -195,6 +195,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '2.0.39'=>sb_i('Öffentliche Portfolio-Seiten laden mit weniger Aufwand für die Template-Suche. Kleine WebP-Varianten des Logos verkürzen den Download im Header.','Public portfolio pages do less template lookup work. Responsive WebP logo variants reduce header downloads.'),
         '1.18.0'=>sb_i('Schnellstart für leere Websites mit 12 Beispielbildern, drei Beiträgen, News, About, Kontaktformular und Musterimpressum. Im Ausschnitt-Dialog direkt weiterblättern und Fotos zur Startseite hinzufügen.','Starter portfolio for empty sites with 12 sample images, three posts, News, About, contact form and placeholder legal notice. Save and step through crops or add photos to the homepage.'),
         '1.17.3'=>sb_i('Direktlinks am Biber-Symbol, schnellere WebP-Umwandlung und einzeln löschbare JPEG-Sicherungen. Einträge im Papierkorb bleiben ausgeblendet.','Toolbar shortcuts, faster WebP conversion and individual JPEG backup deletion. Studio hides trashed content.'),
         '1.17.2'=>sb_i('Das Biber-Symbol oben in der WordPress-Werkzeugleiste öffnet SmartBeaver direkt.','Click the beaver icon in the WordPress toolbar to open SmartBeaver.'),

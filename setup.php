@@ -1,6 +1,7 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/header-logo.php';
 function configuration(){
     return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'logo_width'=>96,'logo_show_name'=>false,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
 }
@@ -356,6 +357,9 @@ add_action('admin_post_ps_setup',static function(){
         update_option('ps_layout',$layout,false);
     }
     update_option('ps_configuration',array_replace($config,['pages'=>$map,'email'=>$email,'logo'=>$logo,'invert'=>isset($_POST['invert']),'shop_position'=>$shop_position]),false);
+    if ($logo === (int)$config['logo']) {
+        sb_prepare_header_logo();
+    }
     if(($map['privacy']??0)!==($config['pages']['privacy']??0)&&current_user_can('manage_privacy_options')){
         update_option('wp_page_for_privacy_policy',(int)($map['privacy']??0));
     }

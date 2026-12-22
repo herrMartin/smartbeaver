@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.39
+
+- Öffentliche SmartBeaver-Startseiten und Serien in Block-Themes überspringen die Suche nach Block-Templates, wenn SmartBeaver das Portfolio-Template übernimmt.
+- Der Header bietet das Logo als WebP in 160 und 320 Pixeln an. Beim ersten Administrationsaufruf nach dem Update erzeugt SmartBeaver die Varianten für das vorhandene Logo. Beim Logowechsel entstehen sie beim Speichern.
+
 ## 2.0.38
 
 - Angemeldete Administratoren können auf der Startseite und in Seriengalerien „Mehr“ direkt am Foto öffnen. Das Menü führt zur Teilen-Vorschau und zum Bildausschnitt im Studio. Die öffentlichen Galerien behalten ihre bisherige Ansicht.
