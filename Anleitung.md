@@ -4,6 +4,30 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty 
 
 [Performance-Messungen und Hinweise zur Optimierung (Englisch)](PERFORMANCE.md)
 
+[Screenshots der Einstellungen, des Crop-Tools und der Teilen-Vorschau (Englisch)](SETTINGS-SCREENSHOTS.md)
+
+## Welche Plugin-Aufgaben SmartBeaver übernimmt
+
+| Typische Aufgabe | In SmartBeaver |
+| --- | --- |
+| Galerien und Lightbox | Startseiten-Galerien, Fotoserien, responsive Layouts und Vollbildansicht |
+| Bildzuschnitt und Vorschauen | Fokuspunkt, sieben Formatvorschauen sowie Ansichten für Desktop, iPad und Handy |
+| Bildimport und WebP-Optimierung | Stapel-Uploads, Bildgrößen und Größenvergleich pro Bild und Import-Durchgang. Die Umwandlung nutzt die WebP-Unterstützung des Servers. |
+| Social-Media-Icons und Teilen | Profillinks und eine Teilen-Vorschau mit bearbeitbarem Text für angemeldete Admins |
+| Einfaches Kontaktformular und Spam-Schutz | Integriertes Formular auf der Kontaktseite. Für optionalen Spam-Schutz wird ein Cloudflare-Turnstile-Widget eingebunden. |
+| Einbindung von Statistikdiensten | Umami, Matomo oder Google Analytics 4 mit Statistik-Einstellungen für Besucher. Die Auswertung läuft beim gewählten Anbieter. |
+| Seiten und Beiträge umwandeln | Vorschau und Umwandlung zwischen WordPress-Seiten und -Beiträgen |
+
+Für den Seiten-Cache bindet SmartBeaver **WP Super Cache** ein. Formulare aus **GenerateBlocks Pro** lassen sich ebenfalls zuordnen.
+
+### Spam-Schutz
+
+**Turnstile wird nur geladen, wenn SmartBeaver auf der zugeordneten Kontaktseite sein eigenes Formular anzeigt.** Die Cloudflare-Anfragen bleiben auf diese Seite begrenzt. Das Formular prüft zusätzlich ein verstecktes Bot-Feld und begrenzt zu schnelle Folgeanfragen. Vor dem E-Mail-Versand validiert der Server das Token und prüft Formularaktion und Website-Hostname. Bei Cloudflares Managed-Widget erscheint bei Bedarf ein Kontrollkästchen. GenerateBlocks-Pro-Formulare verwenden ihre eigenen Turnstile-Einstellungen. [Screenshot der Spam-Schutz-Einstellungen](SETTINGS-SCREENSHOTS.md#spam-protection) · [Cloudflare-Dokumentation](https://developers.cloudflare.com/turnstile/concepts/widget/)
+
+### Analytics
+
+Umami, Matomo oder Google Analytics 4 lassen sich auf das Portfolio beschränken oder für die gesamte Website aktivieren. SmartBeaver lädt den gewählten Anbieter erst nach Zustimmung. Besucher können die Zustimmung über die Dateneinstellungen im Fußbereich widerrufen. Angemeldete WordPress-Nutzer und Vorschauen sind vom SmartBeaver-Tracking ausgenommen. [Screenshots der Analytics-Einstellungen und der Besucherauswahl](SETTINGS-SCREENSHOTS.md#analytics)
+
 ## SmartBeaver in der Live-Demo
 
 SmartBeaver ist ein WordPress-Plugin für Fotografie-Portfolios. Gestalte deine Startseite, ordne Bilder zu Serien und prüfe das Ergebnis für Desktop, Tablet und Handy direkt im Studio. [Live-Demo öffnen](https://mpp-service.de/).

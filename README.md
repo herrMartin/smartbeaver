@@ -4,7 +4,21 @@
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
-[Performance benchmarks and optimization guide](PERFORMANCE.md)
+[Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
+
+## What SmartBeaver can replace
+
+| Typical plugin task | What SmartBeaver provides |
+| --- | --- |
+| Portfolio galleries and lightboxes | Homepage galleries, photo series, responsive layouts and a full-screen viewer. |
+| Thumbnail and crop previews | Focal-point editing with seven format previews and layouts for desktop, iPad and phone. |
+| Image imports, WebP conversion and media resizing | Batch import, color-managed conversion, configured image sizes and before-and-after file sizes for uploads and batches. Conversion uses the WebP support available on the server. |
+| Social profile icons and sharing assistance | Profile links in the menu, footer and contact page, plus an admin-only photo sharing preview with editable text. |
+| Basic contact forms and form spam protection | A built-in form for the assigned contact page. Optional spam protection uses a Cloudflare Turnstile widget. |
+| Analytics script integration | Setup for Umami, Matomo or Google Analytics 4 and visitor controls for enabling or withdrawing analytics. Reporting comes from the configured provider. |
+| Page and post conversion | A preview and conversion workflow for changing between WordPress pages and posts. |
+
+SmartBeaver’s cache screen configures **WP Super Cache** when that plugin is installed. It can also bind forms from **GenerateBlocks Pro**.
 
 ## See SmartBeaver in action
 
