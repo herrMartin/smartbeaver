@@ -180,6 +180,22 @@ function sb_import_optimize_upload($upload,&$original,&$note,&$protected,$height
     }
 }
 
+function sb_import_size_summary($input,$output){
+    $unknown=sb_i('unbekannt','unavailable');
+    $before=$input>0?size_format($input,2):$unknown;
+    $after=$output>0?size_format($output,2):$unknown;
+    if($input<=0||$output<=0){
+        $change=sb_i('Änderung unbekannt','Change unavailable');
+    }elseif($input===$output){
+        $change=sb_i('0 % Änderung','0% change');
+    }else{
+        $percent=abs($input-$output)*100/$input;
+        $number=$percent<0.1?'< '.number_format_i18n(0.1,1):number_format_i18n($percent,1);
+        $change=sprintf($output<$input?sb_i('%s %% kleiner','%s%% smaller'):sb_i('%s %% größer','%s%% larger'),$number);
+    }
+    return sprintf(sb_i('Vorher: %1$s · Nachher: %2$s · %3$s','Before: %1$s · After: %2$s · %3$s'),$before,$after,$change);
+}
+
 function sb_import_upload($height,$quality,$effort){
     require_once ABSPATH.'wp-admin/includes/file.php';
     require_once ABSPATH.'wp-admin/includes/media.php';
@@ -188,8 +204,11 @@ function sb_import_upload($height,$quality,$effort){
     $original='';
     $note='';
     $protected='';
-    $prepare=static function($upload,$context)use(&$original,&$note,&$protected,$height,$quality,$effort){
-        return $context==='upload'?sb_import_optimize_upload($upload,$original,$note,$protected,$height,$quality,$effort):$upload;
+    $input_size=0;
+    $prepare=static function($upload,$context)use(&$original,&$note,&$protected,&$input_size,$height,$quality,$effort){
+        if($context!=='upload')return $upload;
+        $input_size=wp_filesize($upload['file']);
+        return sb_import_optimize_upload($upload,$original,$note,$protected,$height,$quality,$effort);
     };
     $size_limit=static function($threshold)use(&$original){
         return $original!==''?false:$threshold;
@@ -234,7 +253,10 @@ function sb_import_upload($height,$quality,$effort){
             $note=sb_i('Importiert · keine kleinere Kopie erstellt','Imported · no smaller copy created');
         }
     }
-    return ['id'=>$id,'title'=>get_the_title($id)?:'#'.$id,'thumb'=>wp_get_attachment_image_url($id,'thumbnail')?:'','note'=>$note];
+    $file=get_attached_file($id,true);
+    $output_size=($file?wp_filesize($file):0)?: (int)($meta['filesize']??0);
+    return ['id'=>$id,'title'=>get_the_title($id)?:'#'.$id,'thumb'=>wp_get_attachment_image_url($id,'thumbnail')?:'',
+        'note'=>$note,'sizes'=>sb_import_size_summary($input_size,$output_size)];
 }
 
 function sb_import_content_images($blocks){

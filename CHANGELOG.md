@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.43
+
+- Der Bilderimport zeigt pro Upload die Dateigröße vor und nach dem Import und die prozentuale Größenänderung an.
+
 ## 2.0.42
 
 - Der Bildimport bietet WebP-Höhe, Qualität, Imagick-Kodieraufwand und automatische oder feste parallele Uploads.

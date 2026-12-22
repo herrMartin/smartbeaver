@@ -201,10 +201,11 @@
         }
         const text = document.createElement('span');
         text.textContent = item.title;
-        if (item.note) {
-            const note = document.createElement('small');
-            note.textContent = item.note;
-            text.append(note);
+        for (const detail of [item.note, item.sizes]) {
+            if (!detail) continue;
+            const line = document.createElement('small');
+            line.textContent = detail;
+            text.append(line);
         }
         label.append(text);
         row.append(label);
