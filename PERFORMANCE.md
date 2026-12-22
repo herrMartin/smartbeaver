@@ -4,6 +4,22 @@
 
 The SmartBeaver 2.0.45 portfolio homepage uses **20.9 KB of gzipped SmartBeaver CSS and JavaScript**. Its own code weighs the same with Ipsum and Twenty Twenty-Five. With WordPress and theme assets included, **Twenty Twenty-Five is 1.1 KB smaller** than Ipsum with SmartBeaver enabled.
 
+## Mobile LCP on the live homepage
+
+After updating the [SmartBeaver live homepage](https://mpp-service.de/) from **2.0.43 to 2.0.46**, its median mobile Largest Contentful Paint (LCP) fell from **2.18 s to 1.68 s**, a reduction of **0.50 s (23%)**. The first gallery photo was the LCP element in all ten runs.
+
+![SmartBeaver logo and bar chart. Mobile LCP fell from 2.18 to 1.68 seconds. First photo load time fell from 1.84 to 1.32 seconds.](assets/performance-mobile-lcp.png)
+
+| Mobile live homepage | 2.0.43 | 2.0.46 |
+| --- | ---: | ---: |
+| Median LCP | 2.18 s | **1.68 s** |
+| LCP range | 2.16–2.23 s | 1.63–2.05 s |
+| Median first gallery photo load time | 1.84 s | **1.32 s** |
+
+Both versions loaded the same 25 KB WebP as the first photo. In the mobile Table and Offset layouts, SmartBeaver 2.0.46 requests four gallery photos immediately. The browser schedules the remaining photos after layout, so fewer downloads compete for bandwidth at the start.
+
+We ran five anonymous Chrome 159 navigations per version with a fresh browser profile each time, a 390 × 844 CSS-pixel viewport at 2.75× pixel density, 4× CPU slowdown, 1.6 Mbit/s download and 150 ms of emulated network latency. The live homepage gallery contained 17 photos. LCP measures from navigation to paint. Photo load time covers the resource request through download completion. These live-site lab results describe the version upgrade under the tested conditions. The [120-photo local desktop test](#homepage-timing-with-120-photos) uses a separate setup. [LCP measurement guide](https://web.dev/articles/optimize-lcp)
+
 ## Ipsum and Twenty Twenty-Five
 
 Each run uses the same WordPress installation, homepage and six photos. The theme’s default template displays a standard WordPress gallery when SmartBeaver is disabled. With SmartBeaver enabled, its portfolio template displays the same photos with its own gallery, navigation and full-screen viewer.
