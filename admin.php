@@ -36,6 +36,7 @@ add_action('admin_menu',static function(){
         wp_enqueue_script(BASE.'-social-admin',plugins_url('social-profiles-admin.js',__FILE__),[],sb_version(),true);
         wp_enqueue_script(BASE.'-frames',plugins_url('studio.js',__FILE__),[],sb_version(),true);
         wp_enqueue_script(BASE.'-manager',plugins_url('manager.js',__FILE__),['ps-design',BASE.'-frames'],sb_version(),true);
+        if(current_user_can('manage_options'))sb_enqueue_share_preview();
         wp_enqueue_script(BASE.'-webp',plugins_url('webp.js',__FILE__),['jquery'],sb_version(),true);
         wp_enqueue_style(BASE.'-admin',plugins_url('admin.css',__FILE__),[],sb_version());
         wp_enqueue_script('ps-optimize',plugins_url('optimization.js',__FILE__),['jquery'],sb_version(),true);
@@ -217,19 +218,22 @@ add_filter('attachment_fields_to_edit',static function($fields,$post){
     }
     return $fields;
 },10,2);
-add_filter('attachment_fields_to_save',static function($post,$attachment){
-    $id=(int)$post['ID'];
-    if (!current_user_can('edit_post',$id) || !wp_attachment_is_image($id)) return $post;
+function sb_update_attachment_labels($id,$labels){
     $changed=false;
     foreach (['ps_series_label','ps_model_label'] as $field) {
-        if (!isset($attachment[$field]) || !is_string($attachment[$field])) continue;
-        $value=sanitize_text_field(wp_unslash($attachment[$field]));
+        if (!isset($labels[$field]) || !is_string($labels[$field])) continue;
+        $value=sanitize_text_field($labels[$field]);
         if ($value===get_post_meta($id,'_'.$field,true)) continue;
         $changed=true;
         if ($value==='') delete_post_meta($id,'_'.$field);
         else update_post_meta($id,'_'.$field,wp_slash($value));
     }
-    if ($changed) sb_clear_cache();
+    return $changed;
+}
+add_filter('attachment_fields_to_save',static function($post,$attachment){
+    $id=(int)$post['ID'];
+    if (!current_user_can('edit_post',$id) || !wp_attachment_is_image($id)) return $post;
+    if (sb_update_attachment_labels($id,wp_unslash($attachment))) sb_clear_cache();
     return $post;
 },10,2);
 add_action('admin_post_ps_navigation',static function(){

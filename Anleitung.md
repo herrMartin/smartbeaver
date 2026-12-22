@@ -44,6 +44,12 @@ Unter **Portfolio → Galerien & Reihenfolge** fügst du Fotos hinzu und bringst
 
 Setze den Fokuspunkt auf dein Hauptmotiv und vergleiche die Zuschnitte für verschiedene Ansichten. Die Originaldatei bleibt erhalten und ist im Vollbild vollständig zu sehen.
 
+### Beiträge für soziale Netzwerke vorbereiten
+
+Melde dich als WordPress-Administrator an. Auf der Startseite und auf Serienseiten öffnet **Mehr → Teilen** am Foto die Vorschau in den Farben der Website. Wähle das Einzelbild oder eine veröffentlichte Galerie als Ziel, bearbeite den Beitragsvorschlag und kopiere Text oder Link. Die Netzwerke stammen aus **Website → Social-Media-Profile**. Du kannst das Foto für den Upload im Netzwerk speichern.
+
+Mit **Mehr → Bildausschnitt** öffnest du dasselbe Foto im Studio und bearbeitest dort Fokuspunkt, Modellname und Serienname. Das Menü ist nur in der angemeldeten Admin-Ansicht verfügbar.
+
 ### Handy-Ansicht im Studio prüfen
 
 ![Handy-Vorschau mit frei angeordneten Fotos und Reglern für das mobile Layout.](assets/screenshot-7.jpg)
@@ -76,7 +82,7 @@ Auf einer leeren Website öffnest du **Einrichtung**, setzt den Bestätigungshak
 
 ## Fotos im Ausschnitt-Dialog durchgehen
 
-Die Pfeile **←** und **→** speichern den geänderten Fokuspunkt und wechseln in der aktuellen Reihenfolge zum vorigen oder nächsten ausgewählten Foto. Bei aktivem Schieberegler verstellen die Pfeiltasten den Wert. **Zur Startseite hinzufügen** speichert nur diese eine Ergänzung sofort. Andere Änderungen an den Galerien speicherst du wie gewohnt separat.
+Die Pfeile **←** und **→** speichern den Fokuspunkt sowie Modell- und Serienname und wechseln in der aktuellen Reihenfolge zum vorigen oder nächsten ausgewählten Foto. Bei aktivem Schieberegler verstellen die Pfeiltasten den Wert. **Zur Startseite hinzufügen** speichert nur diese eine Ergänzung sofort. Andere Änderungen an den Galerien speicherst du wie gewohnt separat.
 
 ## Installation und erste Schritte
 

@@ -86,7 +86,10 @@ jQuery(function(){
  const dialog=root.querySelector('#sb-focus'),photo=dialog.querySelector('.sb-original');
  const crops=dialog.querySelector('.sb-crops'),status=dialog.querySelector('[role=status]');
  const save=dialog.querySelector('[data-save-focus]'),[x,y]=dialog.querySelectorAll('input[type=range]');
- let id,sequence=0;
+ const labelPanel=dialog.querySelector('.sb-focus-labels');
+ const labelInputs=Array.from(labelPanel.querySelectorAll('[data-photo-label]'));
+ let id,sequence=0,savedLabels={};
+ const sharePreview=root.querySelector('#sb-share-preview');
  const original=photo.querySelector('img'),samples=dialog.querySelector('.sb-crop-samples');
  const devices=dialog.querySelector('.sb-devices'),dimensions=dialog.querySelector('.sb-dimensions');
  const rotate=dialog.querySelector('[data-rotate]');
@@ -191,7 +194,7 @@ jQuery(function(){
   busy=lock;
   dialog.setAttribute('aria-busy',String(lock));
   const inactive=lock||crops.hidden;
-  for(const control of [x,y,save,dialog.querySelector('[data-center]')])control.disabled=inactive;
+  for(const control of [x,y,save,dialog.querySelector('[data-center]'),...labelInputs])control.disabled=inactive;
   photo.inert=inactive;
   cancel.disabled=lock&&!crops.hidden;
   pager.hidden=queue.length<2;
@@ -236,6 +239,9 @@ jQuery(function(){
    original.src=image.src;
    [x.value,y.value]=data.point;
    point=x.value+','+y.value;
+   savedLabels=data.labels;
+   for(const input of labelInputs)input.value=savedLabels[input.dataset.photoLabel];
+   labelPanel.hidden=false;
    views=data.views;
    draw();renderViews();crops.hidden=false;
    status.textContent=args.gallery_revision?t('Die Vorschau enthält ungespeicherte Galerieänderungen.','Preview includes unsaved gallery changes.'):t('Der Fokuspunkt gilt für alle Zuschnitte. Original und Vollbild bleiben unverändert.','The focal point applies to all crops. The original and full-screen view stay unchanged.');
@@ -246,7 +252,7 @@ jQuery(function(){
  function openFocus(field){
   queue=fields(field.closest('.hs-set')).filter(item=>item===field||(item.checked&&item.closest('label').querySelector('img')));
   position=queue.indexOf(field);id=field.value;
-  crops.hidden=true;
+  crops.hidden=labelPanel.hidden=true;
   controls(true);
   dialog.showModal();
   dialog.scrollTop=0;
@@ -256,9 +262,20 @@ jQuery(function(){
   if(busy||crops.hidden||!queue[position+step])return;
   controls(true);
   try{
-   if(point!==x.value+','+y.value){
-    status.textContent=t('Speichere Fokuspunkt …','Saving focal point …');
-    await request(dialog,{mode:'save',id,x:x.value,y:y.value});
+   const changes={};
+   const pointChanged=point!==x.value+','+y.value;
+   if(pointChanged){changes.x=x.value;changes.y=y.value}
+   for(const input of labelInputs){
+    const field=input.dataset.photoLabel;
+    if(input.value!==savedLabels[field])changes['labels['+field+']']=input.value;
+   }
+   if(Object.keys(changes).length){
+    status.textContent=t('Speichere Änderungen …','Saving changes …');
+    const data=await request(dialog,{mode:'save',id,...changes});
+    savedLabels=data.labels;
+    for(const input of labelInputs)input.value=savedLabels[input.dataset.photoLabel];
+   }
+   if(pointChanged){
     point=x.value+','+y.value;
     for(const input of root.querySelectorAll('.hs-sort label input')){
      if(input.value!==id)continue;
@@ -268,7 +285,8 @@ jQuery(function(){
     }
    }
   }catch{
-   status.textContent=t('Fokuspunkt nicht gespeichert. Bitte erneut versuchen.','Focal point not saved. Please try again.');
+   status.textContent=t('Änderungen konnten nicht vollständig gespeichert werden. Bitte erneut versuchen.','Could not save all changes. Please try again.');
+   status.scrollIntoView({block:'nearest'});
    controls(false);return;
   }
   if(!step){controls(false);dialog.close();return}
@@ -298,7 +316,8 @@ jQuery(function(){
    galleryForm.dispatchEvent(new Event('sb-home-added'));
    status.textContent=t('Foto zur Startseite hinzugefügt.','Photo added to the homepage.');
    try{
-    views=(await request(dialog,previewArgs(id))).views;
+    const data=await request(dialog,previewArgs(id));
+    views=data.views;
     renderViews();
    }catch{status.textContent=t('Foto hinzugefügt. Vorschau konnte nicht aktualisiert werden.','Photo added. Could not refresh the preview.')}
   }catch{status.textContent=t('Startseite nicht gespeichert. Prüfe den Galeriestand und versuche es erneut.','Homepage not saved. Check the current galleries and try again.')}
@@ -431,7 +450,14 @@ jQuery(function(){
    }
    if(!img)continue;
    img.draggable=false;
-   tile.append(button);
+   const menu=document.createElement('details'),summary=document.createElement('summary'),actions=document.createElement('div');
+   menu.className='sb-photo-actions';
+   menu.name='sb-photo-actions';
+   summary.textContent=t('Mehr','More');
+   summary.setAttribute('aria-label',summary.textContent+' · '+name);
+   actions.append(button);
+   menu.append(summary,actions);
+   tile.append(menu);
    button.type='button';button.className='button-link sb-focus-btn';
    const caption=t('Ausschnitt','Crop');
    const icon=document.createElement('span');
@@ -439,13 +465,22 @@ jQuery(function(){
    button.append(icon,caption);
    button.title=label.dataset.focused==='1'?t('Fokuspunkt bearbeiten','Edit focal point'):t('Motiv markieren und Zuschnitte prüfen','Mark the subject and preview crops');
    button.setAttribute('aria-label',caption+' · '+name);
-   button.onclick=()=>openFocus(field);
+   button.onclick=()=>{menu.open=false;summary.focus();openFocus(field)};
+   if(sharePreview){
+    const share=document.createElement('button');
+    share.type='button';
+    share.className='button-link';
+    share.textContent=t('Teilen …','Share …');
+    share.setAttribute('aria-haspopup','dialog');
+    share.dataset.sbSharePhoto=field.value;
+    actions.append(share);
+   }
   }
  }
  for(const list of root.querySelectorAll('.hs-sort')){
   attach(list);
   // Bind after wrapping so jQuery UI never caches the inner label as a separate item.
-  jQuery(list).sortable({items:'> .sb-tile',cancel:'input,button,button *',distance:5});
+  jQuery(list).sortable({items:'> .sb-tile',cancel:'input,button,button *,summary',distance:5});
   new MutationObserver(()=>{
    if(!list.querySelector(':scope > label'))return;
    attach(list);if(home)refreshHome();
@@ -463,5 +498,16 @@ jQuery(function(){
   jQuery(root).on('sb-selection',()=>{for(const list of galleryForm.querySelectorAll('.hs-sort'))attach(list);refreshHome()});
   grid?.addEventListener('sb-grid-saved',()=>{readSizes();refreshHome()});
   readSizes();refreshHome();
+ }
+ const photoLink=new URLSearchParams(location.search);
+ const photoId=photoLink.get('sb_photo'),photoGallery=photoLink.get('sb_gallery');
+ if(photoId&&photoGallery&&location.hash==='#photos'){
+  const section=Array.from(root.querySelectorAll('.hs-set')).find(el=>el.dataset.gallery===photoGallery);
+  const field=section&&fields(section).find(input=>input.value===photoId&&input.closest('.sb-tile')?.querySelector('img'));
+  if(field)requestAnimationFrame(()=>{
+   const summary=field.closest('.sb-tile').querySelector('.sb-photo-actions summary');
+   summary.focus();
+   openFocus(field);
+  });
  }
 });

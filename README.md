@@ -46,6 +46,12 @@ In **Portfolio → Galleries & order**, add photos and drag them into order. Cho
 
 Drag the focus point onto the subject and compare how the photo appears in each layout and aspect ratio. SmartBeaver preserves the original image, including in the full-screen viewer.
 
+### Prepare a social post from a gallery photo
+
+Sign in as a WordPress administrator and choose **More → Share** on a photo on the public-facing homepage or a series page. The preview uses the site's colors and shows the selected photo. Choose the photo or a published gallery as the link destination, edit the suggested text, and copy it or open one of the networks configured under **Website → Social media profiles**. The browser can save the image for manual upload.
+
+**More → Crop** opens the same photo in Studio, where you can edit the focal point, model name and series name. The More menu is available only in the administrator's signed-in view.
+
 ### Preview the mobile layout
 
 ![The phone view in the Studio preview showing an overlapping light table and separate mobile layout controls.](assets/screenshot-7.jpg)
@@ -133,7 +139,7 @@ The checker requests [a signed manifest](https://github.com/herrMartin/smartbeav
 
 ## Move between crops
 
-In **Galleries & order**, open **Crop**. Use **←** and **→** to save changes to the focal point and move through the selected photos in gallery order. When a slider has focus, the arrow keys adjust that slider. **Add to homepage** saves that one addition immediately. Gallery reordering and other selections keep their own save controls.
+In **Galleries & order**, choose **More → Crop**. Use **←** and **→** to save changes to the focal point and names and move through the selected photos in gallery order. When a slider has focus, the arrow keys adjust that slider. **Add to homepage** saves that one addition immediately. Gallery reordering and other selections keep their own save controls.
 
 ## Optional integrations
 

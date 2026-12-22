@@ -323,6 +323,35 @@ function sb_focus_set($id,$x,$y){
     sb_clear_cache();
     return $point;
 }
+function sb_focus_labels($id){
+    return [
+        'ps_model_label'=>(string)get_post_meta($id,'_ps_model_label',true),
+        'ps_series_label'=>(string)get_post_meta($id,'_ps_series_label',true),
+    ];
+}
+function sb_focus_share_targets($id){
+    $photo=esc_url_raw(sb_full($id)?:'',['https','http']);
+    if($photo==='')return [];
+    $galleries=[];
+    foreach(pages() as $key=>$page){
+        if($key!=='home'&&!str_starts_with($key,'series-'))continue;
+        if(!$page||!in_array($id,array_map('intval',gallery_ids($key)),true)||role($page)!==$key)continue;
+        $post=get_post($page);
+        if(!$post||$post->post_status!=='publish'||$post->post_password!==''||!is_post_publicly_viewable($post))continue;
+        $url=esc_url_raw(get_permalink($post),['https','http']);
+        if($url==='')continue;
+        $galleries[]=[
+            'name'=>$key==='home'?sb_i('Startseite','Homepage'):sb_i('Galerie','Gallery').' · '.get_the_title($post),
+            'url'=>$url,'title'=>html_entity_decode(wp_strip_all_tags(get_the_title($post)),ENT_QUOTES,'UTF-8'),
+        ];
+    }
+    if(!$galleries)return [];
+    $targets=array_merge([['name'=>sb_i('Dieses Foto','This photo'),'url'=>$photo,'title'=>get_bloginfo('name')]],$galleries);
+    $profiles=get_option('ps_social_profiles',[]);
+    foreach($targets as &$target)$target['links']=sb_studio_share_links($target['url'],$profiles);
+    unset($target);
+    return $targets;
+}
 function sb_focus_views($id,$selection=null){
     $views=[];
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
@@ -387,7 +416,18 @@ add_action('wp_ajax_ps_focus',static function(){
     $id=absint($_POST['id']??0);
     if(!$id||!current_user_can('manage_options')||!current_user_can('edit_post',$id)||!wp_attachment_is_image($id))wp_send_json_error(null,403);
     $mode=sb_post_text('mode');
-    if($mode==='save')wp_send_json_success(sb_focus_set($id,sb_post_text('x'),sb_post_text('y')));
+    if($mode==='share'){
+        wp_send_json_success(sb_focus_share_targets($id));
+    }
+    if($mode==='save'){
+        $labels=array_intersect_key(sb_post_array('labels'),sb_focus_labels($id));
+        foreach($labels as $value)sb_require(is_string($value));
+        if(isset($_POST['x'])||isset($_POST['y']))sb_focus_set($id,sb_post_text('x'),sb_post_text('y'));
+        if(sb_update_attachment_labels($id,$labels))sb_clear_cache();
+        $saved=sb_focus_labels($id);
+        foreach($labels as $field=>$value)sb_require($saved[$field]===sanitize_text_field($value));
+        wp_send_json_success(['labels'=>$saved]);
+    }
     if($mode==='add_home'){
         $added=sb_focus_add_home($id,sb_post_text('gallery_revision'));
         if(is_wp_error($added))wp_send_json_error(null,$added->get_error_code()==='stale'?409:400);
@@ -403,7 +443,10 @@ add_action('wp_ajax_ps_focus',static function(){
             if($enabled)$selection[$key]=[];
         }
     }
-    wp_send_json_success(['url'=>wp_get_attachment_image_url($id,'full'),'point'=>get_post_meta($id,'_ps_focus',true)?:[50,50],'views'=>sb_focus_views($id,$selection)]);
+    wp_send_json_success([
+        'url'=>wp_get_attachment_image_url($id,'full'),'point'=>get_post_meta($id,'_ps_focus',true)?:[50,50],
+        'views'=>sb_focus_views($id,$selection),'labels'=>sb_focus_labels($id),
+    ]);
 });
 function sb_manager_panel(){
     ?>
@@ -432,7 +475,17 @@ function sb_manager_panel(){
                 </div>
             </div>
         </div>
-        <p><?php echo esc_html(sb_i('Ziehe den Kreis auf dein Motiv. Beim Fotowechsel oder über „Fertig“ wird der Ausschnitt gespeichert. Unter „Formate“ vergleichst du fünf Zuschnitte.','Drag the circle onto your subject. Switching photos or selecting Done saves the crop. Compare five crops under Formats.')); ?></p>
+        <p><?php echo esc_html(sb_i('Ziehe den Kreis auf dein Motiv. Unter „Formate“ kannst du die Zuschnitte vergleichen. Beim Fotowechsel oder über „Fertig“ werden Ausschnitt und Namen gespeichert.','Drag the circle onto your subject. Compare crops under Formats. Switching photos or selecting Done saves the crop and names.')); ?></p>
+        <div class="sb-focus-labels" hidden>
+            <div class="sb-focus-label-fields">
+                <?php foreach(['ps_model_label'=>sb_i('Modellname','Model name'),'ps_series_label'=>sb_i('Serienname','Series name')] as $field=>$label): ?>
+                <label><?php echo esc_html($label); ?>
+                    <input type="text" data-photo-label="<?php echo esc_attr($field); ?>" aria-describedby="sb-focus-label-help">
+                </label>
+                <?php endforeach; ?>
+            </div>
+            <p class="description" id="sb-focus-label-help"><?php echo esc_html(sb_i('Verwende nur zur Veröffentlichung freigegebene Namen. Bei leerem Seriennamen wird der Galeriename verwendet.','Use only names approved for publication. If the series name is blank, the gallery name is used.')); ?></p>
+        </div>
         <div class="sb-crops" hidden>
             <div class="sb-original"><img alt="" draggable="false"><i></i></div>
             <div class="sb-preview-panel">
@@ -453,5 +506,6 @@ function sb_manager_panel(){
         <button type="button" class="button" data-close-focus><?php echo esc_html(sb_i('Abbrechen','Cancel')); ?></button>
         <button type="button" class="button button-primary" data-save-focus><?php echo esc_html(sb_i('Fertig','Done')); ?></button></div>
     </dialog>
+    <?php if(current_user_can('manage_options'))sb_focus_share_dialog(); ?>
     <?php
 }

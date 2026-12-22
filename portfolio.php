@@ -73,6 +73,7 @@ endforeach; ?>
     data-series-id="<?php echo absint(get_queried_object_id()); ?>"
     data-series-endpoint="<?php echo esc_url(rest_url('smartbeaver/v1/viewer-series')); ?>"
 <?php endif; ?>><img alt=""><button class="hs-close" aria-label="<?php echo sb_de()?'Schließen':'Close'; ?>">×</button><button data-slide="-1" aria-label="<?php echo sb_de()?'Zurück':'Previous'; ?>">←</button><button data-slide="1" aria-label="<?php echo sb_de()?'Weiter':'Next'; ?>">→</button><output aria-live="polite"></output></dialog>
-</div><?php wp_footer(); ?></body></html>
+</div><?php if(sb_front_photo_actions($smartbeaver_key))sb_focus_share_dialog(); ?>
+<?php wp_footer(); ?></body></html>
 <?php
 })();

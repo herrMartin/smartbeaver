@@ -245,6 +245,7 @@ sharing?.addEventListener('toggle',()=>{
 });
 document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});
 const gallery=q('.hs-gallery'),shots=all('.hs-gallery .hs-shot'),dialog=q('.hs-viewer');
+const photoLink=shot=>shot.querySelector('.sb-photo-link')||shot;
 const seriesOrder=JSON.parse(dialog.dataset.seriesOrder||'[]');
 const pageSeries=Number(dialog.dataset.seriesId);
 const seriesCatalog=new Map();
@@ -288,7 +289,7 @@ if(site.classList.contains('is-series')&&shots.length){
  }
  centreSeries();
 }
-all('.hs-main a:not(.hs-shot),footer a').forEach(a=>{
+all('.hs-main a:not(.hs-shot,.sb-photo-link,.sb-front-photo-link),footer a').forEach(a=>{
  if(a.origin===location.origin && a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'') && !a.hash)a.setAttribute('aria-current','page');
 });
 // Desktop and vertical light tables have independent, per-visit views.
@@ -317,7 +318,7 @@ function show(i){
   previous.before(next);
  }else img.replaceWith(next);
  img=next;
- const original=viewerGallery?shot.source:shot.dataset.full||shot.href,source=variants[match]||original;
+ const original=viewerGallery?shot.source:shot.dataset.full||photoLink(shot).href,source=variants[match]||original;
  // Show a cached, uncropped gallery image while the full resolution loads.
  const preview=thumb?.naturalWidth&&Math.abs(thumb.naturalWidth/thumb.naturalHeight-ratio)<.01?thumb.currentSrc:'';
  const reveal=()=>{
@@ -416,12 +417,15 @@ async function stepPhoto(direction){
  }
  if(!pending.signal.aborted&&dialog.open)show(target);
 }
-shots.forEach((a,i)=>a.onclick=e=>{
+shots.forEach((shot,i)=>{
+ const a=photoLink(shot);
+ a.onclick=e=>{
  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!a.hasAttribute('href'))return;
  e.preventDefault();
  viewerSeries=pageSeries;
  viewerGallery=null;
  show(i);
+ };
 });
 q('.hs-close').onclick=()=>dialog.close();
 // One change per wheel gesture, including the inertial tail on trackpads.
@@ -508,7 +512,7 @@ function syncOriginalSources(original){
   if(!ratio||!width||!height||Math.abs(width-height*ratio)<=Math.max(1,ratio))continue;
   croppedSources.set(image,{src:image.src,srcset:image.getAttribute('srcset')});
   image.removeAttribute('srcset');
-  image.src=shot.dataset.full||shot.href;
+  image.src=shot.dataset.full||photoLink(shot).href;
  }
 }
 function placeCleanGrid(columns,cropRatio,hasFormat,original){
@@ -938,7 +942,7 @@ function verticalTable(style,gap,tilt,density,cropRatio){
  gallery.style.aspectRatio='100 / '+height;
  frames.forEach(({x,y,w,angle},i)=>{
   Object.assign(shots[i].style,{left:x+'%',top:y/height*100+'%',width:w+'%',height:'auto',transform:'rotate('+angle+'deg)'});
-  shots[i].removeAttribute('tabindex');
+  photoLink(shots[i]).removeAttribute('tabindex');
  });
 }
 function clearPosition(a){
@@ -1103,7 +1107,7 @@ function arrange(animate=false,keepScroll=false){
  else if(art)exhibit(css,number,mobile,cropRatio);
  else if(prints)placePrints(factor,gap,tilt,cropRatio);
  else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8),cropRatio);
- else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);a.removeAttribute('tabindex')});
+ else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);photoLink(a).removeAttribute('tabindex')});
  else{
   const width=gallery.clientWidth,height=gallery.clientHeight;
   shots.forEach((a,i)=>{
@@ -1165,13 +1169,13 @@ if(actions&&shots.length){
  all('[data-move]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.move)));
  gallery.addEventListener('keydown',e=>{
   if(!site.classList.contains('hs-exhibition')||small.matches||dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(e.target.closest('.sb-front-photo-actions')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const i=shots.indexOf(e.target.closest('.hs-shot'));
   if(i<0)return;
   e.preventDefault();
   const to=i+(e.key==='ArrowRight'?1:-1);
   if(!shots[to])return;
-  shots[to].focus({preventScroll:true});
+  photoLink(shots[to]).focus({preventScroll:true});
   gallery.scrollTo({left:printStops[to],behavior:less.matches?'instant':'smooth'});
  });
  let scrollFrame=0;

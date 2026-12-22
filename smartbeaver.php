@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.35
+ * Version: 2.0.38
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -295,6 +295,7 @@ function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager){
     return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown):sb_grid_image($id,$attrs);
 }
 function gallery($key,$fallback,$page=null) {
+    $photo_actions=sb_front_photo_actions($key);
     $fields=caption_settings();
     $seriesLinks=[];
     $titles=caption_series($key,$seriesLinks);
@@ -342,7 +343,14 @@ function gallery($key,$fallback,$page=null) {
         }
         $href=$link_to_story?($seriesLinks[$id]??$stories[$id]??$src):$src;
         if($href!==$src)$hint.=' data-full="'.esc_url($src).'"';
-        $images.='<a class="hs-shot"'.$hint.' href="'.esc_url($href).'">'.$img.'</a>';
+        if($photo_actions&&current_user_can('edit_post',$id)){
+            ob_start();
+            sb_front_photo_menu($id,$key,$alt);
+            $actions=ob_get_clean();
+            $images.='<div class="hs-shot sb-admin-shot"'.$hint.'><a class="sb-photo-link" href="'.esc_url($href).'">'.$img.'</a>'.$actions.'</div>';
+        }else{
+            $images.='<a class="hs-shot"'.$hint.' href="'.esc_url($href).'">'.$img.'</a>';
+        }
     }
     if (!$settings && !$images && !isset(get_option('ps_photos',[])[$key])) return $fallback;
     return sb_mobile_priority_hint($cards,$grid).'<div class="hs-gallery">'.$images.'</div>';
@@ -402,6 +410,10 @@ add_filter('template_include',static function($file) {
     if (!is_singular(['page','post']) || post_password_required() || !$key) return $file;
     sb_enqueue_portfolio_styles($key==='home');
     wp_enqueue_script(BASE,sb_frontend_script('studio'),[],sb_version(),true);
+    if(sb_front_photo_actions($key)){
+        sb_skip_page_cache();
+        sb_enqueue_share_preview();
+    }
     return __DIR__.'/portfolio.php';
 },99);
 // The toolbar and Studio share the same order, translations and available tabs.

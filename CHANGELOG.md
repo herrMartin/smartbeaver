@@ -1,5 +1,18 @@
 # SmartBeaver · Portable
 
+## 2.0.38
+
+- Angemeldete Administratoren können auf der Startseite und in Seriengalerien „Mehr“ direkt am Foto öffnen. Das Menü führt zur Teilen-Vorschau und zum Bildausschnitt im Studio. Die öffentlichen Galerien behalten ihre bisherige Ansicht.
+
+## 2.0.37
+
+- Im Studio öffnet „Mehr“ an einer Fotokachel den Bildausschnitt oder die Teilen-Vorschau. Die Vorschau zeigt das ausgewählte Foto, übernimmt die Farben der Website und bietet einen bearbeitbaren Beitragsvorschlag.
+
+## 2.0.36
+
+- Im Bildausschnitt lassen sich Modellname und Serienname pro Foto bearbeiten. „Fertig“ und der Fotowechsel speichern die Änderungen.
+- Unter „Social-Media-Profile“ lässt sich das Teilen im Bildausschnitt aktivieren. Dort stehen das Foto und seine veröffentlichten Galerien für die eingerichteten Netzwerke zur Auswahl.
+
 ## 2.0.35
 
 - Die Vollbildansicht blättert über Seriengrenzen hinweg und springt von der letzten zur ersten Serie und zurück. Die Option ist standardmäßig aktiv und in den Galerielayouts abschaltbar.
