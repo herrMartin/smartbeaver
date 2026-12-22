@@ -4,6 +4,8 @@
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
+[Performance benchmarks and optimization guide](PERFORMANCE.md)
+
 ## See SmartBeaver in action
 
 SmartBeaver is a WordPress portfolio plugin for photographers. Create a gallery homepage, organize photographs into series, and preview your portfolio on desktop, tablet and phone. [Explore the live demo](https://mpp-service.de/).

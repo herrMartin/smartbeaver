@@ -2,6 +2,8 @@
 
 SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty Twenty-Five. Du brauchst WordPress, PHP ab 8.0 und die Berechtigung, Plugins zu installieren. GeneratePress und GenerateBlocks sind optional.
 
+[Performance-Messungen und Hinweise zur Optimierung (Englisch)](PERFORMANCE.md)
+
 ## SmartBeaver in der Live-Demo
 
 SmartBeaver ist ein WordPress-Plugin für Fotografie-Portfolios. Gestalte deine Startseite, ordne Bilder zu Serien und prüfe das Ergebnis für Desktop, Tablet und Handy direkt im Studio. [Live-Demo öffnen](https://mpp-service.de/).
