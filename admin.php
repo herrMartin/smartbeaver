@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/post-photos.php';
 require_once __DIR__.'/manager.php';
 require_once __DIR__.'/menu-sync.php';
+require_once __DIR__.'/additional-menu-editor.php';
 require_once __DIR__.'/starter.php';
 require_once __DIR__.'/setup-assistant.php';
 require_once __DIR__.'/dashboard.php';
@@ -329,6 +330,7 @@ function navigation_panel(){
     <?php if($group==='main')sb_additional_menu_control(); ?>
     <?php endforeach; sb_menu_review($targets); submit_button('Menü speichern'); ?>
     </form>
+    <?php sb_additional_menu_editor(); ?>
     <?php
 }
 function sb_pages_panel(){

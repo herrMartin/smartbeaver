@@ -658,5 +658,5 @@
 @media(max-width:480px){
  #sb-focus .sb-focus-label-fields{grid-template-columns:1fr}
 }
-.sb-menu-outline ul{padding-inline-start:1.6em;list-style:disc}
-.sb-menu-outline ul ul{margin-block:.35em;list-style:circle}
+#sb-extra-menu-editor .sb-extra-menu-add{margin-top:16px;padding:12px;border:1px solid #dcdcde}
+#sb-extra-menu-editor .sb-extra-menu-add label{display:inline-flex;align-items:center;gap:6px;margin:0 12px 8px 0}

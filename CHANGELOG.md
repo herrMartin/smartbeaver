@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.51
+
+- Weitere Hauptmenüpunkte und Untermenüs verwenden im Studio dieselben sortierbaren Zeilen wie „Serien“. Seiten, individuelle Links und neue Dropdowns lassen sich dort hinzufügen und werden im ausgewählten WordPress-Menü gespeichert.
+
 ## 2.0.50
 
 - Die Studiosprache folgt standardmäßig dem WordPress-Benutzerprofil. Deutsch und Englisch lassen sich pro Benutzer fest einstellen.

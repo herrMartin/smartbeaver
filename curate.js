@@ -17,13 +17,26 @@ jQuery(function($){
   }).catch(()=>{});
  }
  if(menuOutline&&additionalMenu)additionalMenu.addEventListener('change',refreshMenuOutline);
- document.querySelectorAll('.sb-additional-menu-editor').forEach(panel=>{
-  const frame=panel.querySelector('[data-menu-editor]');
-  frame.addEventListener('load',refreshMenuOutline);
-  panel.addEventListener('toggle',()=>{
-   if(panel.open&&!frame.hasAttribute('src'))frame.src=frame.dataset.menuEditor;
+ const extraEditor=document.getElementById('sb-extra-menu-editor');
+ if(extraEditor){
+  const extraGroups=$(extraEditor).find('[data-extra-order]');
+  function extraButtons(){
+   extraGroups.each(function(){
+    const rows=$(this).children();
+    rows.find('[data-extra-dir]').prop('disabled',false);
+    rows.first().find('[data-extra-dir=up]').prop('disabled',true);
+    rows.last().find('[data-extra-dir=down]').prop('disabled',true);
+   });
+  }
+  extraGroups.sortable({handle:'.dashicons',axis:'y',stop:extraButtons});
+  extraGroups.on('click','[data-extra-dir]',function(){
+   const row=$(this).closest('.hs-row');
+   if(this.dataset.extraDir==='up')row.prev().before(row);else row.next().after(row);
+   extraButtons();
+   (this.disabled?row.find('button:enabled')[0]:this)?.focus();
   });
- });
+  extraButtons();
+ }
  if(studio){
   // Read the native WordPress button outside our scoped styles.
   const probe=$('<button type="button" class="button button-primary" hidden>').appendTo(document.body);

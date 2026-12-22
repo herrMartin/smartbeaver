@@ -10,16 +10,17 @@ function sb_additional_menu_id(){
     return (int)get_option('ps_additional_menu',0);
 }
 
-function sb_additional_menu_items($menu=null){
+function sb_additional_menu_items($menu=null,$include_hidden=false){
     $menu??=sb_additional_menu_id();
     if(!$menu)return [];
-    return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item){
-        return $item->type==='custom'||($item->type==='post_type'&&$item->object==='page');
+    return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item)use($include_hidden){
+        return ($include_hidden||get_post_meta($item->ID,'_sb_menu_hidden',true)!=='1')
+            &&($item->type==='custom'||($item->type==='post_type'&&$item->object==='page'));
     });
 }
 
-function sb_additional_menu_groups($menu=null){
-    $items=sb_additional_menu_items($menu);
+function sb_additional_menu_groups($menu=null,$include_hidden=false){
+    $items=sb_additional_menu_items($menu,$include_hidden);
     $groups=[];
     foreach($items as $item)$groups[(int)$item->menu_item_parent][]=$item;
     return $groups;
@@ -121,17 +122,10 @@ function sb_additional_menu_control(){
         'Das WordPress-Menü ergänzt das Hauptmenü. Die erste Ebene und ihre Unterpunkte werden übernommen. Verknüpfte Seiten verwenden das SmartBeaver-Layout.',
         'The WordPress menu extends the main menu with its first level and submenu items. Linked pages use the SmartBeaver layout.'
     )); ?></p>
-    <div id="sb-additional-menu-outline" class="sb-menu-outline" aria-live="polite">
+    <div id="sb-additional-menu-outline" hidden>
         <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The outline escapes all titles.
         echo sb_additional_menu_outline($id); ?>
     </div>
-    <?php if($id&&current_user_can('edit_theme_options')): ?>
-    <details class="sb-additional-menu-editor">
-        <summary><?php echo esc_html(sb_i('Menü hier bearbeiten','Edit menu here')); ?></summary>
-        <p class="description"><?php echo esc_html(sb_i('Hier und in WordPress bearbeitest du dasselbe Menü. Änderungen werden im Menüeditor gespeichert.','This editor and WordPress use the same menu. Save changes in the menu editor.')); ?></p>
-        <iframe title="<?php echo esc_attr(sb_i('WordPress-Menüeditor','WordPress menu editor')); ?>" data-menu-editor="<?php echo esc_url($url); ?>" style="width:100%;height:75vh;min-height:500px;border:1px solid #c3c4c7"></iframe>
-    </details>
-    <?php endif; ?>
     <?php
 }
 
