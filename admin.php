@@ -276,13 +276,21 @@ add_action('admin_post_ps_navigation',static function(){
     sb_require(sb_sync_menu_drafts(),
         'Einige Inhalte konnten nicht auf Entwurf gesetzt werden. Bitte speichere das Menü erneut.',
         'Some content could not be moved to draft. Save the menu again to retry.');
+    $table_width=sb_home_table_width_change(sb_post_text('home_table_width'),sb_post_text('home_table_width_previous'));
+    if($table_width!==null){
+        update_option('ps_home_table_width',$table_width);
+        sb_require(sb_home_table_width()===$table_width,
+            'Die Leuchttischbreite konnte nicht gespeichert werden.','The Free Light Table width could not be saved.');
+    }
+    if(isset($_POST['menu_open_target']))sb_save_menu_targets($items,sb_post_array('menu_open_target'));
     sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&menu_saved=1#navigation'),
-        ['refresh'=>$keep_menu_only||$drafts_enabled]);
+        ['refresh'=>$keep_menu_only||$drafts_enabled,'home_table_width'=>sb_home_table_width()]);
 });
 function navigation_panel(){
     $names=get_option('ps_menu_names',[]);
     $targets=sb_menu_targets();
+    $open_targets=get_option('ps_menu_open_targets',[]);
     ?>
     <form method="post" id="hs-navigation" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <input type="hidden" name="action" value="ps_navigation"><?php wp_nonce_field('ps_navigation'); ?>
@@ -317,6 +325,7 @@ function navigation_panel(){
         <small hidden><?php echo esc_html(sb_i('Standard','Default').' · '.$label); ?></small>
         <?php $page=$targets['pages'][$key]??null; ?>
         <span class="sb-menu-target" data-page-title="<?php echo esc_attr($page['title']??''); ?>"><?php echo esc_html($key==='series'?sb_i('Öffnet das Untermenü · Keine eigene Seite','Opens the submenu · No page'):($page?sb_i('Seite','Page').' · '.sb_menu_summary($page):sb_i('Keine Seite verknüpft','No linked page'))); ?></span>
+        <?php if($key!=='series'&&$page)sb_menu_open_field('menu_open_target['.$group.']['.$key.']',$open_targets[$group][$key]??'_self',$context); ?>
         <?php if($page&&!empty($names[$group][$key])&&$page['title']!==$names[$group][$key]): ?>
         <button type="button" class="button-link" data-apply-name><?php echo esc_html(sb_i('Diesen Namen als Seitentitel übernehmen','Use this name as the page title')); ?></button>
         <?php endif; ?>

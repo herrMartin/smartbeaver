@@ -401,7 +401,16 @@ jQuery(function($){
      if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('application/json')){
       const result=await response.json();
       if(!result.success||result.data?.saved!==true)throw Error();
-      if(f.id==='hs-navigation'&&result.data.refresh)refresh=true;
+      if(f.id==='hs-navigation'){
+       if(result.data.refresh)refresh=true;
+       if(result.data.home_table_width){
+        for(const name of ['home_table_width','home_table_width_previous']){
+         const field=f.elements.namedItem(name);
+         if(field)field.value=result.data.home_table_width;
+         data.set(name,result.data.home_table_width);
+        }
+       }
+      }
       if(seriesTitle(f)&&result.data.revision){
        f.elements.namedItem('revision').value=result.data.revision;
        data.set('revision',result.data.revision);

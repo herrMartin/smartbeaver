@@ -124,13 +124,27 @@ function sb_nav_ranges(){
     ];
 }
 function sb_nav_defaults(){
-    $defaults=['menu_style'=>'auto','menu_wrap'=>'brackets','menu_align'=>'center','menu_limit'=>'1360','home_table_width'=>'site','menu_paper'=>'#ffffff','menu_text'=>'#191919','menu_rule'=>'#d6d5d1'];
+    $defaults=['menu_style'=>'auto','menu_wrap'=>'brackets','menu_align'=>'center','menu_limit'=>'1360','menu_paper'=>'#ffffff','menu_text'=>'#191919','menu_rule'=>'#d6d5d1'];
     foreach(sb_nav_ranges() as $key=>$range)$defaults[$key]=(string)$range[2];
     return $defaults;
 }
+function sb_migrate_home_table_width(){
+    if(get_option('ps_home_table_width',false)!==false)return;
+    // Version 2.0.53 stored this preference in the design's link settings.
+    $legacy=get_option('ps_links',[])['home_table_width']??'site';
+    add_option('ps_home_table_width',$legacy==='viewport'?'viewport':'site','',true);
+}
+add_action('init',__NAMESPACE__.'\sb_migrate_home_table_width',1);
+function sb_home_table_width(){
+    return get_option('ps_home_table_width','site')==='viewport'?'viewport':'site';
+}
+function sb_home_table_width_change($next,$previous){
+    $choices=['site','viewport'];
+    return $next!==$previous&&in_array($next,$choices,true)&&in_array($previous,$choices,true)?$next:null;
+}
 function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
-    $full_table=($settings['home_table_width']??'site')==='viewport';
+    $full_table=sb_home_table_width()==='viewport';
     $css='#hs-site{--sb-head-limit:'.$limit.'px;--sb-full-table:'.(int)$full_table.'}';
     if($settings['menu_style']!=='custom')return $css;
     $paper=sanitize_hex_color($settings['menu_paper'])?:'#ffffff';
@@ -171,7 +185,7 @@ function sb_layout_values($fields,$kind){
     }
     if($kind==='links'){
         // Keep placement when importing a design or submitting a tab from an older version.
-        $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true,'home_table_width'=>true]);
+        $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true]);
     }
     if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
         $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true,'grid_home_default_format'=>true]);
@@ -192,7 +206,6 @@ function sb_layout_values($fields,$kind){
                 'menu_style'=>in_array($value,['auto','custom'],true),
                 'menu_align'=>in_array($value,['center','right'],true),
                 'menu_limit'=>ctype_digit($value)&&(int)$value>=960&&(int)$value<=1920,
-                'home_table_width'=>in_array($value,['site','viewport'],true),
                 'menu_wrap'=>in_array($value,['plain','brackets'],true),
                 'mark_color','menu_paper','menu_text','menu_rule'=>preg_match('/^#[a-f0-9]{6}$/iD',$value),
                 default=>in_array($value,['none','line','bold','mark'],true)
@@ -419,6 +432,7 @@ function sb_grid_panel(){
 }
 function sb_link_panel(){
     $values=get_option('ps_links',[])+sb_links_default();
+    $home_table_width=sb_home_table_width();
     ?>
     <div id="sb-links">
     <div class="sb-menu-stage"><div class="hs-menu-preview" aria-live="polite"></div></div>
@@ -436,10 +450,11 @@ function sb_link_panel(){
     <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Website-Breite','Maximum site width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
     <p><?php echo esc_html(sb_i('Die Breite bestimmt den Rahmen für Kopfzeile, Menü, Inhalte und Startseiten-Bedienelemente.','This width sets the frame for the header, menu, content and homepage controls.')); ?></p>
+    <input type="hidden" name="home_table_width_previous" value="<?php echo esc_attr($home_table_width); ?>">
     <label><?php echo esc_html(sb_i('Startseite · Freier Leuchttisch am Desktop','Homepage · Free Light Table on desktop')); ?>
     <select name="home_table_width">
-        <option value="site" <?php selected($values['home_table_width'],'site'); ?>><?php echo esc_html(sb_i('Website-Breite','Site width')); ?></option>
-        <option value="viewport" <?php selected($values['home_table_width'],'viewport'); ?>><?php echo esc_html(sb_i('Bis zum Fensterrand','Full window width')); ?></option>
+        <option value="site" <?php selected($home_table_width,'site'); ?>><?php echo esc_html(sb_i('Website-Breite','Site width')); ?></option>
+        <option value="viewport" <?php selected($home_table_width,'viewport'); ?>><?php echo esc_html(sb_i('Bis zum Fensterrand','Full window width')); ?></option>
     </select></label>
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>

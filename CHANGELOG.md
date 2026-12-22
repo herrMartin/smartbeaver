@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.54
+
+- Preserve the homepage Free Light Table width when saving other navigation options, applying design presets or restoring design history. Older open tabs no longer reset it.
+- Choose whether each main menu or submenu link opens in the same tab or a new one. Additional WordPress menu items use WordPress's native link target.
+
 ## 2.0.53
 
 - Choose the site width or full window width for the homepage's desktop Free Light Table. The full-width collage scrolls continuously beneath the header. The menu, Clean Up grid and other pages use the site width.

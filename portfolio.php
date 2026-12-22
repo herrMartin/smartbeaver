@@ -37,8 +37,8 @@ $smartbeaver_wrap=static fn($name)=>$smartbeaver_appearance['menu_wrap']==='plai
 <nav id="hs-nav" data-align="<?php echo $smartbeaver_appearance['menu_align']==='right'?'right':'center'; ?>" data-surface="<?php echo $smartbeaver_appearance['menu_style']==='custom'?'custom':'auto'; ?>" aria-label="<?php echo sb_de()?'Hauptnavigation':'Main'; ?>">
 <?php foreach($smartbeaver_items as $smartbeaver_k):
     $smartbeaver_label=$smartbeaver_wrap(sb_menu_label('main',$smartbeaver_k));
-    if($smartbeaver_k!=='series') {link_to($smartbeaver_k,$smartbeaver_label,true);continue;}
-    if ($smartbeaver_series): ?><details class="sb-series-menu"><summary data-label="<?php echo esc_attr($smartbeaver_label); ?>"><?php echo esc_html($smartbeaver_label); ?></summary><div><?php foreach ($smartbeaver_series as $smartbeaver_child) link_to($smartbeaver_child,sb_menu_label('sub',$smartbeaver_child)); ?></div></details><?php endif;
+    if($smartbeaver_k!=='series') {link_to($smartbeaver_k,$smartbeaver_label,true,'main');continue;}
+    if ($smartbeaver_series): ?><details class="sb-series-menu"><summary data-label="<?php echo esc_attr($smartbeaver_label); ?>"><?php echo esc_html($smartbeaver_label); ?></summary><div><?php foreach ($smartbeaver_series as $smartbeaver_child) link_to($smartbeaver_child,sb_menu_label('sub',$smartbeaver_child),false,'sub'); ?></div></details><?php endif;
 endforeach; ?>
 <?php sb_render_additional_menu($smartbeaver_wrap,array_values(array_intersect_key(
     pages(),array_flip(array_merge($smartbeaver_items,in_array('series',$smartbeaver_items,true)?$smartbeaver_series:[]))

@@ -9,6 +9,33 @@ add_action('after_setup_theme',static function(){
 function sb_additional_menu_id(){
     return (int)get_option('ps_additional_menu',0);
 }
+function sb_menu_open_attributes($target){
+    return $target==='_blank'?' target="_blank" rel="noopener noreferrer"':' target="_self"';
+}
+
+function sb_menu_open_field($name,$target,$label){
+    ?>
+    <label><?php echo esc_html(sb_i('Öffnen in','Open in')); ?>
+    <select name="<?php echo esc_attr($name); ?>" aria-label="<?php echo esc_attr(sb_i('Öffnen in','Open in').' · '.$label); ?>">
+        <option value="_self" <?php selected($target!=='_blank'); ?>><?php echo esc_html(sb_i('Gleicher Tab','Same tab')); ?></option>
+        <option value="_blank" <?php selected($target,'_blank'); ?>><?php echo esc_html(sb_i('Neuer Tab','New tab')); ?></option>
+    </select></label>
+    <?php
+}
+
+function sb_save_menu_targets($layout,$posted){
+    $current=get_option('ps_menu_open_targets',[]);
+    $targets=[];
+    foreach($layout as $group=>$items){
+        foreach($items as $key=>$enabled){
+            if($key==='series')continue;
+            $target=$posted[$group][$key]??null;
+            if(!in_array($target,['_self','_blank'],true))$target=$current[$group][$key]??'_self';
+            if($target==='_blank')$targets[$group][$key]=$target;
+        }
+    }
+    update_option('ps_menu_open_targets',$targets,false);
+}
 
 function sb_additional_menu_items($menu=null,$include_hidden=false){
     $menu??=sb_additional_menu_id();
@@ -56,7 +83,7 @@ function sb_render_additional_menu($wrap,$existing){
         if(!$href||$href==='#'||$text==='')return '';
         $label=$top?$wrap($text):$text;
         return '<a href="'.$href.'" data-label="'.esc_attr($label).'"'.
-            ($id&&$id===get_queried_object_id()?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+            sb_menu_open_attributes($item->target).($id&&$id===get_queried_object_id()?' aria-current="page"':'').'>'.esc_html($label).'</a>';
     };
     foreach($groups[0]??[] as $item){
         if($item->type==='post_type'){

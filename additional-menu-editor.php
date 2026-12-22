@@ -14,7 +14,7 @@ function sb_extra_menu_rows($menu){
 
 function sb_extra_menu_revision($rows){
     return hash('sha256',serialize(array_map(static fn($item)=>[
-        $item->ID,$item->title,$item->url,$item->menu_item_parent,$item->menu_order,
+        $item->ID,$item->title,$item->url,$item->target,$item->menu_item_parent,$item->menu_order,
         get_post_meta($item->ID,'_sb_menu_hidden',true)
     ],$rows)));
 }
@@ -50,6 +50,7 @@ function sb_extra_menu_group($parent,$items,$parents,$groups){
                 <?php elseif($item->type==='post_type'): ?>
                     <span class="sb-menu-target"><?php echo esc_html(sb_i('Seite','Page').' · #'.(int)$item->object_id.' · '.wp_make_link_relative($item->url)); ?></span>
                 <?php endif; ?>
+                <?php if($item->type!=='custom'||$item->url!=='#')sb_menu_open_field('extra_target['.$id.']',$item->target,$label); ?>
                 <?php if(empty($groups[$id])&&count($parents)>($parent?0:1)): ?>
                     <label><?php echo esc_html(sb_i('Einordnen unter','Place under')); ?> <?php sb_extra_parent_select('extra_parent['.$id.']',$parents,$parent,$id); ?></label>
                 <?php endif; ?>
@@ -94,6 +95,7 @@ function sb_additional_menu_editor(){
             </select>
         </label>
         <label><?php echo esc_html(sb_i('Oder Linkadresse','Or link URL')); ?> <input type="url" name="extra_new_url" placeholder="https://"></label>
+        <?php sb_menu_open_field('extra_new_target','',sb_i('Neuer Menüpunkt','New menu item')); ?>
         <label><?php echo esc_html(sb_i('Einordnen unter','Place under')); ?> <?php sb_extra_parent_select('extra_new_parent',$parents); ?></label>
         <p class="description"><?php echo esc_html(sb_i('Nur einen Namen eingeben, um ein neues Dropdown anzulegen. Anschließend lassen sich Seiten und Links darunter einordnen.','Enter just a label to create a dropdown. Then add pages and links under it.')); ?></p>
         <button type="submit" class="button" name="extra_action" value="add"><?php echo esc_html(sb_i('Menüpunkt hinzufügen','Add menu item')); ?></button>
@@ -128,6 +130,7 @@ add_action('admin_post_ps_additional_menu_editor',static function(){
         sb_require($page||$title!=='','Bitte einen Namen eingeben.','Enter a label.');
         sb_require(!$parent||$page||$url!=='','Ein Dropdown kann nur im Hauptmenü stehen.','A dropdown must be in the main menu.');
         $url=$url!==''?sb_extra_menu_url($url):'#';
+        $target=($page||$url!=='#')&&sb_post_text('extra_new_target')==='_blank'?'_blank':'';
         if(!$menu){
             $base='SmartBeaver Website';
             $name=$base;
@@ -138,7 +141,7 @@ add_action('admin_post_ps_additional_menu_editor',static function(){
         }
         $item=wp_update_nav_menu_item($menu,0,[
             'menu-item-title'=>$title,'menu-item-type'=>$page?'post_type':'custom','menu-item-object'=>$page?'page':'custom',
-            'menu-item-object-id'=>$page,'menu-item-url'=>$page?'':$url,'menu-item-parent-id'=>$parent,'menu-item-status'=>'publish',
+            'menu-item-object-id'=>$page,'menu-item-url'=>$page?'':$url,'menu-item-parent-id'=>$parent,'menu-item-status'=>'publish','menu-item-target'=>$target,
         ]);
         sb_require(!is_wp_error($item)&&$item);
         sb_go('navigation');
@@ -147,6 +150,7 @@ add_action('admin_post_ps_additional_menu_editor',static function(){
     $posted=sb_post_array('extra_order');
     $titles=sb_post_array('extra_title');
     $urls=sb_post_array('extra_url');
+    $targets=sb_post_array('extra_target');
     $visible=sb_post_array('extra_visible');
     $parents=sb_post_array('extra_parent');
     $order=[];
@@ -168,8 +172,9 @@ add_action('admin_post_ps_additional_menu_editor',static function(){
         $title=wp_html_excerpt(sanitize_text_field($titles[$id]),80,'');
         sb_require($title!==''||$item->type==='post_type','Bitte einen Menünamen eingeben.','Enter a menu label.');
         $url=is_string($urls[$id]??null)&&$urls[$id]!==$item->url?sb_extra_menu_url($urls[$id]):$item->url;
+        $target=match($targets[$id]??null){'_blank'=>'_blank','_self'=>'',default=>$item->target};
         if(isset($visible[$id])&&(!$parent||isset($visible[$parent]))&&$item->type==='post_type')$page_ids[]=(int)$item->object_id;
-        $desired[$parent][$id]=[$title===$item->title?$item->post_title:$title,$url];
+        $desired[$parent][$id]=[$title===$item->title?$item->post_title:$title,$url,$target];
     }
     if(sb_menu_drafts_enabled()){
         $kept=array_merge($page_ids,sb_menu_public_ids(nav_layout(),0));
@@ -185,14 +190,14 @@ add_action('admin_post_ps_additional_menu_editor',static function(){
         $sequence[$id]=$data;
         foreach($desired[$id]??[] as $child=>$child_data)$sequence[$child]=$child_data;
     }
-    foreach($sequence as $id=>[$title,$url]){
+    foreach($sequence as $id=>[$title,$url,$target]){
         $item=$rows[$id];
         $position=array_shift($positions);
-        if($position!==(int)$item->menu_order||$order[$id] !== (int)$item->menu_item_parent||$title!==$item->post_title||$url!==$item->url){
+        if($position!==(int)$item->menu_order||$order[$id] !== (int)$item->menu_item_parent||$title!==$item->post_title||$url!==$item->url||$target!==$item->target){
             $result=wp_update_nav_menu_item($menu,$id,[
                 'menu-item-title'=>$title,'menu-item-type'=>$item->type,'menu-item-object'=>$item->object,'menu-item-object-id'=>$item->object_id,
                 'menu-item-url'=>$url,'menu-item-parent-id'=>$order[$id],'menu-item-position'=>$position,'menu-item-status'=>'publish',
-                'menu-item-target'=>$item->target,'menu-item-classes'=>implode(' ',$item->classes),
+                'menu-item-target'=>$target,'menu-item-classes'=>implode(' ',$item->classes),
                 'menu-item-attr-title'=>$item->attr_title,'menu-item-description'=>$item->description,'menu-item-xfn'=>$item->xfn,
             ]);
             sb_require(!is_wp_error($result)&&$result);
