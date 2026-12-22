@@ -124,13 +124,14 @@ function sb_nav_ranges(){
     ];
 }
 function sb_nav_defaults(){
-    $defaults=['menu_style'=>'auto','menu_wrap'=>'brackets','menu_align'=>'center','menu_limit'=>'1360','menu_paper'=>'#ffffff','menu_text'=>'#191919','menu_rule'=>'#d6d5d1'];
+    $defaults=['menu_style'=>'auto','menu_wrap'=>'brackets','menu_align'=>'center','menu_limit'=>'1360','home_table_width'=>'site','menu_paper'=>'#ffffff','menu_text'=>'#191919','menu_rule'=>'#d6d5d1'];
     foreach(sb_nav_ranges() as $key=>$range)$defaults[$key]=(string)$range[2];
     return $defaults;
 }
 function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
-    $css='#hs-site{--sb-head-limit:'.$limit.'px}';
+    $full_table=($settings['home_table_width']??'site')==='viewport';
+    $css='#hs-site{--sb-head-limit:'.$limit.'px;--sb-full-table:'.(int)$full_table.'}';
     if($settings['menu_style']!=='custom')return $css;
     $paper=sanitize_hex_color($settings['menu_paper'])?:'#ffffff';
     if(strlen($paper)===4)$paper=preg_replace('/[0-9a-f]/i','$0$0',$paper);
@@ -168,9 +169,9 @@ function sb_layout_values($fields,$kind){
         $fields+=array_intersect_key(get_option('ps_grid',[]),array_flip(['grid_home_phone','grid_home_density','grid_home_phonegap','grid_home_phonetilt',
             'grid_home_tablet','grid_home_tabletdensity','grid_home_tabletwidth','grid_home_tabletgap','grid_home_tablettilt']));
     }
-    if($kind==='links'&&(!isset($fields['menu_align'])||!isset($fields['menu_limit']))){
+    if($kind==='links'){
         // Keep placement when importing a design or submitting a tab from an older version.
-        $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true]);
+        $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true,'home_table_width'=>true]);
     }
     if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
         $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true,'grid_home_default_format'=>true]);
@@ -191,6 +192,7 @@ function sb_layout_values($fields,$kind){
                 'menu_style'=>in_array($value,['auto','custom'],true),
                 'menu_align'=>in_array($value,['center','right'],true),
                 'menu_limit'=>ctype_digit($value)&&(int)$value>=960&&(int)$value<=1920,
+                'home_table_width'=>in_array($value,['site','viewport'],true),
                 'menu_wrap'=>in_array($value,['plain','brackets'],true),
                 'mark_color','menu_paper','menu_text','menu_rule'=>preg_match('/^#[a-f0-9]{6}$/iD',$value),
                 default=>in_array($value,['none','line','bold','mark'],true)
@@ -433,7 +435,12 @@ function sb_link_panel(){
     </div>
     <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Website-Breite','Maximum site width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
-    <p><?php echo esc_html(sb_i('Die Breite gilt für Kopfzeile, Texte, Galerien und Startseiten-Bedienelemente auf allen SmartBeaver-Seiten. Das Menü richtet sich innerhalb dieser Breite aus.','This width applies to the header, text, galleries and homepage controls on all SmartBeaver pages. The menu aligns within that width.')); ?></p>
+    <p><?php echo esc_html(sb_i('Die Breite bestimmt den Rahmen für Kopfzeile, Menü, Inhalte und Startseiten-Bedienelemente.','This width sets the frame for the header, menu, content and homepage controls.')); ?></p>
+    <label><?php echo esc_html(sb_i('Startseite · Freier Leuchttisch am Desktop','Homepage · Free Light Table on desktop')); ?>
+    <select name="home_table_width">
+        <option value="site" <?php selected($values['home_table_width'],'site'); ?>><?php echo esc_html(sb_i('Website-Breite','Site width')); ?></option>
+        <option value="viewport" <?php selected($values['home_table_width'],'viewport'); ?>><?php echo esc_html(sb_i('Bis zum Fensterrand','Full window width')); ?></option>
+    </select></label>
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
     <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">

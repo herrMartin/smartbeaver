@@ -839,7 +839,7 @@ function exhibit(css,number,mobile,cropRatio){
 }
 function advance(direction){
  const behavior=less.matches?'instant':'smooth';
- if(freeWidth){
+ if(freeWidth&&!site.classList.contains('hs-full-table')){
   const page=direction>0?Math.floor((gallery.scrollLeft+2)/freeWidth)+1:
    Math.ceil((gallery.scrollLeft-2)/freeWidth)-1;
   gallery.scrollTo({left:page*freeWidth,behavior});
@@ -1081,7 +1081,12 @@ function arrange(animate=false,keepScroll=false){
   gallery.style.removeProperty('--mount');
  }
  const custom=!clean&&!mobile&&(currentStyle==='offset'||line);
- const prints=!mobile&&!clean&&currentStyle==='table'&&tabletTable(gallery.clientWidth,tabletInput.matches);
+ const freeTable=!mobile&&!clean&&currentStyle==='table';
+ const prints=freeTable&&tabletTable(site.clientWidth,tabletInput.matches);
+ const fullTable=freeTable&&!prints&&css.getPropertyValue('--sb-full-table').trim()==='1';
+ site.classList.toggle('hs-full-table',fullTable);
+ if(fullTable)gallery.style.setProperty('--sb-table-viewport',document.body.clientWidth+'px');
+ else gallery.style.removeProperty('--sb-table-viewport');
  site.classList.toggle('hs-prints',prints);
  gallery.querySelector('.hs-string')?.remove();
  site.classList.toggle('hs-line',line);
@@ -1097,7 +1102,7 @@ function arrange(animate=false,keepScroll=false){
  else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);photoLink(a).removeAttribute('tabindex')});
  else{
   const width=gallery.clientWidth,height=gallery.clientHeight;
-  if(width>16&&height>16)placeTable(factor,gap,tilt,cropRatio,width,height);
+  if(width>16&&height>16)placeTable(factor,gap,tilt,cropRatio,width,height,fullTable);
  }
  if(horizontal||verticalMasonry){
   cleanWidth=gallery.clientWidth;
@@ -1116,32 +1121,39 @@ function arrange(animate=false,keepScroll=false){
  }
  else if(cleanupGrid)placeCleanGrid(columns,cropRatio,!!format,original);
  syncCleanEdges();
- freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
+ freeWidth=freeTable&&!prints?gallery.clientWidth:0;
  if(mobile){measureFor();return}
- gallery.scrollLeft=freeWidth?Math.round(freePage)*freeWidth:keepScroll?scroll:(clean?0:offset);
+ gallery.scrollLeft=freeWidth?(fullTable?freePage:Math.round(freePage))*freeWidth:keepScroll?scroll:(clean?0:offset);
  if(motion&&(art||leaving||horizontal||wasHorizontal)){
   trackLayout(gallery.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'cubic-bezier(.2,.6,.35,1)'}));
  }else if(before)movePhotos(before);
  update();positionControls();
 }
-function placeTable(factor,gap,tilt,cropRatio,width,height){
+function placeTable(factor,gap,tilt,cropRatio,width,height,fullTable){
+ function paint({x,y,w,h,r},index){
+  if(meterFrames)meterFrames.push({x,y,w,h,r});
+  Object.assign(shots[index].style,{
+   left:x+'%',top:y+'%',width:w+'%',height:h+'%',transform:'rotate('+r+'deg)',
+  });
+ }
+ function print(shot,index){
+  const base=tableFrame(index,factor,gap,tilt);
+  const ratio=cropRatio(shot);
+  return ratio?fitTableFrame(base,ratio,width,height):base;
+ }
+ if(fullTable){
+  shots.forEach((shot,index)=>paint(print(shot,index),index));
+  return;
+ }
  const pageSize=layout.length;
  const pages=Math.ceil(shots.length/pageSize);
  for(let page=0;page<pages;page++){
   const start=page*pageSize;
   const prints=shots.slice(start,start+pageSize).map((shot,index)=>{
-   const base=tableFrame(index,factor,gap,tilt);
-   const ratio=cropRatio(shot);
-   const frame=ratio?fitTableFrame(base,ratio,width,height):base;
+   const frame=print(shot,index);
    return {...frame,r:page%2?-frame.r:frame.r};
   });
-  fitTablePage(prints,page,width,height).forEach((frame,index)=>{
-   if(meterFrames)meterFrames.push(frame);
-   const {x,y,w,h,r}=frame;
-   Object.assign(shots[start+index].style,{
-    left:x+'%',top:y+'%',width:w+'%',height:h+'%',transform:'rotate('+r+'deg)',
-   });
-  });
+  fitTablePage(prints,page,width,height).forEach((frame,index)=>paint(frame,start+index));
  }
  // Keep the final board fully reachable even when it contains only one print.
  if(pages>1){
@@ -1190,7 +1202,7 @@ if(actions&&shots.length){
  gallery.addEventListener('scroll',()=>{
   clearTimeout(settleTable);
   if(freeWidth&&gallery.clientWidth===freeWidth)freePage=gallery.scrollLeft/freeWidth;
-  if(freeWidth&&Math.abs(gallery.scrollLeft-Math.round(freePage)*freeWidth)>2){
+  if(freeWidth&&!site.classList.contains('hs-full-table')&&Math.abs(gallery.scrollLeft-Math.round(freePage)*freeWidth)>2){
    settleTable=setTimeout(()=>{
     if(freeWidth)gallery.scrollTo({left:Math.round(freePage)*freeWidth,behavior:less.matches?'instant':'smooth'});
    },150);

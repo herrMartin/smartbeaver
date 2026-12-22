@@ -123,6 +123,7 @@ body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site.hs-ready :is(nav,.hs-logo){position:relative;z-index:10}
 #hs-site.hs-ready .hs-actions{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));padding-block:0;mix-blend-mode:normal}
 #hs-site.hs-ready .hs-gallery{height:calc(100dvh - var(--bar));position:relative;overflow:auto hidden;columns:auto;margin:0;scrollbar-width:none;isolation:isolate}
+#hs-site.is-home.hs-full-table .hs-gallery{width:var(--sb-table-viewport);margin-inline:calc((100% - var(--sb-table-viewport))/2)}
 #hs-site.hs-ready .hs-gallery::-webkit-scrollbar{display:none}
 #hs-site.hs-ready .hs-shot{position:absolute;margin:0}
 #hs-site.hs-ready .hs-shot img{height:100%;object-fit:cover}

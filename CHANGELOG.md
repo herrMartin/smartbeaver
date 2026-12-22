@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.53
+
+- Choose the site width or full window width for the homepage's desktop Free Light Table. The full-width collage scrolls continuously beneath the header. The menu, Clean Up grid and other pages use the site width.
+
 ## 2.0.52
 
 - Fit the tilted prints on each desktop Free Light Table page inside the configured website width and available height. The navigation arrows land on complete pages, including the last one.
