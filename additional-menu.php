@@ -14,17 +14,26 @@ function sb_additional_menu_items($menu=null){
     $menu??=sb_additional_menu_id();
     if(!$menu)return [];
     return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item){
-        return !(int)$item->menu_item_parent&&($item->type==='custom'||
-            ($item->type==='post_type'&&$item->object==='page'));
+        return $item->type==='custom'||($item->type==='post_type'&&$item->object==='page');
     });
+}
+
+function sb_additional_menu_groups($menu=null){
+    $items=sb_additional_menu_items($menu);
+    $groups=[];
+    foreach($items as $item)$groups[(int)$item->menu_item_parent][]=$item;
+    return $groups;
 }
 
 function sb_additional_menu_page_ids($menu=null){
     $ids=[];
-    foreach(sb_additional_menu_items($menu) as $item){
-        if($item->type!=='post_type')continue;
-        $post=get_post((int)$item->object_id);
-        if($post&&$post->post_type==='page'&&!$post->post_password)$ids[]=$post->ID;
+    $groups=sb_additional_menu_groups($menu);
+    foreach($groups[0]??[] as $parent){
+        foreach(array_merge([$parent],$groups[$parent->ID]??[]) as $item){
+            if($item->type!=='post_type')continue;
+            $post=get_post((int)$item->object_id);
+            if($post&&$post->post_type==='page'&&!$post->post_password)$ids[]=$post->ID;
+        }
     }
     return $ids;
 }
@@ -34,19 +43,38 @@ function sb_portfolio_role($id){
 }
 
 function sb_render_additional_menu($wrap,$existing){
-    foreach(sb_additional_menu_items() as $item){
+    $groups=sb_additional_menu_groups();
+    $link=static function($item,$top)use($wrap,$existing){
         $id=$item->type==='post_type'?(int)$item->object_id:0;
         if($id){
             $post=get_post($id);
-            if(!$post||$post->post_status!=='publish'||$post->post_password||in_array($id,$existing,true))continue;
+            if(!$post||$post->post_status!=='publish'||$post->post_password||($top&&in_array($id,$existing,true)))return '';
         }
         $href=esc_url($id?get_permalink($id):$item->url,['http','https']);
         $text=trim(wp_strip_all_tags($item->title));
-        if(!$href||$text==='')continue;
+        if(!$href||$href==='#'||$text==='')return '';
+        $label=$top?$wrap($text):$text;
+        return '<a href="'.$href.'"'.($top?' data-label="'.esc_attr($label).'"':'').
+            ($id&&$id===get_queried_object_id()?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+    };
+    foreach($groups[0]??[] as $item){
+        if($item->type==='post_type'){
+            $post=get_post((int)$item->object_id);
+            if(!$post||$post->post_status!=='publish'||$post->post_password)continue;
+        }
+        $children='';
+        foreach($groups[$item->ID]??[] as $child)$children.=$link($child,false);
+        $text=trim(wp_strip_all_tags($item->title));
+        if($children===''||$text===''){
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes the label, URL and attributes.
+            echo $link($item,true);
+            continue;
+        }
         $label=$wrap($text);
-        echo '<a href="'.$href.'" data-label="'.esc_attr($label).'"';
-        if($id===get_queried_object_id())echo ' aria-current="page"';
-        echo '>'.esc_html($label).'</a>';
+        echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'">'.esc_html($label).'</summary><div>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes all menu item data.
+        echo $link($item,false).$children;
+        echo '</div></details>';
     }
 }
 
@@ -68,9 +96,16 @@ function sb_additional_menu_control(){
         <?php endif; ?>
     </p>
     <p class="description"><?php echo esc_html(sb_i(
-        'Seiten und individuelle Links der obersten Ebene erscheinen am Ende des Hauptmenüs. Verknüpfte Seiten verwenden das SmartBeaver-Layout.',
-        'Top-level pages and custom links appear after the main menu items. Linked pages use the SmartBeaver layout.'
+        'Das WordPress-Menü ergänzt das Hauptmenü. Die erste Ebene und ihre Unterpunkte werden übernommen. Verknüpfte Seiten verwenden das SmartBeaver-Layout.',
+        'The WordPress menu extends the main menu with its first level and submenu items. Linked pages use the SmartBeaver layout.'
     )); ?></p>
+    <?php if($id&&current_user_can('edit_theme_options')): ?>
+    <details class="sb-additional-menu-editor">
+        <summary><?php echo esc_html(sb_i('Menü hier bearbeiten','Edit menu here')); ?></summary>
+        <p class="description"><?php echo esc_html(sb_i('Hier und in WordPress bearbeitest du dasselbe Menü. Änderungen werden im Menüeditor gespeichert.','This editor and WordPress use the same menu. Save changes in the menu editor.')); ?></p>
+        <iframe title="<?php echo esc_attr(sb_i('WordPress-Menüeditor','WordPress menu editor')); ?>" data-menu-editor="<?php echo esc_url($url); ?>" style="width:100%;height:75vh;min-height:500px;border:1px solid #c3c4c7"></iframe>
+    </details>
+    <?php endif; ?>
     <?php
 }
 

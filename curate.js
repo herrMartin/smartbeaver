@@ -1,6 +1,12 @@
 jQuery(function($){
  const isEnglish=$('#ps-studio').attr('lang')==='en';
  const studio=document.getElementById('ps-studio');
+ document.querySelectorAll('.sb-additional-menu-editor').forEach(panel=>{
+  panel.addEventListener('toggle',()=>{
+   const frame=panel.querySelector('[data-menu-editor]');
+   if(panel.open&&!frame.hasAttribute('src'))frame.src=frame.dataset.menuEditor;
+  });
+ });
  if(studio){
   // Read the native WordPress button outside our scoped styles.
   const probe=$('<button type="button" class="button button-primary" hidden>').appendTo(document.body);

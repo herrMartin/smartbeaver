@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.48
+
+- Das zusätzliche WordPress-Menü übernimmt Unterpunkte als Dropdowns im Stil des Serienmenüs. Derselbe Menüeditor lässt sich auch direkt in SmartBeaver öffnen.
+
 ## 2.0.47
 
 - Ein zusätzliches WordPress-Menü kann im SmartBeaver-Hauptmenü Seiten und individuelle Links anzeigen. Die darüber verknüpften Seiten verwenden das SmartBeaver-Layout.
