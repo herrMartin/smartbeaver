@@ -76,6 +76,9 @@
     const target = find('[data-target]');
     const assign = find('[data-assign]');
     const status = find('[data-result]');
+    const uploadDetails = find('[data-upload-details]');
+    const uploadBar = find('[data-upload-progress]');
+    const uploadStage = find('[data-upload-stage]');
     const t = (de, en) => root.closest('[lang]').lang === 'en' ? en : de;
     const items = new Map();
     const queue = [];
@@ -85,16 +88,69 @@
     let lookup = 0;
     let timer;
 
-    async function request(mode, addFields) {
+    function requestForm(mode) {
         const form = new FormData();
         form.set('action', 'ps_image_import');
         form.set('nonce', root.dataset.nonce);
         form.set('mode', mode);
+        return form;
+    }
+
+    async function request(mode, addFields) {
+        const form = requestForm(mode);
         if (addFields) addFields(form);
         const response = await fetch(root.dataset.action, { method: 'POST', body: form, credentials: 'same-origin' });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(typeof result.data === 'string' ? result.data : '');
         return result.data;
+    }
+
+    function uploadImage(file) {
+        const form = requestForm('upload');
+        form.append('image', file);
+        const uploadingLabel = t('Upload läuft', 'Uploading');
+        const processingLabel = t('Server verarbeitet', 'Server processing');
+        uploadBar.value = 0;
+        uploadBar.setAttribute('aria-label', file.name + ' · ' + uploadingLabel);
+        uploadStage.textContent = uploadingLabel;
+        uploadDetails.hidden = false;
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            let processingTimer;
+            xhr.upload.addEventListener('progress', (event) => {
+                if (!event.lengthComputable || !event.total) {
+                    uploadBar.removeAttribute('value');
+                    return;
+                }
+                const percent = Math.floor(event.loaded / event.total * 100);
+                uploadBar.value = percent;
+                uploadStage.textContent = uploadingLabel + ' · ' + percent + ' %';
+            });
+            xhr.upload.addEventListener('load', () => {
+                uploadBar.removeAttribute('value');
+                uploadBar.setAttribute('aria-label', file.name + ' · ' + processingLabel);
+                const started = performance.now();
+                const updateTime = () => {
+                    const seconds = Math.floor((performance.now() - started) / 1000);
+                    const duration = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+                    uploadStage.textContent = processingLabel + ' · ' + duration;
+                };
+                updateTime();
+                processingTimer = setInterval(updateTime, 1000);
+            });
+            xhr.addEventListener('loadend', () => clearInterval(processingTimer));
+            xhr.addEventListener('load', () => {
+                const result = xhr.response;
+                if (xhr.status >= 200 && xhr.status < 300 && result?.success) resolve(result.data);
+                else reject(new Error(typeof result?.data === 'string' ? result.data : ''));
+            });
+            for (const event of ['error', 'abort', 'timeout']) {
+                xhr.addEventListener(event, () => reject(new Error()));
+            }
+            xhr.open('POST', root.dataset.action);
+            xhr.responseType = 'json';
+            xhr.send(form);
+        });
     }
 
     function syncSelection() {
@@ -168,14 +224,15 @@
         const failed = [];
         while (queue.length) {
             const file = queue.shift();
-            status.textContent = t('Verarbeite ', 'Processing ') + file.name + ' · ' + (queue.length + 1);
+            status.textContent = file.name + ' · ' + (queue.length + 1) + t(' verbleibend', ' remaining');
             try {
-                addImage(await request('upload', (form) => form.append('image', file)));
+                addImage(await uploadImage(file));
                 imported++;
             } catch {
                 failed.push(file.name);
             }
         }
+        uploadDetails.hidden = true;
         uploading = false;
         status.textContent = imported + t(' importiert.', ' imported.') +
             (failed.length ? ' ' + t('Fehlgeschlagen: ', 'Failed: ') + failed.join(', ') : '');

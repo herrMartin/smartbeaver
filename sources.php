@@ -84,7 +84,17 @@ function sb_source_image($id,$settings,$alt,$loading,$high){
     if(!$url)return '';
     $base=substr($url,0,strrpos($url,'/')+1);
     $files=[];
-    foreach(sb_sources($id,$settings[0]) as [$file,$w,$h]){
+    $preview_names=array_keys(sb_preview_sizes());
+    $available=sb_sources($id,array_merge($settings[0],$preview_names));
+    $sources=array_intersect_key($available,array_flip($settings[0]));
+    // Keep the selected delivery sizes as the upper limit. Add previews only
+    // to proportional sets that already contain a valid selected image.
+    if($sources&&!isset($sources['thumbnail'])){
+        $largest=max(array_column($sources,1));
+        $previews=array_intersect_key($available,array_flip($preview_names));
+        $sources+=array_filter($previews,static fn($preview)=>$preview[1]<$largest);
+    }
+    foreach($sources as [$file,$w,$h]){
         $src=esc_url($base.rawurlencode($file));
         if($src)$files[$w]??=[$src,$h];
     }
@@ -201,7 +211,7 @@ function sb_rebuild_panel(){
     <button class="button" type="button" data-pick-image hidden><?php echo esc_html(sb_i('Bild wählen','Select image')); ?></button>
     </div>
     <div class="sb-tools">
-    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo esc_html(sb_i('320/480-px-Vorschauen ergänzen','Generate missing 320/480 px previews')); ?></button>
+    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo esc_html(sb_i('320/480/640-px-Vorschauen ergänzen','Generate missing 320/480/640 px previews')); ?></button>
     <button class="button" type="button" data-create="missing"><?php echo esc_html(sb_i('Nur fehlende ergänzen','Generate missing only')); ?></button>
     <button class="button" type="button" data-create="all"><?php echo esc_html(sb_i('Auswahl neu erzeugen','Regenerate selected sizes')); ?></button>
     <button class="button" type="button" data-break hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>

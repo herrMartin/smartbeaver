@@ -41,6 +41,7 @@ function sb_preview_sizes(){
     return [
         'smartbeaver-preview-320'=>['width'=>320,'height'=>0,'crop'=>false],
         'smartbeaver-preview-480'=>['width'=>480,'height'=>0,'crop'=>false],
+        'smartbeaver-preview-640'=>['width'=>640,'height'=>0,'crop'=>false],
     ];
 }
 add_action('init',static function(){

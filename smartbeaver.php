@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.39
+ * Version: 2.0.40
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -66,6 +66,7 @@ require_once __DIR__.'/template-lookup.php';
 require_once __DIR__.'/legal-links.php';
 require_once __DIR__.'/fonts.php';
 require_once __DIR__.'/studio-options.php';
+require_once __DIR__.'/menu-visibility.php';
 require_once __DIR__.'/images.php';
 require_once __DIR__.'/featured-image.php';
 require_once __DIR__.'/layout.php';
@@ -289,10 +290,18 @@ function sb_gallery_photo_alt($id,$gallery_name){
     if(get_post_meta($id,'_ps_model_display',true)==='hide')$model='';
     return implode(' – ',array_filter([$model,$series!==''?$series:$gallery_name],'strlen'));
 }
-function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager){
+function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale=null){
     $loading=$shown<$eager?'eager':'lazy';
+    if($table_scale!==null){
+        // Desktop Table frame widths, in the order used by tableFrame().
+        $widths=[19,19,19,24,15,21,38,12];
+        $desktop=ceil($widths[$shown%count($widths)]*$table_scale).'vw';
+        $sizes=substr($sizes,0,strrpos($sizes,', ')+2).$desktop;
+    }
+    if($loading==='lazy')$sizes='auto, '.$sizes;
     $attrs=['alt'=>$alt,'loading'=>$loading,'sizes'=>$sizes];
     if(!$shown)$attrs['fetchpriority']='high';
+    if($settings)$settings[1]=$sizes;
     return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown):sb_grid_image($id,$attrs);
 }
 function gallery($key,$fallback,$page=null) {
@@ -309,6 +318,7 @@ function gallery($key,$fallback,$page=null) {
     $default_alt=sb_gallery_alt_default($key);
     $variants=sb_variants();
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $table_scale=$key==='home'&&$grid['grid_home_style']==='table'?(int)$grid['grid_home_scale']/100:null;
     $home_formats=$key==='home'?sb_clean_formats($grid['grid_home_clean_formats']):[];
     $eager=$key==='home'&&($grid['grid_home_phone']!=='auto'||$grid['grid_home_tablet']!=='auto')?10:8;
     $mobileTable=$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
@@ -318,7 +328,7 @@ function gallery($key,$fallback,$page=null) {
         $src=sb_full($id);
         if (!$src || !wp_attachment_is_image($id)) continue;
         $alt=sb_gallery_photo_alt($id,$default_alt);
-        $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager);
+        $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale);
         if(!$img)continue;
         if($mobileTable&&$shown<36){
             $tag=new \WP_HTML_Tag_Processor($img);

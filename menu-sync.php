@@ -67,7 +67,7 @@ function sb_menu_review($targets){
     <div class="sb-menu-review" hidden tabindex="-1">
         <strong><?php echo esc_html(sb_i('Umbenennung prüfen','Review title changes')); ?></strong>
         <div data-renames></div>
-        <p><?php echo esc_html(sb_i('„Menü speichern“ übernimmt diese Namen. Adressen und Veröffentlichungsstatus bleiben gleich.','Save menu applies these names. Addresses and publication status stay the same.')); ?></p>
+        <p><?php echo esc_html(sb_i('„Menü speichern“ übernimmt diese Namen.','Save menu applies these names.')); ?></p>
         <button type="button" class="button" data-discard-names><?php echo esc_html(sb_i('Umbenennung verwerfen','Discard name changes')); ?></button>
     </div>
     <?php

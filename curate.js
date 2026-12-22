@@ -354,6 +354,7 @@ jQuery(function($){
   const changes=formsToSave.filter(f=>(section?.contains(f)||(current==='#images'&&f.id==='sb-grid'))&&saved.get(f)!==snapshot(f));
   if(changes.some(f=>!f.reportValidity()||!f.dispatchEvent(new Event('sb-before-save',{cancelable:true}))))return;
   if(changes.length){
+   let refresh=false;
    busy=true;
    status.text(isEnglish?'Saving…':'Wird gespeichert …');
    root.inert=true;
@@ -364,6 +365,7 @@ jQuery(function($){
      if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('application/json')){
       const result=await response.json();
       if(!result.success||result.data?.saved!==true)throw Error();
+      if(f.id==='hs-navigation'&&result.data.refresh)refresh=true;
       if(seriesTitle(f)&&result.data.revision){
        f.elements.namedItem('revision').value=result.data.revision;
        data.set('revision',result.data.revision);
@@ -390,7 +392,7 @@ jQuery(function($){
     status[0].scrollIntoView({block:'nearest'});
     return;
    }finally{root.inert=false;busy=false}
-   if(changes.some(f=>seriesTitle(f)||siteIdentity(f)||/_(type|core|heights|setup|binding|save)$/.test(fieldValue(f,'action')))){
+   if(refresh||changes.some(f=>seriesTitle(f)||siteIdentity(f)||/_(type|core|heights|setup|binding|save)$/.test(fieldValue(f,'action')))){
     const dest=new URL(location.href);
     dest.hash=next;
     for(const key of [...dest.searchParams.keys()])if(/saved$|^configured$/.test(key))dest.searchParams.delete(key);

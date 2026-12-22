@@ -43,6 +43,10 @@ function sb_image_import_panel(){
         </div>
         <p class="description"><?php echo esc_html(sb_i('Neue JPEGs werden beim Import nach WebP umgewandelt und bei Bedarf auf 2880 px Höhe verkleinert. Ist eine sichere Umwandlung möglich, optimiert SmartBeaver auch PNGs.','New JPEGs are converted to WebP and reduced to 2880 px tall if needed. SmartBeaver also optimizes PNGs when it can convert them safely.')); ?></p>
         <p data-result role="status" aria-live="polite"></p>
+        <div class="sb-import-progress" data-upload-details hidden>
+            <progress data-upload-progress max="100"></progress>
+            <span data-upload-stage></span>
+        </div>
         <div data-sort-controls hidden>
             <p><label><input type="checkbox" data-select-all> <?php echo esc_html(sb_i('Alle Bilder auswählen','Select all images')); ?></label></p>
             <ul data-images class="sb-import-images"></ul>

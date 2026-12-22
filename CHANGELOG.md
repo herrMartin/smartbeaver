@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.0.40
+
+- Unter Website → Navigation → Hauptmenü lässt sich einstellen, dass Seiten und Beiträge außerhalb des aktiven SmartBeaver-Menüs auf Entwurf gesetzt werden. Die Einstellung ist standardmäßig deaktiviert.
+- Der Bildimport zeigt den Upload-Fortschritt pro Datei und die verstrichene Wartezeit während der Serververarbeitung.
+- Die Bildauslieferung aus 2.0.39.1 nutzt passendere Vorschaugrößen bis 640 px und berücksichtigt die Spaltenbreite auf dem Leuchttisch.
+
 ## 2.0.39
 
 - Öffentliche SmartBeaver-Startseiten und Serien in Block-Themes überspringen die Suche nach Block-Templates, wenn SmartBeaver das Portfolio-Template übernimmt.
