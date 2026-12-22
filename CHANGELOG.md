@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.0.42
+
+- Der Bildimport bietet WebP-Höhe, Qualität, Imagick-Kodieraufwand und automatische oder feste parallele Uploads.
+- Der Import zeigt, welche WebP- und Farbprofil-Unterstützung auf dem Server verfügbar ist.
+
 ## 2.0.41
 
 - Die öffentliche Navigation enthält keine Teilen-Links. Die Teilen-Vorschau am Foto ist angemeldeten Administratoren vorbehalten.

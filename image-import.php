@@ -1,6 +1,10 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
+require_once __DIR__.'/image-import-parallel.php';
+
+const SB_IMPORT_HEIGHTS=[1080,1440,1920,2880];
+const SB_IMPORT_QUALITIES=[75,80,85,90,92];
 
 function sb_can_publish_images($type){
     if(!in_array($type,['page','post'],true)||!current_user_can('manage_options')||!current_user_can('upload_files'))return false;
@@ -29,10 +33,39 @@ function sb_publish_images_controls($type){
 
 function sb_image_import_panel(){
     if(!current_user_can('upload_files'))return;
+    $imagick=sb_imagick_webp();
     ?>
     <div id="sb-image-import" data-action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_import')); ?>">
         <h2><?php echo esc_html(sb_i('Bilder importieren und verteilen','Import and place images')); ?></h2>
         <p><?php echo esc_html(sb_i('Lade Bilder hoch oder wähle welche aus der Mediathek. Markiere die Bilder, um sie einer Galerie oder einem Inhalt hinzuzufügen oder als neuen Beitrag zu veröffentlichen.','Upload images or choose them from the Media Library. Select images to add them to a gallery or existing content, or publish them as a new post.')); ?></p>
+        <fieldset class="sb-import-settings" data-upload-settings>
+            <legend><?php echo esc_html(sb_i('Import-Einstellungen','Import settings')); ?></legend>
+            <?php sb_import_slider('height',sb_i('Maximale WebP-Höhe','Maximum WebP height'),SB_IMPORT_HEIGHTS,3,' px'); ?>
+            <?php sb_import_slider('quality',sb_i('WebP-Qualität','WebP quality'),SB_IMPORT_QUALITIES,1,''); ?>
+            <label>
+                <?php echo esc_html(sb_i('Kodieraufwand (Imagick)','Encoding effort (Imagick)')); ?>
+                <select name="effort" aria-describedby="sb-import-effort-help" <?php disabled(!$imagick); ?>>
+                    <option value="0"><?php echo esc_html(sb_i('Schnell','Fast')); ?></option>
+                    <option value="3" selected><?php echo esc_html(sb_i('Ausgewogen','Balanced')); ?></option>
+                    <option value="6"><?php echo esc_html(sb_i('Höherer Kompressionsaufwand','Higher compression effort')); ?></option>
+                </select>
+                <span class="description" id="sb-import-effort-help"><?php echo esc_html(sb_i(
+                    'Mehr Aufwand dauert länger und kann bei gleicher Qualität kleinere Dateien ergeben.',
+                    'Higher effort takes longer and can produce smaller files at the same quality.'
+                )); ?></span>
+            </label>
+            <label>
+                <?php echo esc_html(sb_i('Parallele Uploads','Parallel uploads')); ?>
+                <select name="parallel" aria-describedby="sb-import-parallel-help">
+                    <option value="auto">Auto</option>
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                </select>
+                <span class="description" id="sb-import-parallel-help"><?php echo esc_html(sb_i(
+                    'Auto startet mit einem Upload und nutzt zwei, wenn der Server genug CPU und freien Speicher meldet.',
+                    'Auto starts with one upload and uses two if the server reports sufficient CPU and free memory.'
+                )); ?></span>
+            </label>
+        </fieldset>
         <div class="sb-import-drop" data-drop-zone>
             <p><?php echo esc_html(sb_i('Bilddateien hier ablegen','Drop image files here')); ?></p>
             <div class="sb-tools">
@@ -41,12 +74,8 @@ function sb_image_import_panel(){
                 <button type="button" class="button" data-library><?php echo esc_html(sb_i('Aus der Mediathek wählen','Choose from Media Library')); ?></button>
             </div>
         </div>
-        <p class="description"><?php echo esc_html(sb_i('Neue JPEGs werden beim Import nach WebP umgewandelt und bei Bedarf auf 2880 px Höhe verkleinert. Ist eine sichere Umwandlung möglich, optimiert SmartBeaver auch PNGs.','New JPEGs are converted to WebP and reduced to 2880 px tall if needed. SmartBeaver also optimizes PNGs when it can convert them safely.')); ?></p>
         <p data-result role="status" aria-live="polite"></p>
-        <div class="sb-import-progress" data-upload-details hidden>
-            <progress data-upload-progress max="100"></progress>
-            <span data-upload-stage></span>
-        </div>
+        <ul class="sb-import-progress" data-upload-details hidden></ul>
         <div data-sort-controls hidden>
             <p><label><input type="checkbox" data-select-all> <?php echo esc_html(sb_i('Alle Bilder auswählen','Select all images')); ?></label></p>
             <ul data-images class="sb-import-images"></ul>
@@ -57,8 +86,42 @@ function sb_image_import_panel(){
             </div>
             <?php sb_publish_images_controls('post'); ?>
         </div>
+        <aside class="sb-import-color" aria-labelledby="sb-import-color-heading">
+            <h3 id="sb-import-color-heading"><?php echo esc_html(sb_i('Farbprofile beim Import','Color profiles on import')); ?></h3>
+            <p><?php echo esc_html(sb_i(
+                'Imagick konvertiert unterstützte eingebettete Farbprofile in JPEG und PNG nach sRGB und schreibt das Profil in die WebP-Datei. Das gilt auch für CMYK-JPEGs mit nutzbarem Profil.',
+                'Imagick converts supported embedded color profiles in JPEG and PNG to sRGB and embeds the resulting profile in the WebP file. This includes CMYK JPEGs with a usable profile.'
+            )); ?></p>
+            <p><?php echo esc_html(sb_i(
+                'GD kann bei JPEGs das ursprüngliche RGB-Profil in der WebP-Datei erhalten. Wenn eine sichere Umwandlung scheitert, bleibt das Quellformat erhalten.',
+                'GD can preserve the original RGB profile of a JPEG in the WebP file. If safe conversion fails, the image stays in its source format.'
+            )); ?></p>
+            <p><strong><?php echo esc_html($imagick?sb_i('Auf diesem Server verfügbar: Imagick mit WebP.','Available on this server: Imagick with WebP.'):
+                (function_exists('imagewebp')?sb_i('Auf diesem Server verfügbar: GD mit WebP.','Available on this server: GD with WebP.'):
+                    sb_i('Dieser Server unterstützt keine WebP-Kodierung für den Import.','This server has no supported WebP encoder for imports.'))); ?></strong></p>
+        </aside>
     </div>
     <?php
+}
+
+function sb_import_slider($name,$label,$presets,$index,$unit){
+    $id='sb-import-'.$name;
+    ?>
+    <div>
+        <label for="<?php echo esc_attr($id); ?>"><?php echo esc_html($label); ?></label>
+        <output for="<?php echo esc_attr($id); ?>" data-preset-output><?php echo esc_html($presets[$index].$unit); ?></output>
+        <input type="range" id="<?php echo esc_attr($id); ?>" name="<?php echo esc_attr($name); ?>" min="0"
+            max="<?php echo count($presets)-1; ?>" value="<?php echo (int)$index; ?>"
+            data-presets="<?php echo esc_attr(wp_json_encode($presets)); ?>" data-unit="<?php echo esc_attr($unit); ?>"
+            aria-valuetext="<?php echo esc_attr($presets[$index].$unit); ?>">
+        <div class="sb-import-presets" aria-hidden="true"><?php foreach($presets as $value){echo '<span>'.(int)$value.'</span>';} ?></div>
+    </div>
+    <?php
+}
+
+function sb_import_choice($field,$allowed,$default){
+    $value=filter_var(sb_post_text($field),FILTER_VALIDATE_INT);
+    return in_array($value,$allowed,true)?$value:$default;
 }
 
 function sb_import_destinations($search=''){
@@ -82,11 +145,11 @@ function sb_import_destinations($search=''){
     return $targets;
 }
 
-function sb_import_optimize_upload($upload,&$original,&$note){
+function sb_import_optimize_upload($upload,&$original,&$note,&$protected,$height,$quality,$effort){
     if(!in_array($upload['type'],['image/jpeg','image/png'],true))return $upload;
     $file=$upload['file'];
     try{
-        $result=sb_webp_encode($file,sb_quality(get_option('ps_webp_quality',82)),SB_HEIGHT,$upload['type']);
+        $result=sb_webp_encode($file,$quality,$height,$upload['type'],$effort);
         $path=$result['path'];
         $filename=wp_unique_filename(dirname($file),pathinfo($file,PATHINFO_FILENAME).'.webp');
         $target=dirname($file).'/'.$filename;
@@ -107,6 +170,7 @@ function sb_import_optimize_upload($upload,&$original,&$note){
             wp_delete_file($path);
         }
         $original=$file;
+        if($result['color']==='preserved')$protected=$target;
         $note=sb_i('Als WebP importiert','Imported as WebP');
         $url=substr($upload['url'],0,strrpos($upload['url'],'/')+1).rawurlencode($filename);
         return ['file'=>$target,'url'=>$url,'type'=>'image/webp'];
@@ -116,26 +180,32 @@ function sb_import_optimize_upload($upload,&$original,&$note){
     }
 }
 
-function sb_import_upload(){
+function sb_import_upload($height,$quality,$effort){
     require_once ABSPATH.'wp-admin/includes/file.php';
     require_once ABSPATH.'wp-admin/includes/media.php';
     require_once ABSPATH.'wp-admin/includes/image.php';
     $mimes=array_intersect(get_allowed_mime_types(),['image/jpeg','image/png','image/webp','image/gif','image/avif']);
     $original='';
     $note='';
-    $prepare=static function($upload,$context)use(&$original,&$note){
-        return $context==='upload'?sb_import_optimize_upload($upload,$original,$note):$upload;
+    $protected='';
+    $prepare=static function($upload,$context)use(&$original,&$note,&$protected,$height,$quality,$effort){
+        return $context==='upload'?sb_import_optimize_upload($upload,$original,$note,$protected,$height,$quality,$effort):$upload;
     };
     $size_limit=static function($threshold)use(&$original){
         return $original!==''?false:$threshold;
     };
+    $sizes=static function($sizes,$meta,$id)use(&$protected){
+        return $protected!==''&&get_attached_file($id,true)===$protected?[]:$sizes;
+    };
     add_filter('wp_handle_upload',$prepare,20,2);
     add_filter('big_image_size_threshold',$size_limit,20);
+    add_filter('intermediate_image_sizes_advanced',$sizes,20,3);
     try{
         $id=media_handle_upload('image',0,[],['test_form'=>false,'mimes'=>$mimes]);
     }finally{
         remove_filter('wp_handle_upload',$prepare,20);
         remove_filter('big_image_size_threshold',$size_limit,20);
+        remove_filter('intermediate_image_sizes_advanced',$sizes,20);
     }
     if(is_wp_error($id))return $id;
     if(!$id)return new \WP_Error('ps_import_attachment',sb_i('Der Mediathek-Eintrag konnte nicht angelegt werden.','The Media Library entry could not be created.'));
@@ -334,7 +404,12 @@ add_action('wp_ajax_ps_image_import',static function(){
         if(!isset($_FILES['image']['name'])||!is_string($_FILES['image']['name'])){
             wp_send_json_error(sb_i('Wähle eine Bilddatei innerhalb des Upload-Limits.','Choose an image within the upload limit.'),400);
         }
-        $result=sb_import_upload();
+        $result=sb_import_upload(
+            sb_import_choice('height',SB_IMPORT_HEIGHTS,SB_HEIGHT),
+            sb_import_choice('quality',SB_IMPORT_QUALITIES,sb_quality(get_option('ps_webp_quality',82))),
+            sb_import_choice('effort',[0,3,6],3)
+        );
+        if(!is_wp_error($result)&&sb_post_text('auto_parallel')==='1')$result['parallel']=sb_import_parallelism();
     }elseif($mode==='destinations'){
         $result=sb_import_destinations(sb_post_text('query'));
     }elseif($mode==='publish'){

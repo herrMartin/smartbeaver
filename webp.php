@@ -212,13 +212,17 @@ add_action('admin_post_ps_webp_settings',static function(){
     update_option('ps_webp_quality',sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??''))),false);
     sb_saved(admin_url('admin.php?page=ps-studio&quality_saved=1#optimize'));
 });
-function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg'){
+function sb_imagick_webp(){
+    return class_exists('Imagick')&&(method_exists('Imagick','autoOrient')||method_exists('Imagick','autoOrientImage'))
+        &&(bool)\Imagick::queryFormats('WEBP');
+}
+function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
     $icc=$mime==='image/jpeg'?sb_jpeg_icc($path):'';
     if($mime==='image/png'&&sb_png_animated($path))throw new \RuntimeException('animated');
     $jpeg=wp_getimagesize($path);
     $cmyk=($jpeg['channels']??0)===4;
     if($cmyk&&$icc==='')throw new \RuntimeException('color_profile');
-    if(class_exists('Imagick')&&(method_exists('Imagick','autoOrient')||method_exists('Imagick','autoOrientImage'))&&\Imagick::queryFormats('WEBP')){
+    if(sb_imagick_webp()){
         $tmp=dirname($path).'/sb-'.wp_generate_password(24,false).'.webp';
         $im=new \Imagick();
         try{
@@ -243,7 +247,7 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg'){
                 throw new \RuntimeException('resize');
             }
             foreach(['exif','xmp','iptc'] as $profile)if($im->getImageProfiles($profile,false))$im->removeImageProfile($profile);
-            $im->setOption('webp:method',$max_height?'3':'4');
+            $im->setOption('webp:method',(string)($effort??($max_height?3:4)));
             $im->setOption('webp:thread-level','1');
             $im->setImageFormat('webp');
             // Set both the encoder default and the current frame quality.
