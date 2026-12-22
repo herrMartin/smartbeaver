@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.46
+
+- Für die mobilen Startseitenlayouts Tisch und Versatz fordert der Browser die ersten vier Galeriefotos sofort an. Die übrigen Fotos lädt er bei Bedarf nach dem Seitenlayout.
+
 ## 2.0.45
 
 - Die Social-Media-Profillinks in Menü, Fußbereich und Kontaktseite sehen nur noch angemeldete Administratoren.

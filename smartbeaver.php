@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.45
+ * Version: 2.0.46
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -320,8 +320,10 @@ function gallery($key,$fallback,$page=null) {
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
     $table_scale=$key==='home'&&$grid['grid_home_style']==='table'?(int)$grid['grid_home_scale']/100:null;
     $home_formats=$key==='home'?sb_clean_formats($grid['grid_home_clean_formats']):[];
-    $eager=$key==='home'&&($grid['grid_home_phone']!=='auto'||$grid['grid_home_tablet']!=='auto')?10:8;
     $mobileTable=$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
+    $eager=$key==='home'&&$grid['grid_home_tablet']!=='auto'?10:8;
+    // Let the browser schedule later prints after layout instead of competing with the first photos.
+    if($mobileTable)$eager=4;
     $cards=[];
     $shown=0;
     foreach ($ids as $id) {
