@@ -93,6 +93,8 @@ The option to move content outside the active menu to draft appears directly und
 
 ### Social media profiles
 
+Starting with SmartBeaver 2.0.45, the profile icons and sharing preview are visible only to signed-in administrators.
+
 ![Profile URLs and placement options for the menu, footer and contact page](assets/settings/social-media.jpg)
 
 The Contact forms tab is available with the GenerateBlocks Pro Forms module. Set up SmartBeaver’s built-in contact form under [Spam protection](#spam-protection).

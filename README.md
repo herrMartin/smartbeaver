@@ -13,7 +13,7 @@
 | Portfolio galleries and lightboxes | Homepage galleries, photo series, responsive layouts and a full-screen viewer. |
 | Thumbnail and crop previews | Focal-point editing with seven format previews and layouts for desktop, iPad and phone. |
 | Image imports, WebP conversion and media resizing | Batch import, color-managed conversion, configured image sizes and before-and-after file sizes for uploads and batches. Conversion uses the WebP support available on the server. |
-| Social profile icons and sharing assistance | Profile links in the menu, footer and contact page, plus an admin-only photo sharing preview with editable text. |
+| Social profile icons and sharing assistance | Signed-in administrators can see the profile links and open the photo sharing preview with editable text. |
 | Basic contact forms and form spam protection | A built-in form for the assigned contact page. Optional spam protection uses a Cloudflare Turnstile widget. |
 | Analytics script integration | Setup for Umami, Matomo or Google Analytics 4 and visitor controls for enabling or withdrawing analytics. Reporting comes from the configured provider. |
 | Page and post conversion | A preview and conversion workflow for changing between WordPress pages and posts. |

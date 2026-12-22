@@ -23,6 +23,7 @@ function sb_social_placements(){
 }
 
 function sb_social_profiles($placement){
+    if(!is_user_logged_in()||!current_user_can('manage_options'))return [];
     $profiles=get_option('ps_social_profiles',[]);
     return array_filter(is_array($profiles)?$profiles:[],static function($profile)use($placement){
         return is_array($profile)&&!empty($profile['url'])&&in_array($placement,$profile['placements']??[],true);
@@ -100,8 +101,8 @@ function sb_social_panel(){
     ?>
     <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles')); ?></h2>
     <p><?php echo esc_html(sb_i(
-        'Trage die vollständige HTTPS-Adresse des Profils ein. Du kannst das verlinkte Symbol neben dem Hauptmenü, am Seitenende oder auf der Kontaktseite anzeigen.',
-        'Enter the profile’s full HTTPS URL. You can show the linked icon next to the main menu, at the bottom of the site, or on the contact page.'
+        'Trage die vollständige HTTPS-Adresse des Profils ein. Die gewählten Symbole neben dem Hauptmenü, am Seitenende oder auf der Kontaktseite sehen nur angemeldete Administratoren.',
+        'Enter the profile’s full HTTPS URL. Only signed-in administrators can see the selected icons next to the main menu, in the footer, or on the contact page.'
     )); ?></p>
     <?php if(sb_admin_query_flag('social_saved')): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -137,6 +138,12 @@ add_action('admin_post_ps_social_profiles',static function(){
     update_option('ps_social_profiles',$profiles,false);
     sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&social_saved=1#social'));
+});
+
+add_action('admin_init',static function(){
+    if(current_user_can('manage_options')&&add_option('ps_social_admin_cache_cleared','1','',false)){
+        sb_clear_cache();
+    }
 });
 
 add_action('wp_enqueue_scripts',static function(){

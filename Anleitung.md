@@ -13,7 +13,7 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty 
 | Galerien und Lightbox | Startseiten-Galerien, Fotoserien, responsive Layouts und Vollbildansicht |
 | Bildzuschnitt und Vorschauen | Fokuspunkt, sieben Formatvorschauen sowie Ansichten für Desktop, iPad und Handy |
 | Bildimport und WebP-Optimierung | Stapel-Uploads, Bildgrößen und Größenvergleich pro Bild und Import-Durchgang. Die Umwandlung nutzt die WebP-Unterstützung des Servers. |
-| Social-Media-Icons und Teilen | Profillinks und eine Teilen-Vorschau mit bearbeitbarem Text für angemeldete Admins |
+| Social-Media-Icons und Teilen für Admins | Angemeldete Administratoren sehen die Profillinks und können die Teilen-Vorschau mit bearbeitbarem Text öffnen. |
 | Einfaches Kontaktformular und Spam-Schutz | Integriertes Formular auf der Kontaktseite. Für optionalen Spam-Schutz wird ein Cloudflare-Turnstile-Widget eingebunden. |
 | Einbindung von Statistikdiensten | Umami, Matomo oder Google Analytics 4 mit Statistik-Einstellungen für Besucher. Die Auswertung läuft beim gewählten Anbieter. |
 | Seiten und Beiträge umwandeln | Vorschau und Umwandlung zwischen WordPress-Seiten und -Beiträgen |

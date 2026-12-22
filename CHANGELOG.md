@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.45
+
+- Die Social-Media-Profillinks in Menü, Fußbereich und Kontaktseite sehen nur noch angemeldete Administratoren.
+
 ## 2.0.44
 
 - Am Ende eines Upload-Durchgangs zeigt der Bilderimport die addierte Dateigröße der erfolgreich importierten Bilder vor und nach dem Import sowie die prozentuale Gesamtänderung.
