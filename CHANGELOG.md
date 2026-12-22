@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.52
+
+- Fit the tilted prints on each desktop Free Light Table page inside the configured website width and available height. The navigation arrows land on complete pages, including the last one.
+
 ## 2.0.51
 
 - Weitere Hauptmenüpunkte und Untermenüs verwenden im Studio dieselben sortierbaren Zeilen wie „Serien“. Seiten, individuelle Links und neue Dropdowns lassen sich dort hinzufügen und werden im ausgewählten WordPress-Menü gespeichert.
