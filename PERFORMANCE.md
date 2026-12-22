@@ -44,23 +44,23 @@ SmartBeaver’s cache panel links to WP Super Cache settings, where compression 
 
 ## Homepage timing with 120 photos
 
-In a local desktop test of SmartBeaver 2.0.35, a homepage with **120 photos** displayed its first gallery photo after **1.00 s**. All **11 photos in the initial viewport** had been painted after **1.19 s**. Both figures are medians of seven Chrome navigations with fresh browser profiles.
+In a local desktop test of **SmartBeaver 2.0.45**, a homepage with **120 photos** displayed its first gallery photo after a median of **1.05 s**. All **11 photos in the initial viewport** had been painted after a median of **1.24 s**. A repeat test of 2.0.35 on the same setup measured 1.06 s and 1.24 s respectively.
 
-![Seven Chrome runs. The first gallery photo appears between 0.97 and 1.03 seconds. All 11 photos in the initial viewport are painted between 1.16 and 1.22 seconds. The first byte arrives between 0.76 and 0.79 seconds.](assets/performance-first-photo.svg)
+![Seven Chrome runs for SmartBeaver 2.0.45. The first gallery photo appears between 1.01 and 1.15 seconds. All 11 photos in the initial viewport are painted between 1.20 and 1.32 seconds. The first byte arrives between 0.79 and 0.87 seconds.](assets/performance-first-photo.svg)
 
-| Chrome timing for 120 photos | Median | Range |
-| --- | ---: | ---: |
-| First response byte | 0.77 s | 0.76–0.79 s |
-| First gallery photo painted | 1.00 s | 0.97–1.03 s |
-| All 11 gallery photos in the initial viewport painted | 1.19 s | 1.16–1.22 s |
+| Chrome timing for 120 photos | 2.0.35 median | 2.0.45 median | 2.0.45 range |
+| --- | ---: | ---: | ---: |
+| First response byte | 0.81 s | 0.82 s | 0.79–0.87 s |
+| First gallery photo painted | 1.06 s | 1.05 s | 1.01–1.15 s |
+| All 11 gallery photos in the initial viewport painted | 1.24 s | 1.24 s | 1.20–1.32 s |
 
-The test ran on WordPress 7.2 with SQLite, the Ipsum theme and local WebP sample photos. It used the **Clean up** homepage layout in vertical masonry mode, automatic image delivery and a 1418 × 802 CSS-pixel viewport. Each browser navigation used a fresh Chrome 159 profile and a fresh WordPress PHP process. The local HTTP test harness and PHP startup are included in time to first byte.
+Both versions used the same WordPress 7.2 and SQLite fixture, the Ipsum theme and local WebP sample photos. The homepage used **Clean up** in vertical masonry mode with automatic image delivery and a 1418 × 802 CSS-pixel viewport. We ran each version in sequence, with one warm-up followed by seven measured navigations. Each navigation used a fresh Chrome 159 profile and a fresh WordPress PHP process. The local HTTP test harness and PHP startup are included in time to first byte.
 
 Chrome's Element Timing API recorded when gallery photos were painted inside the viewport. The figures describe this local setup and the initial screen. Real visits depend on the host, device, network, cache and actual image files. [Chrome Headless documentation](https://developer.chrome.com/docs/automation-and-testing/headless), [MDN Element Timing reference](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming).
 
 ## Database queries and HTML size
 
-The gallery blocks fetch attachment records and their metadata in batches. The number of queries during block rendering stayed the same when the test grew from 12 to 120 photos.
+The gallery blocks fetch attachment records and their metadata in batches. In this SmartBeaver 2.0.35 test, the number of queries during block rendering stayed the same when the test grew from 12 to 120 photos.
 
 ![SQL queries during block rendering. The homepage gallery uses four queries at both 12 and 120 photos. The series gallery uses seven queries at both sizes.](assets/performance-gallery-queries.svg)
 
