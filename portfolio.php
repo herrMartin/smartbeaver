@@ -2,7 +2,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 (static function(){
-$smartbeaver_key=role(get_queried_object_id());
+$smartbeaver_key=sb_portfolio_role(get_queried_object_id());
 $smartbeaver_home=$smartbeaver_key==='home';
 $smartbeaver_viewer=[];
 if(str_starts_with($smartbeaver_key,'series-')&&((get_option('ps_grid',[])['grid_series_loop']??'1')==='1')){
@@ -40,6 +40,9 @@ $smartbeaver_wrap=static fn($name)=>$smartbeaver_appearance['menu_wrap']==='plai
     if($smartbeaver_k!=='series') {link_to($smartbeaver_k,$smartbeaver_label,true);continue;}
     if ($smartbeaver_series): ?><details class="sb-series-menu"><summary data-label="<?php echo esc_attr($smartbeaver_label); ?>"><?php echo esc_html($smartbeaver_label); ?></summary><div><?php foreach ($smartbeaver_series as $smartbeaver_child) link_to($smartbeaver_child,sb_menu_label('sub',$smartbeaver_child)); ?></div></details><?php endif;
 endforeach; ?>
+<?php sb_render_additional_menu($smartbeaver_wrap,array_values(array_intersect_key(
+    pages(),array_flip(array_merge($smartbeaver_items,in_array('series',$smartbeaver_items,true)?$smartbeaver_series:[]))
+))); ?>
 <?php sb_social_links('menu'); ?>
 </nav></header>
 <main class="hs-main">

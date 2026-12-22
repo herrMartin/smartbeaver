@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.47
+
+- Ein zusätzliches WordPress-Menü kann im SmartBeaver-Hauptmenü Seiten und individuelle Links anzeigen. Die darüber verknüpften Seiten verwenden das SmartBeaver-Layout.
+
 ## 2.0.46
 
 - Für die mobilen Startseitenlayouts Tisch und Versatz fordert der Browser die ersten vier Galeriefotos sofort an. Die übrigen Fotos lädt er bei Bedarf nach dem Seitenlayout.

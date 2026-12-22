@@ -249,8 +249,11 @@ add_action('admin_post_ps_navigation',static function(){
     }
     $drafts_enabled=sb_menu_drafts_enabled();
     $keep_menu_only=isset($_POST['menu_drafts_present'])?isset($_POST['menu_drafts']):$drafts_enabled;
+    $additional_menu=isset($_POST['additional_menu'])?absint(sb_post_text('additional_menu')):sb_additional_menu_id();
+    if($additional_menu)sb_require(wp_get_nav_menu_object($additional_menu),
+        'Das zusätzliche Menü ist nicht mehr verfügbar.','The additional menu is no longer available.');
     if($keep_menu_only){
-        foreach(sb_menu_draft_candidates($items) as $id){
+        foreach(sb_menu_draft_candidates($items,$additional_menu) as $id){
             $type=get_post_type_object(get_post_type($id));
             sb_require($type&&current_user_can($type->cap->publish_posts)&&current_user_can('edit_post',$id),
                 'Dir fehlt die Berechtigung, alle betroffenen Inhalte auf Entwurf zu setzen.',
@@ -260,8 +263,9 @@ add_action('admin_post_ps_navigation',static function(){
     if(isset($_POST['menu_names']))sb_menu_save($items,wp_unslash($_POST));
     if(isset($_POST['nav_current']))update_option('ps_links',sb_layout_values(wp_unslash($_POST),'links'),false);
     update_option('ps_layout',$items,false);
+    update_option('ps_additional_menu',$additional_menu);
     if(isset($_POST['sticky_present']))update_option('ps_sticky_nav',isset($_POST['sticky_nav'])?'1':'0',false);
-    if(nav_layout()!==$items)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
+    if(nav_layout()!==$items||sb_additional_menu_id()!==$additional_menu)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
     if($keep_menu_only!==$drafts_enabled){
         update_option('ps_menu_drafts',$keep_menu_only?'1':'0',false);
         sb_require(sb_menu_drafts_enabled()===$keep_menu_only,
@@ -322,6 +326,7 @@ function navigation_panel(){
     </div>
     <?php endforeach; ?>
     </div>
+    <?php if($group==='main')sb_additional_menu_control(); ?>
     <?php endforeach; sb_menu_review($targets); submit_button('Menü speichern'); ?>
     </form>
     <?php

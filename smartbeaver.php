@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.46
+ * Version: 2.0.47
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -66,6 +66,7 @@ require_once __DIR__.'/template-lookup.php';
 require_once __DIR__.'/legal-links.php';
 require_once __DIR__.'/fonts.php';
 require_once __DIR__.'/studio-options.php';
+require_once __DIR__.'/additional-menu.php';
 require_once __DIR__.'/menu-visibility.php';
 require_once __DIR__.'/images.php';
 require_once __DIR__.'/featured-image.php';
@@ -419,8 +420,9 @@ add_action('template_redirect',static function(){
     sb_render_studio_preview($nonce);
 },1);
 add_filter('template_include',static function($file) {
-    $key=role(get_queried_object_id());
-    if (!is_singular(['page','post']) || post_password_required() || !$key) return $file;
+    if (!is_singular(['page','post']) || post_password_required()) return $file;
+    $key=sb_portfolio_role(get_queried_object_id());
+    if(!$key)return $file;
     sb_enqueue_portfolio_styles($key==='home');
     wp_enqueue_script(BASE,sb_frontend_script('studio'),[],sb_version(),true);
     if(sb_front_photo_actions($key)){
