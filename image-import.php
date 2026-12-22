@@ -79,6 +79,7 @@ function sb_image_import_panel(){
         <div data-sort-controls hidden>
             <p><label><input type="checkbox" data-select-all> <?php echo esc_html(sb_i('Alle Bilder auswählen','Select all images')); ?></label></p>
             <ul data-images class="sb-import-images"></ul>
+            <p data-upload-summary role="status" hidden></p>
             <div class="sb-tools">
                 <label><?php echo esc_html(sb_i('Seite oder Beitrag suchen','Find a page or post')); ?> <input type="search" data-search></label>
                 <label><?php echo esc_html(sb_i('Ziel auswählen','Choose a destination')); ?> <select data-target required></select></label>
@@ -256,7 +257,8 @@ function sb_import_upload($height,$quality,$effort){
     $file=get_attached_file($id,true);
     $output_size=($file?wp_filesize($file):0)?: (int)($meta['filesize']??0);
     return ['id'=>$id,'title'=>get_the_title($id)?:'#'.$id,'thumb'=>wp_get_attachment_image_url($id,'thumbnail')?:'',
-        'note'=>$note,'sizes'=>sb_import_size_summary($input_size,$output_size)];
+        'note'=>$note,'sizes'=>sb_import_size_summary($input_size,$output_size),
+        'input_bytes'=>$input_size,'output_bytes'=>$output_size];
 }
 
 function sb_import_content_images($blocks){

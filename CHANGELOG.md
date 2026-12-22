@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.44
+
+- Am Ende eines Upload-Durchgangs zeigt der Bilderimport die addierte Dateigröße der erfolgreich importierten Bilder vor und nach dem Import sowie die prozentuale Gesamtänderung.
+
 ## 2.0.43
 
 - Der Bilderimport zeigt pro Upload die Dateigröße vor und nach dem Import und die prozentuale Größenänderung an.

@@ -76,6 +76,7 @@
     const target = find('[data-target]');
     const assign = find('[data-assign]');
     const status = find('[data-result]');
+    const uploadSummary = find('[data-upload-summary]');
     const uploadDetails = find('[data-upload-details]');
     const uploadSettings = find('[data-upload-settings]');
     const t = (de, en) => root.closest('[lang]').lang === 'en' ? en : de;
@@ -258,6 +259,49 @@
         }
     }
 
+    function showUploadSummary() {
+        let before = 0;
+        let after = 0;
+        let counted = 0;
+        for (const { result } of batch.jobs) {
+            if (!result) continue;
+            const { input_bytes: input, output_bytes: output } = result;
+            if (!Number.isSafeInteger(input) || input <= 0 || !Number.isSafeInteger(output) || output <= 0) continue;
+            before += input;
+            after += output;
+            counted++;
+        }
+        if (!batch.imported) return;
+        uploadSummary.hidden = false;
+        if (!counted) {
+            uploadSummary.textContent = t('Gesamtgröße nicht verfügbar.', 'Total file size unavailable.');
+            return;
+        }
+        const locale = t('de', 'en');
+        const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+        const formatBytes = (bytes) => {
+            const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+            let unit = 0;
+            while (bytes >= 1024 && unit < units.length - 1) {
+                bytes /= 1024;
+                unit++;
+            }
+            return number.format(bytes) + ' ' + units[unit];
+        };
+        const percent = Math.abs(before - after) / before * 100;
+        const percentFormat = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
+        const percentText = percent > 0 && percent < 0.1
+            ? '< ' + percentFormat.format(0.1) : percentFormat.format(percent);
+        const change = before === after ? t('0 % Änderung', '0% change')
+            : formatBytes(Math.abs(before - after))
+                + (after < before ? t(' gespart', ' saved') : t(' größer', ' larger'))
+                + ' (' + percentText + t(' %)', '%)');
+        const label = counted === batch.imported ? t('Gesamt', 'Total')
+            : t('Gesamt für ', 'Total for ') + counted + t(' von ', ' of ') + batch.imported;
+        uploadSummary.textContent = label + ' · ' + t('Vorher: ', 'Before: ') + formatBytes(before)
+            + ' · ' + t('Nachher: ', 'After: ') + formatBytes(after) + ' · ' + change;
+    }
+
     function pumpUploads() {
         while (batch.active.size < batch.parallel) {
             const next = batch.queue.findIndex((job) => !batch.active.has(job.name));
@@ -272,6 +316,7 @@
         }
         status.textContent = batch.imported + t(' importiert.', ' imported.') +
             (batch.failed.length ? ' ' + t('Fehlgeschlagen: ', 'Failed: ') + batch.failed.join(', ') : '');
+        showUploadSummary();
         uploadDetails.hidden = true;
         uploadSettings.disabled = false;
         batch = null;
@@ -290,6 +335,8 @@
             if (mode === 'auto') settings.auto_parallel = '1';
             batch = { auto: mode === 'auto', parallel: mode === 'auto' ? 1 : Number(mode), active: new Set(),
                 settings, jobs: [], queue: [], displayed: 0, imported: 0, failed: [] };
+            uploadSummary.hidden = true;
+            uploadSummary.textContent = '';
             uploadSettings.disabled = true;
             uploadDetails.hidden = false;
         }
