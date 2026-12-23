@@ -1,4 +1,4 @@
-# SmartBeaver 2.0.44 settings screenshots
+# SmartBeaver 2.0.55 settings screenshots
 
 These screenshots use SmartBeaver’s sample photographs in a local WordPress demo. The analytics address and social profile are examples. The Turnstile keys are empty. [Photo credits](CREDITS.md)
 
@@ -81,11 +81,11 @@ Administrators can open a photo’s sharing preview, choose the photo or a publi
 
 ### Navigation
 
-![Menu style, alignment and placement settings](assets/settings/navigation.jpg)
+![Navigation settings for menu style, position and the width of inner pages](assets/settings/navigation.jpg)
 
-The option to move content outside the active menu to draft appears directly under **Main menu**.
+Under **Website → Navigation → Edit menu**, SmartBeaver opens the WordPress menu editor. Add and nest entries, choose a menu location and save with **Save Menu**. The **SmartBeaver · Main menu** location replaces the default navigation. The **SmartBeaver · Additional menu** location adds links to it.
 
-![Main menu with the draft option above the first menu item and submenu settings below](assets/settings/navigation-menu.jpg)
+![The native WordPress menu editor inside SmartBeaver Studio with sample menu entries](assets/settings/navigation-menu.jpg)
 
 ### Pages
 
@@ -93,9 +93,9 @@ The option to move content outside the active menu to draft appears directly und
 
 ### Social media profiles
 
-Starting with SmartBeaver 2.0.45, the profile icons and sharing preview are visible only to signed-in administrators.
+The profile icons and sharing preview are visible to signed-in administrators.
 
-![SmartBeaver 2.0.45 Social media profiles showing that only signed-in administrators can see the selected icons](assets/settings/social-media.jpg)
+![Social media profiles with administrator visibility and network settings](assets/settings/social-media.jpg)
 
 The Contact forms tab is available with the GenerateBlocks Pro Forms module. Set up SmartBeaver’s built-in contact form under [Spam protection](#spam-protection).
 
@@ -155,4 +155,4 @@ The provider script starts after a visitor opts in. Visitors can withdraw that c
 
 ### Updates
 
-![SmartBeaver 2.0.44 update settings with GitHub selected](assets/settings/updates.jpg)
+![SmartBeaver 2.0.55 update settings with GitHub selected](assets/settings/updates.jpg)

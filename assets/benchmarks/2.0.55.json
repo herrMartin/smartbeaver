@@ -1,0 +1,1057 @@
+{
+  "version": "2.0.55",
+  "testedOn": "2026-12-23",
+  "wordpress": "7.2",
+  "chrome": "159",
+  "compressedAssets": {
+    "unit": "bytes",
+    "gzipLevel": 9,
+    "themes": {
+      "ipsum": {
+        "version": "1.0",
+        "own": {
+          "css": 7681,
+          "js": 13149,
+          "assets": [
+            {
+              "name": "smartbeaver-inline-css",
+              "kind": "css",
+              "bytes": 7681,
+              "inline": true
+            },
+            {
+              "name": "studio.min.js",
+              "kind": "js",
+              "bytes": 13149
+            }
+          ]
+        },
+        "withPlugin": {
+          "css": 14423,
+          "js": 14543,
+          "assets": [
+            {
+              "name": "wp-img-auto-sizes-contain-inline-css",
+              "kind": "css",
+              "bytes": 131,
+              "inline": true
+            },
+            {
+              "name": "smartbeaver-inline-css",
+              "kind": "css",
+              "bytes": 7681,
+              "inline": true
+            },
+            {
+              "name": "wp-emoji-styles-inline-css",
+              "kind": "css",
+              "bytes": 198,
+              "inline": true
+            },
+            {
+              "name": "wp-block-library-inline-css",
+              "kind": "css",
+              "bytes": 1547,
+              "inline": true
+            },
+            {
+              "name": "global-styles-inline-css",
+              "kind": "css",
+              "bytes": 2974,
+              "inline": true
+            },
+            {
+              "name": "wp-block-template-skip-link-inline-css",
+              "kind": "css",
+              "bytes": 349,
+              "inline": true
+            },
+            {
+              "name": "ipsum-style-inline-css",
+              "kind": "css",
+              "bytes": 1160,
+              "inline": true
+            },
+            {
+              "name": "inline-60224",
+              "kind": "css",
+              "bytes": 383,
+              "inline": true
+            },
+            {
+              "name": "/wp-content/plugins/smartbeaver/studio.min.js",
+              "kind": "js",
+              "bytes": 13149
+            },
+            {
+              "name": "inline-71132",
+              "kind": "js",
+              "bytes": 1394,
+              "inline": true
+            }
+          ]
+        },
+        "withoutPlugin": {
+          "css": 19191,
+          "js": 20355,
+          "assets": [
+            {
+              "name": "wp-img-auto-sizes-contain-inline-css",
+              "kind": "css",
+              "bytes": 131,
+              "inline": true
+            },
+            {
+              "name": "wp-block-site-title-inline-css",
+              "kind": "css",
+              "bytes": 209,
+              "inline": true
+            },
+            {
+              "name": "wp-block-site-tagline-inline-css",
+              "kind": "css",
+              "bytes": 137,
+              "inline": true
+            },
+            {
+              "name": "wp-block-group-inline-css",
+              "kind": "css",
+              "bytes": 170,
+              "inline": true
+            },
+            {
+              "name": "wp-block-page-list-inline-css",
+              "kind": "css",
+              "bytes": 262,
+              "inline": true
+            },
+            {
+              "name": "wp-block-navigation-overlay-close-inline-css",
+              "kind": "css",
+              "bytes": 369,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/blocks/navigation/style.min.css",
+              "kind": "css",
+              "bytes": 2586
+            },
+            {
+              "name": "wp-block-template-part-inline-css",
+              "kind": "css",
+              "bytes": 172,
+              "inline": true
+            },
+            {
+              "name": "wp-block-post-title-inline-css",
+              "kind": "css",
+              "bytes": 233,
+              "inline": true
+            },
+            {
+              "name": "wp-block-image-inline-css",
+              "kind": "css",
+              "bytes": 2000,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/blocks/gallery/style.min.css",
+              "kind": "css",
+              "bytes": 1913
+            },
+            {
+              "name": "wp-block-post-content-inline-css",
+              "kind": "css",
+              "bytes": 133,
+              "inline": true
+            },
+            {
+              "name": "wp-block-paragraph-inline-css",
+              "kind": "css",
+              "bytes": 428,
+              "inline": true
+            },
+            {
+              "name": "wp-block-social-links-inline-css",
+              "kind": "css",
+              "bytes": 1576,
+              "inline": true
+            },
+            {
+              "name": "wp-block-search-inline-css",
+              "kind": "css",
+              "bytes": 838,
+              "inline": true
+            },
+            {
+              "name": "wp-block-library-inline-css",
+              "kind": "css",
+              "bytes": 1547,
+              "inline": true
+            },
+            {
+              "name": "global-styles-inline-css",
+              "kind": "css",
+              "bytes": 3700,
+              "inline": true
+            },
+            {
+              "name": "block-style-variation-styles-inline-css",
+              "kind": "css",
+              "bytes": 149,
+              "inline": true
+            },
+            {
+              "name": "wp-emoji-styles-inline-css",
+              "kind": "css",
+              "bytes": 198,
+              "inline": true
+            },
+            {
+              "name": "core-block-supports-inline-css",
+              "kind": "css",
+              "bytes": 548,
+              "inline": true
+            },
+            {
+              "name": "wp-block-template-skip-link-inline-css",
+              "kind": "css",
+              "bytes": 349,
+              "inline": true
+            },
+            {
+              "name": "ipsum-style-inline-css",
+              "kind": "css",
+              "bytes": 1160,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/js/dist/script-modules/interactivity/index.min.js",
+              "kind": "js",
+              "bytes": 17364
+            },
+            {
+              "name": "inline-65656",
+              "kind": "css",
+              "bytes": 383,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js",
+              "kind": "js",
+              "bytes": 1129
+            },
+            {
+              "name": "/wp-includes/js/dist/script-modules/block-library/search/view.min.js",
+              "kind": "js",
+              "bytes": 468
+            },
+            {
+              "name": "inline-86282",
+              "kind": "js",
+              "bytes": 1394,
+              "inline": true
+            }
+          ]
+        }
+      },
+      "twentytwentyfive": {
+        "version": "1.5",
+        "own": {
+          "css": 7681,
+          "js": 13149,
+          "assets": [
+            {
+              "name": "smartbeaver-inline-css",
+              "kind": "css",
+              "bytes": 7681,
+              "inline": true
+            },
+            {
+              "name": "studio.min.js",
+              "kind": "js",
+              "bytes": 13149
+            }
+          ]
+        },
+        "withPlugin": {
+          "css": 13343,
+          "js": 14543,
+          "assets": [
+            {
+              "name": "wp-img-auto-sizes-contain-inline-css",
+              "kind": "css",
+              "bytes": 131,
+              "inline": true
+            },
+            {
+              "name": "smartbeaver-inline-css",
+              "kind": "css",
+              "bytes": 7681,
+              "inline": true
+            },
+            {
+              "name": "wp-emoji-styles-inline-css",
+              "kind": "css",
+              "bytes": 198,
+              "inline": true
+            },
+            {
+              "name": "wp-block-library-inline-css",
+              "kind": "css",
+              "bytes": 1547,
+              "inline": true
+            },
+            {
+              "name": "global-styles-inline-css",
+              "kind": "css",
+              "bytes": 2849,
+              "inline": true
+            },
+            {
+              "name": "wp-block-template-skip-link-inline-css",
+              "kind": "css",
+              "bytes": 349,
+              "inline": true
+            },
+            {
+              "name": "twentytwentyfive-style-inline-css",
+              "kind": "css",
+              "bytes": 358,
+              "inline": true
+            },
+            {
+              "name": "inline-56878",
+              "kind": "css",
+              "bytes": 230,
+              "inline": true
+            },
+            {
+              "name": "/wp-content/plugins/smartbeaver/studio.min.js",
+              "kind": "js",
+              "bytes": 13149
+            },
+            {
+              "name": "inline-65365",
+              "kind": "js",
+              "bytes": 1394,
+              "inline": true
+            }
+          ]
+        },
+        "withoutPlugin": {
+          "css": 15196,
+          "js": 19887,
+          "assets": [
+            {
+              "name": "wp-img-auto-sizes-contain-inline-css",
+              "kind": "css",
+              "bytes": 131,
+              "inline": true
+            },
+            {
+              "name": "wp-block-site-title-inline-css",
+              "kind": "css",
+              "bytes": 209,
+              "inline": true
+            },
+            {
+              "name": "wp-block-page-list-inline-css",
+              "kind": "css",
+              "bytes": 262,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/blocks/navigation/style.min.css",
+              "kind": "css",
+              "bytes": 2586
+            },
+            {
+              "name": "wp-block-group-inline-css",
+              "kind": "css",
+              "bytes": 170,
+              "inline": true
+            },
+            {
+              "name": "wp-block-post-title-inline-css",
+              "kind": "css",
+              "bytes": 233,
+              "inline": true
+            },
+            {
+              "name": "wp-block-image-inline-css",
+              "kind": "css",
+              "bytes": 2000,
+              "inline": true
+            },
+            {
+              "name": "wp-block-gallery-inline-css",
+              "kind": "css",
+              "bytes": 1981,
+              "inline": true
+            },
+            {
+              "name": "wp-block-post-content-inline-css",
+              "kind": "css",
+              "bytes": 133,
+              "inline": true
+            },
+            {
+              "name": "wp-block-site-tagline-inline-css",
+              "kind": "css",
+              "bytes": 137,
+              "inline": true
+            },
+            {
+              "name": "wp-block-spacer-inline-css",
+              "kind": "css",
+              "bytes": 123,
+              "inline": true
+            },
+            {
+              "name": "wp-block-columns-inline-css",
+              "kind": "css",
+              "bytes": 504,
+              "inline": true
+            },
+            {
+              "name": "wp-block-navigation-link-inline-css",
+              "kind": "css",
+              "bytes": 257,
+              "inline": true
+            },
+            {
+              "name": "wp-block-paragraph-inline-css",
+              "kind": "css",
+              "bytes": 428,
+              "inline": true
+            },
+            {
+              "name": "wp-emoji-styles-inline-css",
+              "kind": "css",
+              "bytes": 198,
+              "inline": true
+            },
+            {
+              "name": "wp-block-library-inline-css",
+              "kind": "css",
+              "bytes": 1547,
+              "inline": true
+            },
+            {
+              "name": "global-styles-inline-css",
+              "kind": "css",
+              "bytes": 2989,
+              "inline": true
+            },
+            {
+              "name": "core-block-supports-inline-css",
+              "kind": "css",
+              "bytes": 371,
+              "inline": true
+            },
+            {
+              "name": "wp-block-template-skip-link-inline-css",
+              "kind": "css",
+              "bytes": 349,
+              "inline": true
+            },
+            {
+              "name": "twentytwentyfive-style-inline-css",
+              "kind": "css",
+              "bytes": 358,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/js/dist/script-modules/interactivity/index.min.js",
+              "kind": "js",
+              "bytes": 17364
+            },
+            {
+              "name": "inline-60163",
+              "kind": "css",
+              "bytes": 230,
+              "inline": true
+            },
+            {
+              "name": "/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js",
+              "kind": "js",
+              "bytes": 1129
+            },
+            {
+              "name": "inline-72307",
+              "kind": "js",
+              "bytes": 1394,
+              "inline": true
+            }
+          ]
+        }
+      }
+    },
+    "scenarios": {
+      "home-00": {
+        "css": 7681,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 7681,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "home-10": {
+        "css": 8788,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 7681,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 247,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "home-01": {
+        "css": 7681,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 7681,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      },
+      "home-11": {
+        "css": 8788,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 7681,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 247,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      },
+      "series-00": {
+        "css": 8025,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "series-10": {
+        "css": 9049,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 164,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "series-01": {
+        "css": 8025,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      },
+      "series-11": {
+        "css": 9049,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 164,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      },
+      "contact-00": {
+        "css": 8025,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "contact-10": {
+        "css": 9049,
+        "js": 13149,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 164,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          }
+        ]
+      },
+      "contact-01": {
+        "css": 8025,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      },
+      "contact-11": {
+        "css": 9049,
+        "js": 14083,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "bytes": 7126
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "bytes": 899,
+            "inline": true
+          },
+          {
+            "name": "legal-links.css",
+            "kind": "css",
+            "bytes": 860
+          },
+          {
+            "name": "smartbeaver-legal-links-inline-css",
+            "kind": "css",
+            "bytes": 164,
+            "inline": true
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "bytes": 13149
+          },
+          {
+            "name": "tracking.min.js",
+            "kind": "js",
+            "bytes": 934
+          }
+        ]
+      }
+    }
+  },
+  "liveMobile": {
+    "url": "https://mpp-service.de/",
+    "photos": 18,
+    "viewportCssPixels": [
+      390,
+      844
+    ],
+    "dpr": 2.75,
+    "cpuSlowdown": 4,
+    "downloadBitsPerSecond": 1600000,
+    "latencyMs": 150,
+    "lcpElement": "first gallery photo",
+    "photoBytes": 25482,
+    "runs": [
+      {
+        "lcpMs": 1796,
+        "documentTtfbMs": 311.80000001192093,
+        "firstPhotoCompleteMs": 1778.4000000059605
+      },
+      {
+        "lcpMs": 1776,
+        "documentTtfbMs": 331.40000000596046,
+        "firstPhotoCompleteMs": 1742
+      },
+      {
+        "lcpMs": 1792,
+        "documentTtfbMs": 329.80000001192093,
+        "firstPhotoCompleteMs": 1771.5
+      },
+      {
+        "lcpMs": 1780,
+        "documentTtfbMs": 320.19999998807907,
+        "firstPhotoCompleteMs": 1759.9000000059605
+      },
+      {
+        "lcpMs": 1636,
+        "documentTtfbMs": 319.2000000178814,
+        "firstPhotoCompleteMs": 1609.1000000238419
+      }
+    ]
+  },
+  "localDesktop": {
+    "theme": "Ipsum 1.0",
+    "layout": "Clean up · vertical masonry",
+    "photos": 120,
+    "viewportCssPixels": [
+      1418,
+      802
+    ],
+    "photosInView": 11,
+    "runsByVersion": {
+      "2.0.45": [
+        {
+          "firstByteMs": 787.9000000059605,
+          "firstPhotoMs": 1008,
+          "allViewportPhotosMs": 1208
+        },
+        {
+          "firstByteMs": 775.1000000238419,
+          "firstPhotoMs": 1000,
+          "allViewportPhotosMs": 1200
+        },
+        {
+          "firstByteMs": 737.4000000059605,
+          "firstPhotoMs": 952,
+          "allViewportPhotosMs": 1152
+        },
+        {
+          "firstByteMs": 729.2999999821186,
+          "firstPhotoMs": 944,
+          "allViewportPhotosMs": 1144
+        },
+        {
+          "firstByteMs": 944.2000000178814,
+          "firstPhotoMs": 1192,
+          "allViewportPhotosMs": 1376
+        },
+        {
+          "firstByteMs": 921.9000000059605,
+          "firstPhotoMs": 1156,
+          "allViewportPhotosMs": 1336
+        },
+        {
+          "firstByteMs": 753.4000000059605,
+          "firstPhotoMs": 1012,
+          "allViewportPhotosMs": 1192
+        }
+      ],
+      "2.0.55": [
+        {
+          "firstByteMs": 760.6000000238419,
+          "firstPhotoMs": 972,
+          "allViewportPhotosMs": 1176
+        },
+        {
+          "firstByteMs": 811.5,
+          "firstPhotoMs": 1028,
+          "allViewportPhotosMs": 1228
+        },
+        {
+          "firstByteMs": 789.2999999821186,
+          "firstPhotoMs": 1008,
+          "allViewportPhotosMs": 1208
+        },
+        {
+          "firstByteMs": 754.5999999940395,
+          "firstPhotoMs": 984,
+          "allViewportPhotosMs": 1184
+        },
+        {
+          "firstByteMs": 749.2000000178814,
+          "firstPhotoMs": 976,
+          "allViewportPhotosMs": 1160
+        },
+        {
+          "firstByteMs": 754.1000000238419,
+          "firstPhotoMs": 1000,
+          "allViewportPhotosMs": 1184
+        },
+        {
+          "firstByteMs": 775.5999999940395,
+          "firstPhotoMs": 1008,
+          "allViewportPhotosMs": 1192
+        }
+      ]
+    }
+  },
+  "localSql": {
+    "homepageRunsByPhotoCount": {
+      "12": [
+        {
+          "requestMs": 622.5,
+          "galleryMs": 6.03,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        },
+        {
+          "requestMs": 603.39,
+          "galleryMs": 6.11,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        },
+        {
+          "requestMs": 616.93,
+          "galleryMs": 6.35,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        },
+        {
+          "requestMs": 759.39,
+          "galleryMs": 6.89,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        },
+        {
+          "requestMs": 638.48,
+          "galleryMs": 6.17,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        },
+        {
+          "requestMs": 749.91,
+          "galleryMs": 6.59,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 78685
+        }
+      ],
+      "120": [
+        {
+          "requestMs": 733.39,
+          "galleryMs": 51.92,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        },
+        {
+          "requestMs": 668.66,
+          "galleryMs": 35.38,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        },
+        {
+          "requestMs": 706.9,
+          "galleryMs": 40.47,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        },
+        {
+          "requestMs": 752.19,
+          "galleryMs": 38.08,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        },
+        {
+          "requestMs": 687.18,
+          "galleryMs": 36.03,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        },
+        {
+          "requestMs": 675.86,
+          "galleryMs": 36.89,
+          "requestQueries": 39,
+          "galleryQueries": 4,
+          "htmlBytes": 137971
+        }
+      ]
+    },
+    "seriesBlockQueriesByPhotoCount": {
+      "12": 7,
+      "120": 7
+    }
+  }
+}

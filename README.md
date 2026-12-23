@@ -6,6 +6,8 @@
 
 [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
 
+This guide and its screenshots cover [SmartBeaver 2.0.55](https://github.com/herrMartin/smartbeaver/releases/tag/v2.0.55).
+
 ## What SmartBeaver can replace
 
 | Typical plugin task | What SmartBeaver provides |
@@ -38,7 +40,7 @@ The staggered light table arranges photos like prints laid out in offset rows. U
 
 ### Full-screen series viewer
 
-![A black-and-white botanical photograph in the full-screen viewer, with previous and next arrows and the caption Plants 01 / 4.](assets/screenshot-3.jpg)
+![A black-and-white photograph in the full-screen City Portraits viewer, with navigation arrows and a photo counter.](assets/screenshot-3.jpg)
 
 Open a photograph to browse it full-screen. With series looping enabled by default, the arrows continue into the adjacent public series in the portfolio menu and wrap between the first and last series.
 
@@ -72,7 +74,7 @@ Sign in as a WordPress administrator and choose **More → Share** on a photo on
 
 Switch between desktop, tablet and phone in the live preview. Try mobile settings there before applying them to the form and saving.
 
-The demo uses the [bundled CC0 starter photographs](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md). The screenshots show the German Studio interface.
+The demo uses the [bundled CC0 starter photographs](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md). The screenshots show the English Studio interface.
 
 ## Choose how to show your work
 

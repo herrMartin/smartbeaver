@@ -6,6 +6,8 @@ SmartBeaver läuft mit klassischen Themes und Block-Themes wie Ipsum und Twenty 
 
 [Screenshots der Einstellungen, des Crop-Tools und der Teilen-Vorschau (Englisch)](SETTINGS-SCREENSHOTS.md)
 
+Die Anleitung und die Screenshots zeigen [SmartBeaver 2.0.55](https://github.com/herrMartin/smartbeaver/releases/tag/v2.0.55).
+
 ## Welche Plugin-Aufgaben SmartBeaver übernimmt
 
 | Typische Aufgabe | In SmartBeaver |
@@ -46,7 +48,7 @@ Der versetzte Leuchttisch legt die Fotos wie Abzüge in versetzten Reihen aus. U
 
 ### Serien im Vollbild entdecken
 
-![Schwarz-Weiß-Aufnahme einer Blüte im Vollbild mit Pfeilen links und rechts und der Beschriftung Pflanzen 01 / 4.](assets/screenshot-3.jpg)
+![Schwarz-Weiß-Foto im Vollbild der Serie City Portraits mit Pfeilen und Bildzähler.](assets/screenshot-3.jpg)
 
 Öffne ein Foto im Vollbild und blättere mit den Pfeilen durch die öffentlichen Serien im Portfolio-Menü. Der Rundlauf verbindet die erste und letzte Serie in beide Richtungen. Er ist standardmäßig aktiv und lässt sich unter **Gestaltung → Galerielayouts → Serien** ausschalten.
 
@@ -117,7 +119,7 @@ Fahre mit der Maus über das Biber-Symbol oder tippe es auf einem Touchscreen an
 2. Unter **SmartBeaver → Einrichtung** auf **Leere Portfolio-Seite anlegen** klicken. SmartBeaver legt die Seite „Portfolio“ als Entwurf an und ordnet sie direkt zu. Alternativ eine vorhandene leere Seite unter **Portfolio-Startseite** auswählen und **Zuordnung speichern** drücken. Weitere Seiten für Serien, News, Über uns, Kontakt und Datenschutz sind optional. Nur zugeordnete Seiten und Serien erhalten das Portfolio-Layout.
 3. Das Website-Logo wird übernommen. Alternativ ein Logo aus der Mediathek wählen. Die Invertierung eignet sich für schwarze Logos mit transparentem Hintergrund.
 4. Unter Galerien & Reihenfolge Fotos auswählen, sortieren und speichern. Auf der Portfolio-Startseite ersetzt die Galerie die sichtbare Ausgabe des Inhalts, sobald Bilder vorhanden sind. Auf Serienseiten bestimmt der Galerieblock die Position. Bei veröffentlichten Beiträgen mit Bildern steht die zusätzliche Startseitenauswahl unter „Meta boxes“ bereit.
-5. Unter Navigation je Ebene die gewünschten Einträge aktivieren. Die angezeigten Einträge lassen sich innerhalb beider Listen unabhängig sortieren. „Series“ öffnet die zweite Ebene. Ein Link kann auf beiden Ebenen erscheinen.
+5. Unter **Website → Navigation** die Standardnavigation anpassen oder über **Menü bearbeiten** den WordPress-Menüeditor öffnen. Dort kannst du ein Haupt- oder Zusatzmenü mit verschachtelten Einträgen zuweisen. Die [Menüpositionen und Übernahme](#wordpress-menüs) sind unten beschrieben.
 6. Unter **Einrichtung** die Vorschau öffnen. Über **Seite bearbeiten** kannst du den Entwurf in WordPress veröffentlichen. Wenn er die Startseite der Website werden soll, wähle ihn unter **Einstellungen → Lesen** als statische Startseite aus.
 
 ## Updates von GitHub
@@ -200,6 +202,8 @@ Die Startseitengalerie füllt die gesamte Fensterbreite. Unter **Website → Nav
 ### WordPress-Menüs
 
 Unter **Website → Navigation → Menü bearbeiten** öffnet sich derselbe Editor wie unter **Design → Menüs**. Mit **Menü erstellen** legst du ein neues Menü an. **Ansicht anpassen** blendet weitere Felder für Linkziel, Titelattribut, CSS-Klassen, Linkbeziehungen und Beschreibung ein. Speichere Menüeinträge im WordPress-Editor mit **Menü speichern**. Über **In WordPress öffnen** erreichst du den Editor auch in einem eigenen Tab.
+
+![Der WordPress-Menüeditor in SmartBeaver Studio mit Beispielen für Menüeinträge und Unterpunkte](assets/settings/navigation-menu.jpg)
 
 Unter **Positionen verwalten** stehen zwei Plätze zur Verfügung.
 
