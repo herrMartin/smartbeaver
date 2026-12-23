@@ -2,13 +2,44 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
+// Both admin screens edit the very same WordPress locations and menu items.
+const SB_MENU_MAIN='smartbeaver-main';
+const SB_MENU_EXTRA='smartbeaver-extra';
 add_action('after_setup_theme',static function(){
-    if(is_admin())add_theme_support('menus');
+    register_nav_menus([
+        SB_MENU_MAIN=>sb_i('SmartBeaver · Hauptmenü','SmartBeaver · Main menu'),
+        SB_MENU_EXTRA=>sb_i('SmartBeaver · Zusatzmenü','SmartBeaver · Additional menu'),
+    ]);
 });
 
-function sb_additional_menu_id(){
-    return (int)get_option('ps_additional_menu',0);
+function sb_primary_menu_id(){
+    return (int)(get_nav_menu_locations()[SB_MENU_MAIN]??0);
 }
+function sb_additional_menu_id(){
+    $locations=get_nav_menu_locations();
+    if(isset($locations[SB_MENU_EXTRA]))return (int)$locations[SB_MENU_EXTRA];
+    // Before the first admin visit, honour the pre-2.0.55 selection.
+    return get_option('ps_menu_locations_migrated')?0:(int)get_option('ps_additional_menu',0);
+}
+function sb_active_menus(){
+    return array_values(array_unique(array_filter([sb_primary_menu_id(),sb_additional_menu_id()])));
+}
+
+function sb_migrate_menu_locations(){
+    if(!current_user_can('edit_theme_options')||get_option('ps_menu_locations_migrated'))return;
+    $locations=get_nav_menu_locations();
+    $legacy=(int)get_option('ps_additional_menu',0);
+    if(!isset($locations[SB_MENU_EXTRA])&&$legacy&&is_nav_menu($legacy)){
+        $locations[SB_MENU_EXTRA]=$legacy;
+        // This is a storage migration, not a change to the live menu.
+        set_theme_mod('nav_menu_locations',$locations);
+        if((int)(get_nav_menu_locations()[SB_MENU_EXTRA]??0)!==$legacy)return;
+    }
+    // Never resurrect a menu deliberately unassigned in WordPress.
+    update_option('ps_menu_locations_migrated',1);
+}
+add_action('admin_init',__NAMESPACE__.'\sb_migrate_menu_locations');
+
 function sb_menu_open_attributes($target){
     return $target==='_blank'?' target="_blank" rel="noopener noreferrer"':' target="_self"';
 }
@@ -37,130 +68,136 @@ function sb_save_menu_targets($layout,$posted){
     update_option('ps_menu_open_targets',$targets,false);
 }
 
-function sb_additional_menu_items($menu=null,$include_hidden=false){
+function sb_additional_menu_items($menu=null){
     $menu??=sb_additional_menu_id();
     if(!$menu)return [];
-    return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item)use($include_hidden){
-        return ($include_hidden||get_post_meta($item->ID,'_sb_menu_hidden',true)!=='1')
-            &&($item->type==='custom'||($item->type==='post_type'&&$item->object==='page'));
+    return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item){
+        return empty($item->_invalid)&&get_post_meta($item->ID,'_sb_menu_hidden',true)!=='1';
     });
 }
 
-function sb_additional_menu_groups($menu=null,$include_hidden=false){
-    $items=sb_additional_menu_items($menu,$include_hidden);
+// Only traverse from the root. Hidden parents hide their entire branch.
+// Draft objects still need to be reachable for the publication policy.
+function sb_menu_tree($menu,$public=false){
+    // Reuse public reads for the template, viewer and navigation on the same page.
+    static $trees=[];
+    $reuse=$public&&!is_admin()&&did_action('template_redirect')&&($_SERVER['REQUEST_METHOD']??'')==='GET';
+    $key=get_current_blog_id().':'.$menu;
+    if($reuse&&isset($trees[$key]))return $trees[$key];
     $groups=[];
-    foreach($items as $item)$groups[(int)$item->menu_item_parent][]=$item;
+    foreach(sb_additional_menu_items($menu) as $item){
+        if($item->type==='post_type'){
+            $post=get_post((int)$item->object_id);
+            if(!$post||$post->post_password||($public&&!is_post_publicly_viewable($post)))continue;
+        }
+        $groups[(int)$item->menu_item_parent][]=$item;
+    }
+    if($reuse)$trees[$key]=$groups;
     return $groups;
 }
 
-function sb_additional_menu_page_ids($menu=null){
+function sb_linked_menu_ids($pages_only=false,$public=false){
     $ids=[];
-    $groups=sb_additional_menu_groups($menu);
-    foreach($groups[0]??[] as $parent){
-        foreach(array_merge([$parent],$groups[$parent->ID]??[]) as $item){
-            if($item->type!=='post_type')continue;
-            $post=get_post((int)$item->object_id);
-            if($post&&$post->post_type==='page'&&!$post->post_password)$ids[]=$post->ID;
+    foreach(sb_active_menus() as $menu){
+        $groups=sb_menu_tree($menu,$public);
+        $pending=array_reverse($groups[0]??[]);
+        while($pending){
+            $item=array_pop($pending);
+            if($item->type==='post_type'&&(!$pages_only||$item->object==='page'))$ids[]=(int)$item->object_id;
+            foreach(array_reverse($groups[$item->ID]??[]) as $child)$pending[]=$child;
         }
     }
-    return $ids;
+    return array_unique($ids);
 }
 
 function sb_portfolio_role($id){
-    return role($id)?:($id&&in_array((int)$id,sb_additional_menu_page_ids(),true)?'page':'');
+    return role($id)?:($id&&get_post_type($id)==='page'&&in_array((int)$id,sb_linked_menu_ids(true,true),true)?'page':'');
+}
+
+function sb_native_menu_link($item,$label){
+    $href=is_string($item->url)?esc_url($item->url):'';
+    if(!$href||$href==='#'||$label==='')return '';
+    $attrs=' data-label="'.esc_attr($label).'"';
+    $classes=array_filter(array_map('sanitize_html_class',(array)$item->classes));
+    if($classes)$attrs.=' class="'.esc_attr(implode(' ',$classes)).'"';
+    if($item->attr_title!=='')$attrs.=' title="'.esc_attr(wp_strip_all_tags($item->attr_title)).'"';
+    $rel=preg_split('/\s+/',trim((string)$item->xfn),-1,PREG_SPLIT_NO_EMPTY);
+    if($item->target!=='')$attrs.=' target="'.esc_attr($item->target).'"';
+    if($item->target==='_blank'){
+        $rel[]='noopener';
+        $rel[]='noreferrer';
+    }
+    if($rel)$attrs.=' rel="'.esc_attr(implode(' ',array_unique($rel))).'"';
+    if($item->type==='post_type'&&(int)$item->object_id===get_queried_object_id())$attrs.=' aria-current="page"';
+    return '<a href="'.$href.'"'.$attrs.'>'.esc_html($label).'</a>';
 }
 
 function sb_render_additional_menu($wrap,$existing){
-    $groups=sb_additional_menu_groups();
-    $link=static function($item,$top)use($wrap,$existing){
-        $id=$item->type==='post_type'?(int)$item->object_id:0;
-        if($id){
-            $post=get_post($id);
-            if(!$post||$post->post_status!=='publish'||$post->post_password||($top&&in_array($id,$existing,true)))return '';
+    foreach(sb_active_menus() as $menu){
+        $groups=sb_menu_tree($menu,true);
+        // Keep a single accessible dropdown per top-level item. Nested lists
+        // inside it preserve the WordPress hierarchy on touch and desktop.
+        $branch=static function($parent)use(&$branch,$groups){
+            $html='';
+            foreach($groups[$parent]??[] as $item){
+                $text=trim(wp_strip_all_tags($item->title));
+                $link=sb_native_menu_link($item,$text);
+                $children=$branch($item->ID);
+                if(!$link&&!$children)continue;
+                $html.='<li>'.($link?:'<span>'.esc_html($text).'</span>').$children.'</li>';
+            }
+            return $html?'<ul class="sb-menu-children">'.$html.'</ul>':'';
+        };
+        foreach($groups[0]??[] as $item){
+            $text=trim(wp_strip_all_tags($item->title));
+            $children=$branch($item->ID);
+            $duplicate=$item->type==='post_type'&&in_array((int)$item->object_id,$existing,true);
+            if($children===''||$text===''){
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes all menu item data.
+                if(!$duplicate&&$text!=='')echo sb_native_menu_link($item,$wrap($text));
+                continue;
+            }
+            $label=$wrap($text);
+            echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'">'.esc_html($label).'</summary><div>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The branch and link renderers escape labels, URLs and attributes.
+            echo sb_native_menu_link($item,$text).$children;
+            echo '</div></details>';
         }
-        $href=esc_url($id?get_permalink($id):$item->url,['http','https']);
-        $text=trim(wp_strip_all_tags($item->title));
-        if(!$href||$href==='#'||$text==='')return '';
-        $label=$top?$wrap($text):$text;
-        return '<a href="'.$href.'" data-label="'.esc_attr($label).'"'.
-            sb_menu_open_attributes($item->target).($id&&$id===get_queried_object_id()?' aria-current="page"':'').'>'.esc_html($label).'</a>';
-    };
-    foreach($groups[0]??[] as $item){
-        if($item->type==='post_type'){
-            $post=get_post((int)$item->object_id);
-            if(!$post||$post->post_status!=='publish'||$post->post_password)continue;
-        }
-        $children='';
-        foreach($groups[$item->ID]??[] as $child)$children.=$link($child,false);
-        $text=trim(wp_strip_all_tags($item->title));
-        if($children===''||$text===''){
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes the label, URL and attributes.
-            echo $link($item,true);
-            continue;
-        }
-        $label=$wrap($text);
-        echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'">'.esc_html($label).'</summary><div>';
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes all menu item data.
-        echo $link($item,false).$children;
-        echo '</div></details>';
+        unset($branch);
     }
 }
 
-function sb_additional_menu_outline($menu){
-    $groups=sb_additional_menu_groups($menu);
-    if(empty($groups[0]))return '';
-    $html='<ul>';
-    foreach($groups[0] as $parent){
-        $html.='<li>'.esc_html(wp_strip_all_tags($parent->title));
-        if(!empty($groups[$parent->ID])){
-            $html.='<ul>';
-            foreach($groups[$parent->ID] as $child)$html.='<li>'.esc_html(wp_strip_all_tags($child->title)).'</li>';
-            $html.='</ul>';
-        }
-        $html.='</li>';
-    }
-    return $html.'</ul>';
-}
-
-add_action('wp_ajax_sb_additional_menu_outline',static function(){
-    if(!current_user_can('manage_options'))wp_send_json_error(null,403);
-    check_ajax_referer('ps_navigation','nonce');
-    wp_send_json_success(['html'=>sb_additional_menu_outline(absint(sb_admin_query_text('menu')))]);
-});
-
-function sb_additional_menu_control(){
-    $id=sb_additional_menu_id();
-    $url=admin_url('nav-menus.php');
-    if($id)$url=add_query_arg('menu',$id,$url);
-    ?>
-    <p>
-        <label for="sb-additional-menu"><?php echo esc_html(sb_i('Zusätzliches WordPress-Menü','Additional WordPress menu')); ?></label>
-        <select id="sb-additional-menu" name="additional_menu">
-            <option value="0"><?php echo esc_html(sb_i('Keins','None')); ?></option>
-            <?php foreach(wp_get_nav_menus() as $menu): ?>
-            <option value="<?php echo (int)$menu->term_id; ?>" <?php selected($id,$menu->term_id); ?>><?php echo esc_html($menu->name); ?></option>
-            <?php endforeach; ?>
-        </select>
-        <?php if(current_user_can('edit_theme_options')): ?>
-        <a href="<?php echo esc_url($url); ?>"><?php echo esc_html(sb_i('WordPress-Menüs bearbeiten','Edit WordPress menus')); ?></a>
-        <?php endif; ?>
-    </p>
-    <p class="description"><?php echo esc_html(sb_i(
-        'Das WordPress-Menü ergänzt das Hauptmenü. Die erste Ebene und ihre Unterpunkte werden übernommen. Verknüpfte Seiten verwenden das SmartBeaver-Layout.',
-        'The WordPress menu extends the main menu with its first level and submenu items. Linked pages use the SmartBeaver layout.'
-    )); ?></p>
-    <div id="sb-additional-menu-outline" hidden>
-        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The outline escapes all titles.
-        echo sb_additional_menu_outline($id); ?>
-    </div>
-    <?php
+function sb_queue_menu_refresh(){
+    if(current_user_can('manage_options'))sb_queue_menu_drafts();
+    add_action('shutdown',__NAMESPACE__.'\sb_clear_cache');
 }
 
 function sb_refresh_additional_menu($menu){
-    if((int)$menu!==sb_additional_menu_id())return;
-    sb_queue_menu_drafts();
-    add_action('shutdown',__NAMESPACE__.'\\sb_clear_cache');
+    if(in_array((int)$menu,sb_active_menus(),true))sb_queue_menu_refresh();
 }
 foreach(['wp_update_nav_menu','wp_update_nav_menu_item','wp_delete_nav_menu'] as $hook){
-    add_action($hook,__NAMESPACE__.'\\sb_refresh_additional_menu');
+    add_action($hook,__NAMESPACE__.'\sb_refresh_additional_menu');
 }
+// WordPress also saves locations without editing a menu (Manage Locations).
+add_action('after_setup_theme',static function(){
+    $option='theme_mods_'.get_stylesheet();
+    $changed=static function($old,$new){
+        foreach([SB_MENU_MAIN,SB_MENU_EXTRA] as $location){
+            $previous=(int)($old['nav_menu_locations'][$location]??0);
+            $next=(int)($new['nav_menu_locations'][$location]??0);
+            if($location===SB_MENU_EXTRA&&!$previous&&!get_option('ps_menu_locations_migrated')&&$next===(int)get_option('ps_additional_menu',0))continue;
+            if($previous!==$next){
+                sb_queue_menu_refresh();
+                break;
+            }
+        }
+    };
+    add_action('update_option_'.$option,$changed,10,2);
+    add_action('add_option_'.$option,static fn($name,$value)=>$changed([],$value),10,2);
+});
+// Individual menu items can be removed without saving the whole menu.
+add_action('before_delete_post',static function($id,$post){
+    if($post->post_type!=='nav_menu_item')return;
+    $menus=wp_get_object_terms($id,'nav_menu',['fields'=>'ids']);
+    if(!is_wp_error($menus)&&array_intersect(sb_active_menus(),$menus))sb_queue_menu_refresh();
+},10,2);

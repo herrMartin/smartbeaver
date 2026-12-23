@@ -658,5 +658,8 @@
 @media(max-width:480px){
  #sb-focus .sb-focus-label-fields{grid-template-columns:1fr}
 }
-#sb-extra-menu-editor .sb-extra-menu-add{margin-top:16px;padding:12px;border:1px solid #dcdcde}
-#sb-extra-menu-editor .sb-extra-menu-add label{display:inline-flex;align-items:center;gap:6px;margin:0 12px 8px 0}
+#ps-studio #sb-wordpress-menus{margin:0 0 24px;border-bottom:1px solid var(--line);padding-bottom:20px}
+#ps-studio #sb-wordpress-menus .sb-menu-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ps-studio #sb-wordpress-menus [data-menu-link]{margin-inline-start:auto}
+#ps-studio #sb-menu-frame{display:block;width:100%;height:78vh;min-height:480px;margin:16px 0 0;border:1px solid var(--line);border-radius:8px;background:#f6f7f7}
+#ps-studio #sb-copy-navigation[hidden],#ps-studio #sb-menu-frame[hidden],#ps-studio [data-edit-menu][hidden],#ps-studio [data-default-menu][hidden]{display:none}

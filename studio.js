@@ -23,26 +23,6 @@ function fitTableFrame(frame,ratio,width,height){
  const top=Math.max(Math.min(0,y),Math.min(Math.max(100,y+h)-fittedHeight,y+(h-fittedHeight)/2));
  return {x:left,y:top,w:fittedWidth,h:fittedHeight,r};
 }
-function fitTablePage(frames,page,width,height){
- // Fit the tilted prints, including their hover enlargement, inside one board.
- const hoverScale=1.045;
- const padding=8;
- let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
- for(const {x,y,w,h,r} of frames){
-  const radians=r*Math.PI/180;
-  const sin=Math.abs(Math.sin(radians)),cos=Math.abs(Math.cos(radians));
-  const centerX=(x+w/2)*width/100,centerY=(y+h/2)*height/100;
-  const halfWidth=hoverScale*(w*width*cos+h*height*sin)/200;
-  const halfHeight=hoverScale*(h*height*cos+w*width*sin)/200;
-  left=Math.min(left,centerX-halfWidth);right=Math.max(right,centerX+halfWidth);
-  top=Math.min(top,centerY-halfHeight);bottom=Math.max(bottom,centerY+halfHeight);
- }
- const scale=Math.min(1,(width-2*padding)/(right-left),(height-2*padding)/(bottom-top));
- const centerX=(left+right)*50/width,centerY=(top+bottom)*50/height;
- return frames.map(({x,y,w,h,r})=>({
-  x:page*100+50+(x-centerX)*scale,y:50+(y-centerY)*scale,w:w*scale,h:h*scale,r,
- }));
-}
 function formatRatio(format){
  const [w,h]=format.split(':').map(Number);
  return w/h||0;
@@ -839,12 +819,6 @@ function exhibit(css,number,mobile,cropRatio){
 }
 function advance(direction){
  const behavior=less.matches?'instant':'smooth';
- if(freeWidth&&!site.classList.contains('hs-full-table')){
-  const page=direction>0?Math.floor((gallery.scrollLeft+2)/freeWidth)+1:
-   Math.ceil((gallery.scrollLeft-2)/freeWidth)-1;
-  gallery.scrollTo({left:page*freeWidth,behavior});
-  return;
- }
  if(!site.classList.contains('hs-exhibition')){
   gallery.scrollBy({left:direction*gallery.clientWidth,behavior});return;
  }
@@ -1081,12 +1055,7 @@ function arrange(animate=false,keepScroll=false){
   gallery.style.removeProperty('--mount');
  }
  const custom=!clean&&!mobile&&(currentStyle==='offset'||line);
- const freeTable=!mobile&&!clean&&currentStyle==='table';
- const prints=freeTable&&tabletTable(site.clientWidth,tabletInput.matches);
- const fullTable=freeTable&&!prints&&css.getPropertyValue('--sb-full-table').trim()==='1';
- site.classList.toggle('hs-full-table',fullTable);
- if(fullTable)gallery.style.setProperty('--sb-table-viewport',document.body.clientWidth+'px');
- else gallery.style.removeProperty('--sb-table-viewport');
+ const prints=!mobile&&!clean&&currentStyle==='table'&&tabletTable(gallery.clientWidth,tabletInput.matches);
  site.classList.toggle('hs-prints',prints);
  gallery.querySelector('.hs-string')?.remove();
  site.classList.toggle('hs-line',line);
@@ -1102,7 +1071,14 @@ function arrange(animate=false,keepScroll=false){
  else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);photoLink(a).removeAttribute('tabindex')});
  else{
   const width=gallery.clientWidth,height=gallery.clientHeight;
-  if(width>16&&height>16)placeTable(factor,gap,tilt,cropRatio,width,height,fullTable);
+  shots.forEach((a,i)=>{
+   const ratio=cropRatio(a);
+   const base=tableFrame(i,factor,gap,tilt);
+   const print=ratio&&width&&height?fitTableFrame(base,ratio,width,height):base;
+   if(meterFrames)meterFrames.push(print);
+   const {x,y,w,h,r}=print;
+   Object.assign(a.style,{left:x+'%',top:y+'%',width:ratio?w+'%':'calc('+w+'% + 0.6px)',height:ratio?h+'%':'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
+  });
  }
  if(horizontal||verticalMasonry){
   cleanWidth=gallery.clientWidth;
@@ -1121,48 +1097,13 @@ function arrange(animate=false,keepScroll=false){
  }
  else if(cleanupGrid)placeCleanGrid(columns,cropRatio,!!format,original);
  syncCleanEdges();
- freeWidth=freeTable&&!prints?gallery.clientWidth:0;
+ freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
  if(mobile){measureFor();return}
- gallery.scrollLeft=freeWidth?(fullTable?freePage:Math.round(freePage))*freeWidth:keepScroll?scroll:(clean?0:offset);
+ gallery.scrollLeft=freeWidth?freePage*freeWidth:keepScroll?scroll:(clean?0:offset);
  if(motion&&(art||leaving||horizontal||wasHorizontal)){
   trackLayout(gallery.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'cubic-bezier(.2,.6,.35,1)'}));
  }else if(before)movePhotos(before);
  update();positionControls();
-}
-function placeTable(factor,gap,tilt,cropRatio,width,height,fullTable){
- function paint({x,y,w,h,r},index){
-  if(meterFrames)meterFrames.push({x,y,w,h,r});
-  Object.assign(shots[index].style,{
-   left:x+'%',top:y+'%',width:w+'%',height:h+'%',transform:'rotate('+r+'deg)',
-  });
- }
- function print(shot,index){
-  const base=tableFrame(index,factor,gap,tilt);
-  const ratio=cropRatio(shot);
-  return ratio?fitTableFrame(base,ratio,width,height):base;
- }
- if(fullTable){
-  shots.forEach((shot,index)=>paint(print(shot,index),index));
-  return;
- }
- const pageSize=layout.length;
- const pages=Math.ceil(shots.length/pageSize);
- for(let page=0;page<pages;page++){
-  const start=page*pageSize;
-  const prints=shots.slice(start,start+pageSize).map((shot,index)=>{
-   const frame=print(shot,index);
-   return {...frame,r:page%2?-frame.r:frame.r};
-  });
-  fitTablePage(prints,page,width,height).forEach((frame,index)=>paint(frame,start+index));
- }
- // Keep the final board fully reachable even when it contains only one print.
- if(pages>1){
-  const tail=document.createElement('span');
-  tail.className='hs-wall-end';
-  tail.setAttribute('aria-hidden','true');
-  tail.style.left='calc('+pages*100+'% - 1px)';
-  gallery.append(tail);
- }
 }
 function update(){
  if(site.dataset.phone||actions.hidden)return;
@@ -1198,15 +1139,9 @@ if(actions&&shots.length){
   photoLink(shots[to]).focus({preventScroll:true});
   gallery.scrollTo({left:printStops[to],behavior:less.matches?'instant':'smooth'});
  });
- let scrollFrame=0,settleTable=0;
+ let scrollFrame=0;
  gallery.addEventListener('scroll',()=>{
-  clearTimeout(settleTable);
   if(freeWidth&&gallery.clientWidth===freeWidth)freePage=gallery.scrollLeft/freeWidth;
-  if(freeWidth&&!site.classList.contains('hs-full-table')&&Math.abs(gallery.scrollLeft-Math.round(freePage)*freeWidth)>2){
-   settleTable=setTimeout(()=>{
-    if(freeWidth)gallery.scrollTo({left:Math.round(freePage)*freeWidth,behavior:less.matches?'instant':'smooth'});
-   },150);
-  }
   if(!small.matches&&!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;update()});
  },{passive:true});
  gallery.addEventListener('wheel',e=>{

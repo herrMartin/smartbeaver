@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.0.54
+ * Version: 2.0.55
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -201,10 +201,16 @@ function navigation_label($key){
 }
 function menu_series() {
     $keys=[];
-    foreach(array_unique(array_merge(nav_active('main'),nav_active('sub'))) as $key){
-        if(str_starts_with($key,'series-') && url($key)) $keys[]=$key;
+    if(!sb_primary_menu_id()){
+        foreach(array_unique(array_merge(nav_active('main'),nav_active('sub'))) as $key){
+            if(str_starts_with($key,'series-')&&url($key))$keys[]=$key;
+        }
     }
-    return $keys;
+    $roles=sb_series_roles_by_id(pages());
+    foreach(sb_linked_menu_ids(false,true) as $id){
+        if(isset($roles[$id]))$keys[]=$roles[$id];
+    }
+    return array_values(array_unique($keys));
 }
 function sb_public_viewer_series(){
     $series=[];

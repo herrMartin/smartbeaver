@@ -11,7 +11,7 @@ body.hs-body{background:white;margin:0;color:#101010}
 #hs-site .hs-viewer a.hs-story{display:inline-block;text-decoration:underline;text-underline-offset:.22em;text-decoration-color:currentColor;white-space:nowrap}
 #hs-site .hs-viewer a.hs-story:hover{text-decoration-thickness:2px}
 #hs-site .hs-viewer img.hs-previous{position:absolute;inset:0 7% auto;pointer-events:none}
-html:has(body.hs-body){scrollbar-gutter:stable}
+html:has(body.hs-body #hs-site:not(.is-home)){scrollbar-gutter:stable}
 #hs-site{font-family:inherit;font-weight:500;font-size:17px;line-height:1.45;--pad:max(3vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sb-frame-width:min(var(--sb-head-limit,1360px),calc(100% - 2 * var(--pad)));--bar:var(--wp-admin--admin-bar--height,0px);position:relative;isolation:isolate;width:var(--sb-frame-width);margin-inline:auto}
 #hs-site *{box-sizing:border-box}
 #hs-site #hs-nav :is(summary,details){min-width:0;max-width:100%;overflow-wrap:anywhere}
@@ -47,12 +47,15 @@ html:has(body.hs-body){scrollbar-gutter:stable}
 #hs-site details{position:relative}
 #hs-site #hs-nav details div{position:absolute;top:calc(100% + 10px);left:-14px;background:white;color:black;padding:14px;width:max-content;max-width:70vw}
 #hs-site #hs-nav details a{display:block;padding:9px 0}
-@media(min-width:701px){
-}
+#hs-site #hs-nav .sb-menu-children,#hs-site #hs-nav .sb-menu-children li{list-style:none;padding:0;margin:0}
+#hs-site #hs-nav .sb-menu-children .sb-menu-children{padding-inline-start:1em;border-inline-start:1px solid currentColor}
+#hs-site #hs-nav .sb-menu-children span{display:block;padding-block:9px;font-weight:600}
 #hs-site .hs-menu{display:none}
 #hs-site .hs-main,#hs-site footer{padding:3vw 0}
 #hs-site #smartbeaver-performance .sbpf-intro{display:block}
-#hs-site.is-home :is(.hs-main,.hs-gallery){width:100%;max-width:none;padding-inline:0}
+/* Only the homepage canvas spans the window. Keep the header and controls aligned. */
+#hs-site.is-home .hs-top{width:var(--sb-frame-width);margin-inline:auto}
+#hs-site.is-home,#hs-site.is-home :is(.hs-main,.hs-gallery){width:100%;max-width:none;padding-inline:0}
 #hs-site.is-home .hs-main{padding:0}
 #hs-site .sb-empty-preview{margin:12vh var(--pad);text-align:center}
 #hs-site .sb-empty-preview a{text-decoration:underline;text-underline-offset:4px}
@@ -123,7 +126,6 @@ body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site.hs-ready :is(nav,.hs-logo){position:relative;z-index:10}
 #hs-site.hs-ready .hs-actions{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));padding-block:0;mix-blend-mode:normal}
 #hs-site.hs-ready .hs-gallery{height:calc(100dvh - var(--bar));position:relative;overflow:auto hidden;columns:auto;margin:0;scrollbar-width:none;isolation:isolate}
-#hs-site.is-home.hs-full-table .hs-gallery{width:var(--sb-table-viewport);margin-inline:calc((100% - var(--sb-table-viewport))/2)}
 #hs-site.hs-ready .hs-gallery::-webkit-scrollbar{display:none}
 #hs-site.hs-ready .hs-shot{position:absolute;margin:0}
 #hs-site.hs-ready .hs-shot img{height:100%;object-fit:cover}
@@ -241,7 +243,7 @@ body:has(#hs-site dialog[open]){overflow:hidden}
 #hs-site .hs-form button{font-family:inherit}
 
 body.hs-body #hs-site:not(.hs-ready) .hs-top[data-sticky="0"]{position:relative;top:auto}
-body.hs-body #hs-site.hs-ready .hs-top[data-sticky="0"]{position:absolute;top:0;width:100%}
+body.hs-body #hs-site.hs-ready .hs-top[data-sticky="0"]{position:absolute;top:0}
 
 @media(min-width:701px){
  body.hs-body #hs-site:not(.hs-ready) .hs-top{color:#101010}

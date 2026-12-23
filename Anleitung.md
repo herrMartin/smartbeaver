@@ -166,7 +166,7 @@ Neben jeder Zeile steht „Google Fonts“ für die Suche im mitgelieferten Word
 
 Pro Zeile kannst du das Gewicht auswählen und die flexible Schriftgröße aktivieren. Handy und Desktop definieren die Größen bei 360 und 1440 px Breite. Die Vorschau zeigt den zuletzt bewegten Regler. Bei aktivierter Synchronisierung übernimmt GeneratePress die CSS-Größe. Deaktivieren und erneut synchronisieren stellt die vorherigen Größen wieder her, sofern sie zwischenzeitlich unverändert geblieben sind.
 
-Unter Navigation ist „Menü beim Scrollen oben halten“ standardmäßig aktiv. Ändere das Häkchen und klicke auf „Menü speichern“, um die Position für alle SmartBeaver-Seiten anzupassen.
+Unter Navigation ist „Menü beim Scrollen oben halten“ standardmäßig aktiv. Ändere das Häkchen und klicke auf „Navigation speichern“, um die Position für alle SmartBeaver-Seiten anzupassen.
 
 ## Live-Vorschau und Designvorlagen
 Die Live-Vorschau öffnet zugewiesene Seiten auf derselben Domain mit den aktuellen Eingaben im Backend. Desktop verwendet 1440 px, Handy 390 px. Die Vorschau speichert nichts. Sie berücksichtigt die Bildauswahl, Menüposition und Reihenfolge, Farben, Übergänge und die Portfolio-Schriftregeln. Der Formularversand ist gesperrt.
@@ -195,7 +195,24 @@ Unter **Portfolio → Galerien & Reihenfolge** zeigt jede Serie, wie viele ihrer
 
 ## Menü und Seiten
 
-Unter **Website → Navigation** direkt in eine Menüzeile schreiben. Prüfe den Pfad und die ID der Seite. „Menü speichern“ übernimmt den Namen für beide Ebenen, die Seite und direkt mit ihr verknüpfte Einträge in klassischen WordPress-Menüs. Eine einzelne, einfache H1 mit dem bisherigen Titel wird ebenfalls geändert. Eine abweichende Überschrift bleibt stehen. Ein Beitrag aus einem WordPress-Menü lässt sich für diese Änderung ausdrücklich auswählen. Gleiche Namen allein verknüpfen keine Inhalte.
+Die Startseitengalerie füllt die gesamte Fensterbreite. Unter **Website → Navigation** legst du die maximale Breite für Unterseiten, Kopfzeile und Bedienelemente fest. Der freie Leuchttisch lässt sich wie in 2.0.43 stufenlos verschieben. Individuelle Bildgrößen und Abstände für Mobilgeräte bleiben erhalten.
+
+### WordPress-Menüs
+
+Unter **Website → Navigation → Menü bearbeiten** öffnet sich derselbe Editor wie unter **Design → Menüs**. Mit **Menü erstellen** legst du ein neues Menü an. **Ansicht anpassen** blendet weitere Felder für Linkziel, Titelattribut, CSS-Klassen, Linkbeziehungen und Beschreibung ein. Speichere Menüeinträge im WordPress-Editor mit **Menü speichern**. Über **In WordPress öffnen** erreichst du den Editor auch in einem eigenen Tab.
+
+Unter **Positionen verwalten** stehen zwei Plätze zur Verfügung.
+
+- **SmartBeaver · Hauptmenü** ersetzt die Standardnavigation. Wenn du die Zuweisung entfernst, erscheint die bisherige Standardnavigation wieder.
+- **SmartBeaver · Zusatzmenü** hängt weitere Links an. Ein bereits in SmartBeaver gewähltes Zusatzmenü bleibt beim Update zugewiesen.
+
+Mit **Standardmenü als WordPress-Hauptmenü übernehmen** erstellst du aus den gespeicherten aktiven Einträgen ein neues WordPress-Menü und weist es direkt zu. Speichere offene Änderungen vorher. Danach bearbeitest du die Einträge in beiden Ansichten am selben WordPress-Menü. Die bisherige Standardnavigation bleibt separat erhalten.
+
+**In SmartBeaver anzeigen** gilt auch für untergeordnete Einträge. Bei aktivierter Entwurfsregel kann das Entfernen oder Ausblenden von Einträgen oder der Wechsel einer Menüposition dazu führen, dass Seiten und Beiträge zu Entwürfen werden. Prüfe deshalb zuerst die Zuweisungen. Die erneute Aufnahme ins Menü veröffentlicht einen Entwurf nicht automatisch.
+
+### SmartBeaver-Standardnavigation
+
+Unter **Website → Navigation** direkt in eine Menüzeile schreiben. Prüfe den Pfad und die ID der Seite. „Navigation speichern“ übernimmt den Namen für beide Ebenen, die Seite und direkt mit ihr verknüpfte Einträge in klassischen WordPress-Menüs. Eine einzelne, einfache H1 mit dem bisherigen Titel wird ebenfalls geändert. Eine abweichende Überschrift bleibt stehen. Ein Beitrag aus einem WordPress-Menü lässt sich für diese Änderung ausdrücklich auswählen. Gleiche Namen allein verknüpfen keine Inhalte.
 
 „Zurücksetzen“ entfernt die eigene Menübeschriftung und lässt den aktuellen Seitentitel bestehen. Der Schalter zum Öffnen des Untermenüs hat keine eigene Seite. Individuelle Links, Permalinks und der Veröffentlichungsstatus bleiben erhalten.
 

@@ -119,8 +119,6 @@ function sb_design($preview){
     $result['links']=sb_layout_values($fields,'links');
     $result['grid']=sb_layout_values($fields,'grid');
     if($preview){
-        $table_width=sb_home_table_width_change($fields['home_table_width']??null,$fields['home_table_width_previous']??null);
-        if($table_width!==null)$result['home_table_width']=$table_width;
         $scene=sb_data('scene');
         if(!is_array($scene['photos']??null)||!is_array($scene['menu']??null))wp_die('Invalid preview');
         $id=get_queried_object_id();

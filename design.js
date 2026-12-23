@@ -6,7 +6,7 @@ jQuery(function($){
  const design=document.querySelector('#hs-blur-form'), type=document.querySelector('#hs-type'), nav=document.querySelector('#hs-navigation');
  const primary=['body','all-headings','primary-menu-items','buttons'];
  const fields=preview=>{
-  const navFields=[...nav.querySelectorAll('#sb-links select,#sb-links input')].filter(el=>preview||!['home_table_width','home_table_width_previous'].includes(el.name));
+  const navFields=nav.querySelectorAll('#sb-links select,#sb-links input');
   const list=[...design.querySelectorAll('input[type=range],input[type=color],[name^="switch["]'),nav.elements.sticky_nav,...navFields,...document.querySelectorAll('#sb-grid [name^="grid_"]')];
   for(const el of type?.querySelectorAll('select,input[type=range],input[type=checkbox]')||[]){
    const m=el.name.match(/^(font|weight|fluid|phone|desktop)\[([^\]]+)\]$/);

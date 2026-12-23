@@ -132,7 +132,11 @@ Under **Setup → Legal links**, select a page for your legal notice (*Impressum
 ## Before changing an existing site
 
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
-- **Navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
+- **Homepage width.** The gallery spans the browser window. The maximum site width still applies to inner pages, the header and the controls. The Free Light Table scrolls continuously as in 2.0.43.
+- **WordPress menus.** Open **Website → Navigation → Edit menu** to use the same editor as **Appearance → Menus**. Use **Screen Options** for advanced fields and **Save Menu** for changes. Both views use the same WordPress records.
+- **Manage locations.** The SmartBeaver main menu replaces the default navigation. The additional menu appends links and keeps your previous selection. To move your saved default links into WordPress, choose **Use default navigation as WordPress main menu**. Removing that assignment restores the previous navigation.
+- **Visibility.** Hiding a parent hides its descendants in SmartBeaver. If you enabled the draft rule, changing assignments or removing links can move content to draft. Adding a link will never publish a draft.
+- **Default navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **Optimization → Cache & media library** can replace or delete files. Back up your uploads and database before using them.
 
 - **JPEG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original JPEGs. Confirming deletion removes only that set of private JPEG copies from the server.

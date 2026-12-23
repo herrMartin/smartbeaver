@@ -240,33 +240,32 @@ add_filter('attachment_fields_to_save',static function($post,$attachment){
 add_action('admin_post_ps_navigation',static function(){
     if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('Keine Berechtigung.')));
     check_admin_referer('ps_navigation');
-    $items=[];
-    $posted_order=sb_post_array('order');
-    foreach(nav_layout() as $group=>$known){
-        $order=$posted_order[$group]??[];
-        if(!is_array($order)||count($order)!==count($known)||array_diff(array_keys($known),$order))wp_die(esc_html(sb_text('Menü unvollständig. Bitte neu laden.')));
-        $items[$group]=[];
-        foreach($order as $key)$items[$group][$key]=isset($_POST['visible'][$group][$key]);
+    $native=sb_primary_menu_id();
+    $items=nav_layout();
+    if(!$native){
+        $posted_order=sb_post_array('order');
+        foreach($items as $group=>$known){
+            $order=$posted_order[$group]??[];
+            if(!is_array($order)||count($order)!==count($known)||array_filter($order,'is_array')||array_diff(array_keys($known),$order))wp_die(esc_html(sb_text('Menü unvollständig. Bitte neu laden.')));
+            $items[$group]=[];
+            foreach($order as $key)$items[$group][$key]=isset($_POST['visible'][$group][$key]);
+        }
     }
     $drafts_enabled=sb_menu_drafts_enabled();
     $keep_menu_only=isset($_POST['menu_drafts_present'])?isset($_POST['menu_drafts']):$drafts_enabled;
-    $additional_menu=isset($_POST['additional_menu'])?absint(sb_post_text('additional_menu')):sb_additional_menu_id();
-    if($additional_menu)sb_require(wp_get_nav_menu_object($additional_menu),
-        'Das zusätzliche Menü ist nicht mehr verfügbar.','The additional menu is no longer available.');
     if($keep_menu_only){
-        foreach(sb_menu_draft_candidates($items,$additional_menu) as $id){
+        foreach(sb_menu_draft_candidates($items) as $id){
             $type=get_post_type_object(get_post_type($id));
             sb_require($type&&current_user_can($type->cap->publish_posts)&&current_user_can('edit_post',$id),
                 'Dir fehlt die Berechtigung, alle betroffenen Inhalte auf Entwurf zu setzen.',
                 'You do not have permission to move all affected content to draft.');
         }
     }
-    if(isset($_POST['menu_names']))sb_menu_save($items,wp_unslash($_POST));
+    if(!$native&&isset($_POST['menu_names']))sb_menu_save($items,wp_unslash($_POST));
     if(isset($_POST['nav_current']))update_option('ps_links',sb_layout_values(wp_unslash($_POST),'links'),false);
-    update_option('ps_layout',$items,false);
-    update_option('ps_additional_menu',$additional_menu);
+    if(!$native)update_option('ps_layout',$items,false);
     if(isset($_POST['sticky_present']))update_option('ps_sticky_nav',isset($_POST['sticky_nav'])?'1':'0',false);
-    if(nav_layout()!==$items||sb_additional_menu_id()!==$additional_menu)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
+    if(nav_layout()!==$items)wp_die(esc_html(sb_text('Menü konnte nicht gespeichert werden.')));
     if($keep_menu_only!==$drafts_enabled){
         update_option('ps_menu_drafts',$keep_menu_only?'1':'0',false);
         sb_require(sb_menu_drafts_enabled()===$keep_menu_only,
@@ -276,33 +275,24 @@ add_action('admin_post_ps_navigation',static function(){
     sb_require(sb_sync_menu_drafts(),
         'Einige Inhalte konnten nicht auf Entwurf gesetzt werden. Bitte speichere das Menü erneut.',
         'Some content could not be moved to draft. Save the menu again to retry.');
-    $table_width=sb_home_table_width_change(sb_post_text('home_table_width'),sb_post_text('home_table_width_previous'));
-    if($table_width!==null){
-        update_option('ps_home_table_width',$table_width);
-        sb_require(sb_home_table_width()===$table_width,
-            'Die Leuchttischbreite konnte nicht gespeichert werden.','The Free Light Table width could not be saved.');
-    }
-    if(isset($_POST['menu_open_target']))sb_save_menu_targets($items,sb_post_array('menu_open_target'));
+    if(!$native&&isset($_POST['menu_open_target']))sb_save_menu_targets($items,sb_post_array('menu_open_target'));
     sb_clear_cache();
     sb_saved(admin_url('admin.php?page=ps-studio&menu_saved=1#navigation'),
-        ['refresh'=>$keep_menu_only||$drafts_enabled,'home_table_width'=>sb_home_table_width()]);
+        ['refresh'=>$keep_menu_only||$drafts_enabled]);
 });
 function navigation_panel(){
     $names=get_option('ps_menu_names',[]);
     $targets=sb_menu_targets();
     $open_targets=get_option('ps_menu_open_targets',[]);
     ?>
+    <h2>Navigation</h2>
+    <?php sb_additional_menu_editor(); ?>
     <form method="post" id="hs-navigation" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <input type="hidden" name="action" value="ps_navigation"><?php wp_nonce_field('ps_navigation'); ?>
-    <h2>Navigation</h2>
     <?php sb_link_panel(); ?>
     <input type="hidden" name="sticky_present" value="1">
     <p><label><input type="checkbox" name="sticky_nav" value="1" <?php checked(get_option('ps_sticky_nav','1'),'1'); ?>> <strong>Menü beim Scrollen oben halten</strong></label></p>
     <?php if(sb_admin_query_flag('menu_saved')) echo '<p role="status">Menü gespeichert.</p>'; ?>
-    <p><?php echo esc_html(sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.')); ?></p>
-    <?php foreach(nav_layout() as $group=>$rows): ?>
-    <h3><?php if($group==='main')echo esc_html(sb_i('Hauptmenü','Main menu'));else echo esc_html(sb_i('Untermenü','Submenu')).' „<span data-menu-heading>'.esc_html(sb_menu_label('main','series')).'</span>“'; ?></h3>
-    <?php if($group==='main'): ?>
     <input type="hidden" name="menu_drafts_present" value="1">
     <p><label><input type="checkbox" name="menu_drafts" value="1" aria-describedby="sb-menu-drafts-help" <?php checked(sb_menu_drafts_enabled()); ?>>
         <strong><?php echo esc_html(sb_i('Inhalte außerhalb des aktiven Menüs auf Entwurf setzen','Move content outside the active menu to draft')); ?></strong>
@@ -311,7 +301,10 @@ function navigation_panel(){
         'Gilt für veröffentlichte und geplante Seiten und Beiträge. Startseite, Rechtstexte und ein separat platzierter Shop bleiben erreichbar. Entwürfe kannst du nach dem Wiedereinblenden selbst veröffentlichen.',
         'Applies to published and scheduled pages and posts. The homepage, legal pages and a separately positioned shop stay accessible. After restoring a menu link, you can publish the draft yourself.'
     )); ?></p>
-    <?php endif; ?>
+    <div data-default-menu <?php if(sb_primary_menu_id())echo 'hidden'; ?>>
+    <p><?php echo esc_html(sb_i('Haken setzen zum Anzeigen. Am Griff ziehen zum Sortieren. Ein neuer Name gilt für beide Menüebenen, die Seite und ihre verknüpften WordPress-Menüeinträge. Leeren entfernt nur den eigenen Menünamen.','Check to show. Drag to reorder. A new name applies to both levels, the page and its linked WordPress menu items. Clearing a name only removes the menu override.')); ?></p>
+    <?php foreach(nav_layout() as $group=>$rows): ?>
+    <h3><?php if($group==='main')echo esc_html(sb_i('Hauptmenü','Main menu'));else echo esc_html(sb_i('Untermenü','Submenu')).' „<span data-menu-heading>'.esc_html(sb_menu_label('main','series')).'</span>“'; ?></h3>
     <div class="hs-order" data-group="<?php echo esc_attr($group); ?>">
     <?php foreach($rows as $key=>$enabled):
         $label=sb_menu_default($group,$key);
@@ -336,10 +329,10 @@ function navigation_panel(){
     </div>
     <?php endforeach; ?>
     </div>
-    <?php if($group==='main')sb_additional_menu_control(); ?>
-    <?php endforeach; sb_menu_review($targets); submit_button('Menü speichern'); ?>
+    <?php endforeach; sb_menu_review($targets); ?>
+    </div>
+    <?php submit_button(sb_i('Navigation speichern','Save navigation')); ?>
     </form>
-    <?php sb_additional_menu_editor(); ?>
     <?php
 }
 function sb_pages_panel(){

@@ -128,24 +128,9 @@ function sb_nav_defaults(){
     foreach(sb_nav_ranges() as $key=>$range)$defaults[$key]=(string)$range[2];
     return $defaults;
 }
-function sb_migrate_home_table_width(){
-    if(get_option('ps_home_table_width',false)!==false)return;
-    // Version 2.0.53 stored this preference in the design's link settings.
-    $legacy=get_option('ps_links',[])['home_table_width']??'site';
-    add_option('ps_home_table_width',$legacy==='viewport'?'viewport':'site','',true);
-}
-add_action('init',__NAMESPACE__.'\sb_migrate_home_table_width',1);
-function sb_home_table_width(){
-    return get_option('ps_home_table_width','site')==='viewport'?'viewport':'site';
-}
-function sb_home_table_width_change($next,$previous){
-    $choices=['site','viewport'];
-    return $next!==$previous&&in_array($next,$choices,true)&&in_array($previous,$choices,true)?$next:null;
-}
 function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
-    $full_table=sb_home_table_width()==='viewport';
-    $css='#hs-site{--sb-head-limit:'.$limit.'px;--sb-full-table:'.(int)$full_table.'}';
+    $css='#hs-site{--sb-head-limit:'.$limit.'px}';
     if($settings['menu_style']!=='custom')return $css;
     $paper=sanitize_hex_color($settings['menu_paper'])?:'#ffffff';
     if(strlen($paper)===4)$paper=preg_replace('/[0-9a-f]/i','$0$0',$paper);
@@ -432,7 +417,6 @@ function sb_grid_panel(){
 }
 function sb_link_panel(){
     $values=get_option('ps_links',[])+sb_links_default();
-    $home_table_width=sb_home_table_width();
     ?>
     <div id="sb-links">
     <div class="sb-menu-stage"><div class="hs-menu-preview" aria-live="polite"></div></div>
@@ -449,13 +433,7 @@ function sb_link_panel(){
     </div>
     <label class="sb-limit"><?php echo esc_html(sb_i('Maximale Website-Breite','Maximum site width')); ?>
     <input type="range" name="menu_limit" min="960" max="1920" value="<?php echo esc_attr($values['menu_limit']); ?>"><output><?php echo (int)$values['menu_limit']; ?> px</output></label>
-    <p><?php echo esc_html(sb_i('Die Breite bestimmt den Rahmen für Kopfzeile, Menü, Inhalte und Startseiten-Bedienelemente.','This width sets the frame for the header, menu, content and homepage controls.')); ?></p>
-    <input type="hidden" name="home_table_width_previous" value="<?php echo esc_attr($home_table_width); ?>">
-    <label><?php echo esc_html(sb_i('Startseite · Freier Leuchttisch am Desktop','Homepage · Free Light Table on desktop')); ?>
-    <select name="home_table_width">
-        <option value="site" <?php selected($home_table_width,'site'); ?>><?php echo esc_html(sb_i('Website-Breite','Site width')); ?></option>
-        <option value="viewport" <?php selected($home_table_width,'viewport'); ?>><?php echo esc_html(sb_i('Bis zum Fensterrand','Full window width')); ?></option>
-    </select></label>
+    <p><?php echo esc_html(sb_i('Die Startseitengalerie nutzt immer die volle Fensterbreite. Diese Grenze gilt für Unterseiten, Kopfzeile und Bedienelemente.','The homepage gallery always spans the window. This limit applies to inner pages, the header and controls.')); ?></p>
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
     <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">

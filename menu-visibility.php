@@ -6,15 +6,15 @@ function sb_menu_drafts_enabled(){
     return get_option('ps_menu_drafts','0')==='1';
 }
 
-function sb_menu_public_ids($layout,$additional_menu=null){
+function sb_menu_public_ids($layout){
     $assigned=pages();
     $config=configuration();
-    $keys=array_filter($layout['main']);
+    $keys=sb_primary_menu_id()?[]:array_filter($layout['main']);
     if(isset($keys['series']))$keys+=array_filter($layout['sub']);
     // The logo and the floating shop link sit outside the primary navigation.
     $keys['home']=true;
     if(sb_shop_position($config['shop_position'])!=='menu')$keys['shop']=true;
-    $ids=sb_additional_menu_page_ids($additional_menu);
+    $ids=sb_linked_menu_ids();
     foreach(array_intersect_key($assigned,$keys) as $key=>$id){
         if(role($id)===$key)$ids[]=(int)$id;
     }
@@ -26,10 +26,10 @@ function sb_menu_public_ids($layout,$additional_menu=null){
     return array_values(array_unique(array_filter($ids)));
 }
 
-function sb_menu_draft_candidates($layout,$additional_menu=null){
+function sb_menu_draft_candidates($layout){
     return array_map('intval',get_posts([
         'post_type'=>['page','post'],'post_status'=>['publish','future'],
-        'post__not_in'=>sb_menu_public_ids($layout,$additional_menu),'numberposts'=>-1,'fields'=>'ids',
+        'post__not_in'=>sb_menu_public_ids($layout),'numberposts'=>-1,'fields'=>'ids',
         'ignore_sticky_posts'=>true,'update_post_meta_cache'=>false,'update_post_term_cache'=>false,
     ]));
 }
@@ -43,9 +43,13 @@ function sb_sync_menu_drafts(){
     if(!sb_menu_drafts_enabled())return true;
     $ok=true;
     $changed=false;
-    foreach(sb_menu_draft_candidates(nav_layout()) as $id){
+    $layout=nav_layout();
+    $candidates=sb_menu_draft_candidates($layout);
+    // Recheck the final menu once for the batch, not once per off-menu post.
+    $keep=$candidates?array_fill_keys(sb_menu_public_ids($layout),true):[];
+    foreach($candidates as $id){
         if(!in_array(get_post_status($id),['publish','future'],true))continue;
-        if(in_array($id,sb_menu_public_ids(nav_layout()),true))continue;
+        if(isset($keep[$id]))continue;
         if(sb_menu_make_draft($id))$changed=true;
         else $ok=false;
     }
@@ -57,7 +61,7 @@ function sb_sync_menu_drafts(){
 function sb_queue_menu_drafts(){
     if(sb_menu_drafts_enabled())add_action('shutdown',__NAMESPACE__.'\\sb_sync_menu_drafts');
 }
-foreach(['ps_configuration','ps_layout','ps_navigation','ps_additional_menu','ps_series','show_on_front','page_on_front','wp_page_for_privacy_policy'] as $option){
+foreach(['ps_configuration','ps_layout','ps_navigation','ps_series','show_on_front','page_on_front','wp_page_for_privacy_policy'] as $option){
     foreach(['add_option_','update_option_','delete_option_'] as $hook){
         add_action($hook.$option,__NAMESPACE__.'\\sb_queue_menu_drafts',10,0);
     }

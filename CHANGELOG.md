@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 2.0.55
+
+- Die Startseitengalerie reicht wieder bis zum Fensterrand. Der freie Leuchttisch scrollt stufenlos wie in 2.0.43. Unterseiten, Kopfzeile und Bedienelemente behalten die eingestellte Website-Breite.
+- Unter **Website → Navigation** steht der vollständige WordPress-Menüeditor bereit. Beide Ansichten speichern dieselben Einträge, Untermenüs, Linkattribute und Menüpositionen. Offene Tabs mit ungespeicherten Eingaben zeigen bei Änderungen einen Hinweis.
+- Ein vorhandenes Zusatzmenü bleibt zugewiesen. Mit **Standardmenü als WordPress-Hauptmenü übernehmen** lässt sich auch die bisherige Standardnavigation im WordPress-Editor weiterbearbeiten. Das ist optional.
+- Verschachtelte Seiten, Beiträge und Kategorien erscheinen in den Dropdowns. Die optionale Entwurfsregel berücksichtigt tiefe Untermenüs. Die Galerie verwendet die Reihenfolge der verknüpften Serien.
+
 ## 2.0.54
 
 - Preserve the homepage Free Light Table width when saving other navigation options, applying design presets or restoring design history. Older open tabs no longer reset it.

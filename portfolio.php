@@ -8,8 +8,8 @@ $smartbeaver_viewer=[];
 if(str_starts_with($smartbeaver_key,'series-')&&((get_option('ps_grid',[])['grid_series_loop']??'1')==='1')){
     $smartbeaver_viewer=array_keys(sb_public_viewer_series());
 }
-$smartbeaver_items=nav_active('main');
-$smartbeaver_series=array_filter(nav_active('sub'),static fn($smartbeaver_k)=>url($smartbeaver_k));
+$smartbeaver_items=sb_primary_menu_id()?[]:nav_active('main');
+$smartbeaver_series=in_array('series',$smartbeaver_items,true)?array_filter(nav_active('sub'),static fn($smartbeaver_k)=>url($smartbeaver_k)):[];
 $smartbeaver_shop_position=sb_shop_position(configuration()['shop_position']);
 $smartbeaver_shop=pages()['shop']??0;
 $smartbeaver_shop_url=$smartbeaver_shop&&get_post_status($smartbeaver_shop)==='publish'?url('shop'):'';
