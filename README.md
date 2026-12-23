@@ -163,6 +163,8 @@ In **Galleries & order**, choose **More → Crop**. Use **←** and **→** to s
 
 ## Optional integrations
 
+**Umami.** See the [Umami setup guide](SETTINGS-SCREENSHOTS.md#set-up-umami) for the script URL, website ID and when to leave the optional server URL blank.
+
 **GeneratePress.** SmartBeaver uses your theme’s fonts by default. You can upload a static WOFF2 file or install a font from the catalogue. When you import a Google font, your server downloads files from `fonts.gstatic.com` and serves them locally. If [GeneratePress](https://generatepress.com/) dynamic typography is available, you can opt into site-wide synchronization under **Design → Fonts**. New installations start with sync off.
 
 **GenerateBlocks.** SmartBeaver can also find photos in GenerateBlocks image and media blocks when linking portfolio photos to posts. The contact forms tab appears when the Forms module in [GenerateBlocks Pro](https://generateblocks.com/) is available. To embed a form there, publish the form and a privacy page. Check recipients and test delivery before sharing the page.

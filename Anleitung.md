@@ -30,6 +30,18 @@ Für den Seiten-Cache bindet SmartBeaver **WP Super Cache** ein. Formulare aus *
 
 Umami, Matomo oder Google Analytics 4 lassen sich auf das Portfolio beschränken oder für die gesamte Website aktivieren. SmartBeaver lädt den gewählten Anbieter erst nach Zustimmung. Besucher können die Zustimmung über die Dateneinstellungen im Fußbereich widerrufen. Angemeldete WordPress-Nutzer und Vorschauen sind vom SmartBeaver-Tracking ausgenommen. [Screenshots der Analytics-Einstellungen und der Besucherauswahl](SETTINGS-SCREENSHOTS.md#analytics)
 
+#### Umami einrichten
+
+Wähle unter **Datenschutz & Sicherheit → Tracking** den Anbieter **Umami**. Öffne in Umami die Einstellungen für die Website, deren Besuche du messen möchtest.
+
+| Feld in SmartBeaver | Eintrag |
+| --- | --- |
+| **Website-ID / Mess-ID** | Die Website-ID aus Umami. Sie steht auch als `data-website-id` im Tracking-Code. |
+| **HTTPS-Adresse für Umami oder Matomo** | Die vollständige Skriptadresse aus `src` im Umami-Tracking-Code, zum Beispiel `https://stats.example.com/statistik/script.js`. |
+| **Umami-Serveradresse (optional)** | Die HTTPS-Basisadresse für die Datenerfassung, wenn diese von der Basisadresse des Skripts abweicht. Bei `https://stats.example.com/statistik/api/send` lautet der Eintrag `https://stats.example.com/statistik`. |
+
+**Lass die Serveradresse leer**, wenn Umami aus der Skriptadresse den richtigen Empfangs-Endpunkt ableiten kann. Bei `https://stats.example.com/statistik/script.js` verwendet Umami standardmäßig `https://stats.example.com/statistik/api/send`. Das gilt auch, wenn deine WordPress-Seite auf einer anderen Domain liegt. Liefert etwa ein CDN das Skript aus und nimmt deine Umami-Instanz die Daten entgegen, trägst du die Basisadresse der Umami-Instanz in das optionale Feld ein. [Umami-Dokumentation zu `data-host-url`](https://docs.umami.is/docs/tracker-configuration#data-host-url)
+
 ## SmartBeaver in der Live-Demo
 
 SmartBeaver ist ein WordPress-Plugin für Fotografie-Portfolios. Gestalte deine Startseite, ordne Bilder zu Serien und prüfe das Ergebnis für Desktop, Tablet und Handy direkt im Studio. [Live-Demo öffnen](https://mpp-service.de/).
@@ -94,7 +106,7 @@ Die Demo verwendet die [mitgelieferten CC0-Beispielfotos](https://github.com/her
 - Unter **Optimierung → Bildgrößen** findest du die WordPress-Medienwerte und zwei Größenvorschläge. Für vorhandene Bilder wähle unter **Vorhandene Fotos · Kopien erstellen** die Vorschauen mit 320 und 480 Pixeln und ergänze die fehlenden Dateien.
 - Unter **Website → Mobile Optimierung** kannst du den Menüknopf vergrößern und das Linkziel der Startseitenfotos einstellen. Über **Vorschaubilder verwalten** gelangst du zur Erzeugung fehlender responsiver Kopien.
 - Unter **Website → Seiten** und **Portfolio → Serien** kannst du das WordPress-Beitragsbild auswählen und speichern. **Fehlende Größen ergänzen** erzeugt die benötigten Kopien für das ausgewählte Bild.
-- Unter **Website → Tracking** wählst du Umami, Matomo oder Google Analytics 4. Für selbst gehostetes Umami verwende die Skriptadresse deiner Instanz und ihre Website-ID. Bei einem Proxy kannst du zusätzlich die abweichende Serveradresse angeben.
+- Unter **Datenschutz & Sicherheit → Tracking** wählst du Umami, Matomo oder Google Analytics 4. Die [Umami-Einrichtung](#umami-einrichten) zeigt, welche URL in welches Feld gehört.
 - Unter **Website → Turnstile** hinterlegst du Site Key und Secret Key. Der Schutz greift beim eingebauten SmartBeaver-Kontaktformular und lädt das Skript beim Ausgeben des Formulars.
 
 ## Start mit Beispielbildern

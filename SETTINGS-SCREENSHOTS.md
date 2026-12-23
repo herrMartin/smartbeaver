@@ -115,6 +115,18 @@ SmartBeaver verifies the token on the server before sending mail and checks that
 
 Choose Umami, Matomo or Google Analytics 4. SmartBeaver can limit the integration to portfolio pages or apply it site-wide. Signed-in WordPress users and previews are excluded from SmartBeaver’s analytics loader. [Analytics integration](tracking.php)
 
+### Set up Umami
+
+In **Privacy & security → Analytics**, choose **Umami**. Open the settings for the website you want to measure in Umami.
+
+| SmartBeaver field | What to enter |
+| --- | --- |
+| **Website ID / Measurement ID** | Your website’s Umami ID, also shown as `data-website-id` in the tracking code. |
+| **HTTPS URL for Umami or Matomo** | The full script URL from `src` in the Umami tracking code, for example `https://stats.example.com/statistik/script.js`. |
+| **Umami server URL (optional)** | The HTTPS base URL for data collection when it differs from the script’s base URL. If the endpoint is `https://stats.example.com/statistik/api/send`, enter `https://stats.example.com/statistik`. |
+
+**Leave the server URL blank** when the script URL already points to the right base for data collection. Umami defaults from `https://stats.example.com/statistik/script.js` to `https://stats.example.com/statistik/api/send`. This also works when WordPress runs on a different domain. When a CDN serves the script and your Umami instance receives the data, enter the Umami instance’s base URL in the optional field. [Umami documentation for `data-host-url`](https://docs.umami.is/docs/tracker-configuration#data-host-url)
+
 The provider script starts after a visitor opts in. Visitors can withdraw that choice from the footer. For Matomo, SmartBeaver enables cookie-free tracking. For GA4, it requests denied ad storage and ad personalization and disables Google signals. The selected provider supplies the reports. [Analytics loader](tracking.js) · [Matomo JavaScript tracker](https://developer.matomo.org/guides/tracking-javascript) · [Google consent settings](https://developers.google.com/tag-platform/security/guides/consent)
 
 ![Analytics settings with a sample Umami setup and portfolio-only scope](assets/settings/analytics.jpg)
