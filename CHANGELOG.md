@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.0.56
+
+- Farbige Logos behalten in allen Startseiten-Layouts ihre Originalfarben. Wenn die Logo-Invertierung aktiviert ist, wechseln ausschließlich rein schwarze oder rein weiße Logos auf transparentem Grund passend zum Hintergrund.
+
 ## 2.0.55
 
 - Die Startseitengalerie reicht wieder bis zum Fensterrand. Der freie Leuchttisch scrollt stufenlos wie in 2.0.43. Unterseiten, Kopfzeile und Bedienelemente behalten die eingestellte Website-Breite.
