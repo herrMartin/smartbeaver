@@ -123,6 +123,36 @@ if(!site){
  return;
 }
 const q=s=>site.querySelector(s),all=s=>[...site.querySelectorAll(s)];
+const logo=q('.hs-logo img[data-logo-contrast]');
+function readLogoInk(image){
+ const {naturalWidth:width,naturalHeight:height}=image;
+ if(!width||!height||width*height>1024*1024)return '';
+ const canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ try{
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  let ink='',transparent=false;
+  for(let i=0;i<pixels.length;i+=4){
+   if(!pixels[i+3]){transparent=true;continue}
+   const r=pixels[i];
+   const tone=r===pixels[i+1]&&r===pixels[i+2]?(r===0?'black':r===255?'white':''):'';
+   if(!tone||(ink&&tone!==ink))return '';
+   ink=tone;
+  }
+  return transparent?ink:'';
+ }catch{return ''}
+}
+if(logo){
+ const classify=()=>{
+  const ink=readLogoInk(logo);
+  if(ink)logo.dataset.logoInk=ink;
+  else delete logo.dataset.logoInk;
+ };
+ logo.addEventListener('load',classify);
+ if(logo.complete)classify();
+}
 const small=matchMedia('(max-width:700px)'),less=matchMedia('(prefers-reduced-motion: reduce)');
 const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (pointer:coarse)');
 // A narrow desktop window is still a desktop. The Studio iframe simulates touch devices.

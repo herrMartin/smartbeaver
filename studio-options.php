@@ -13,7 +13,7 @@ function backdrop_element(){
     echo '<div class="hs-backdrop" aria-hidden="true" style="background:'.esc_attr($b['color']).'">';
     if($url)echo '<img alt="" src="'.esc_url($url).'" data-sample="'.esc_url(wp_make_link_relative($sample?:$url)).'" style="opacity:'.intval($b['alpha']).'%;filter:blur('.intval($b['blur']).'px)">';
     echo '</div>';
-    if($dark)echo '<style>#hs-site{color:white}#hs-site .hs-top{color:black} @media(min-width:701px){#hs-site:not(.hs-ready) .hs-top{color:white}#hs-site:not(.hs-ready) .hs-logo img{filter:invert(1)}}#hs-site .hs-form :is(input,textarea){background:transparent;color:inherit;border-color:currentColor}</style>';
+    if($dark)echo '<style>#hs-site{color:white}#hs-site .hs-top{color:black} @media(min-width:701px){#hs-site:not(.hs-ready) .hs-top{color:white}#hs-site:not(.hs-ready) .hs-logo img[data-logo-ink="black"]{filter:invert(1)}}#hs-site .hs-form :is(input,textarea){background:transparent;color:inherit;border-color:currentColor}</style>';
 }
 function backdrop_fields(){
     $b=backdrop();

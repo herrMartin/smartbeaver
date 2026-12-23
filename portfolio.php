@@ -28,7 +28,7 @@ $smartbeaver_show_name=!$smartbeaver_logo['src']||configuration()['logo_show_nam
 backdrop_element(); ?>
 <header class="hs-top" style="--sb-logo-width:<?php echo esc_attr(sb_logo_width(configuration()['logo_width'])); ?>px" data-sticky="<?php echo get_option('ps_sticky_nav','1')==='1'?'1':'0'; ?>">
 <a class="hs-logo" href="<?php echo esc_url(url('home') ?: home_url('/')); ?>">
-<?php if($smartbeaver_logo['src']): ?><img src="<?php echo esc_url($smartbeaver_logo['src']); ?>"<?php if($smartbeaver_logo['srcset']): ?> srcset="<?php echo esc_attr($smartbeaver_logo['srcset']); ?>" sizes="<?php echo esc_attr($smartbeaver_logo['sizes']); ?>"<?php endif; ?> alt="<?php echo esc_attr($smartbeaver_show_name?'':$smartbeaver_site_name); ?>" width="<?php echo esc_attr($smartbeaver_logo['width']); ?>" height="<?php echo esc_attr($smartbeaver_logo['height']); ?>"><?php endif; ?>
+<?php if($smartbeaver_logo['src']): ?><img src="<?php echo esc_url($smartbeaver_logo['src']); ?>"<?php if($smartbeaver_logo['srcset']): ?> srcset="<?php echo esc_attr($smartbeaver_logo['srcset']); ?>" sizes="<?php echo esc_attr($smartbeaver_logo['sizes']); ?>"<?php endif; ?> alt="<?php echo esc_attr($smartbeaver_show_name?'':$smartbeaver_site_name); ?>" width="<?php echo esc_attr($smartbeaver_logo['width']); ?>" height="<?php echo esc_attr($smartbeaver_logo['height']); ?>"<?php if(configuration()['invert']): ?> data-logo-contrast<?php endif; ?>><?php endif; ?>
 <?php if($smartbeaver_show_name): ?><span class="hs-logo-name"><?php echo esc_html($smartbeaver_site_name); ?></span><?php endif; ?>
 </a>
 <?php $smartbeaver_appearance=get_option('ps_links',[])+sb_links_default();

@@ -169,7 +169,8 @@ body:has(#hs-site dialog[open]){overflow:hidden}
   --fog:255 255 255;color:#000
  }
  #hs-site.hs-ready :is(nav,.hs-logo,.hs-actions>div,.hs-actions>.hs-mode)[data-ink="white"]{--fog:0 0 0;color:#fff}
- #hs-site.hs-ready .hs-logo[data-ink="white"] img{filter:invert(1)}
+ #hs-site.hs-ready .hs-logo[data-ink="white"] img[data-logo-ink="black"],
+ #hs-site.hs-ready .hs-logo[data-ink="black"] img[data-logo-ink="white"]{filter:invert(1)}
  #hs-site.hs-ready :is(nav>a,nav summary,.sb-social-menu a,.hs-actions button){position:relative;isolation:isolate}
  #hs-site.hs-ready :is(nav>a,nav summary,.sb-social-menu a,.hs-logo,.hs-actions button)::after,
  body.hs-body:has(#hs-site.is-home.hs-ready) .sb-legal-links[data-surface=auto] a[data-ink]::after{

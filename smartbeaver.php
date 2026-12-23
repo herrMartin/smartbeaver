@@ -406,7 +406,7 @@ function render_part($html,$block) {
     return $html;
 }
 function sb_enqueue_portfolio_styles($home){
-    $css=panel_page_css().site_type_css().sb_layout_css().(configuration()['invert']?'':'#hs-site.hs-ready .hs-logo[data-ink] img{filter:none}');
+    $css=panel_page_css().site_type_css().sb_layout_css();
     $size=max(44,min(56,(int)sb_mobile_settings()['tap_size']));
     $css.='#hs-site{--sb-menu-touch-size:'.$size.'px}';
     $home_css=$home?file_get_contents(__DIR__.'/studio.css'):'';
