@@ -74,7 +74,9 @@ Compare how easy the controls are to read over a photo. Tune transitions for pag
 
 Move the focal point to your subject. All seven previews show the new crop.
 
-![Compare seven aspect ratios in SmartBeaver Studio](assets/settings/crop-formats.jpg)
+![A focal point moves between two flowers as all seven crop previews update together](assets/settings/focus-formats.gif)
+
+[Try it yourself](https://mpp-service.de/smartbeaver/#focus) · [See the full Studio screenshot](assets/settings/crop-formats.jpg) · [Download the short video](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4)
 
 ### Desktop
 

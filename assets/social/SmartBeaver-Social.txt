@@ -1,0 +1,36 @@
+SmartBeaver · Fokuspunkt
+
+Deutsch
+
+Welche Blüte soll im Bild bleiben?
+
+Zieh den Kreis auf dein Motiv. SmartBeaver zeigt dir direkt, wie sich alle sieben Ausschnitte verändern – vom quadratischen Bild bis zur Story im Hochformat. Das Original bleibt erhalten.
+
+Selbst ausprobieren
+https://mpp-service.de/smartbeaver/#fokus
+
+#SmartBeaver #WordPress #Fotografie #Bildgestaltung
+
+Alternativtext
+Ein weißer Kreis wandert auf einem Foto mit weißen Blüten von der Mitte nach rechts oben und anschließend nach links unten. Sieben Vorschauen zeigen gleichzeitig, welcher Teil des Fotos im jeweiligen Format sichtbar bleibt.
+
+English
+
+Which flower should stay in the frame?
+
+Drag the circle onto your subject. Watch SmartBeaver reframe the same photo in seven formats, from a square to a vertical story. Your original stays intact.
+
+Try it yourself
+https://mpp-service.de/smartbeaver/#focus
+
+#SmartBeaver #WordPress #Photography #PhotoPortfolio
+
+Alt text
+A white circle moves from the centre of a botanical photograph to the upper right, then to the lower left. Seven previews update together to show how the same subject fits each frame.
+
+4:5 · 1080 × 1350 · Feed
+9:16 · 1080 × 1920 · Reels & Stories
+MP4 · H.264 · 30 fps · 7.6 s
+
+Bild / Photo · Botanical study, CC0
+https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md

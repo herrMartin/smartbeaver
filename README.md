@@ -1,4 +1,4 @@
-# SmartBeaver
+[![SmartBeaver · Photography portfolios for WordPress. Six photos switch between a clean grid and a light table.](assets/smartbeaver-intro.webp)](https://mpp-service.de/smartbeaver/#english)
 
 **A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
 
@@ -7,6 +7,14 @@
 [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
 
 This guide covers [SmartBeaver 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10). The screenshots show this version with the English interface. [Explore all six layouts](https://mpp-service.de/smartbeaver/#english) or [follow the illustrated guide](https://mpp-service.de/anleitung-how-to/#english).
+
+## One focal point, seven crops
+
+Move the circle onto the flower you want to keep in view. Watch the portrait and landscape previews change together. The original photograph stays intact.
+
+[![A focal point moves between two flowers as all seven crop previews update together](assets/settings/focus-formats.gif)](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4)
+
+[Try it on a photo](https://mpp-service.de/smartbeaver/#focus) · [Watch the MP4](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4) · [Clips for sharing](assets/social/) · [Open the Studio screenshot](assets/settings/crop-formats.jpg)
 
 ## What SmartBeaver can replace
 
@@ -58,7 +66,7 @@ In **Portfolio → Galleries & order**, search galleries and photos, browse 48 p
 
 ### Set a focal point for cropping
 
-![The crop editor showing a movable focus point on a botanical photograph and previews of the same image in different layouts.](assets/screenshot-6.jpg)
+[Try the interactive crop demo](https://mpp-service.de/smartbeaver/#focus) · [See the Studio controls](assets/screenshot-6.jpg)
 
 Drag the focus point onto the subject and compare how the photo appears in each layout and aspect ratio. SmartBeaver preserves the original image, including in the full-screen viewer.
 

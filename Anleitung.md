@@ -53,6 +53,10 @@ Unter **Portfolio → Serien** kannst du ebenfalls eine neue Serie als Beitragse
 
 Wähle am Foto **Mehr → Bildausschnitt**. Ziehe den Fokuspunkt auf das Hauptmotiv und vergleiche die Formatvorschauen. Der Zuschnitt gilt für die Darstellung. Das Original bleibt erhalten. Du kannst Modell- und Serienname am selben Foto pflegen und die Sichtbarkeit im Beitragseditor steuern.
 
+![Der Fokuspunkt bewegt sich zwischen zwei Blüten. Sieben Formate zeigen die Veränderung gleichzeitig.](assets/settings/focus-formats.gif)
+
+[Am Foto ausprobieren](https://mpp-service.de/smartbeaver/#fokus) · [Video im Hochformat](assets/social/SmartBeaver-Fokus-9x16-DE.mp4) · [Die Einstellungen im Studio](assets/settings/crop-formats.jpg)
+
 **Fertig** und die Pfeile zum vorigen oder nächsten Foto speichern Fokuspunkt und Beschriftung. Wenn ein Schieberegler den Tastaturfokus hat, verstellen die Pfeiltasten den Regler. **Zur Startseite hinzufügen** speichert diese Ergänzung sofort. Andere Änderungen in der Galerie übernimmst du über **Änderungen speichern**.
 
 ## Startseite im Vollbild gestalten
