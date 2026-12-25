@@ -721,7 +721,8 @@ function lightMap(a){
   }catch{return false}
  }
  if(!url.startsWith('data:image/svg')&&src.complete&&read(src))return entry.map;
- if(a.dataset.sample){
+ // Reuse the pending gallery response for contrast. Its load handler refreshes the map.
+ if(src.complete&&a.dataset.sample){
   const fallback=new Image();
   fallback.onload=()=>{if(read(fallback))measureFor()};
   fallback.src=a.dataset.sample
@@ -1032,17 +1033,33 @@ function clearPosition(a){
 }
 let currentStyle='table',layoutFrame=0,orderedGallerySize='';
 const responsivePhotos=shots.map(shot=>shot.querySelector('img')).filter(photo=>photo.hasAttribute('srcset'));
+const originalSizes=new WeakMap();
 function syncOrderedImageSizes(size){
- if(size===orderedGallerySize)return;
+ if(!size&&!orderedGallerySize)return;
  orderedGallerySize=size;
+ const widths=new Map();
  for(const photo of responsivePhotos){
+  if(!originalSizes.has(photo))originalSizes.set(photo,photo.sizes||'100vw');
+  const initial=originalSizes.get(photo);
+  // A lazy image with native auto sizing already follows its rendered frame.
+  if(photo.loading==='lazy'&&/^auto\s*,/.test(initial))continue;
+  let next=initial;
   if(size){
-   photo.dataset.sbInitialSizes??=photo.getAttribute('sizes')||'100vw';
-   photo.sizes=typeof size==='function'?size(photo):size;
-  }else if(photo.dataset.sbInitialSizes){
-   photo.sizes=photo.dataset.sbInitialSizes;
-   delete photo.dataset.sbInitialSizes;
+   const target=typeof size==='function'?size(photo):size;
+   // Do not fetch a smaller replacement for a file already requested by
+   // the parser. Only upgrade when the actual frame needs more pixels.
+   if(!widths.has(initial)){
+    const rule=initial.replace(/^auto\s*,\s*/,'').split(', ').find(rule=>{
+     const end=rule.lastIndexOf(')');
+     return end<0||matchMedia(rule.slice(0,end+1)).matches;
+    });
+    const vw=rule?.match(/([\d.]+)vw$/);
+    widths.set(initial,vw?Number(vw[1])*innerWidth/100:0);
+   }
+   const actual=parseFloat(target)*(target.endsWith('vw')?innerWidth/100:1);
+   if(actual>widths.get(initial)+1)next=target;
   }
+  if(photo.sizes!==next)photo.sizes=next;
  }
 }
 // Free layout positions are percentages. Preserve the same horizontal section on resize.
@@ -1359,7 +1376,7 @@ function arrange(animate=false,keepScroll=false){
  site.classList.toggle('hs-home-original',original);
  syncOriginalSources(original);
  for(const shot of shots)shot.style.setProperty('--sb-home-ratio',cropRatio(shot)||'auto');
- if(!cleanupGrid)syncOrderedImageSizes(vertical&&ordered?css.getPropertyValue(tablet?'--sb-tabletwidth':'--sb-mobile').trim()+'vw':'');
+ if(!cleanupGrid&&(!viewIndex||mobile))syncOrderedImageSizes(vertical&&ordered?css.getPropertyValue(tablet?'--sb-tabletwidth':'--sb-mobile').trim()+'vw':'');
  if((wasPhone&&!vertical)||(vertical&&ordered))gallery.style.removeProperty('aspect-ratio');
  actions.hidden=mobile&&!vertical&&!paired&&!seriesViews;
  if((paired||seriesViews)&&mobile){
@@ -1410,6 +1427,11 @@ function arrange(animate=false,keepScroll=false){
    const {x,y,w,h,r}=print;
    Object.assign(a.style,{left:x+'%',top:y+'%',width:ratio?w+'%':'calc('+w+'% + 0.6px)',height:ratio?h+'%':'calc('+h+'% + 0.6px)',transform:'rotate('+r+'deg)'});
   });
+ }
+ if(!mobile&&!cleanupGrid&&viewIndex){
+  // A second free layout can have much wider prints than the opening grid.
+  const frames=new Map(shots.map(shot=>[shot.querySelector('img'),shot.offsetWidth+'px']));
+  syncOrderedImageSizes(photo=>frames.get(photo));
  }
  if(horizontal||verticalMasonry){
   cleanWidth=gallery.clientWidth;

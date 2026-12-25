@@ -6,7 +6,7 @@
 
 [What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10)
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.11](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.11)
 
 ## What SmartBeaver can replace
 
@@ -32,11 +32,11 @@ Before deactivating a plugin, check whether other pages still use its blocks, fo
 
 ## 120 photos on Twenty Twenty-Five
 
-**61.1% less image data in the standard WordPress gallery on desktop.** SmartBeaver converted the same JPEG uploads to WebP and generated responsive sizes. Loading all 120 photos at once took **7.80 MB instead of 20.04 MB**. No separate image optimizer was installed.
+**68.4% less image data with Clean Up on desktop.** The same 120 photos loaded at once took **6.33 MB instead of 20.04 MB** in our comparison with the standard WordPress JPEG gallery. SmartBeaver converted the JPEG uploads to WebP and supplied responsive sizes without an extra optimizer.
 
-[![Desktop — 20.04 MB in the WordPress JPEG gallery, 7.80 MB with SmartBeaver WebP in the same block, 11.32 MB in Clean Up. Phone width — 10.46 MB in the WordPress JPEG gallery, 5.52 MB with SmartBeaver WebP in the same block, 5.52 MB in Clean Up.](assets/benchmarks/2.1.10-all.svg)](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
+[![Desktop — 20.04 MB in the WordPress JPEG gallery, 7.80 MB with SmartBeaver WebP in the same block, 6.33 MB in Clean Up. Phone width — 10.46 MB in the WordPress JPEG gallery, 5.52 MB with SmartBeaver WebP in the same block, 5.52 MB in Clean Up.](assets/benchmarks/2.1.11-all.svg)](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-SmartBeaver’s own Clean Up gallery saved **43.5%** on desktop and **47.3%** at phone width compared with the JPEG gallery. These figures measure image data. [See the normal first visit, test setup and raw results](PERFORMANCE.md#what-happens-on-a-normal-visit).
+Keeping the WordPress Gallery block and using SmartBeaver’s WebP files saved **61.1%** on desktop. Both WebP galleries saved **47.3%** at phone width. [See the normal first visit, test setup and raw results](PERFORMANCE.md#what-happens-on-a-normal-visit).
 
 ## One focal point, seven crops
 

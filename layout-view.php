@@ -55,7 +55,8 @@ function sb_home_pairs_open(): bool {
 
 function sb_home_pair_panel(): string {
     if(!sb_home_uses_pairs())return '';
-    $view=sb_pair_view(sb_picture_pairs(),true);
+    $open=sb_home_pairs_open();
+    $view=sb_pair_view(sb_picture_pairs(),true,false,$open);
     if($view===''&&sb_studio_preview()){
         $view='<p class="sb-empty-preview">'.esc_html(sb_i(
             'Lege unter „Galerien & Reihenfolge → Bilderpaare bearbeiten“ zuerst ein Paar aus zwei Fotos an.',
@@ -63,7 +64,7 @@ function sb_home_pair_panel(): string {
         )).'</p>';
     }
     if($view==='')return '';
-    return '<div data-sb-home-pairs'.(sb_home_pairs_open()?'':' hidden').'>'.$view.'</div>';
+    return '<div data-sb-home-pairs'.($open?'':' hidden').'>'.$view.'</div>';
 }
 
 // Each demo is a normal WordPress menu link. No duplicate pages or global setting writes.

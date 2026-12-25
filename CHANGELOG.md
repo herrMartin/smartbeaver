@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.1.11
+
+- Plan responsive widths for Clean Up before layout and avoid downloading a second, smaller file for the same frame.
+- Skip the unused gallery in a pairs-only portfolio and defer photos in the hidden alternative view.
+- Reuse pending gallery photos for menu contrast instead of starting another preview request.
+
 ## 2.1.10
 
 - Choose one or two full-screen layouts for the homepage and swap their order. Choose **No second layout** to hide the switch.

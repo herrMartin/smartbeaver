@@ -35,7 +35,7 @@ function sb_pair_heading(string $title): string {
     return esc_html(substr($title,0,$space)).' <em>'.esc_html(substr($title,$space+1)).'</em>';
 }
 
-function sb_pair_view(array $pairs, bool $home=false, bool $series=false): string {
+function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $visible=true): string {
     $items=$ids=[];
     foreach($pairs as $pair){
         if(!is_array($pair))continue;
@@ -73,7 +73,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false): strin
             $sizes='(max-width: 550px) 100vw, 65vw';
             // Slot zero sets fetchpriority=high. Reserve that hint for the homepage hero.
             $slot=$i*2+$side+($home?0:1);
-            $img=sb_gallery_image($id,$settings,$sizes,$alt,$slot,$home?2:0);
+            $img=sb_gallery_image($id,$settings,$sizes,$alt,$slot,$home&&$visible?2:0);
             if(!$img)continue 2;
             $focus=get_post_meta($id,'_ps_focus',true);
             $style='';

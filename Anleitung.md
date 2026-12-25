@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.1.10**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.1.11**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Du brauchst WordPress ab **7.1**, PHP ab **8.0** und die Berechtigung, Plugins zu installieren. SmartBeaver unterstützt klassische Themes und Block-Themes. GeneratePress und GenerateBlocks sind optional.
 

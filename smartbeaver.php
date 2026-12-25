@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.1.10
+ * Version: 2.1.11
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -318,14 +318,17 @@ function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale=n
     }
     if($loading==='lazy')$sizes='auto, '.$sizes;
     $attrs=['alt'=>$alt,'loading'=>$loading,'sizes'=>$sizes];
-    if(!$shown)$attrs['fetchpriority']='high';
+    if(!$shown&&$eager)$attrs['fetchpriority']='high';
     if($settings)$settings[1]=$sizes;
-    return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown):sb_grid_image($id,$attrs);
+    return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown&&$eager):sb_grid_image($id,$attrs);
 }
 function gallery($key,$fallback,$page=null) {
     $views=$key==='home'?sb_home_screens():sb_series_screens($key);
     $canvas=$key==='home'||$views;
     $pairs=$key==='home'?sb_home_pair_panel():sb_series_pair_panel($views,gallery_ids($key));
+    // A pairs-only portfolio has no second set of prints to browse.
+    if($pairs&&$views===['pairs']&&!sb_studio_preview())return $pairs.'<div class="hs-gallery" hidden></div>';
+    $pairs_open=$pairs&&($views?$views[0]==='pairs':sb_home_pairs_open());
     $photo_actions=sb_front_photo_actions($key);
     $fields=caption_settings();
     $seriesLinks=[];
@@ -339,12 +342,19 @@ function gallery($key,$fallback,$page=null) {
     $default_alt=sb_gallery_alt_default($key);
     $variants=sb_variants();
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
-    $table_scale=($views?in_array('table',$views,true):$key==='home'&&$grid['grid_home_style']==='table')?(int)$grid['grid_home_scale']/100:null;
+    $opening=$views[0]??($canvas?sb_home_views($grid)[0]:'');
+    if($opening==='pairs')$opening=$views[1]??'clean';
+    $table_scale=$opening==='table'?(int)$grid['grid_home_scale']/100:null;
+    $fixed_grid=$opening==='clean'&&$grid['grid_home_clean_scroll']==='down';
+    if($fixed_grid){
+        $sizes=sb_clean_grid_sizes($grid,count($ids));
+    }
     $home_formats=$canvas?sb_clean_formats($grid['grid_home_clean_formats']):[];
-    $mobileTable=$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
+    $mobileTable=!$pairs_open&&$key==='home'&&in_array($grid['grid_home_phone'],['table','offset'],true)&&class_exists('WP_HTML_Tag_Processor');
     $eager=$key==='home'&&$grid['grid_home_tablet']!=='auto'?10:8;
     // Let the browser schedule later prints after layout instead of competing with the first photos.
     if($mobileTable)$eager=4;
+    if($pairs_open)$eager=0;
     $cards=[];
     $shown=0;
     foreach ($ids as $id) {
@@ -353,6 +363,9 @@ function gallery($key,$fallback,$page=null) {
         $alt=sb_gallery_photo_alt($id,$default_alt);
         $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale);
         if(!$img)continue;
+        if($fixed_grid&&$shown>=$eager&&str_contains($img,' sizes="auto, ')){
+            $img=sb_clean_image_sizes(str_replace(' sizes="auto, ',' data-sb-grid sizes="auto, ',$img));
+        }
         if($mobileTable&&$shown<36){
             $tag=new \WP_HTML_Tag_Processor($img);
             if($tag->next_tag('IMG')){
@@ -387,7 +400,7 @@ function gallery($key,$fallback,$page=null) {
         }
     }
     if (!$pairs && !$settings && !$images && !isset(get_option('ps_photos',[])[$key])) return $fallback;
-    return $pairs.sb_mobile_priority_hint($cards,$grid).'<div class="hs-gallery">'.$images.'</div>';
+    return $pairs.sb_mobile_priority_hint($cards,$grid).'<div class="hs-gallery"'.($pairs_open?' hidden':'').'>'.$images.'</div>';
 }
 function keys_ready() {
     return is_callable(['GenerateBlocks_Pro_Form_Turnstile','get_site_key'])

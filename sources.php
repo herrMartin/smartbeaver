@@ -54,6 +54,31 @@ function sb_sources($id,$allowed=null){
     }
     return $result;
 }
+// Core may add auto sizing both during attachment rendering and again in
+// the_content. Only our own vertical grid knows its slot before JS runs.
+function sb_clean_image_sizes($image){
+    if(!str_contains($image,' data-sb-grid '))return $image;
+    return str_replace(' sizes="auto, ',' sizes="',$image);
+}
+add_filter('wp_content_img_tag',__NAMESPACE__.'\\sb_clean_image_sizes');
+
+// Match cleanGridLayout() before the browser starts downloading. Grid rows
+// are balanced, while masonry always uses the same number of columns.
+function sb_clean_grid_sizes(array $grid,int $count): string {
+    $count=max(1,$count);
+    $max=max(1,min(8,$count,(int)$grid['grid_home_rows']));
+    $rules=['(max-width: 700px) '.max(50,min(100,(int)$grid['grid_home_mobile'])).'vw'];
+    $last=1;
+    for($cols=2;$cols<=$max;$cols++){
+        $tracks=$grid['grid_home_clean_down_layout']==='masonry'?$cols:
+            (int)floor($count/ceil($count/$cols));
+        if($tracks===$last)continue;
+        if($cols>2)$rules[]='(max-width: '.(320*$cols-1).'px) '.ceil(100/$last).'vw';
+        $last=$tracks;
+    }
+    $rules[]=ceil(100/$last).'vw';
+    return implode(', ',$rules);
+}
 function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     $page??=get_queried_object_id();
     $global=get_option('ps_grid',[])+sb_grid_defaults();

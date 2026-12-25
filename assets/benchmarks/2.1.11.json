@@ -1,0 +1,405 @@
+{
+  "version": "2.1.11",
+  "testedOn": "2026-12-25",
+  "environment": {
+    "wordpress": "7.2",
+    "theme": "Twenty Twenty-Five 1.6",
+    "php": "8.6.1",
+    "sqlite": "3.54.1",
+    "os": "Windows",
+    "mode": "PHP CLI guest request through WordPress template loader"
+  },
+  "methodology": {
+    "sampleFiles": 12,
+    "attachmentRecords": 120,
+    "generatedImageSizes": false,
+    "layout": "Clean Up, vertical masonry on the homepage. Series use the default series gallery.",
+    "warmupsPerScenario": 1,
+    "measuredRunsPerScenario": 5,
+    "freshPhpProcessPerRun": true,
+    "persistentObjectOrPageCache": false,
+    "queryCounting": "WordPress get_num_queries() with SAVEQUERIES enabled. Gallery block counts are the difference between pre_render_block and the block-specific render filter.",
+    "timing": "PHP hrtime() around the gallery block and from WordPress bootstrap through template rendering. Page time excludes startup of the PHP executable and HTTP delivery.",
+    "gzipLevel": 9,
+    "gzipAssetScope": "Locally referenced SmartBeaver CSS and executable JavaScript files, once per page, plus named inline SmartBeaver CSS/JS compressed individually. Images, fonts, theme/core assets, and third-party scripts are excluded.",
+    "gzipHtmlScope": "Whole rendered HTML document, including inline assets, compressed separately.",
+    "browserMetricsMeasured": false
+  },
+  "scenarios": {
+    "home-12-none": {
+      "page": "home",
+      "photos": 12,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16736,
+        "totalBytes": 26768,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16736
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 6425,
+      "pageQueries": 38,
+      "htmlBytes": 80008,
+      "gzipHtmlBytes": 17701,
+      "blockRenderMs": {
+        "median": 5.977,
+        "min": 5.567,
+        "max": 6.658
+      },
+      "pageRenderMs": {
+        "median": 652.104,
+        "min": 616.864,
+        "max": 673.313
+      },
+      "runs": [
+        {
+          "blockRenderMs": 5.977,
+          "pageRenderMs": 666.883
+        },
+        {
+          "blockRenderMs": 5.567,
+          "pageRenderMs": 652.104
+        },
+        {
+          "blockRenderMs": 6.458,
+          "pageRenderMs": 673.313
+        },
+        {
+          "blockRenderMs": 5.611,
+          "pageRenderMs": 616.864
+        },
+        {
+          "blockRenderMs": 6.658,
+          "pageRenderMs": 618.314
+        }
+      ]
+    },
+    "home-120-none": {
+      "page": "home",
+      "photos": 120,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 112
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 119
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16736,
+        "totalBytes": 26768,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16736
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 65171,
+      "pageQueries": 38,
+      "htmlBytes": 140590,
+      "gzipHtmlBytes": 19797,
+      "blockRenderMs": {
+        "median": 33.726,
+        "min": 33.298,
+        "max": 37.374
+      },
+      "pageRenderMs": {
+        "median": 701.05,
+        "min": 664.322,
+        "max": 719.514
+      },
+      "runs": [
+        {
+          "blockRenderMs": 33.726,
+          "pageRenderMs": 701.05
+        },
+        {
+          "blockRenderMs": 37.374,
+          "pageRenderMs": 715.179
+        },
+        {
+          "blockRenderMs": 37.223,
+          "pageRenderMs": 719.514
+        },
+        {
+          "blockRenderMs": 33.298,
+          "pageRenderMs": 664.322
+        },
+        {
+          "blockRenderMs": 33.315,
+          "pageRenderMs": 672.862
+        }
+      ]
+    },
+    "home-12-table": {
+      "page": "home",
+      "photos": 12,
+      "secondary": "table",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16736,
+        "totalBytes": 26768,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16736
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 6425,
+      "pageQueries": 38,
+      "htmlBytes": 81824,
+      "gzipHtmlBytes": 18058,
+      "blockRenderMs": {
+        "median": 5.721,
+        "min": 5.598,
+        "max": 6.269
+      },
+      "pageRenderMs": {
+        "median": 639.898,
+        "min": 621.8,
+        "max": 675.209
+      },
+      "runs": [
+        {
+          "blockRenderMs": 5.598,
+          "pageRenderMs": 675.209
+        },
+        {
+          "blockRenderMs": 5.647,
+          "pageRenderMs": 654.243
+        },
+        {
+          "blockRenderMs": 5.903,
+          "pageRenderMs": 632.709
+        },
+        {
+          "blockRenderMs": 5.721,
+          "pageRenderMs": 621.8
+        },
+        {
+          "blockRenderMs": 6.269,
+          "pageRenderMs": 639.898
+        }
+      ]
+    },
+    "series-12-none": {
+      "page": "series",
+      "photos": 12,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10346,
+        "jsBytes": 16736,
+        "totalBytes": 27082,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "gzipBytes": 9009
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 886,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16736
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 4515,
+      "pageQueries": 37,
+      "htmlBytes": 39592,
+      "gzipHtmlBytes": 8768,
+      "blockRenderMs": {
+        "median": 4.913,
+        "min": 4.843,
+        "max": 6.267
+      },
+      "pageRenderMs": {
+        "median": 664.623,
+        "min": 626.946,
+        "max": 707.069
+      },
+      "runs": [
+        {
+          "blockRenderMs": 4.843,
+          "pageRenderMs": 671.929
+        },
+        {
+          "blockRenderMs": 4.888,
+          "pageRenderMs": 664.623
+        },
+        {
+          "blockRenderMs": 5.262,
+          "pageRenderMs": 628.401
+        },
+        {
+          "blockRenderMs": 6.267,
+          "pageRenderMs": 707.069
+        },
+        {
+          "blockRenderMs": 4.913,
+          "pageRenderMs": 626.946
+        }
+      ]
+    },
+    "series-120-none": {
+      "page": "series",
+      "photos": 120,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 112
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 119
+      },
+      "assets": {
+        "cssBytes": 10346,
+        "jsBytes": 16736,
+        "totalBytes": 27082,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "gzipBytes": 9009
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 886,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16736
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 45477,
+      "pageQueries": 37,
+      "htmlBytes": 82393,
+      "gzipHtmlBytes": 10245,
+      "blockRenderMs": {
+        "median": 29.122,
+        "min": 27.801,
+        "max": 29.521
+      },
+      "pageRenderMs": {
+        "median": 661.375,
+        "min": 640.437,
+        "max": 695.477
+      },
+      "runs": [
+        {
+          "blockRenderMs": 29.122,
+          "pageRenderMs": 688.165
+        },
+        {
+          "blockRenderMs": 29.521,
+          "pageRenderMs": 695.477
+        },
+        {
+          "blockRenderMs": 29.162,
+          "pageRenderMs": 661.375
+        },
+        {
+          "blockRenderMs": 28.065,
+          "pageRenderMs": 661.14
+        },
+        {
+          "blockRenderMs": 27.801,
+          "pageRenderMs": 640.437
+        }
+      ]
+    }
+  }
+}
