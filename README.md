@@ -6,7 +6,7 @@
 
 [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
 
-This guide and its screenshots cover [SmartBeaver 2.0.55](https://github.com/herrMartin/smartbeaver/releases/tag/v2.0.55).
+This guide covers [SmartBeaver 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10). The screenshots show this version with the English interface. [Explore all six layouts](https://mpp-service.de/smartbeaver/#english) or [follow the illustrated guide](https://mpp-service.de/anleitung-how-to/#english).
 
 ## What SmartBeaver can replace
 
@@ -14,7 +14,7 @@ This guide and its screenshots cover [SmartBeaver 2.0.55](https://github.com/her
 | --- | --- |
 | Portfolio galleries and lightboxes | Homepage galleries, photo series, responsive layouts and a full-screen viewer. |
 | Thumbnail and crop previews | Focal-point editing with seven format previews and layouts for desktop, iPad and phone. |
-| Image imports, WebP conversion and media resizing | Batch import, color-managed conversion, configured image sizes and before-and-after file sizes for uploads and batches. Conversion uses the WebP support available on the server. |
+| Image imports, WebP conversion and media resizing | Batch import with assignment to multiple galleries, color-managed conversion, configured image sizes and before-and-after file sizes for uploads and batches. Conversion uses the WebP support available on the server. |
 | Social profile icons and sharing assistance | Signed-in administrators can see the profile links and open the photo sharing preview with editable text. |
 | Basic contact forms and form spam protection | A built-in form for the assigned contact page. Optional spam protection uses a Cloudflare Turnstile widget. |
 | Analytics script integration | Setup for Umami, Matomo or Google Analytics 4 and visitor controls for enabling or withdrawing analytics. Reporting comes from the configured provider. |
@@ -26,11 +26,11 @@ SmartBeaver’s cache screen configures **WP Super Cache** when that plugin is i
 
 SmartBeaver is a WordPress portfolio plugin for photographers. Create a gallery homepage, organize photographs into series, and preview your portfolio on desktop, tablet and phone. [Explore the live demo](https://mpp-service.de/).
 
-### Clean up on the homepage
+### Clean Up on the homepage
 
-![The SmartBeaver homepage showing a flush masonry layout with photographs of different heights. The Light table switch is at the bottom right.](assets/screenshot-1.jpg)
+![The SmartBeaver homepage showing a flush masonry layout with photographs of different heights. The second layout is available from the switch at the bottom.](assets/screenshot-1.jpg)
 
-The demo shows photographs in their original proportions in a gapless masonry layout. In Studio, you can also choose a grid and set Clean up to scroll down or to the right.
+Clean Up can show photographs in their original proportions in a gapless masonry layout. In Studio, you can also choose a grid and set Clean up to scroll down or to the right.
 
 ### Staggered light table
 
@@ -40,21 +40,21 @@ The staggered light table arranges photos like prints laid out in offset rows. U
 
 ### Full-screen series viewer
 
-![A black-and-white photograph in the full-screen City Portraits viewer, with navigation arrows and a photo counter.](assets/screenshot-3.jpg)
+![A black-and-white photograph in the full-screen series viewer, with navigation arrows and a photo counter.](assets/screenshot-3.jpg)
 
 Open a photograph to browse it full-screen. With series looping enabled by default, the arrows continue into the adjacent public series in the portfolio menu and wrap between the first and last series.
 
 ### Choose the opening layout
 
-![Gallery layout settings showing five layout choices, primary and secondary layout selectors, and Clean up settings for scroll direction, arrangement and aspect ratio.](assets/screenshot-4.jpg)
+![Gallery layout settings showing six layout choices, primary and secondary layout selectors, and Clean up settings for scroll direction, arrangement and aspect ratio.](assets/screenshot-4.jpg)
 
-Under **Design → Gallery layouts**, choose which desktop layout opens first and which one visitors can switch to. Set the homepage aspect ratio to the original proportions, an automatic match, or a specific enabled format.
+Under **Design → Gallery layouts → Fullscreen**, choose a primary layout for the homepage and an optional secondary layout. Swap the two to change the opening view. Choose **No second layout** to hide the switch. Set the homepage aspect ratio to the original proportions, an automatic match, or a specific enabled format.
 
 ### Organize galleries and homepage photos
 
-![Two photo series in Studio with selected thumbnails, Homepage buttons and crop controls.](assets/screenshot-5.jpg)
+![The gallery sidebar with search, selected homepage photos and controls for sorting multiple images.](assets/screenshot-5.jpg)
 
-In **Portfolio → Galleries & order**, add photos and drag them into order. Choose which photos also appear on the homepage with the **Homepage** button on each image.
+In **Portfolio → Galleries & order**, search galleries and photos, browse 48 photos at a time or show all, and drag photos into order. Select several to reorder, copy or move together. Use **Undo** to reverse the last action. Choose which photos also appear on the homepage with the **Homepage** button on each image.
 
 ### Set a focal point for cropping
 
@@ -74,16 +74,27 @@ Sign in as a WordPress administrator and choose **More → Share** on a photo on
 
 Switch between desktop, tablet and phone in the live preview. Try mobile settings there before applying them to the form and saving.
 
-The demo uses the [bundled CC0 starter photographs](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md). The screenshots show the English Studio interface.
+The screenshots use the [bundled CC0 starter photographs](https://github.com/herrMartin/smartbeaver/blob/main/CREDITS.md). The screenshots show the English Studio interface.
 
 ## Choose how to show your work
 
+[Clean Up](https://mpp-service.de/?sb_layout=clean) · [Light table](https://mpp-service.de/?sb_layout=table) · [Staggered rows](https://mpp-service.de/?sb_layout=offset) · [Clothesline](https://mpp-service.de/?sb_layout=line) · [Exhibition](https://mpp-service.de/?sb_layout=exhibition) · [Picture pairs](https://mpp-service.de/?sb_layout=pairs)
+
+![Picture pairs showing a monochrome swimmer alongside a red flower](assets/layout-pairs.jpg)
+
+
 | Where | What you can do |
 | --- | --- |
-| **Homepage** | Layer photographs on a free light table, leave space between them with the staggered layout, hang them on a clothesline or display them as framed prints in Exhibition. |
-| **Series** | Preserve each image’s proportions with Masonry or use square crops in Grid. Set the column count for each screen size and override it for individual series. |
-| **Phones and portrait tablets** | Set the density of each vertical light table separately. Visitors can tap **Clean up** for a single column and **Shuffle** to return to the same arrangement. |
+| **Homepage** | Choose from six full-screen layouts. Arrange prints on the free or staggered light table, use Clean Up for a grid or masonry, hang them on a clothesline, frame them in Exhibition or show two photographs together in Picture pairs. |
+| **Series** | Preserve each image’s proportions with Masonry or use square crops in Grid. Set the column count for each screen size and override it for individual series. Enable full-screen layouts for a series to choose one of the six views or let visitors switch between two. |
+| **Phones and portrait tablets** | Set the density of each vertical light table separately. If you enable a second view, visitors can switch between the two layouts. |
 | **Full screen** | Use the mouse wheel, swipe left or right, or use the arrow keys to browse. Show optional series and model names. Set a focal point for cropped previews while keeping the full photograph intact. |
+
+Create, name and reorder homepage picture pairs under **Portfolio → Galleries & order**. Preview the pairs and adjust their spacing and size in **Gallery layouts**. In full-screen series, Picture pairs groups adjacent photos and keeps the final photo visible if the series has an odd number.
+
+![Three named homepage pairs with controls for changing sides and moving each pair](assets/settings/picture-pairs.jpg)
+
+Use **SmartBeaver · Fullscreen layout** in the WordPress editor to add any of the six layouts to a page or post. Use the homepage selection or choose photos for that block. The homepage gallery block also offers a primary and optional secondary layout.
 
 On the homepage, open a photo and click it again to visit its series. SmartBeaver looks for a public series in menu order, then for the most recent public post that uses the same media ID. A link beside the counter shows when a destination is available.
 
@@ -91,11 +102,11 @@ On the homepage, open a photo and click it again to visit its series. SmartBeave
 
 ## Install
 
-You need **WordPress**, **PHP 8.0 or later** and permission to install plugins. SmartBeaver works with block and classic themes. No page builder or companion plugin is required. Only pages and posts you assign use the portfolio template. Your theme still supplies global styles and handles the rest of the site.
+You need **WordPress 7.1 or later**, **PHP 8.0 or later** and permission to install plugins. SmartBeaver works with block and classic themes. No page builder or companion plugin is required. Only pages and posts you assign use the portfolio template. Your theme still supplies global styles and handles the rest of the site.
 
 1. Download the attached **`smartbeaver-<version>.zip`** from [Releases](https://github.com/herrMartin/smartbeaver/releases/latest). GitHub also lists automatic source archives. Use the plugin ZIP so WordPress installs it in the `smartbeaver` folder.
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Select the ZIP, install it and activate SmartBeaver.
-3. Click the beaver icon in the top WordPress toolbar or open **SmartBeaver** in the dashboard sidebar. The editor starts in German. Select **English** under **Studio** to follow the steps below. Use **Website** to set the language visitors see. Your page content stays in its original language.
+3. Click the beaver icon in the top WordPress toolbar or open **SmartBeaver** in the dashboard sidebar. Studio follows your WordPress profile language by default. Choose **English** under **Studio** to follow the steps below. Use **Website** to choose German or English for visitors or follow the WordPress site language. Your page content stays in its original language.
 
 To jump to a specific tab, hover over the beaver icon or tap it on a touchscreen. With the icon focused, press **Enter** to open the menu, **Tab** to move through links and **Esc** to close it. The shortcuts follow your Studio language and show only the available tabs.
 
@@ -112,12 +123,18 @@ On an empty site open **Setup**. Check the publication box and select **Publish 
 
 1. **Start with a page.** Open **Setup** and click **Create blank portfolio page**. SmartBeaver assigns a new unpublished page called *Portfolio*. To use an existing blank page instead, select it under **Portfolio homepage** and choose **Save assignments**. Neither path changes your WordPress front page.
 2. **Choose photos.** In **Portfolio → Galleries & order**, select **Add photos** under **Homepage**. Click several images, confirm the selection, drag them into order and select **Save galleries and captions**.
-3. **Try a layout.** Open **Design → Gallery layouts → Homepage**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
+3. **Try a layout.** Open **Design → Gallery layouts → Fullscreen**. Choose **Light table · Free** and use **Try layout**. Compare the desktop, tablet and phone views before copying the settings back and saving.
 4. **Add a series.** In **Portfolio → Series**, create a draft WordPress post. Existing series keep their page or post type. Add photographs to the series and choose which ones also appear on the homepage. Preview the page, publish it when ready and check its placement under **Website → Navigation**.
 5. **Go live.** Publish the portfolio page when you are ready. To make it your site’s front page, select it as the static homepage under **Settings → Reading** in WordPress.
 
 > [!TIP]
 > Place the SmartBeaver Homepage Gallery or Series Gallery block anywhere among your normal Gutenberg text and image blocks. An older homepage that still displays its gallery automatically can use the Homepage Gallery block to choose its position. Save the page to keep that block position.
+
+## Import and review a shoot
+
+Under **Portfolio → Import images**, select files, a folder or items already in the Media Library. Review the selection and distribute photos across galleries before saving. Create a draft series from the import when you need a new destination. The importer shows file sizes before and after conversion. For benchmarks and optimization settings, see [PERFORMANCE.md](PERFORMANCE.md).
+
+![Selecting photos and assigning them to a destination gallery](assets/settings/import-results.jpg)
 
 ## MCP connections
 
@@ -129,14 +146,27 @@ To line up a series with your navigation, select its gallery block, enable **Ali
 
 ## Footer and contact
 
-Under **Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **WordPress → Privacy**. Once published and accessible without a password, the two pages are linked directly at the bottom of every page. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+Under **Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **WordPress → Privacy**. Once published and accessible without a password, the two pages are linked in the portfolio footer and can use the same style as the main menu. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+
+## Edit the navigation
+
+1. Open **Website → Navigation**. Choose an existing menu or select **New menu**. Choose **WordPress menu** for a SmartBeaver or theme menu location, or **Block navigation** for a Navigation block in the Site Editor.
+2. Select **Add item → Group** and name it *Portfolio*. Select **Add child** beside *Portfolio*, search for a page or post and select the result. Add another child for each series. Use **Link** to enter a web address instead.
+3. Drag an entire branch before, after or under another item. To place it precisely, select the item and use **Parent** or the arrow buttons. With its row focused, **Alt + Up/Down** reorders siblings and **Alt + Left/Right** changes the level. **Preview** shows the draft structure. **Undo** reverses an edit before saving.
+4. Choose **Save menu** to apply the changes. Open the native WordPress editor for advanced link fields and protected blocks. A new menu label belongs to the menu item. Removing a parent promotes its children one level. A block navigation menu updates wherever WordPress references it.
+
+Under **Menu locations**, the SmartBeaver main menu replaces the default navigation and the additional menu appends links. If the main location is empty, choose **Main menu · Default list** and then **Save as main menu** to make its links into a native WordPress menu. Removing the assignment restores the default navigation.
+
+Add a built-in icon or Media Library image to a menu item. Show it alongside text or on its own and set its size. You can upload a custom icon or import an ICO file as PNG. Transparent menus can adjust text contrast per item. Round submenu corners or join the submenu surface to the main menu.
+
+Keep a descriptive label even for an icon-only item. Use **Upload your own icon** to select an image from the Media Library, or **Import ICO** to convert the largest readable variant up to 256 px into a PNG. Set the display size from 12 to 64 px and choose **Save menu**.
+
+![Menu hierarchy and built-in icons beside the upload and ICO import controls](assets/settings/navigation-menu.jpg)
 
 ## Before changing an existing site
 
 - **Saving.** Switching tabs saves many settings. Saved changes appear immediately on published pages. Use **Try layout** to experiment. Creating or publishing a series and saving a focal point are separate actions.
-- **Homepage width.** The gallery spans the browser window. The maximum site width still applies to inner pages, the header and the controls. The Free Light Table scrolls continuously as in 2.0.43.
-- **WordPress menus.** Open **Website → Navigation → Edit menu** to use the same editor as **Appearance → Menus**. Use **Screen Options** for advanced fields and **Save Menu** for changes. Both views use the same WordPress records.
-- **Manage locations.** The SmartBeaver main menu replaces the default navigation. The additional menu appends links and keeps your previous selection. To move your saved default links into WordPress, choose **Use default navigation as WordPress main menu**. Removing that assignment restores the previous navigation.
+- **Homepage width.** The gallery spans the browser window. The maximum site width still applies to inner pages, the header and the controls. The Free Light Table scrolls continuously.
 - **Visibility.** Hiding a parent hides its descendants in SmartBeaver. If you enabled the draft rule, changing assignments or removing links can move content to draft. Adding a link will never publish a draft.
 - **Default navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **Optimization → Cache & media library** can replace or delete files. Back up your uploads and database before using them.
@@ -154,6 +184,16 @@ Starting with **1.17.1**, the active plugin checks the latest stable SmartBeaver
 3. To stop GitHub checks, use **System → Updates → Other sources or disable update checks**. Turning off automatic installation in WordPress alone still lets you see updates.
 
 The checker requests [a signed manifest](https://github.com/herrMartin/smartbeaver/releases/latest/download/smartbeaver-manifest.json) from GitHub. It downloads the versioned ZIP only during installation and checks its SHA-256 digest against the signed value. GitHub and its download hosts receive the server’s network request. No photos, settings, site address or GitHub token are included by the updater.
+
+### Install an earlier version
+
+**System → Updates → Last 10 stable releases** shows the version numbers and links to their release notes. Choose **Refresh list from GitHub** for the current list. An offline list can be older.
+
+1. Back up your website files and database. An older plugin may lack the menu editor or version picker.
+2. Choose **Install** beside the required version. Check the installed and target versions in the confirmation dialog.
+3. Select **I have a current backup** and then **Install now**. SmartBeaver verifies the selected release’s signed manifest and the ZIP checksum before WordPress replaces the plugin files. The studio reloads after installation.
+
+Manual installation needs a single-site administrator with plugin installation and update permissions, PHP OpenSSL and writable plugin files. Your update source and automatic-update preference still apply. If automatic updates are enabled, WordPress may upgrade the plugin again.
 
 **For maintainers.** Each stable `vX.Y.Z` release must attach the matching `smartbeaver-X.Y.Z.zip` and `smartbeaver-manifest.json` together. The manifest contains the slug, version, SHA-256 digest and signature of the release. Automatic GitHub source archives are not installation packages.
 

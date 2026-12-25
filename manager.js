@@ -63,8 +63,9 @@ jQuery(function(){
  });
  function focusGallery(section){
   if(!section)return;
+  section.dispatchEvent(new CustomEvent('sb-open-gallery',{bubbles:true}));
   requestAnimationFrame(()=>{
-   section.scrollIntoView({block:'center'});
+   section.scrollIntoView({block:'start'});
    section.querySelector('.hs-add').focus({preventScroll:true});
   });
  }
@@ -358,6 +359,7 @@ jQuery(function(){
    for(const input of fields(section)){
     const key=input.value;
     if(input.checked){ids.add(key);members.add(key)}
+    if(section.hidden)continue;
     const button=input.closest('.sb-tile')?.querySelector('.sb-home-photo');
     if(!button)continue;
     const active=selected.has(key);
@@ -397,6 +399,7 @@ jQuery(function(){
    (missing.size?' · '+missing.size+t(' ohne passende Größe ausgeblendet',' hidden without a matching size'):'');
  }
  function setHome(inputs,on){
+  home.dispatchEvent(new CustomEvent('sb-before-photos',{bubbles:true}));
   const byId=new Map(fields(home).map(input=>[input.value,input]));
   for(const source of inputs){
    let target=byId.get(source.value);
@@ -407,8 +410,9 @@ jQuery(function(){
    }
    if(target)target.checked=on;
   }
-  attach(homeList);
+  if(!home.hidden)attach(homeList);
   refreshHome();
+  home.dispatchEvent(new CustomEvent('sb-gallery-updated',{bubbles:true}));
  }
  function setupSeries(section){
   const bar=document.createElement('div'),status=document.createElement('strong');
@@ -477,7 +481,9 @@ jQuery(function(){
    }
   }
  }
+ const initial=root.querySelector('.hs-set[data-open-gallery]')||home;
  for(const list of root.querySelectorAll('.hs-sort')){
+  if(window.sbGalleryBrowser&&home&&list.closest('.hs-set')!==initial){list.closest('.hs-set').hidden=true;continue}
   attach(list);
   // Bind after wrapping so jQuery UI never caches the inner label as a separate item.
   jQuery(list).sortable({items:'> .sb-tile',cancel:'input,button,button *,summary',distance:5});
@@ -490,12 +496,9 @@ jQuery(function(){
   total.className='sb-home-total';total.setAttribute('aria-live','polite');
   homeList.before(total);
   for(const section of root.querySelectorAll('.hs-set[data-gallery^="series-"]'))setupSeries(section);
-  const hint=document.createElement('p');
-  hint.className='sb-membership-note';
-  hint.textContent=t('Das Häkchen gehört zur Serie. Mit „Startseite“ wählst du ein Foto zusätzlich für die Startseite aus. Gehört es zu mehreren Serien, gilt der Schalter für alle.','The checkbox controls series membership. Use Homepage to also show the photo there. If a photo belongs to multiple series, they share the same homepage switch.');
-  if(rows.length)home.after(hint);
+  if(window.sbGalleryBrowser)window.sbGalleryBrowser({root,form:galleryForm,home,fields,attach,refreshHome,t});
   galleryForm.addEventListener('change',event=>{if(event.target.closest('.hs-set'))refreshHome()});
-  jQuery(root).on('sb-selection',()=>{for(const list of galleryForm.querySelectorAll('.hs-sort'))attach(list);refreshHome()});
+  jQuery(root).on('sb-selection',()=>{for(const list of galleryForm.querySelectorAll('.hs-set:not([hidden]) .hs-sort'))attach(list);refreshHome()});
   grid?.addEventListener('sb-grid-saved',()=>{readSizes();refreshHome()});
   readSizes();refreshHome();
  }

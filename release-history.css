@@ -1,0 +1,19 @@
+#sb-release-history{margin-block:24px;padding-top:20px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#sb-release-history header,#sb-release-history footer{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+#ps-studio #sb-release-history h3{margin:0}
+#sb-release-history ol{margin:14px 0;list-style:none;border-block:1px solid var(--line)}
+#sb-release-history ol[inert]{opacity:.65}
+#sb-release-history li{display:grid;align-items:center;grid-template-columns:1fr auto;gap:14px;padding:10px 0;margin:0}
+#sb-release-history li+li{border-top:1px solid var(--line)}
+#sb-release-history li>a{display:flex;align-items:baseline;gap:2px 16px;flex-wrap:wrap;text-decoration:none}
+#sb-release-history li>a strong{min-width:5ch}
+#sb-release-history li>a span{color:var(--ink);font-size:14px}
+#sb-release-history li>a:hover span{text-decoration:underline}
+#sb-release-history li>strong{color:#17643b}
+#sb-release-history [role=status]:empty{display:none}
+#sb-release-history dialog{width:min(440px,92vw);border:0;border-radius:12px;padding:24px;color:var(--ink);box-shadow:0 12px 48px #0003}
+#sb-release-history dialog::backdrop{background:#10182085}
+#sb-release-history dialog label{display:block;margin:18px 0;font-weight:600}
+#sb-release-history dialog [role=status]{padding:10px;background:var(--wash);overflow-wrap:anywhere}
+#sb-release-history footer{margin-top:20px;justify-content:flex-end}
+@media(max-width:600px){#sb-release-history li>a{flex-direction:column}#sb-release-history li>a span{font-size:13px}}

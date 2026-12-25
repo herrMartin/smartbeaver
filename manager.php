@@ -30,7 +30,7 @@ function sb_audit($key){
     $ids=gallery_ids($key);
     $cfg=get_option('ps_grid',[])+sb_grid_defaults();
     $files=$key==='home'?$cfg['grid_home_files']:(sb_page_config($id)['grid_files']??$cfg['grid_files']);
-    $out=['total'=>count($ids),'ready'=>0,'missing'=>[],'size'=>[],'alt'=>[],'unverified'=>[],
+    $out=['total'=>count($ids),'ready'=>0,'missing'=>[],'size'=>[],'large'=>[],'alt'=>[],'unverified'=>[],
           'mapped'=>$id&&role($id)===$key&&!in_array(get_post_status($id),['trash','auto-draft'],true)];
     sb_prime_photos($ids);
     foreach($ids as $photo){
@@ -43,7 +43,7 @@ function sb_audit($key){
         elseif($files==='auto'){
             $meta=wp_get_attachment_metadata($photo);
             $large=$meta['sizes']['large']['file']??'';
-            if($large&&!sb_local_path(dirname($path).'/'.wp_basename($large)))$out['size'][]=$photo;
+            if($large&&!sb_local_path(dirname($path).'/'.wp_basename($large)))$out['large'][]=$photo;
         }
         if($files!=='auto'&&!sb_sources($photo,explode(',',$files))){
             $out['size'][]=$photo; continue;
@@ -53,39 +53,91 @@ function sb_audit($key){
     return $out;
 }
 function sb_audit_panel(){
-    $issues=0;
-    $reports=[];
+    $pairs=sb_picture_pairs();
+    $pairIssues=[];
+    foreach($pairs as $index=>$pair){
+        $label=$pair['title']?:sprintf(sb_i('Paar %d','Pair %d'),$index+1);
+        if(!$pair['left']||!$pair['right']){
+            $pairIssues[]=$label.' · '.sb_i('Foto ergänzen','Add a photo');
+        }elseif(!sb_pair_image_available($pair['left'])||!sb_pair_image_available($pair['right'])){
+            $pairIssues[]=$label.' · '.sb_i('Ein Foto ist nicht öffentlich verfügbar.','A photo is not publicly available.');
+        }
+    }
+    if($pairs){
+        echo '<details class="sb-audit-group '.($pairIssues?'sb-audit-action':'sb-audit-clear').'"'.($pairIssues?' open':'').'><summary>'.
+            esc_html(sprintf(sb_i('Bilderpaare · %1$d von %2$d vollständig und öffentlich verfügbar','Picture pairs · %1$d of %2$d complete and publicly available'),count($pairs)-count($pairIssues),count($pairs))).'</summary>';
+        foreach($pairIssues as $issue)echo '<p>'.esc_html($issue).'</p>';
+        echo '<p><a href="#pairs">'.esc_html(sb_i('Bilderpaare bearbeiten','Edit picture pairs')).'</a></p></details>';
+    }
+    $groups=['action'=>[],'notice'=>[],'clear'=>[]];
     foreach(array_merge(isset(pages()['home'])?['home']:[],series_keys()) as $key){
         $r=sb_audit($key);
-        $reports[$key]=$r;
-        if(!$r['mapped']||!$r['ready']||$r['ready']!==$r['total']||$r['size']||$r['alt']||$r['unverified'])$issues++;
+        $action=!$r['mapped']||!$r['total']||$r['missing']||$r['size'];
+        $notice=$r['large']||$r['alt']||$r['unverified'];
+        $groups[$action?'action':($notice?'notice':'clear')][$key]=$r;
     }
-    echo '<p role="status">'.count($reports).esc_html(sb_i(' Galerien geprüft · Hinweise bei ',' galleries checked · With notices ')).esc_html($issues).'</p>';
-    foreach($reports as $key=>$r){
-        $id=pages()[$key]??0;
-        $title=$key==='home'?sb_i('Startseite','Homepage'):get_the_title($id);
-        echo '<article class="sb-entry"><div class="sb-tools"><strong>'.esc_html($title?:$key).'</strong><span class="sb-chip'.(!$r['ready']||!$r['mapped']?' sb-alert':'').'">'.esc_html($r['ready']).' / '.esc_html($r['total']).esc_html(sb_i(' ausgewählt und passend',' eligible')).'</span></div>';
-        if(!$r['mapped'])echo '<p>'.esc_html(sb_i('Seitenzuordnung fehlt oder ist ungültig.','Missing or invalid page mapping.')).'</p>';
-        if(!$r['total']){
-            echo '<p>'.esc_html(sb_i('Leere Auswahl.','Empty selection.'));
-            echo '</p>';
-        }
-        foreach(['missing'=>sb_i('Medium fehlt','Missing media'),'size'=>sb_i('Passende Datei fehlt','Matching file missing'),
-            'alt'=>sb_i('Automatischer Alternativtext','Automatic alt text'),'unverified'=>sb_i('Hauptdatei lokal nicht gefunden · CDN prüfen','Main file not found locally · check CDN')] as $kind=>$label){
-            if(!$r[$kind])continue;
-            echo '<details><summary>'.esc_html($label).' ('.count($r[$kind]).')</summary>';
-            if($kind==='alt'){
-                echo '<p>'.esc_html(sprintf(sb_i('Diese Bilder verwenden den Modell- und Seriennamen, sofern eingetragen. Ohne Seriennamen gilt „%s“. Öffne ein Bild, um einen eigenen Alternativtext einzutragen.','These images use the model and series names when available. Without a series name, they use “%s”. Open an image to enter your own alt text.'),sb_gallery_alt_default($key))).'</p>';
+    if(!$groups['action']&&!$groups['notice']&&!$groups['clear']){
+        echo '<p class="sb-audit-status">'.esc_html(sb_i('Es sind noch keine Galerien zur Prüfung eingerichtet.','No galleries are set up for checking yet.')).'</p>';
+        return;
+    }
+
+    $labels=[
+        'action'=>sb_i('Handlungsbedarf','Action needed'),
+        'notice'=>sb_i('Mit Hinweisen','With notices'),
+        'clear'=>sb_i('Ohne Befund','No findings'),
+    ];
+    $findings=[
+        'missing'=>[sb_i('Fotos nicht verfügbar','Unavailable photos'),
+            sb_i('Ersetze oder entferne diese Fotos über „Fotos bearbeiten“.','Use Edit photos to replace or remove these photos.')],
+        'size'=>[sb_i('Keine passende Bildgröße','No matching image size'),
+            sb_i('Für diese Fotos wurde keine freigegebene Größe gefunden. Ergänze passende Kopien oder ändere die freigegebenen Größen.','No allowed size was found for these photos. Generate matching copies or change the allowed sizes.')],
+        'large'=>[sb_i('Große Kopie lokal nicht gefunden','Large copy not found locally'),
+            sb_i('WordPress führt für diese Fotos eine große Kopie. Prüfe bei Ladeproblemen die Datei oder ergänze die Größe.','WordPress lists a large copy for these photos. If loading fails, check the file or regenerate that size.')],
+        'unverified'=>[sb_i('Hauptdatei lokal nicht bestätigt','Main file unverified locally'),
+            sb_i('Bei externem Speicher kann das erwartbar sein. Prüfe bei Bedarf in der Vorschau, ob diese Fotos laden.','This can be expected with remote storage. Use the preview if you need to check whether these photos load.')],
+        'alt'=>[sb_i('Automatischer Alternativtext','Automatic alt text'),
+            sb_i('SmartBeaver verwendet vorhandene Namensangaben. Öffne ein Foto, um einen eigenen Alternativtext einzutragen.','SmartBeaver uses the available names. Open a photo to enter a custom alt text.')],
+    ];
+    $total=array_sum(array_map('count',$groups));
+    $status=$total===1?sb_i('1 Galerie geprüft','1 gallery checked'):
+        sprintf(sb_i('%d Galerien geprüft','%d galleries checked'),$total);
+    if(!$groups['action']&&!$pairIssues)$status.=' · '.sb_i('Kein Handlungsbedarf festgestellt','No action needed based on this check');
+    echo '<p class="sb-audit-status">'.esc_html($status).'</p>';
+
+    foreach($groups as $group=>$reports){
+        if(!$reports)continue;
+        echo '<details class="sb-audit-group sb-audit-'.$group.'"'.($group==='action'?' open':'').'><summary>'.
+            esc_html($labels[$group].' ('.count($reports).')').'</summary>';
+        foreach($reports as $key=>$r){
+            $id=pages()[$key]??0;
+            $title=$key==='home'?sb_i('Startseite','Homepage'):get_the_title($id);
+            $selection=$r['total']===0?sb_i('Keine Fotos ausgewählt','No photos selected'):
+                sprintf(sb_i('%1$d von %2$d Fotos mit passender Quelle','%1$d of %2$d photos with a matching source'),$r['ready'],$r['total']);
+            echo '<article class="sb-audit-entry"><header class="sb-audit-entry-head"><h3>'.esc_html($title?:$key).
+                '</h3><span>'.esc_html($selection).'</span></header>';
+            if(!$r['mapped']){
+                echo '<p class="sb-audit-issue">'.esc_html(sb_i('Seitenzuordnung prüfen.','Review the page assignment.'));
+                if($key==='home')echo ' <a href="#setup">'.esc_html(sb_i('Einrichtung öffnen','Open setup')).'</a>';
+                echo '</p>';
             }
-            foreach($r[$kind] as $photo){
-                $url=get_edit_post_link($photo,'raw');
-                echo $url?'<a target="_blank" rel="noopener" href="'.esc_url($url).'">#'.(int)$photo.' '.esc_html(get_the_title($photo)).'</a> ':'#'.(int)$photo.' ';
+            foreach($findings as $kind=>[$label,$help]){
+                if(!$r[$kind])continue;
+                echo '<details class="sb-audit-finding"><summary>'.esc_html($label.' ('.count($r[$kind]).')').'</summary>';
+                echo '<p>'.esc_html($help);
+                if($kind==='size'||$kind==='large')echo ' <a href="#images">'.esc_html(sb_i('Bildgrößen öffnen','Open image sizes')).'</a>';
+                echo '</p><ul class="sb-audit-photos">';
+                foreach($r[$kind] as $photo){
+                    $url=get_edit_post_link($photo,'raw');
+                    $name=trim('#'.(int)$photo.' '.get_the_title($photo));
+                    echo '<li>'.($url?'<a target="_blank" rel="noopener" href="'.esc_url($url).'">'.esc_html($name).'</a>':esc_html($name)).'</li>';
+                }
+                echo '</ul></details>';
             }
-            echo '</details>';
+            sb_series_links($key);
+            sb_featured_image_form($id,'series');
+            echo '</article>';
         }
-        sb_series_links($key);
-        sb_featured_image_form($id,'series');
-        echo '</article>';
+        echo '</details>';
     }
 }
 function sb_series_links($key){
@@ -98,45 +150,117 @@ function sb_series_links($key){
     echo '</div>';
 }
 function sb_series_panel(){
-    echo '<h2>'.esc_html(sb_i('Serien verwalten','Manage series')).'</h2><p>'.esc_html(sb_i('Neue Serien werden als WordPress-Beitrag im Entwurf angelegt. Unter „Galerien & Reihenfolge“ wählst du Fotos aus. Den Menüplatz änderst du unter „Navigation“.','New series start as draft WordPress posts. Choose photos in Galleries & order and set the menu position in Navigation.')).'</p>';
-    if(sb_admin_query_flag('series_saved'))echo '<p role="status">'.esc_html(sb_i('Serientitel gespeichert.','Series title saved.')).'</p>';
-    if(current_user_can('edit_posts')){
-        sb_manage_form('create');
-        echo '<label>'.esc_html(sb_i('Neue Serie','New series')).' <input type="text" name="title" maxlength="160" required></label><button class="button button-primary">'.esc_html(sb_i('Entwurf anlegen','Create draft')).'</button></form>';
-    }
     $existing=get_posts([
         'post_type'=>['page','post'],'post_status'=>'publish','has_password'=>false,
         'numberposts'=>30,'orderby'=>'modified','update_post_term_cache'=>false,
     ]);
     $existing=array_filter($existing,static fn($post)=>sb_standalone_gallery_ids($post)!==[]);
-    if($existing){
-        echo '<details class="sb-entry"><summary>'.esc_html(sb_i('Vorhandene Fotogalerie übernehmen','Bring an existing photo gallery into SmartBeaver')).'</summary>';
-        sb_manage_form('adopt_gallery');
-        echo '<label>'.esc_html(sb_i('Seite oder Beitrag','Page or post')).' <select name="gallery_id" required><option value="">'.esc_html(sb_i('Bitte auswählen','Select a gallery')).'</option>';
-        foreach($existing as $post){
-            $kind=$post->post_type==='page'?sb_i('Seite','Page'):sb_i('Beitrag','Post');
-            echo '<option value="'.absint($post->ID).'">'.esc_html(($post->post_title?:'#'.$post->ID).' · '.$kind.' #'.$post->ID).'</option>';
-        }
-        echo '</select></label><button class="button">'.esc_html(sb_i('Als Serie ins Hauptmenü übernehmen','Add series to the main menu')).'</button></form></details>';
-    }
+    $can_create=current_user_can('edit_posts');
+    $series=[];
     foreach(series_keys() as $key){
-        $id=pages()[$key];
-        $page=get_post($id);
-        if(!$page||!in_array($page->post_type,['page','post'],true)||$page->post_status==='trash')continue;
-        echo '<article class="sb-entry"><div class="sb-tools"><strong>'.esc_html($page->post_title).'</strong><span class="sb-chip">'.esc_html(sb_type_label($page->post_type)).' · '.esc_html(get_post_status_object($page->post_status)->label??$page->post_status).'</span> '.count(gallery_ids($key)).esc_html(sb_i(' Fotos',' photos')).'</div>';
-        sb_series_links($key);
-        if(current_user_can('edit_post',$id)&&role($id)===$key){
-            echo '<details><summary>'.esc_html(sb_i('Titel und Veröffentlichung','Title and publication')).'</summary>';
-            sb_manage_form('series',$key);
-            echo '<input type="hidden" name="revision" value="'.esc_attr(sb_page_rev($page)).'"><input aria-label="'.esc_attr(sb_i('Titel','Title')).'" type="text" maxlength="160" name="title" value="'.esc_attr($page->post_title).'" required>
-                <button class="button" name="mode" value="rename">'.esc_html(sb_i('Titel speichern','Save title')).'</button>';
-            if(current_user_can(get_post_type_object($page->post_type)->cap->publish_posts)&&$page->post_status==='draft'&&!$page->post_password){
-                echo '<button class="button button-primary" name="mode" value="publish" data-confirm="'.esc_attr(sb_i('Serie mit den gespeicherten Bildern veröffentlichen?','Publish series with the saved photos?')).'">'.esc_html(sb_i('Veröffentlichen','Publish')).'</button>';
-            }
-            echo '</form></details>';
-        }
-        echo '</article>';
+        $page=get_post(pages()[$key]);
+        if($page&&in_array($page->post_type,['page','post'],true)&&$page->post_status!=='trash')$series[$key]=$page;
     }
+    ?>
+    <h2><?php echo esc_html(sb_i('Serien verwalten','Manage series')); ?></h2>
+    <p class="sb-series-intro"><?php echo esc_html(sb_i('Die Reihenfolge der Fotos änderst du unter','Reorder photos under')); ?> <a href="#photos"><?php echo esc_html(sb_i('Galerien & Reihenfolge','Galleries & order')); ?></a>.</p>
+    <?php if(sb_admin_query_flag('series_saved')): ?>
+        <p role="status"><?php echo esc_html(sb_i('Serientitel gespeichert.','Series title saved.')); ?></p>
+    <?php endif; ?>
+    <?php if($can_create||$existing): ?>
+    <div class="sb-series-setup">
+        <?php if($can_create): ?>
+            <?php sb_manage_form('create'); ?>
+                <label><?php echo esc_html(sb_i('Titel der neuen Serie','New series title')); ?> <input type="text" name="title" maxlength="160" required></label>
+                <button class="button button-primary"><?php echo esc_html(sb_i('Entwurf anlegen','Create draft')); ?></button>
+            </form>
+            <p><?php echo esc_html(sb_i('Der Entwurf ist ein WordPress-Beitrag. Anschließend wählst du die Fotos aus.','The draft is a WordPress post. Next, choose its photos.')); ?></p>
+        <?php endif; ?>
+        <?php if($existing): ?>
+        <details class="sb-series-adopt">
+            <summary><?php echo esc_html(sb_i('Vorhandene Fotogalerie übernehmen','Use an existing photo gallery')); ?></summary>
+            <?php sb_manage_form('adopt_gallery'); ?>
+                <label><?php echo esc_html(sb_i('Seite oder Beitrag','Page or post')); ?>
+                    <select name="gallery_id" required>
+                        <option value=""><?php echo esc_html(sb_i('Bitte auswählen','Select a gallery')); ?></option>
+                        <?php foreach($existing as $post): ?>
+                            <option value="<?php echo absint($post->ID); ?>"><?php echo esc_html(($post->post_title?:'#'.$post->ID).' · '.sb_type_label($post->post_type).' #'.$post->ID); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <button class="button"><?php echo esc_html(sb_i('Als Serie ins Hauptmenü übernehmen','Add series to the main menu')); ?></button>
+            </form>
+        </details>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <?php if(!$series): ?>
+        <p class="sb-series-empty"><?php echo esc_html(sb_i('Noch keine Serien vorhanden.','No series yet.')); ?></p>
+    <?php else: ?>
+    <div class="sb-series-grid">
+        <?php foreach($series as $key=>$page):
+            $id=$page->ID;
+            $title=$page->post_title?:sb_i('Ohne Titel','Untitled');
+            $photos=gallery_ids($key);
+            $count=count($photos);
+            $first_photo=$photos[0]??0;
+            $thumb=$first_photo&&current_user_can('read_post',$first_photo)&&get_post_status($first_photo)!=='trash'
+                ?wp_get_attachment_image($first_photo,'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'88px']):'';
+            $status=match($page->post_status){
+                'publish'=>sb_i('Veröffentlicht','Published'),
+                'draft'=>sb_i('Entwurf','Draft'),
+                'pending'=>sb_i('Ausstehende Überprüfung','Pending review'),
+                'private'=>sb_i('Privat','Private'),
+                'future'=>sb_i('Geplant','Scheduled'),
+                default=>get_post_status_object($page->post_status)->label??$page->post_status,
+            };
+            $editable=role($id)===$key&&current_user_can('edit_post',$id);
+            $can_publish=$editable&&$page->post_status==='draft'&&!$page->post_password&&current_user_can(get_post_type_object($page->post_type)->cap->publish_posts);
+            $photo_action=$count?sb_i('Fotos bearbeiten','Edit photos'):sb_i('Fotos wählen','Choose photos');
+        ?>
+        <article class="sb-entry sb-series-card">
+            <div class="sb-series-head">
+                <div class="sb-series-thumb" aria-hidden="true">
+                    <?php echo $thumb?wp_kses_post($thumb):'<span class="dashicons dashicons-format-image"></span>'; ?>
+                </div>
+                <div>
+                    <h3 class="sb-tools sb-series-title"><strong><?php echo esc_html($title); ?></strong></h3>
+                    <div class="sb-series-meta">
+                        <span class="sb-series-state" data-status="<?php echo esc_attr($page->post_status); ?>"><?php echo esc_html($status); ?></span>
+                        <span><?php echo esc_html(sb_type_label($page->post_type)); ?></span>
+                        <span><?php echo esc_html(number_format_i18n($count).' '.($count===1?sb_i('Foto','photo'):sb_i('Fotos','photos'))); ?></span>
+                        <?php if($page->post_password): ?><span><?php echo esc_html(sb_i('Passwortgeschützt','Password protected')); ?></span><?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="sb-series-actions">
+                <button type="button" class="button button-primary" data-photos="<?php echo esc_attr($key); ?>" aria-label="<?php echo esc_attr($photo_action.' · '.$title); ?>"><?php echo esc_html($photo_action); ?></button>
+                <?php if($editable&&url($key)): ?>
+                    <button type="button" class="button" data-preview-page="<?php echo esc_attr($id); ?>" aria-label="<?php echo esc_attr(sb_i('Vorschau','Preview').' · '.$title); ?>"><?php echo esc_html(sb_i('Vorschau','Preview')); ?></button>
+                <?php endif; ?>
+            </div>
+            <?php if($editable): ?>
+            <?php sb_series_display_control($id,$count); ?>
+            <details class="sb-series-settings">
+                <summary><?php echo esc_html(sb_i('Titel und Status','Title and status')); ?></summary>
+                <?php sb_manage_form('series',$key); ?>
+                    <input type="hidden" name="revision" value="<?php echo esc_attr(sb_page_rev($page)); ?>">
+                    <label><?php echo esc_html(sb_i('Serientitel','Series title')); ?> <input type="text" maxlength="160" name="title" value="<?php echo esc_attr($page->post_title); ?>" required></label>
+                    <button class="button" name="mode" value="rename"><?php echo esc_html(sb_i('Titel speichern','Save title')); ?></button>
+                    <?php if($can_publish): ?>
+                        <button class="button" name="mode" value="publish" data-confirm="<?php echo esc_attr(sb_i('Serie mit den gespeicherten Bildern veröffentlichen?','Publish series with the saved photos?')); ?>" <?php disabled($count,0); ?>><?php echo esc_html(sb_i('Veröffentlichen','Publish')); ?></button>
+                    <?php endif; ?>
+                </form>
+                <?php if($can_publish&&!$count): ?>
+                    <p><?php echo esc_html(sb_i('Wähle mindestens ein Foto aus, um die Serie zu veröffentlichen.','Choose at least one photo to publish the series.')); ?></p>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(get_edit_post_link($id,'raw')); ?>"><?php echo esc_html(sb_i('In WordPress bearbeiten','Edit in WordPress')); ?></a>
+            </details>
+            <?php endif; ?>
+        </article>
+        <?php endforeach; ?>
+    </div>
+    <?php endif;
 }
 function sb_page_rev($page){
     return hash('sha256',serialize([$page->post_title,$page->post_modified_gmt,$page->post_status,gallery_ids(role($page->ID))]));
@@ -268,7 +392,11 @@ add_action('admin_post_ps_manage',static function(){
     $title=sanitize_text_field(wp_unslash($_POST['title']??''));
     $rev=sb_post_text('revision');
     switch($op){
-        case 'create':sb_series_create($title);sb_go('series');break;
+        case 'create':
+            $id=sb_series_create($title);
+            sb_clear_cache();
+            wp_safe_redirect(admin_url('admin.php?page=ps-studio&sb_done=1&sb_gallery=series-'.absint($id).'#photos'));
+            exit;
         case 'adopt_gallery':
             $id=absint(sb_post_text('gallery_id'));
             require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
@@ -453,7 +581,7 @@ function sb_manager_panel(){
     <div class="hs-section" data-tab="series"><?php sb_series_panel(); ?></div>
     <div class="hs-section" data-tab="check" data-action="ps_audit" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_audit')); ?>">
         <h2><?php echo esc_html(sb_i('Galerie-Check','Gallery check')); ?></h2>
-        <p><?php echo esc_html(sb_i('Prüft gespeicherte Zuordnungen, Bildgrößen und Alternativtexte. Die Prüfung verändert nichts. Externe Dateien lassen sich lokal nicht bestätigen.','Checks saved mappings, sizes and alternative text without making changes. Remote files cannot be verified locally.')); ?></p>
+        <p><?php echo esc_html(sb_i('Prüft die gespeicherte Fotoauswahl, Bilddateien und Alternativtexte. Ob die Fotos im Browser laden, siehst du in der Vorschau.','Checks saved photo selections, image files and alt text. Use the preview to see whether photos load in the browser.')); ?></p>
         <button type="button" class="button"><?php echo esc_html(sb_i('Erneut prüfen','Check again')); ?></button>
         <div aria-live="polite" id="sb-report"></div>
     </div>

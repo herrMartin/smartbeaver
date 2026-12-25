@@ -4,47 +4,53 @@ defined('ABSPATH') || exit;
 
 const SB_PROJECT_DONATE='https://www.paypal.biz/MPeterdamm';
 
+add_action('admin_enqueue_scripts',static function(){
+    if(!wp_script_is('ps-curate','enqueued')||sb_in_media_settings())return;
+    wp_enqueue_style(BASE.'-support-panel',plugins_url('support-panel.css',__FILE__),[BASE.'-admin'],sb_version());
+});
+
 function sb_project_support_panel(){
     ?>
-    <h2><?php echo esc_html(sb_i('SmartBeaver unterstützen','Support SmartBeaver')); ?></h2>
-    <div class="sb-support-intro">
-        <div>
-            <h3><?php echo esc_html(sb_i('Mehr Zeit für deine Fotos.','More time for your photos.')); ?></h3>
-            <p><?php echo esc_html(sb_i(
-                'Seit über zehn Jahren entwickle ich beruflich WordPress-Websites. Dabei sehe ich immer wieder, wo es im Alltag hakt, welche Arbeitsschritte sich vereinfachen lassen und was Bilder und Galerien schneller laden lässt. Diese Erfahrung steckt in SmartBeaver.',
-                'I have been building WordPress websites professionally for over ten years. Along the way, I have learned where everyday workflows get stuck, which steps can be simplified, and what helps images and galleries load faster. That experience is built into SmartBeaver.'
-            )); ?></p>
-            <p><?php echo esc_html(sb_i(
-                'Wenn dir SmartBeaver Zeit spart, hilft mir deine freiwillige Spende, das Plugin weiterzuentwickeln und den Alltag mit Fotos in WordPress noch einfacher zu machen.',
-                'If SmartBeaver saves you time, a voluntary donation helps me keep improving it and make working with photos in WordPress even easier.'
-            )); ?></p>
-        </div>
-        <img src="<?php echo esc_url(sb_logo_url()); ?>" width="96" height="96" alt="">
-    </div>
-    <ul class="sb-support-reasons">
-        <li>
-            <strong><?php echo esc_html(sb_i('Fotowerkzeuge ausbauen','Improve photography tools')); ?></strong>
-            <span><?php echo esc_html(sb_i('Neue Funktionen für Import, Galerien und Bildoptimierung.','New features for imports, galleries, and image optimization.')); ?></span>
-        </li>
-        <li>
-            <strong><?php echo esc_html(sb_i('Die Bedienung vereinfachen','Make everyday tasks easier')); ?></strong>
-            <span><?php echo esc_html(sb_i('Kürzere Wege und verständliche Hilfen direkt im Plugin.','Fewer steps and clear help where you need it in the plugin.')); ?></span>
-        </li>
-        <li>
-            <strong><?php echo esc_html(sb_i('Updates sorgfältig testen','Test updates carefully')); ?></strong>
-            <span><?php echo esc_html(sb_i('Zeit für Fehlerbehebungen und Tests mit neuen WordPress-Versionen.','Time for bug fixes and testing with new WordPress versions.')); ?></span>
-        </li>
-    </ul>
-    <div class="sb-support-actions">
-        <p><?php echo esc_html(sb_i('10 €, 25 €, 100 € oder ein eigener Betrag. Den Betrag wählst du bei PayPal.','€10, €25, €100, or any amount you choose on PayPal.')); ?></p>
-        <div>
-            <a class="button sb-support-donate" href="<?php echo esc_url(SB_PROJECT_DONATE); ?>" target="_blank" rel="noopener noreferrer">
-                <span class="dashicons dashicons-heart" aria-hidden="true"></span>
-                <?php echo esc_html(sb_i('Mit PayPal spenden','Donate with PayPal')); ?>
+    <div class="sb-project">
+        <div class="sb-project-header">
+            <h2><?php echo esc_html(sb_i('SmartBeaver unterstützen','Support SmartBeaver')); ?></h2>
+            <a href="https://github.com/herrMartin/smartbeaver" target="_blank" rel="noopener noreferrer">
+                <?php echo esc_html(sb_i('SmartBeaver auf GitHub','SmartBeaver on GitHub')); ?>
+                <span class="dashicons dashicons-external" aria-hidden="true"></span>
+                <span class="screen-reader-text"><?php echo esc_html(sb_i('Öffnet einen neuen Tab','Opens in a new tab')); ?></span>
             </a>
-            <a href="https://github.com/herrMartin/smartbeaver" target="_blank" rel="noopener noreferrer"><?php echo esc_html(sb_i('SmartBeaver auf GitHub','SmartBeaver on GitHub')); ?></a>
+        </div>
+        <div class="sb-project-body">
+            <div class="sb-project-note">
+                <h3><?php echo esc_html(sb_i('Welches Foto eröffnet deine Serie?','Which photo opens your series?')); ?></h3>
+                <p><?php echo esc_html(sb_i(
+                    'Und welches Bild gehört direkt daneben? Wenn du eine Galerie zusammenstellst, möchte ich dir Zeit für genau diese Fragen lassen.',
+                    'And which one belongs beside it? When you put a gallery together, I want you to have time for those decisions.'
+                )); ?></p>
+                <p><?php echo esc_html(sb_i(
+                    'Seit über zehn Jahren entwickle ich beruflich Websites mit WordPress. Mit deiner Unterstützung kann ich den Fotoimport vereinfachen, die Ladezeiten deiner Galerien verkürzen und Updates mit neuen WordPress-Versionen testen.',
+                    'I’ve spent more than ten years building WordPress sites professionally. Your support helps me simplify photo imports, make galleries load faster and test updates with new versions of WordPress.'
+                )); ?></p>
+                <p class="sb-project-signature">
+                    <?php echo esc_html(sb_i('Danke, dass du SmartBeaver für deine Fotos nutzt!','Thanks for choosing SmartBeaver for your photos!')); ?>
+                    <strong>Martin</strong>
+                </p>
+            </div>
+            <div class="sb-project-gift">
+                <div class="sb-project-finder" aria-hidden="true">
+                    <img src="<?php echo esc_url(sb_logo_url()); ?>" width="144" height="144" alt="">
+                </div>
+                <a class="button sb-support-donate" href="<?php echo esc_url(SB_PROJECT_DONATE); ?>" target="_blank" rel="noopener noreferrer" aria-describedby="sb-project-amount">
+                    <span class="dashicons dashicons-heart" aria-hidden="true"></span>
+                    <?php echo esc_html(sb_i('Mit PayPal spenden','Donate with PayPal')); ?>
+                    <span class="screen-reader-text"><?php echo esc_html(sb_i('Öffnet einen neuen Tab','Opens in a new tab')); ?></span>
+                </a>
+                <p id="sb-project-amount"><?php echo esc_html(sb_i(
+                    'Deine Spende ist freiwillig. Den Betrag wählst du selbst bei PayPal.',
+                    'Donations are optional. You choose the amount on PayPal.'
+                )); ?></p>
+            </div>
         </div>
     </div>
-    <p class="sb-support-thanks"><?php echo esc_html(sb_i('Unterstützer füttern fleißige Biber.','Supporters feed busy beavers.')); ?></p>
     <?php
 }

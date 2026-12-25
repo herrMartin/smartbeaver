@@ -1,66 +1,50 @@
-#smartbeaver_dashboard {
-    --sb-dashboard-ink: #172f25;
-    --sb-dashboard-accent: #1b593f;
-    --sb-dashboard-line: #b7d1c1;
-    background: #eaf5ee;
-    border-color: var(--sb-dashboard-line);
-    color: var(--sb-dashboard-ink);
+#smartbeaver_dashboard .inside{padding:0 16px 14px}
+#smartbeaver_dashboard .sb-dashboard{
+    --link:var(--wp-admin-theme-color,#2271b1);
+    --rule:#dfe3e8;
+    display:grid;
+    gap:14px;
+    container:sbwidget / inline-size;
+    color:#1d2327;
+    overflow-wrap:anywhere;
 }
-
-#smartbeaver_dashboard .postbox-header { border-color: var(--sb-dashboard-line); }
-#smartbeaver_dashboard .inside { padding: 0 16px 16px; }
-#smartbeaver_dashboard .sb-dashboard { display: grid; gap: 14px; }
-#smartbeaver_dashboard .sb-dashboard h3 { margin: 0; color: inherit; font-size: 15px; }
-#smartbeaver_dashboard .sb-dashboard p { margin: 0; }
-#smartbeaver_dashboard .sb-dashboard a:not(.button) { color: var(--sb-dashboard-accent); text-underline-offset: 3px; }
-
-#smartbeaver_dashboard .sb-dashboard-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    overflow-wrap: anywhere;
+#smartbeaver_dashboard .sb-dashboard :is(h3,p){margin:0}
+#smartbeaver_dashboard .sb-dashboard h3{font-size:15px;line-height:1.35;font-weight:650}
+#smartbeaver_dashboard .sb-dashboard a:not(.button){text-underline-offset:3px}
+#smartbeaver_dashboard .sb-dashboard .dashicons{font-size:17px;width:17px;height:17px;vertical-align:middle}
+#smartbeaver_dashboard :is(.sb-dash-intro,.sb-dash-main,.sb-dash-title,.sb-dash-row){display:flex;align-items:center;gap:8px 12px}
+#smartbeaver_dashboard .sb-dash-intro img{object-fit:contain;flex:none}
+#smartbeaver_dashboard .sb-dash-intro h3{font-size:19px;letter-spacing:-.03em;margin-bottom:3px}
+#smartbeaver_dashboard .sb-dash-version{margin-inline-start:auto;border:1px solid var(--rule);border-radius:16px;padding:4px 9px;font-size:12px;white-space:nowrap;text-decoration:none}
+#smartbeaver_dashboard .sb-dash-photos{display:flex;overflow:hidden;border-radius:8px;gap:3px}
+#smartbeaver_dashboard .sb-dash-photos:empty{display:none}
+#smartbeaver_dashboard .sb-dash-photos img{display:block;flex:1;min-width:0;height:clamp(72px,21cqi,116px);object-fit:cover}
+#smartbeaver_dashboard .sb-dash-main{flex-wrap:wrap;justify-content:space-between}
+#smartbeaver_dashboard .sb-dash-main .button{border-radius:6px;min-height:36px;padding:3px 14px;font-weight:600;white-space:normal;margin:0}
+#smartbeaver_dashboard .sb-dash-tip{border-inline-start:3px solid #c48715;background:#fffbef;padding:10px 12px;line-height:1.55}
+#smartbeaver_dashboard .sb-dash-tip strong{display:block}
+#smartbeaver_dashboard .sb-dash-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:9px}
+#smartbeaver_dashboard .sb-dash-metrics a{padding:9px 5px;text-align:center;text-decoration:none;font-size:12px}
+#smartbeaver_dashboard .sb-dash-metrics a+a{border-inline-start:1px solid var(--rule)}
+#smartbeaver_dashboard .sb-dash-metrics strong{display:block;font-size:22px;color:#1d2327;line-height:1.4;font-variant-numeric:tabular-nums}
+#smartbeaver_dashboard .sb-dash-title{justify-content:space-between;padding:1px 0 7px}
+#smartbeaver_dashboard .sb-dash-row{border-top:1px solid var(--rule);text-decoration:none;padding:9px 0}
+#smartbeaver_dashboard .sb-dash-row span:first-child{font-weight:550}
+#smartbeaver_dashboard .sb-dash-row span:last-child{white-space:nowrap;margin-inline-start:auto;color:#50575e;font-variant-numeric:tabular-nums}
+#smartbeaver_dashboard .sb-dash-row small{background:#fff4d1;color:#62410a;padding:3px 7px;border-radius:6px}
+#smartbeaver_dashboard .sb-dash-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
+#smartbeaver_dashboard .sb-dash-tools a{display:flex;align-items:center;gap:7px;border-radius:6px;background:#f4f6f8;padding:10px;text-decoration:none;font-weight:550}
+#smartbeaver_dashboard .sb-dashboard a:not(.button):hover{text-decoration:underline}
+#smartbeaver_dashboard .sb-dashboard summary{cursor:pointer;font-weight:550;padding:4px 0}
+#smartbeaver_dashboard .sb-dashboard details a{display:block;margin-block:8px}
+@container sbwidget (max-width:320px){
+    #smartbeaver_dashboard .sb-dash-row{flex-wrap:wrap;gap:6px}
+    #smartbeaver_dashboard .sb-dash-metrics{grid-template-columns:1fr}
+    #smartbeaver_dashboard .sb-dash-metrics a{display:flex;align-items:center;gap:12px;padding:6px 12px}
+    #smartbeaver_dashboard .sb-dash-metrics a+a{border:0;border-top:1px solid var(--rule)}
+    #smartbeaver_dashboard .sb-dash-metrics strong{font-size:18px}
 }
-
-#smartbeaver_dashboard .sb-dashboard-heading img { flex: 0 0 64px; object-fit: contain; }
-#smartbeaver_dashboard .sb-dashboard-heading h3 { margin-bottom: 4px; }
-#smartbeaver_dashboard .sb-dashboard-heading .sb-dashboard-version { margin-bottom: 4px; font-size: 12px; }
-
-#smartbeaver_dashboard .sb-dashboard-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
-    gap: 8px;
-    margin: 0;
-}
-
-#smartbeaver_dashboard .sb-dashboard-metrics > div {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 4px;
-    padding: 9px 12px;
-    border: 1px solid var(--sb-dashboard-line);
-    border-radius: 8px;
-    background: #f9fdf9;
-}
-
-#smartbeaver_dashboard .sb-dashboard-metrics dd { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 650; font-variant-numeric: tabular-nums; }
-#smartbeaver_dashboard .sb-dashboard-drafts { margin-top: -7px; margin-bottom: 0; }
-#smartbeaver_dashboard .sb-dashboard-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-#smartbeaver_dashboard .sb-dashboard .button {
-    background: #f9fdf9;
-    border-color: var(--sb-dashboard-accent);
-    color: var(--sb-dashboard-accent);
-    padding: 3px 10px;
-    line-height: 1.6;
-    white-space: normal;
-    display: inline-flex;
-    align-items: center;
-}
-
-#smartbeaver_dashboard .sb-dashboard .button:hover { background: #dcefe3; }
-#smartbeaver_dashboard .sb-dashboard .button-primary { background: var(--sb-dashboard-accent); color: #fff; }
-#smartbeaver_dashboard .sb-dashboard .button-primary:hover { background: #123f2c; }
-
-@media (max-width: 782px) {
-    #smartbeaver_dashboard .sb-dashboard .button { min-height: 44px; margin-bottom: 0; }
+@media(max-width:782px){
+    #smartbeaver_dashboard .sb-dash-main .button{min-height:44px}
+    #smartbeaver_dashboard .sb-dash-tools a{padding-block:14px}
 }

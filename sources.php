@@ -61,8 +61,11 @@ function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     $grid=$home?$global:sb_layout_preview_config($page)+$global;
     $names=$grid[$home?'grid_home_files':'grid_files'];
     $vw=static fn($device)=>ceil(100/max(1,(int)$grid['grid_cols_'.$device])).'vw';
-    $width=match($grid['grid_home_style']){'line'=>62,'offset'=>43,'exhibition'=>76,default=>ceil(38*(int)$grid['grid_home_scale']/100)};
-    $tablet=$grid['grid_home_style']==='table'?'(max-width: 1366px) and (pointer: coarse) '.ceil(47*(int)$grid['grid_home_scale']/100).'vw, ':'';
+    $views=$home&&isset($grid['grid_home_primary'])?sb_home_views($grid):[$grid['grid_home_style']];
+    $width=max(array_map(static fn($style)=>match($style){
+        'line'=>62,'offset'=>43,'exhibition'=>76,'none'=>0,default=>ceil(38*(int)$grid['grid_home_scale']/100)
+    },$views));
+    $tablet=in_array('table',$views,true)?'(max-width: 1366px) and (pointer: coarse) '.ceil(47*(int)$grid['grid_home_scale']/100).'vw, ':'';
     // Conservative upper bound for the widest print, including free overlaps.
     $vertical=static function($layout,$density,$width)use($grid,$count){
         $columns=max(1,min($count,(int)$grid[$density]));

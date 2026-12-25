@@ -24,7 +24,7 @@ add_action('wp_enqueue_scripts',static function(){
     $marks=sb_link_marks($settings);
     $css='.sb-legal-links a[aria-current="page"] .sb-legal-label{'.($marks[$settings['nav_current']]??'').'}';
     $css.='.sb-legal-links a:is(:hover,:active) .sb-legal-label{'.($marks[$settings['nav_hover']]??'').'}';
-    if($settings['menu_style']==='custom')$css.='.sb-legal-links{'.sb_nav_surface_properties($settings).'}';
+    if($settings['menu_style']==='custom')$css.='.sb-legal-links{'.sb_menu_surface_css($settings).'}';
     elseif(role(get_queried_object_id())==='home')$css.='.sb-legal-links{'.panel_vars().'}';
     wp_add_inline_style($handle,$css);
 });
@@ -39,7 +39,7 @@ add_action('wp_footer',static function(){
     if(!$links)return;
     $settings=get_option('ps_links',[])+sb_nav_defaults();
     $surface=$settings['menu_style']==='custom'?'custom':'auto';
-    echo '<nav class="sb-legal-links" data-surface="'.esc_attr($surface).'" aria-label="'.esc_attr(sb_de()?'Rechtliche Informationen':'Legal information').'">';
+    echo '<nav class="sb-legal-links" data-surface="'.esc_attr($surface).'" data-joined="'.(int)($settings['menu_joined']==='1').'" aria-label="'.esc_attr(sb_de()?'Rechtliche Informationen':'Legal information').'"><div class="sb-legal-menu">';
     $current=is_singular()?get_permalink(get_queried_object_id()):null;
     $brackets=$settings['menu_wrap']==='brackets';
     foreach($links as $link){
@@ -49,7 +49,7 @@ add_action('wp_footer',static function(){
         if($brackets)echo '<span aria-hidden="true">&nbsp;]</span>';
         echo '</span></a>';
     }
-    echo '</nav>';
+    echo '</div></nav>';
 },5);
 
 add_action('transition_post_status',static function($status,$previous,$post){

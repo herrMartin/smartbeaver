@@ -58,53 +58,58 @@ jQuery(function($){
  }
  const english=grid.closest('[lang]').lang==='en';
  // Keep the native selects for form data, the compact live preview and no-script fallback.
- const diagrams={
-  clean:'<path d="M8 5h24v16H8zM36 5h24v16H36zM64 5h24v16H64zM8 25h24v16H8zM36 25h24v16H36zM64 25h24v16H64z"/>',
-  table:'<g transform="rotate(-8 23 19)"><path opacity=".5" d="M7 6h27v26H7z"/></g><path opacity=".72" transform="rotate(6 70 17)" d="M57 5h31v21H57z"/><path transform="rotate(3 45 24)" d="M30 10h30v30H30z"/><path opacity=".42" transform="rotate(-5 72 33)" d="M65 24h15v18H65z"/>',
-  offset:'<path d="M6 4h16v20H6zM46 3h23v18H46zM73 27h17v16H73z"/><path opacity=".52" d="M26 10h16v15H26zM73 7h17v16H73zM11 28h11v13H11zM26 29h16v15H26zM46 25h23v13H46z"/>',
-  line:'<path d="M2 5Q48 23 94 5" fill="none" stroke="currentColor" stroke-width="1.5"/><path transform="rotate(12 20 11)" d="M10 10h20v26H10z"/><path opacity=".55" d="M36 13h24v28H36z"/><path transform="rotate(-12 76 11)" d="M66 10h20v26H66z"/>',
-  exhibition:'<path d="M6 7h22v34H6zM68 7h22v34H68z"/><path opacity=".54" d="M34 14h28v20H34z"/>',
-  masonry:'<path d="M13 3h21v26H13zM38 20h20v25H38zM62 3h21v21H62z"/><path opacity=".5" d="M13 33h21v12H13zM38 3h20v13H38zM62 28h21v17H62z"/>',
-  grid:'<path d="M16 3h19v19H16zM39 26h19v19H39zM62 3h19v19H62z"/><path opacity=".5" d="M16 26h19v19H16zM39 3h19v19H39zM62 26h19v19H62z"/>'
- };
+ const diagrams=window.smartBeaverLayoutIcons;
  const phone=grid.elements.grid_home_phone,tablet=grid.elements.grid_home_tablet;
  const desktop=grid.elements.grid_home_style,start=grid.elements.grid_home_start;
  const otherStart=document.querySelector('[name="switch[start]"]');
- const roleLabels=english?['Primary layout','Secondary layout']:['Primäres Layout','Sekundäres Layout'];
- const desktopOptions=[{value:'clean',textContent:'Clean up'},...desktop.options];
- const roles=[];
- function desktopPair(background){
-  const pair=document.createElement('div');
-  pair.className='sb-desktop-pair';
-  roles.push(roleLabels.map((title,index)=>{
-   const label=document.createElement('label'),select=document.createElement('select');
-   for(const option of desktopOptions)select.add(new Option(option.textContent,option.value));
-   select.onchange=()=>pickDesktop(select.value,index,background);
-   label.append(title,select);pair.append(label);
-   return select;
-  }));
-  const help=document.createElement('p');
-  help.textContent=english
-   ?'The primary layout opens first. The gallery switch moves between Clean up and your chosen layout.'
-   :'Das primäre Layout öffnet zuerst. Der Galerieschalter wechselt zwischen Clean up und deinem gewählten Layout.';
-  pair.append(help);
-  return pair;
+ const pair=grid.querySelector('.sb-desktop-pair'),mode=grid.elements.grid_home_mode;
+ const slots=[grid.elements.grid_home_primary,grid.elements.grid_home_secondary];
+ const swap=pair.querySelector('.sb-view-swap');
+ const initialAuto=phone.options[0].textContent;
+ let lastViews=slots.map(field=>field.value);
+ for(const link of document.querySelectorAll('[data-home-settings],.sb-active-pair a[href="#grid"]')){
+  link.addEventListener('click',()=>selectPanel('sb-home-panel'));
  }
- const pair=desktopPair(false);
- const backgroundStyle=otherStart?.form?.elements.desktop_layout;
- if(backgroundStyle){
-  const fallback=otherStart.closest('p');
-  fallback.after(desktopPair(true));
-  fallback.hidden=true;
+ const desktopOptions=[{value:'clean',textContent:'Clean Up'},...desktop.options];
+ const jump=grid.querySelector('.sb-pairs-jump');
+ function pairStatus(){
+  const field=document.querySelector('#sb-pairs [name="pairs"]');
+  let saved=[];
+  try{saved=JSON.parse(field?.value||'[]').filter(p=>p.left&&p.right)}catch{}
+  const count=saved.length,first=saved[0];
+  const sample=jump.querySelector('.sb-pair-sample');
+  const thumbs=JSON.parse(document.querySelector('[data-pair-editor]')?.dataset.previews||'{}');
+  sample.hidden=!first||!thumbs[first.left]||!thumbs[first.right];
+  if(!sample.hidden){
+   for(const [i,id] of [first.left,first.right].entries())if(sample.children[i].getAttribute('src')!==thumbs[id])sample.children[i].src=thumbs[id];
+   sample.style.width=(grid.elements.grid_home_pairwidth.value*1.6)+'px';
+   sample.style.gap=(grid.elements.grid_home_pairgap.value*.22)+'px';
+   const share=Number(grid.elements.grid_home_pairsplit.value);
+   sample.style.gridTemplateColumns=share+'fr '+(100-share)+'fr';
+  }
+  jump.querySelector('strong').textContent=first?.title||(english?'Picture pairs':'Bilderpaare');
+  jump.querySelector('[data-pair-status]').textContent=count
+   ?(english?(count===1?'1 pair':count+' pairs')+' · Side by side on desktop, stacked on narrow screens.':(count===1?'1 Paar':count+' Paare')+' · Am Bildschirm nebeneinander, auf schmalen Geräten untereinander.')
+   :(english?'Select two photos for your first pair. Until then, your existing gallery stays visible.':'Wähle zwei Fotos für dein erstes Paar. Bis dahin bleibt deine bisherige Galerie sichtbar.');
  }
- function pickDesktop(value,index,background=false){
-  const previous=desktop.value;
-  if(value!=='clean')desktop.value=value;
-  start.value=(value==='clean')===(index===0)?'clean':'shuffle';
-  if(backgroundStyle)backgroundStyle.value=background?desktop.value:'';
-  start.dispatchEvent(new Event('change',{bubbles:true}));
-  if(desktop.value!==previous)desktop.dispatchEvent(new Event('change',{bubbles:true}));
+ document.querySelector('#sb-pairs')?.addEventListener('change',pairStatus);
+ document.querySelector('#ps-studio')?.addEventListener('sb-settings-saved',pairStatus);
+ function pickDesktop(value,index){
+  const next=slots.map(field=>field.value);
+  next[index]=value;
+  if(next[0]===next[1]){
+   // Choosing the other slot exchanges their positions. Never put "none" first.
+   next[1-index]=lastViews[index]==='none'?(value==='clean'?'table':'clean'):lastViews[index];
+  }
+  slots.forEach((field,i)=>field.value=next[i]);
+  mode.value='custom';
+  desktop.value=next[0]!=='clean'?next[0]:next[1]!=='none'?next[1]:desktop.value;
+  start.value=next[0]==='clean'?'clean':'shuffle';
+  if(otherStart)otherStart.value=start.value;
+  desktop.dispatchEvent(new Event('change',{bubbles:true}));
  }
+ slots.forEach((field,i)=>field.addEventListener('change',()=>pickDesktop(field.value,i)));
+ swap.onclick=()=>pickDesktop(slots[1].value,0);
  const formatField=grid.elements.grid_home_clean_formats;
  const defaultFormat=grid.elements.grid_home_default_format;
  const formats=[...grid.querySelectorAll('[data-clean-format]')];
@@ -145,7 +150,7 @@ jQuery(function($){
   }
   select.hidden=true;
   label.parentElement.after(group);
-  if(select===desktop)group.after(pair);
+
  }
  const linePanel=grid.querySelector('[data-line-settings]');
  const clip=grid.elements.grid_home_clip,cord=grid.elements.grid_home_cord;
@@ -201,7 +206,7 @@ jQuery(function($){
  for(const box of sources){
   const field=box.querySelector('input[type=hidden]'),section=box.closest('.sb-page-grid');
   const title=section?.querySelector('summary').firstChild.textContent.trim()||
-   (field.name==='grid_files'?(english?'Series defaults':'Serienstandard'):(english?'Homepage':'Startseite'));
+   (field.name==='grid_files'?(english?'Series defaults':'Serienstandard'):(english?'Fullscreen':'Vollbild'));
   const line=document.createElement('div'),text=document.createElement('span'),edit=document.createElement('button');
   line.className='sb-size-line';edit.type='button';edit.className='button-link';
   edit.textContent=english?'Change':'Ändern';
@@ -326,14 +331,42 @@ jQuery(function($){
  grid.addEventListener('sb-before-save',approveSizes);
  document.querySelector('#sb-apply')?.addEventListener('submit',approveSizes);
  function refresh(){
-  const clean=start.value==='clean';
-  for(const [primary,secondary] of roles){
-   primary.value=clean?'clean':desktop.value;
-   secondary.value=clean?desktop.value:'clean';
+  lastViews=slots.map(field=>field.value);
+  const [first,second]=lastViews,activeViews=lastViews.filter(value=>value!=='none');
+  const custom=mode.value==='custom',single=second==='none';
+  const clean=activeViews.includes('clean'),hasTable=activeViews.some(name=>['table','offset'].includes(name));
+  const twoTables=activeViews.includes('table')&&activeViews.includes('offset');
+  const names=document.querySelector('[data-active-layouts]');
+  const activeNames=slots.filter(el=>el.value!=='none').map(el=>el.selectedOptions[0]?.textContent);
+  if(names)names.textContent=activeNames.join(' ⇄ ')+(single?(english?' · No switch':' · Ohne Schalter'):'');
+  swap.hidden=single;
+  slots[1].querySelectorAll('option').forEach(opt=>opt.disabled=single&&opt.value===first);
+  pair.querySelector('p').textContent=single
+   ?(english?'The homepage shows one layout without a switch.':'Die Startseite zeigt nur das erste Layout. Der Umschalter entfällt.')
+   :(english?'Visitors see the primary layout first. Use the switch to change between both layouts.':'Besucher sehen zuerst das primäre Layout. Über den Schalter können sie zwischen beiden Ansichten wechseln.');
+  for(const field of slots){
+   const icon=field.previousElementSibling;
+   if(icon.dataset.layout!==field.value){
+    icon.dataset.layout=field.value;
+    icon.innerHTML=diagrams[field.value]||'';
+    icon.toggleAttribute('hidden',field.value==='none');
+   }
   }
+  for(const item of document.querySelectorAll('[data-switch-target]'))item.classList.toggle('is-current',!single&&activeViews.includes(item.dataset.switchTarget));
+  phone.options[0].textContent=custom?(english?'As selected above':'Wie oben gewählt'):initialAuto;
   for(const {select,button,option} of layoutButtons){
-   const active=select===desktop&&clean?'clean':select.value;
+   const active=select===desktop?first:select.value;
    button.setAttribute('aria-pressed',String(active===option.value));
+   if(select===desktop)button.classList.toggle('sb-is-second',option.value===second);
+   if(select===phone&&option.value==='auto'){
+    button.lastChild.textContent=phone.options[0].textContent;
+    const icon=custom?diagrams[first]:phoneDiagrams.auto;
+    const key=custom?first:'auto';
+    if(button.firstElementChild.dataset.icon!==key){
+     button.firstElementChild.innerHTML=icon;
+     button.firstElementChild.dataset.icon=key;
+    }
+   }
   }
   const enabledFormats=formatField.value.split(',').filter(Boolean);
   const defaultFormats=['original',...(enabledFormats.length?['auto',...enabledFormats]:[])];
@@ -342,17 +375,29 @@ jQuery(function($){
    option.hidden=option.disabled=!defaultFormats.includes(option.value);
   }
   if(!defaultFormats.includes(defaultFormat.value))defaultFormat.value='original';
-  const style=desktop.value,art=style==='exhibition';
+  const art=activeViews.includes('exhibition'),pairs=activeViews.includes('pairs'),line=activeViews.includes('line');
+  grid.querySelector('[data-clean-options]').hidden=!clean;
+  grid.querySelector('[data-clean-settings]').hidden=pairs&&single;
+  jump.hidden=!pairs;
+  grid.querySelector('[data-pair-settings]').hidden=!pairs;
+  if(pairs)pairStatus();
+  for(const section of grid.querySelectorAll('.sb-vertical-layout')){
+   section.hidden=custom?!hasTable:pairs;
+   section.querySelector('.sb-diagrams').hidden=custom&&twoTables;
+  }
   const axis=grid.elements.grid_home_clean_scroll.value;
   for(const field of grid.querySelectorAll('[data-clean-axis]'))field.hidden=field.dataset.cleanAxis!==axis;
-  grid.querySelector('[data-key="grid_home_rows"]').hidden=axis==='right';
-  grid.querySelector('[data-key="grid_home_clean_max_rows"]').hidden=axis==='down';
+  grid.querySelector('[data-key="grid_home_rows"]').hidden=!clean||axis==='right';
+  grid.querySelector('[data-key="grid_home_clean_max_rows"]').hidden=!clean||axis==='down';
   for(const select of [phone,tablet]){
-   const section=select.closest('section'),automatic=select.value==='auto';
+   const section=select.closest('section'),automatic=!custom&&select.value==='auto';
    section.querySelector('.sb-density').hidden=automatic;
    for(const slider of section.querySelectorAll('.sb-slider'))slider.hidden=automatic&&slider.dataset.key!=='grid_home_mobile';
    const note=section.querySelector('[data-layout-note]');
-   const text=automatic?(select===phone
+   const text=custom
+    ?(twoTables?(english?'Both layouts use vertical columns on this device.':'Beide Ansichten laufen auf diesem Gerät von oben nach unten.')
+      :(english?'Choose how the light table or staggered rows appear on this device. Other layouts keep their own style.':'Hier passt du den Leuchttisch oder die versetzten Reihen für dieses Gerät an. Andere Layouts bleiben unverändert.'))
+    :automatic?(select===phone
     ?(english?'One photo per row. Clothesline and Exhibition keep their styling.':'Ein Foto pro Zeile. Wäscheleine und Exhibition behalten ihren Stil.')
     :(english?'Both orientations use the desktop layout. Choose a vertical light table for portrait only.':'Beide Ausrichtungen folgen dem Desktop. Wähle hier einen senkrechten Leuchttisch nur fürs Hochformat.'))
     :(select.value==='table'
@@ -364,15 +409,15 @@ jQuery(function($){
   grid.querySelector('[data-key=grid_home_mobile] strong').textContent=phone.value==='auto'?(english?'Width':'Breite'):(english?'Table width':'Leuchttischbreite');
   const panel=grid.querySelector('[data-exhibition]');
   panel.hidden=!art;
-  grid.querySelector('[data-table-note]').hidden=art||style==='line';
-  linePanel.hidden=style!=='line';
+  grid.querySelector('[data-table-note]').hidden=!hasTable;
+  linePanel.hidden=!line;
   samples.style.setProperty('--cord',cord.value);
   for(const btn of samples.children)btn.setAttribute('aria-pressed',String(clip.value===btn.dataset.clip));
   for(const btn of swatches)btn.setAttribute('aria-pressed',String(cord.value===btn.dataset.cord));
-  const name=style==='line'?grid.elements.grid_home_style.selectedOptions[0].textContent:'Shuffle';
-  grid.querySelector('[data-key="grid_home_scale"] strong').textContent=name+(english?' · Size':' · Bildgröße');
+  const freeNames=slots.filter(el=>['table','offset','line'].includes(el.value)).map(el=>el.selectedOptions[0]?.textContent);
+  grid.querySelector('[data-key="grid_home_scale"] strong').textContent=freeNames.join(' / ')+(english?' · Size':' · Bildgröße');
   for(const key of ['print','space','mat','scale','gap','tilt','sag']){
-   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=key==='sag'?style!=='line':art!==['print','space','mat'].includes(key);
+   grid.querySelector('[data-key="grid_home_'+key+'"]').hidden=key==='sag'?!line:['print','space','mat'].includes(key)?!art:!freeNames.length;
   }
   refreshFiles();
   sync();

@@ -1,123 +1,160 @@
-# SmartBeaver 2.0.55 settings screenshots
+# SmartBeaver 2.1.10 in pictures
 
-These screenshots use SmartBeaver’s sample photographs in a local WordPress demo. The analytics address and social profile are examples. The Turnstile keys are empty. [Photo credits](CREDITS.md)
+Follow a shoot from import to publication. These screenshots use the English interface and [sample photographs](CREDITS.md). Open an image to see the controls at their original size.
 
-[Setup and Portfolio](#setup-and-portfolio) · [Crop tool](#crop-tool) · [Sharing preview](#sharing-preview) · [Design](#design) · [Website](#website) · [Spam protection](#spam-protection) · [Analytics](#analytics) · [Optimization](#optimization) · [System](#system)
+[Getting started](#getting-started) · [Photos and series](#photos-and-series) · [Design and cropping](#design-and-cropping) · [Website and navigation](#website-and-navigation) · [Tracking](#set-up-umami) · [Optimization](#optimization) · [System](#system)
 
-## Setup and Portfolio
+## Getting started
+
+### Your portfolio at a glance
+
+Jump from the WordPress dashboard to your photos, drafts or gallery check.
+
+![Your portfolio at a glance in SmartBeaver Studio](assets/settings/dashboard.jpg)
 
 ### Setup
 
-Assign the portfolio homepage and other site pages.
+Check which page opens your portfolio and which pages still need to be assigned.
 
-![SmartBeaver Setup with homepage and page assignments](assets/settings/setup.jpg)
+![Setup in SmartBeaver Studio](assets/settings/setup.jpg)
 
-### Galleries and order
+## Photos and series
 
-Choose the photos on the homepage and in each series, set their order, and open the crop or sharing preview from a photo.
+### Import images
 
-![Gallery and homepage photo selections with controls on each thumbnail](assets/settings/galleries.jpg)
+Drop files here, select a folder or reuse photos from the Media Library.
 
-### Image import
+![Import images in SmartBeaver Studio](assets/settings/import-settings.jpg)
 
-Set the WebP height, quality, Imagick encoding effort and upload concurrency.
+### Assign photos
 
-![Image import settings with WebP sliders, encoding effort, parallel upload selection and color profile information](assets/settings/import-settings.jpg)
+Select a group of photos and choose a destination. Repeat for the next group.
 
-The results show the before and after file sizes for each photo and the savings for the finished upload batch.
+![Assign photos in SmartBeaver Studio](assets/settings/import-results.jpg)
 
-![Two successful imports with individual size comparisons and the combined savings below](assets/settings/import-results.jpg)
+### Review assignments
 
-### Series
+Check the photo count and publication status for each destination before saving.
 
-Create a series or open an existing series to edit its photos and content.
+![Review assignments in SmartBeaver Studio](assets/settings/import-review.jpg)
 
-![Series manager with galleries from the sample portfolio](assets/settings/series.jpg)
+### Galleries & order
 
-## Crop tool
+Find a series in the sidebar. Select several photos to reorder, copy or move them together.
 
-Move the focal point on the original. The **Formats** tab compares all seven crops using that point.
+![Galleries & order in SmartBeaver Studio](assets/settings/galleries.jpg)
 
-![Crop editor displaying seven previews labeled 1:1, 4:5, 5:4, 2:3, 3:2, 9:16 and 16:9](assets/settings/crop-formats.jpg)
+### Full screen for each series
 
-<details>
-<summary>Desktop, iPad and phone previews</summary>
+Enable full screen on the series card. Choose “No second layout” to hide the switch.
 
-The device tabs show the photo in the gallery layouts configured for each device.
+![Full screen for each series in SmartBeaver Studio](assets/settings/series.jpg)
 
-![Crop editor with the Desktop tab active](assets/settings/crop-desktop.jpg)
+### Make picture pairs
 
-![Crop editor with the iPad tab active](assets/settings/crop-tablet.jpg)
+Pick the left and right photos, name the pair and move it into position on the homepage.
 
-![Crop editor with the Phone tab active](assets/settings/crop-phone.jpg)
+![Make picture pairs in SmartBeaver Studio](assets/settings/picture-pairs.jpg)
 
-</details>
+## Design and cropping
 
-## Sharing preview
+### Homepage layouts
 
-Administrators can open a photo’s sharing preview, choose the photo or a published gallery as the link destination, and edit the post text. The preview can copy the link or text and open the selected network.
+Choose from six views. The primary layout opens first. A second view is optional.
 
-![Administrator sharing preview with a botanical photo, gallery destination, Bluesky selected and editable post text](assets/settings/share-preview.jpg)
-
-## Design
-
-### Gallery layouts
-
-![Gallery layouts with opening layout and device options](assets/settings/gallery-layouts.jpg)
+![Homepage layouts in SmartBeaver Studio](assets/settings/gallery-layouts.jpg)
 
 ### Background and transitions
 
-![Background and transition settings in SmartBeaver Studio](assets/settings/background-transitions.jpg)
+Compare how easy the controls are to read over a photo. Tune transitions for pages, full-screen photos and Studio separately.
+
+![Background and transitions in SmartBeaver Studio](assets/settings/background-transitions.jpg)
+
+### Compare seven aspect ratios
+
+Move the focal point to your subject. All seven previews show the new crop.
+
+![Compare seven aspect ratios in SmartBeaver Studio](assets/settings/crop-formats.jpg)
+
+### Desktop
+
+Check wide crops while preserving the original photo.
+
+![Desktop in SmartBeaver Studio](assets/settings/crop-desktop.jpg)
+
+### iPad
+
+Switch to the tablet preview to check how the photo is framed.
+
+![iPad in SmartBeaver Studio](assets/settings/crop-tablet.jpg)
+
+### Phone
+
+Check that the subject stays in view on a narrow portrait screen.
+
+![Phone in SmartBeaver Studio](assets/settings/crop-phone.jpg)
 
 ### Fonts
 
-![Typography controls for choosing and tuning fonts](assets/settings/fonts.jpg)
+Compare the sample text for the menu, headings and captions.
+
+![Fonts in SmartBeaver Studio](assets/settings/fonts.jpg)
 
 ### Design library
 
-![SmartBeaver Design library with design previews](assets/settings/design-library.jpg)
+Save the current design under a name before trying variations.
 
-## Website
+![Design library in SmartBeaver Studio](assets/settings/design-library.jpg)
 
-### Navigation
+## Website and navigation
 
-![Navigation settings for menu style, position and the width of inner pages](assets/settings/navigation.jpg)
+### Menu structure and custom icons
 
-Under **Website → Navigation → Edit menu**, SmartBeaver opens the WordPress menu editor. Add and nest entries, choose a menu location and save with **Save Menu**. The **SmartBeaver · Main menu** location replaces the default navigation. The **SmartBeaver · Additional menu** location adds links to it.
+Rearrange branches of the menu. Choose an icon, upload an image or import an ICO file as a PNG.
 
-![The native WordPress menu editor inside SmartBeaver Studio with sample menu entries](assets/settings/navigation-menu.jpg)
+![Menu structure and custom icons in SmartBeaver Studio](assets/settings/navigation-menu.jpg)
 
-### Pages
+### Menu and submenu
 
-![Assigned homepage, series and other pages with edit and preview links](assets/settings/pages.jpg)
+Adjust the corner radius or join the main menu and submenu into a single surface.
+
+![Menu and submenu in SmartBeaver Studio](assets/settings/navigation.jpg)
+
+### Pages and posts
+
+Open a page in the editor or change a series layout right in the overview.
+
+![Pages and posts in SmartBeaver Studio](assets/settings/pages.jpg)
 
 ### Social media profiles
 
-The profile icons and sharing preview are visible to signed-in administrators.
+Add profile links and choose where they appear.
 
-![Social media profiles with administrator visibility and network settings](assets/settings/social-media.jpg)
+![Social media profiles in SmartBeaver Studio](assets/settings/social-media.jpg)
 
-The Contact forms tab is available with the GenerateBlocks Pro Forms module. Set up SmartBeaver’s built-in contact form under [Spam protection](#spam-protection).
+### Share preview
+
+As a signed-in administrator, link to the photo or its gallery and edit the suggested text.
+
+![Share preview in SmartBeaver Studio](assets/settings/share-preview.jpg)
 
 ### WordPress settings
 
-![Reading, discussion and related WordPress settings in SmartBeaver Studio](assets/settings/wordpress.jpg)
+Review the site title, tagline and site icon in Studio.
 
-## Spam protection
+![WordPress settings in SmartBeaver Studio](assets/settings/wordpress.jpg)
 
-**Turnstile loads only when SmartBeaver renders its built-in form on the assigned contact page.** This limits Cloudflare requests to the page that uses the form. SmartBeaver combines optional Turnstile verification with a hidden anti-spam field and a short submission cooldown. GenerateBlocks Pro forms use their own Turnstile settings. [Form implementation](starter-contact.php) · [Turnstile integration](turnstile.php)
+## Tracking & Anti-Spam
 
-SmartBeaver verifies the token on the server before sending mail and checks that Cloudflare returns the expected form action and site hostname. With Cloudflare’s Managed widget, visitors who need an interactive check get a checkbox. [Cloudflare token validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) · [Cloudflare widget modes](https://developers.cloudflare.com/turnstile/concepts/widget/)
+### Analytics
 
-![Cloudflare Turnstile settings with empty key fields, contact page controls and example recipient](assets/settings/spam-protection.jpg)
+Choose a provider and the pages to measure. The screenshot uses example values.
 
-## Analytics
-
-Choose Umami, Matomo or Google Analytics 4. SmartBeaver can limit the integration to portfolio pages or apply it site-wide. Signed-in WordPress users and previews are excluded from SmartBeaver’s analytics loader. [Analytics integration](tracking.php)
+![Analytics in SmartBeaver Studio](assets/settings/analytics.jpg)
 
 ### Set up Umami
 
-In **Privacy & security → Analytics**, choose **Umami**. Open the settings for the website you want to measure in Umami.
+In **Tracking & Anti-Spam → Analytics**, choose **Umami**. Open the settings for the website you want to measure in Umami.
 
 | SmartBeaver field | What to enter |
 | --- | --- |
@@ -129,42 +166,66 @@ In **Privacy & security → Analytics**, choose **Umami**. Open the settings for
 
 The provider script starts after a visitor opts in. Visitors can withdraw that choice from the footer. For Matomo, SmartBeaver enables cookie-free tracking. For GA4, it requests denied ad storage and ad personalization and disables Google signals. The selected provider supplies the reports. [Analytics loader](tracking.js) · [Matomo JavaScript tracker](https://developer.matomo.org/guides/tracking-javascript) · [Google consent settings](https://developers.google.com/tag-platform/security/guides/consent)
 
-![Analytics settings with a sample Umami setup and portfolio-only scope](assets/settings/analytics.jpg)
+### Spam protection
 
-![Visitor analytics dialog with options to allow, decline or withdraw analytics](assets/settings/analytics-visitors.jpg)
+Choose which forms should use Cloudflare Turnstile.
+
+![Spam protection in SmartBeaver Studio](assets/settings/spam-protection.jpg)
 
 ## Optimization
 
-### Cache and media library
+### Cache and Media Library
 
-![Cache and media optimization tools](assets/settings/cache-media.jpg)
+Check storage use and compare the WebP preview before converting images.
+
+![Cache and Media Library in SmartBeaver Studio](assets/settings/cache-media.jpg)
 
 ### Image sizes
 
-![WordPress image sizes, presets and preview generation](assets/settings/image-sizes.jpg)
+Find photos with missing previews and generate the sizes you need.
+
+![Image sizes in SmartBeaver Studio](assets/settings/image-sizes.jpg)
 
 ### Mobile optimization
 
-![Mobile controls for image behavior and touch targets](assets/settings/mobile.jpg)
+Review small-screen controls and available preview images.
+
+![Mobile optimization in SmartBeaver Studio](assets/settings/mobile.jpg)
 
 ## System
 
 ### Gallery check
 
-![Gallery check showing the audit controls and results](assets/settings/gallery-check.jpg)
+Check the selected galleries and inspect the findings before making changes.
+
+![Gallery check in SmartBeaver Studio](assets/settings/gallery-check.jpg)
 
 ### Convert pages and posts
 
-![Page and post conversion tools in SmartBeaver Studio](assets/settings/convert.jpg)
+Find an item and review it before changing its post type.
 
-### History
+![Convert pages and posts in SmartBeaver Studio](assets/settings/convert.jpg)
 
-![SmartBeaver history and restore controls](assets/settings/history.jpg)
+### Version history
+
+Inspect an earlier gallery or design before restoring it.
+
+![Version history in SmartBeaver Studio](assets/settings/history.jpg)
 
 ### MCP connection
 
-![MCP connection settings with access controls and connection status](assets/settings/mcp.jpg)
+Review the permissions granted to a connected assistant.
 
-### Updates
+![MCP connection in SmartBeaver Studio](assets/settings/mcp.jpg)
 
-![SmartBeaver 2.0.55 update settings with GitHub selected](assets/settings/updates.jpg)
+### Change plugin version
+
+Refresh the last ten stable releases. Back up your site before installing an earlier version.
+
+![Change plugin version in SmartBeaver Studio](assets/settings/updates.jpg)
+
+### Support SmartBeaver
+
+Find the project on GitHub or make a voluntary donation.
+
+![Support SmartBeaver in SmartBeaver Studio](assets/settings/support.jpg)

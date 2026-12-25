@@ -1,6 +1,7 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/menu-visuals.php';
 
 // Both admin screens edit the very same WordPress locations and menu items.
 const SB_MENU_MAIN='smartbeaver-main';
@@ -120,7 +121,9 @@ function sb_native_menu_link($item,$label){
     $attrs=' data-label="'.esc_attr($label).'"';
     $classes=array_filter(array_map('sanitize_html_class',(array)$item->classes));
     if($classes)$attrs.=' class="'.esc_attr(implode(' ',$classes)).'"';
-    if($item->attr_title!=='')$attrs.=' title="'.esc_attr(wp_strip_all_tags($item->attr_title)).'"';
+    [$visual,$only]=sb_classic_visual($item);
+    $title=$item->attr_title!==''?wp_strip_all_tags($item->attr_title):($only?$label:'');
+    if($title!=='')$attrs.=' title="'.esc_attr($title).'"';
     $rel=preg_split('/\s+/',trim((string)$item->xfn),-1,PREG_SPLIT_NO_EMPTY);
     if($item->target!=='')$attrs.=' target="'.esc_attr($item->target).'"';
     if($item->target==='_blank'){
@@ -128,8 +131,15 @@ function sb_native_menu_link($item,$label){
         $rel[]='noreferrer';
     }
     if($rel)$attrs.=' rel="'.esc_attr(implode(' ',array_unique($rel))).'"';
-    if($item->type==='post_type'&&(int)$item->object_id===get_queried_object_id())$attrs.=' aria-current="page"';
-    return '<a href="'.$href.'"'.$attrs.'>'.esc_html($label).'</a>';
+    $demo=sb_demo_link_key((string)$item->url);
+    $choice=sb_admin_query_text('sb_layout');
+    if($demo!==''){
+        $attrs.=' data-sb-layout-link="'.esc_attr($demo).'"';
+        if($choice===$demo&&role(get_queried_object_id())==='home')$attrs.=' aria-current="page"';
+    }elseif($item->type==='post_type'&&(int)$item->object_id===get_queried_object_id()
+        &&($choice===''||role(get_queried_object_id())!=='home'))$attrs.=' aria-current="page"';
+    $text=esc_html($label);
+    return '<a href="'.$href.'"'.$attrs.'>'.$visual.($only?sb_menu_visual_label($text):$text).'</a>';
 }
 
 function sb_render_additional_menu($wrap,$existing){
@@ -144,7 +154,12 @@ function sb_render_additional_menu($wrap,$existing){
                 $link=sb_native_menu_link($item,$text);
                 $children=$branch($item->ID);
                 if(!$link&&!$children)continue;
-                $html.='<li>'.($link?:'<span>'.esc_html($text).'</span>').$children.'</li>';
+                if(!$link){
+                    [$visual,$only]=sb_classic_visual($item);
+                    $label=esc_html($text);
+                    $link='<span>'.$visual.($only?sb_menu_visual_label($label):$label).'</span>';
+                }
+                $html.='<li>'.$link.$children.'</li>';
             }
             return $html?'<ul class="sb-menu-children">'.$html.'</ul>':'';
         };
@@ -158,7 +173,11 @@ function sb_render_additional_menu($wrap,$existing){
                 continue;
             }
             $label=$wrap($text);
-            echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'">'.esc_html($label).'</summary><div>';
+            [$visual,$only]=sb_classic_visual($item);
+            $title=$only?' title="'.esc_attr($text).'"':'';
+            $labelHtml=esc_html($label);
+            echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'"'.$title.'>'.$visual.
+                ($only?sb_menu_visual_label($labelHtml):$labelHtml).'<span class="sb-fold" aria-hidden="true"></span></summary><div>';
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The branch and link renderers escape labels, URLs and attributes.
             echo sb_native_menu_link($item,$text).$children;
             echo '</div></details>';

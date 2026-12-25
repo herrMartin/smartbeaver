@@ -6,22 +6,41 @@ function sb_studio_language_choice(){
     $choice=get_user_meta(get_current_user_id(),'smartbeaver_studio_language',true);
     return in_array($choice,['de','en'],true)?$choice:'auto';
 }
+function sb_site_language_choice(?array $values=null): string {
+    $values??=(array)get_option('ps_language',[]);
+    $choice=$values['site']??'en';
+    return in_array($choice,['auto','de','en'],true)?$choice:'en';
+}
+function sb_locale_language(string $locale): string {
+    return preg_match('/^de(?:[_-]|$)/i',$locale)?'de':'en';
+}
 function sb_languages(){
-    $values=get_option('ps_language',[])+['admin'=>'de','site'=>'en'];
+    $values=(array)get_option('ps_language',[])+['admin'=>'de'];
+    $site=sb_site_language_choice($values);
+    // get_locale() follows the site. determine_locale() may select an administrator's profile.
+    $values['site']=$site==='auto'?sb_locale_language(get_locale()):$site;
     if(is_user_logged_in()){
         $choice=sb_studio_language_choice();
-        $values['admin']=$choice==='auto'?(preg_match('/^de(?:[_-]|$)/i',get_user_locale())?'de':'en'):$choice;
+        $values['admin']=$choice==='auto'?sb_locale_language(get_user_locale()):$choice;
     }
     return $values;
 }
 function sb_de(){return sb_languages()['site']==='de';}
+function sb_site_language_changed(): void {
+    if(sb_site_language_choice()==='auto')sb_clear_cache();
+}
+foreach(['add','update','delete'] as $sb_language_event){
+    add_action($sb_language_event.'_option_WPLANG',__NAMESPACE__.'\\sb_site_language_changed');
+}
+unset($sb_language_event);
 function sb_layout_switch_icons(){
     return [
-        'layout-grid'=>['de'=>'Gleichmäßiges Raster','en'=>'Even grid','shape'=>'<path d="M2.5 5h5v5h-5zM9.5 5h5v5h-5zM16.5 5h5v5h-5zM2.5 14h5v5h-5zM9.5 14h5v5h-5zM16.5 14h5v5h-5z"/>'],
-        'layout-free'=>['de'=>'Überlappende Fotos','en'=>'Overlapping photos','shape'=>'<path d="m8 7-5-1-2 12 6 1m11-2 4-1-2-12-5 1"/><rect x="7" y="6" width="11" height="14" rx="1"/>'],
-        'layout-offset'=>['de'=>'Versetzte Kacheln','en'=>'Staggered tiles','shape'=>'<path d="M3 3h7v10H3zM3 16h7v5H3zM14 3h7v5h-7zM14 11h7v10h-7z"/>'],
-        'layout-line'=>['de'=>'Fotos an der Leine','en'=>'Photos on a line','shape'=>'<path d="M2 4c6 4 14 4 20 0M3.5 5l6 1.7L7 18l-5.5-2zm7 2h5v13h-5zm6.5 0 4-1.6 2 10.6-4 1.2z"/>'],
-        'layout-exhibition'=>['de'=>'Ausstellungswand','en'=>'Exhibition wall','shape'=>'<rect x="2" y="5" width="5" height="14" rx=".7"/><rect x="10" y="8" width="5" height="8" rx=".7"/><rect x="18" y="5" width="4" height="14" rx=".7"/>'],
+        'layout-pairs'=>['de'=>'Bilderpaare','en'=>'Picture pairs','shape'=>'<rect x="2" y="4" width="8" height="16" rx="1.3"/><rect x="14" y="4" width="8" height="16" rx="1.3"/><path d="M2 16l4-4 4 4m4-2 3-3 5 5"/>'],
+        'layout-grid'=>['de'=>'Gleichmäßiges Raster','en'=>'Even grid','shape'=>'<path d="M2 4h5v6H2zM9.5 4h5v6h-5zM17 4h5v6h-5zM2 14h5v6H2zM9.5 14h5v6h-5zM17 14h5v6h-5z" fill="currentColor" stroke="none"/>'],
+        'layout-free'=>['de'=>'Überlappende Fotos','en'=>'Overlapping photos','shape'=>'<path d="M6 17l-4-1L5 3l8 2m4 0 3-1 2 12-4 1"/><rect x="7" y="7" width="10" height="14" rx="1.2"/><path d="M10 17l2-3 2 3"/>'],
+        'layout-offset'=>['de'=>'Versetzte Kacheln','en'=>'Staggered tiles','shape'=>'<path fill="currentColor" stroke="none" d="M3 2h8v12H3zM3 16h8v6H3zM13 2h8v6h-8zM13 10h8v12h-8z"/>'],
+        'layout-line'=>['de'=>'Fotos an der Leine','en'=>'Photos on a line','shape'=>'<path d="M2 3q10 6 20 0M7 4v4m10-4v4"/><path d="m3.5 7 7 1.5-2 11-7-1.5zm10 1.5 7-1.5 2 11-7 1.5z"/>'],
+        'layout-exhibition'=>['de'=>'Ausstellungswand','en'=>'Exhibition wall','shape'=>'<path d="M2 4h5v13H2zm7.5 3h5v7h-5zM17 4h5v13h-5zM2 21h20"/>'],
         'layout-single'=>['de'=>'Einzelbilder untereinander','en'=>'Stacked single photos','shape'=>'<rect x="5" y="2.5" width="14" height="8" rx="1"/><rect x="5" y="13.5" width="14" height="8" rx="1"/>'],
     ];
 }
@@ -42,15 +61,14 @@ function sb_dock_fields($cfg){
     $defaults=sb_dock_defaults();
     $corners=['tl'=>'↖ '.sb_i('Oben links','Top left'),'tr'=>'↗ '.sb_i('Oben rechts','Top right'),'bl'=>'↙ '.sb_i('Unten links','Bottom left'),'br'=>'↘ '.sb_i('Unten rechts','Bottom right')];
     ?>
-    <h3><?php echo esc_html(sb_i('Position am Desktop','Desktop position')); ?></h3>
-    <p><?php echo esc_html(sb_i('Pfeile und Umschalter bleiben innerhalb der Breite aus „Website → Navigation“. Mit 3 % liegen sie auf Höhe der seitlichen Kopfzeilenränder. Größere Werte rücken sie weiter nach innen. Der obere Abstand beginnt unter der Kopfzeile. Auf dem Handy und dem iPad im Hochformat sitzt der Schalter bei beiden Leuchttischen immer unten rechts.','Arrows and switch stay within the width set in Website → Navigation. At 3% they align with the header edges. Higher values move them inward. Top offsets start below the header. Both vertical light tables keep the switch at the bottom right on phones and portrait iPads.')); ?></p>
+    <p><?php echo esc_html(sb_i('Wähle zuerst die Ecke. Die Regler rücken die Schaltflächen vom Rand ab. Bei Bilderpaaren stehen sie direkt unter den Fotos.','Choose a corner, then adjust the distance from each edge. In Picture pairs, controls sit below the photos.')); ?></p>
     <?php foreach(['mode'=>sb_i('Galerieschalter','Gallery switch'),'arrows'=>sb_i('Galeriepfeile','Gallery arrows')] as $group=>$label):
       $key=$group.'_corner'; ?>
       <fieldset class="sb-dock"><legend><?php echo esc_html($label); ?></legend>
       <label><?php echo esc_html(sb_i('Ecke','Corner')); ?> <select name="switch[<?php echo esc_attr($key); ?>]" data-default="<?php echo esc_attr($defaults[$key]); ?>">
       <?php foreach($corners as $code=>$text)echo '<option value="'.esc_attr($code).'" '.selected($cfg[$key],$code,false).'>'.esc_html($text).'</option>'; ?>
       </select></label>
-      <?php foreach(['x'=>[sb_i('Horizontal','Horizontal'),40,'%'],'y'=>[sb_i('Vertikal','Vertical'),320,'px']] as $axis=>[$title,$max,$unit]):$key=$group.'_'.$axis; ?>
+      <?php foreach(['x'=>[sb_i('Vom Seitenrand','From the side'),40,'%'],'y'=>[sb_i('Von oben oder unten','From top or bottom'),320,'px']] as $axis=>[$title,$max,$unit]):$key=$group.'_'.$axis; ?>
       <label><?php echo esc_html($title); ?> <output><?php echo (int)$cfg[$key].' '.esc_html($unit); ?></output>
       <input type="range" min="0" max="<?php echo esc_attr($max); ?>" step="1" name="switch[<?php echo esc_attr($key); ?>]" data-default="<?php echo esc_attr($defaults[$key]); ?>" data-suffix="<?php echo esc_attr($unit); ?>" value="<?php echo (int)$cfg[$key]; ?>"></label>
       <?php endforeach; ?>
@@ -69,7 +87,7 @@ function sb_buttons(){
     foreach(array_keys(sb_home_layout_names('en')) as $layout){
         $fallback=$layout==='clean'?'clean':'shuffle';
         foreach(['icon','size','char'] as $field){
-            $config["desktop_{$layout}_{$field}"]??=$config[$fallback.'_'.$field];
+            $config["desktop_{$layout}_{$field}"]??=($layout==='pairs'&&$field==='icon')?'layout-pairs':$config[$fallback.'_'.$field];
         }
     }
     foreach(['de','en'] as $code){
@@ -114,7 +132,6 @@ function sb_translate_markup($markup){
     return $out;
 }
 function sb_header(){
-    $lang=sb_languages();
     ?>
     <div class="sb-head">
     <div class="sb-brand">
@@ -127,9 +144,11 @@ function sb_header(){
     <input type="hidden" name="action" value="ps_language">
     <?php wp_nonce_field('ps_language'); ?>
     <?php foreach(['admin'=>'Studio','site'=>'Website'] as $k=>$label): ?>
-    <?php $choice=$k==='admin'?sb_studio_language_choice():$lang[$k]; ?>
-    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($k); ?>">
-        <?php if($k==='admin'): ?><option value="auto" <?php selected($choice,'auto'); ?>><?php echo esc_html(sb_i('Automatisch (WordPress-Profil)','Automatic (WordPress profile)')); ?></option><?php endif; ?>
+    <?php $choice=$k==='admin'?sb_studio_language_choice():sb_site_language_choice(); ?>
+    <label><?php echo esc_html($label); ?><select name="<?php echo esc_attr($k); ?>"<?php if($k==='site'): ?> data-auto-language="<?php echo esc_attr(sb_locale_language(get_locale())); ?>"<?php endif; ?>>
+        <option value="auto" <?php selected($choice,'auto'); ?>><?php echo esc_html($k==='admin'
+            ?sb_i('Automatisch (WordPress-Profil)','Automatic (WordPress profile)')
+            :sb_i('Automatisch · WordPress','Automatic · WordPress')); ?></option>
         <option value="de" <?php selected($choice,'de'); ?>>Deutsch</option>
         <option value="en" <?php selected($choice,'en'); ?>>English</option>
     </select></label>
@@ -147,7 +166,7 @@ add_action('admin_post_ps_language',static function(){
     $choices=[];
     foreach($field?[$field]:['admin','site'] as $key){
         $choice=sb_post_text($key);
-        if(!in_array($choice,$key==='admin'?['auto','en','de']:['en','de'],true))wp_die(esc_html(sb_text('400')));
+        if(!in_array($choice,['auto','en','de'],true))wp_die(esc_html(sb_text('400')));
         $choices[$key]=$choice;
     }
     if(isset($choices['admin'])){
@@ -157,11 +176,11 @@ add_action('admin_post_ps_language',static function(){
         if(sb_studio_language_choice()!==$choices['admin'])wp_die(esc_html(sb_text('400')));
     }
     if(isset($choices['site'])){
-        $values=get_option('ps_language',[]);
+        $values=(array)get_option('ps_language',[]);
         if(($values['site']??'en')!==$choices['site']){
             $values['site']=$choices['site'];
             update_option('ps_language',$values,false);
-            if(sb_languages()['site']!==$choices['site'])wp_die(esc_html(sb_text('400')));
+            if(sb_site_language_choice()!==$choices['site'])wp_die(esc_html(sb_text('400')));
             sb_clear_cache();
         }
     }
@@ -183,32 +202,33 @@ function sb_switch_svg($id){
 function sb_switch_fields(){
     $cfg=sb_buttons();
     ?>
-    <div class="sb-card">
-    <span class="sb-mark">03 · <?php echo esc_html(sb_i('Startseite','Homepage')); ?></span><h2>Galerieschalter</h2>
-    <p><label><?php echo esc_html(sb_i('Startansicht am Desktop','Desktop start view')); ?> <select name="switch[start]">
-    <option value="shuffle" data-start-layout <?php selected($cfg['start'],'shuffle'); ?>><?php echo esc_html(sb_i('Gewähltes Layout','Selected layout')); ?></option>
-    <option value="clean" <?php selected($cfg['start'],'clean'); ?>><?php echo esc_html(sb_i('Clean up · Raster','Clean up · grid')); ?></option>
-    </select></label></p>
-    <input type="hidden" name="desktop_layout" value="">
-    <?php sb_dock_fields($cfg); ?>
-    <p><?php echo esc_html(sb_i('Der Schalter zeigt das Symbol und die Beschriftung der nächsten Ansicht. Lege beides für jede Ansicht fest.','The switch shows the icon and label for the view it opens. Set both for each view.')); ?></p>
-    <h3><?php echo esc_html(sb_i('Symbole und Beschriftungen am Desktop','Desktop icons and labels')); ?></h3>
+    <div class="sb-card sb-wide sb-controls-card">
+    <h2><?php echo esc_html(sb_i('Galerie bedienen','Gallery controls')); ?></h2>
+    <p class="sb-active-pair"><strong data-active-layouts></strong> <a href="#grid"><?php echo esc_html(sb_i('Ansichten ändern','Change layouts')); ?></a></p>
+    <input type="hidden" name="switch[start]" value="<?php echo esc_attr($cfg['start']); ?>">
+    <p><?php echo esc_html(sb_i('Der Schalter zeigt, welche Ansicht sich beim Klicken öffnet. Wähle eine Ansicht, um ihr Symbol oder ihren Namen zu ändern.','The switch shows which view opens next. Select a view to change its icon or name.')); ?></p>
+    <p><button class="button" type="button" data-layout-icons><?php echo esc_html(sb_i('Passende Symbole für alle Layouts einsetzen','Use matching icons for all layouts')); ?></button> <button type="button" class="button-link" data-undo-icons hidden><?php echo esc_html(sb_i('Rückgängig','Undo')); ?></button></p>
     <div data-desktop-switch-settings>
     <?php foreach(sb_home_layout_names(sb_languages()['admin']) as $layout=>$name): ?>
-    <details>
-        <summary><?php echo esc_html($name); ?></summary>
+    <details data-switch-target="<?php echo esc_attr($layout); ?>">
+        <summary><span data-face-icon aria-hidden="true"></span><?php echo esc_html($name); ?></summary>
         <fieldset class="sb-switch" aria-label="<?php echo esc_attr($name); ?>">
             <?php sb_switch_option_fields($cfg,'desktop_'.$layout); ?>
         </fieldset>
     </details>
     <?php endforeach; ?>
     </div>
-    <h3><?php echo esc_html(sb_i('Senkrechter Leuchttisch','Vertical light table')); ?></h3>
+    <details class="sb-control-extra"><summary><?php echo esc_html(sb_i('Position von Pfeilen und Schalter am Computer','Arrow and switch positions on desktop')); ?></summary>
+    <?php sb_dock_fields($cfg); ?>
+    </details>
+    <details class="sb-control-extra"><summary><?php echo esc_html(sb_i('Schalter für den senkrechten Leuchttisch','Vertical light table controls')); ?></summary>
+    <p><?php echo esc_html(sb_i('Gilt auf Handys und Tablets im Hochformat, wenn der senkrechte Leuchttisch aktiv ist.','Applies to phones and portrait tablets when the vertical light table is active.')); ?></p>
     <?php foreach(['clean'=>sb_i('Symbol und Beschriftung für Einzelbilder','Icon and single-photo label'),'shuffle'=>sb_i('Symbol und Beschriftung für Leuchttisch','Icon and light-table label')] as $key=>$name): ?>
     <fieldset class="sb-switch" data-action-key="<?php echo esc_attr($key); ?>"><legend><?php echo esc_html($name); ?></legend>
     <?php sb_switch_option_fields($cfg,$key); ?>
     </fieldset>
     <?php endforeach; ?>
+    </details>
     <?php foreach(array_keys(sb_icons()) as $id):
         $svg=sb_switch_svg($id);
         if($svg==='')continue;
@@ -226,7 +246,8 @@ function sb_switch_option_fields($cfg,$key){
     <?php foreach(['de'=>sb_i('Beschriftung auf Deutsch','German label'),'en'=>sb_i('Beschriftung auf Englisch','English label')] as $code=>$title): ?>
     <label><?php echo esc_html($title); ?><input type="text" name="switch[<?php echo esc_attr($key.'_'.$code); ?>]" maxlength="24" required value="<?php echo esc_attr($cfg[$key.'_'.$code]); ?>"></label>
     <?php endforeach; ?>
-    <label><?php echo esc_html(sb_i('Symbol','Icon')); ?><select name="switch[<?php echo esc_attr($key); ?>_icon]">
+    <div class="sb-icon-choices" role="group" aria-label="<?php echo esc_attr(sb_i('Layouts als Symbol','Layout icons')); ?>"></div>
+    <label><?php echo esc_html(sb_i('Alle Symbole','All icons')); ?><select name="switch[<?php echo esc_attr($key); ?>_icon]">
     <?php foreach([sb_i('Galerielayouts','Gallery layouts')=>$layout_icons,sb_i('Weitere Symbole','Other icons')=>array_diff_key($icons,$layout_icons)] as $group=>$choices): ?>
     <optgroup label="<?php echo esc_attr($group); ?>">
         <?php foreach($choices as $id=>$glyph): ?><option value="<?php echo esc_attr($id); ?>" <?php selected($cfg[$key.'_icon'],$id); ?>><?php echo esc_html($glyph?:sb_i('Kein Symbol','No icon')); ?></option><?php endforeach; ?>

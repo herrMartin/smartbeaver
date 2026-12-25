@@ -130,20 +130,46 @@
                 checked: state.align, onChange: align => change({ align }),
             }),
         ];
-        const free = { label: text('Leuchttisch · Frei', 'Light table · Free'), value: 'table' };
-        const offset = { label: text('Leuchttisch · Versetzt', 'Light table · Staggered'), value: 'offset' };
-        const homeSettings = home && devices.map(([key, label]) => el(SelectControl, {
-            key, label, value: state.homeLayout[key],
-            options: key === 'desktop' ? [
-                free, offset,
+        const free = { label: text('Leuchttisch', 'Light table'), value: 'table' };
+        const offset = { label: text('Versetzte Reihen', 'Staggered rows'), value: 'offset' };
+        const homeSettings = [];
+        if (home) {
+            const views = state.homeLayout;
+            const options = [
+                { label: 'Clean Up', value: 'clean' }, free, offset,
                 { label: text('Wäscheleine', 'Clothesline'), value: 'line' },
                 { label: text('Ausstellung', 'Exhibition'), value: 'exhibition' },
-            ] : [
-                { label: key === 'tablet' ? text('Wie Desktop', 'Use desktop layout') : text('Einzelbilder untereinander', 'Single column'), value: 'auto' },
-                free, offset,
-            ],
-            onChange: value => change({ homeLayout: { ...state.homeLayout, [key]: value } }),
-        }));
+                { label: text('Bilderpaare', 'Picture pairs'), value: 'pairs' },
+            ];
+            const active = [views.primary, views.secondary];
+            for (const key of ['primary', 'secondary']) {
+                const first = key === 'primary', other = first ? 'secondary' : 'primary';
+                homeSettings.push(el(SelectControl, {
+                    key, label: first ? text('Primär · beim Öffnen', 'Primary · on opening') : text('Sekundär · optional', 'Secondary · optional'),
+                    value: views[key],
+                    options: first ? options : [
+                        { label: text('Kein zweites Layout', 'No second layout'), value: 'none' },
+                        ...options.filter(item => views.secondary !== 'none' || item.value !== views.primary),
+                    ],
+                    onChange: value => {
+                        const next = { ...views, [key]: value };
+                        if (value === views[other]) next[other] = views[key];
+                        change({ homeLayout: next });
+                    },
+                }));
+            }
+            if (views.secondary === 'none') homeSettings.push(el('p', { key: 'single' }, text('Die Startseite erscheint ohne Layoutschalter.', 'The homepage displays without a layout switch.')));
+            if (active.includes('table') !== active.includes('offset')) {
+                for (const [key, label] of devices.slice(1)) homeSettings.push(el(SelectControl, {
+                    key, label, value: views[key],
+                    options: [{ label: text('Automatisch', 'Automatic'), value: 'auto' }, free, offset],
+                    onChange: value => change({ homeLayout: { ...views, [key]: value } }),
+                }));
+            }
+            if (active.includes('pairs') && window.smartBeaverSeriesBlock.pairsUrl) {
+                homeSettings.push(el(Button, { key:'pairs', variant:'secondary', href:window.smartBeaverSeriesBlock.pairsUrl, target:'_blank', rel:'noopener' }, text('Bilderpaare bearbeiten', 'Edit picture pairs')));
+            }
+        }
         const settings = el(InspectorControls, null,
             el(PanelBody, { title: text('Galerielayout', 'Gallery layout') }, ...(home ? homeSettings : seriesSettings)));
 

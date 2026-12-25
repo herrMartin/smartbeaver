@@ -35,19 +35,38 @@ function sb_image_import_panel(){
     if(!current_user_can('upload_files'))return;
     $imagick=sb_imagick_webp();
     ?>
-    <div id="sb-image-import" data-action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_import')); ?>">
-        <h2><?php echo esc_html(sb_i('Bilder importieren und verteilen','Import and place images')); ?></h2>
-        <p><?php echo esc_html(sb_i('Lade Bilder hoch oder wähle welche aus der Mediathek. Markiere die Bilder, um sie einer Galerie oder einem Inhalt hinzuzufügen oder als neuen Beitrag zu veröffentlichen.','Upload images or choose them from the Media Library. Select images to add them to a gallery or existing content, or publish them as a new post.')); ?></p>
+    <div id="sb-image-import" data-action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_import')); ?>"
+         data-limit="<?php echo (int)wp_max_upload_size(); ?>" data-drafts="<?php echo (int)current_user_can('edit_posts'); ?>">
+        <div class="sbi-top">
+            <h2><?php echo esc_html(sb_i('Bilder importieren','Import images')); ?></h2>
+            <a href="#photos"><?php echo esc_html(sb_i('Galerien & Reihenfolge','Galleries & order')); ?></a>
+        </div>
+        <div class="sb-import-drop" data-drop-zone>
+            <span class="dashicons dashicons-upload" aria-hidden="true"></span>
+            <div>
+                <strong><?php echo esc_html(sb_i('Fotos hier ablegen','Drop photos here')); ?></strong>
+                <small><?php echo esc_html(sb_i('Neue Dateien landen direkt in der Mediathek.','New files go straight to the Media Library.')); ?></small>
+            </div>
+            <div class="sbi-tools">
+                <input id="sb-import-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
+                <input type="file" data-folder webkitdirectory multiple hidden>
+                <button type="button" class="button button-primary" data-files><?php echo esc_html(sb_i('Fotos hochladen','Upload photos')); ?></button>
+                <button type="button" class="button" data-directory hidden><?php echo esc_html(sb_i('Ordner hochladen','Upload folder')); ?></button>
+                <button type="button" class="button" data-library><?php echo esc_html(sb_i('Aus der Mediathek','Media Library')); ?></button>
+            </div>
+        </div>
+        <details class="sbi-settings">
+        <summary><?php echo esc_html(sb_i('Bildgröße, Qualität & Upload','Image size, quality & uploads')); ?> <span data-settings-info></span></summary>
         <fieldset class="sb-import-settings" data-upload-settings>
-            <legend><?php echo esc_html(sb_i('Import-Einstellungen','Import settings')); ?></legend>
+            <legend class="screen-reader-text"><?php echo esc_html(sb_i('Import-Einstellungen','Import settings')); ?></legend>
             <?php sb_import_slider('height',sb_i('Maximale WebP-Höhe','Maximum WebP height'),SB_IMPORT_HEIGHTS,3,' px'); ?>
             <?php sb_import_slider('quality',sb_i('WebP-Qualität','WebP quality'),SB_IMPORT_QUALITIES,1,''); ?>
             <label>
-                <?php echo esc_html(sb_i('Kodieraufwand (Imagick)','Encoding effort (Imagick)')); ?>
+                <?php echo esc_html(sb_i('Komprimierung (Imagick)','Compression (Imagick)')); ?>
                 <select name="effort" aria-describedby="sb-import-effort-help" <?php disabled(!$imagick); ?>>
                     <option value="0"><?php echo esc_html(sb_i('Schnell','Fast')); ?></option>
                     <option value="3" selected><?php echo esc_html(sb_i('Ausgewogen','Balanced')); ?></option>
-                    <option value="6"><?php echo esc_html(sb_i('Höherer Kompressionsaufwand','Higher compression effort')); ?></option>
+                    <option value="6"><?php echo esc_html(sb_i('Gründlich','Thorough')); ?></option>
                 </select>
                 <span class="description" id="sb-import-effort-help"><?php echo esc_html(sb_i(
                     'Mehr Aufwand dauert länger und kann bei gleicher Qualität kleinere Dateien ergeben.',
@@ -61,34 +80,13 @@ function sb_image_import_panel(){
                     <option value="1">1</option><option value="2">2</option><option value="3">3</option>
                 </select>
                 <span class="description" id="sb-import-parallel-help"><?php echo esc_html(sb_i(
-                    'Auto startet mit einem Upload und nutzt zwei, wenn der Server genug CPU und freien Speicher meldet.',
-                    'Auto starts with one upload and uses two if the server reports sufficient CPU and free memory.'
+                    'Auto lädt je nach Serverleistung ein oder zwei Fotos gleichzeitig hoch.',
+                    'Auto uploads one or two photos at a time, depending on server capacity.'
                 )); ?></span>
             </label>
         </fieldset>
-        <div class="sb-import-drop" data-drop-zone>
-            <p><?php echo esc_html(sb_i('Bilddateien hier ablegen','Drop image files here')); ?></p>
-            <div class="sb-tools">
-                <label class="screen-reader-text" for="sb-import-files"><?php echo esc_html(sb_i('Bilddateien auswählen','Choose image files')); ?></label>
-                <input id="sb-import-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
-                <button type="button" class="button" data-library><?php echo esc_html(sb_i('Aus der Mediathek wählen','Choose from Media Library')); ?></button>
-            </div>
-        </div>
-        <p data-result role="status" aria-live="polite"></p>
-        <ul class="sb-import-progress" data-upload-details hidden></ul>
-        <div data-sort-controls hidden>
-            <p><label><input type="checkbox" data-select-all> <?php echo esc_html(sb_i('Alle Bilder auswählen','Select all images')); ?></label></p>
-            <ul data-images class="sb-import-images"></ul>
-            <p data-upload-summary role="status" hidden></p>
-            <div class="sb-tools">
-                <label><?php echo esc_html(sb_i('Seite oder Beitrag suchen','Find a page or post')); ?> <input type="search" data-search></label>
-                <label><?php echo esc_html(sb_i('Ziel auswählen','Choose a destination')); ?> <select data-target required></select></label>
-                <button type="button" class="button button-primary" data-assign><?php echo esc_html(sb_i('Ausgewählte Bilder hinzufügen','Add selected images')); ?></button>
-            </div>
-            <?php sb_publish_images_controls('post'); ?>
-        </div>
-        <aside class="sb-import-color" aria-labelledby="sb-import-color-heading">
-            <h3 id="sb-import-color-heading"><?php echo esc_html(sb_i('Farbprofile beim Import','Color profiles on import')); ?></h3>
+        <details class="sb-import-color">
+            <summary><?php echo esc_html(sb_i('Farbprofile beim Import','Color profiles on import')); ?></summary>
             <p><?php echo esc_html(sb_i(
                 'Imagick konvertiert unterstützte eingebettete Farbprofile in JPEG und PNG nach sRGB und schreibt das Profil in die WebP-Datei. Das gilt auch für CMYK-JPEGs mit nutzbarem Profil.',
                 'Imagick converts supported embedded color profiles in JPEG and PNG to sRGB and embeds the resulting profile in the WebP file. This includes CMYK JPEGs with a usable profile.'
@@ -100,7 +98,24 @@ function sb_image_import_panel(){
             <p><strong><?php echo esc_html($imagick?sb_i('Auf diesem Server verfügbar: Imagick mit WebP.','Available on this server: Imagick with WebP.'):
                 (function_exists('imagewebp')?sb_i('Auf diesem Server verfügbar: GD mit WebP.','Available on this server: GD with WebP.'):
                     sb_i('Dieser Server unterstützt keine WebP-Kodierung für den Import.','This server has no supported WebP encoder for imports.'))); ?></strong></p>
-        </aside>
+        </details>
+        </details>
+        <p data-result role="status" aria-live="polite"></p>
+        <ul class="sb-import-progress" data-upload-details hidden></ul>
+        <p data-upload-summary hidden></p>
+        <div data-upload-errors hidden></div>
+        <div class="sbi-intro">
+            <?php foreach([sb_i('Fotos auswählen','Choose photos'),sb_i('Serien zuordnen','Choose series'),sb_i('Prüfen und speichern','Review and save')] as $i=>$step): ?>
+                <span><b><?php echo $i+1; ?></b><?php echo esc_html($step); ?></span>
+            <?php endforeach; ?>
+        </div>
+        <div data-sort-controls hidden></div>
+        <?php if(sb_can_publish_images('post')): ?>
+        <details class="sbi-publish" hidden>
+            <summary><?php echo esc_html(sb_i('Markierte Fotos direkt als neuen Beitrag veröffentlichen','Publish selected photos as a new post now')); ?></summary>
+            <?php sb_publish_images_controls('post'); ?>
+        </details>
+        <?php endif; ?>
     </div>
     <?php
 }
@@ -125,15 +140,22 @@ function sb_import_choice($field,$allowed,$default){
     return in_array($value,$allowed,true)?$value:$default;
 }
 
-function sb_import_destinations($search=''){
+function sb_import_destinations($search='',$scope='all'){
     $targets=[];
     $assigned=pages();
-    foreach($assigned as $key=>$id){
+    if($scope!=='content')foreach($assigned as $key=>$id){
         if($key!=='home'&&!str_starts_with($key,'series-'))continue;
         if(get_post_status($id)==='trash'||!current_user_can('edit_post',$id))continue;
-        $targets[]=['id'=>'gallery:'.$key,'label'=>$key==='home'?sb_i('Startseite · Galerie','Homepage · Gallery'):
-            sb_i('Galerie · ','Gallery · ').get_the_title($id)];
+        $name=$key==='home'?sb_i('Startseite','Homepage'):(get_the_title($id)?:'#'.$id);
+        $target=['id'=>'gallery:'.$key,'label'=>$key==='home'?sb_i('Startseite · Galerie','Homepage · Gallery'):sb_i('Galerie · ','Gallery · ').$name];
+        if($scope==='galleries'){
+            $ids=gallery_ids($key);
+            $target+=['name'=>wp_specialchars_decode($name,ENT_QUOTES),'status'=>get_post_status($id),'photos'=>array_values($ids),
+                'thumb'=>$ids?(wp_get_attachment_image_url(reset($ids),'thumbnail')?:''):''];
+        }
+        $targets[]=$target;
     }
+    if($scope==='galleries')return $targets;
     $posts=get_posts([
         'post_type'=>['page','post'],'post_status'=>['publish','draft','private','future','pending'],
         'numberposts'=>30,'orderby'=>'modified','s'=>$search,'update_post_term_cache'=>false,
@@ -141,7 +163,8 @@ function sb_import_destinations($search=''){
     foreach($posts as $post){
         if(!current_user_can('edit_post',$post->ID)||(int)($assigned['home']??0)===$post->ID)continue;
         $kind=$post->post_type==='page'?sb_i('Seite · ','Page · '):sb_i('Beitrag · ','Post · ');
-        $targets[]=['id'=>'content:'.$post->ID,'label'=>$kind.(get_the_title($post)?:'#'.$post->ID)];
+        $targets[]=['id'=>'content:'.$post->ID,'label'=>wp_specialchars_decode($kind.(get_the_title($post)?:'#'.$post->ID),ENT_QUOTES),
+            'status'=>$post->post_status];
     }
     return $targets;
 }
@@ -387,11 +410,48 @@ function sb_publish_selected_images($type,$title,$selection,$request){
     }
 }
 
-function sb_import_assign($target,$ids){
+function sb_import_validate_ids($ids){
     if(!$ids||count($ids)>100)return new \WP_Error('ps_import_selection',sb_i('Wähle bis zu 100 Bilder auf einmal.','Select up to 100 images at a time.'));
+    sb_prime_photos($ids);
     foreach($ids as $id){
-        if(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)){
+        if(!wp_attachment_is_image($id)||get_post_status($id)==='trash'||!current_user_can('read_post',$id)){
             return new \WP_Error('ps_import_image',sb_i('Mindestens ein Bild ist nicht mehr verfügbar.','At least one image is no longer available.'));
+        }
+    }
+    return true;
+}
+
+// Only create a draft at commit time. A lost response must not create another post on retry.
+function sb_import_draft($title,$request,$ids){
+    if(!current_user_can('edit_posts')||!current_user_can(get_post_type_object('post')->cap->create_posts)
+        ||!preg_match('/^.{1,160}$/usD',$title)||!preg_match('/^[a-f0-9]{32}$/D',$request)){
+        return new \WP_Error('draft',sb_i('Prüfe den Titel und deine Berechtigung für neue Serien.','Check the title and your permission to create series.'));
+    }
+    $valid=sb_import_validate_ids($ids);
+    if(is_wp_error($valid))return $valid;
+    $key='ps_import_draft_'.get_current_user_id().'_'.$request;
+    $id=(int)get_transient($key);
+    if(!$id){
+        $id=wp_insert_post(wp_slash(['post_type'=>'post','post_status'=>'draft','post_title'=>$title,
+            'post_content'=>sb_series_block_markup(),'meta_input'=>[SB_SERIES_PLACED=>'1']]),true);
+        if(is_wp_error($id))return $id;
+        if(!$id)return sb_series_save_error();
+        set_transient($key,$id,DAY_IN_SECONDS);
+    }
+    if(get_post_type($id)!=='post'||get_post_status($id)!=='draft'||!current_user_can('edit_post',$id)
+        ||!in_array(sb_series_target($id),['new','series-'.$id],true)||!sb_assign_series($id))return sb_series_save_error();
+    $target='gallery:series-'.$id;
+    $saved=sb_import_assign($target,$ids,'draft');
+    return is_wp_error($saved)?$saved:['target'=>$target];
+}
+
+function sb_import_assign($target,$ids,$status=null){
+    $valid=sb_import_validate_ids($ids);
+    if(is_wp_error($valid))return $valid;
+    if($status!==null){
+        $owner=str_starts_with($target,'gallery:')?(pages()[substr($target,8)]??0):absint(substr($target,8));
+        if(!$owner||$status!==get_post_status($owner)){
+            return new \WP_Error('changed',sb_i('Der Status des Ziels hat sich geändert. Bitte neu laden und prüfen.','The destination status changed. Reload and review it.'));
         }
     }
     if(str_starts_with($target,'gallery:')){
@@ -410,7 +470,8 @@ function sb_import_assign($target,$ids){
             $markup='';
             foreach(array_diff($ids,$existing) as $id){
                 $block=sb_import_image_block($id);
-                if($block!=='')$markup.="\n\n".$block;
+                if($block==='')return new \WP_Error('image',sb_i('Das Bild ist nicht verfügbar.','The image is unavailable.'));
+                $markup.="\n\n".$block;
             }
             if($markup==='')return true;
             $updated=wp_update_post(['ID'=>$post->ID,'post_content'=>wp_slash($post->post_content.$markup)],true);
@@ -435,17 +496,19 @@ add_action('wp_ajax_ps_image_import',static function(){
         );
         if(!is_wp_error($result)&&sb_post_text('auto_parallel')==='1')$result['parallel']=sb_import_parallelism();
     }elseif($mode==='destinations'){
-        $result=sb_import_destinations(sb_post_text('query'));
+        $result=sb_import_destinations(sb_post_text('query'),sb_post_text('scope'));
     }elseif($mode==='publish'){
         $result=sb_publish_selected_images(sb_post_text('type'),sb_post_text('title'),sb_post_text('ids'),sb_post_text('request'));
-    }elseif($mode==='assign'){
+    }elseif(in_array($mode,['assign','distribute','draft'],true)){
         require_once ABSPATH.'wp-admin/includes/post.php';
         require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
         if(!\WP_Upgrader::create_lock('ps_import_assign',30)){
             wp_send_json_error(sb_i('Eine Zuordnung wird gerade gespeichert. Versuche es gleich erneut.','Another assignment is being saved. Try again shortly.'),409);
         }
         try{
-            $result=sb_import_assign(sb_post_text('target'),wp_parse_id_list(sb_post_array('ids')));
+            $ids=wp_parse_id_list(sb_post_array('ids'));
+            $result=$mode==='draft'?sb_import_draft(sb_post_text('title'),sb_post_text('request'),$ids):
+                sb_import_assign(sb_post_text('target'),$ids,$mode==='distribute'?sb_post_text('status'):null);
         }finally{
             \WP_Upgrader::release_lock('ps_import_assign');
         }

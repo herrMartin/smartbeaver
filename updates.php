@@ -105,6 +105,10 @@ function sb_download($reply,$package,$upgrader,$extra){
     $release=sb_pending_release($source);
     $error=new \WP_Error('sb_release','SmartBeaver · Invalid or outdated signed update.');
     if(!$release||$package!==$release['package']||version_compare($release['version'],sb_version(),'<=')||is_multisite())return $error;
+    return sb_release_file($release,$source);
+}
+function sb_release_file($release,$source){
+    $error=new \WP_Error('sb_release','SmartBeaver · Invalid signed package.');
     if($source==='github'){
         // Pin the version checked by WordPress even if a new release is published mid-update.
         $version=$release['version'];
@@ -185,7 +189,7 @@ function sb_plugin_information($result,$action,$args){
     foreach($steps as $step)$guide.='<li>'.esc_html($step).'</li>';
     $guide.='</ol><p>'.sb_i('Du kannst mit Twenty Twenty-Five oder einem klassischen Theme starten. SmartBeaver verwendet sein Layout nur für die zugeordneten Seiten und Serien.','Start with Twenty Twenty-Five or a classic theme. SmartBeaver uses its layout only for assigned pages and series.').'</p>';
     $questions=[
-        [sb_i('Wie erhalte ich Updates?','How do I get updates?'),sb_i('SmartBeaver prüft bei der WordPress-Updatesuche die signierte Versionsdatei auf GitHub. Automatische Installationen aktivierst du in der Pluginliste. Die Quelle lässt sich unter „System → Updates“ ändern oder abschalten.','SmartBeaver checks the signed release information on GitHub during WordPress update checks. Enable automatic installation on the Plugins screen. You can change or disable the source under System → Updates.')],
+        [sb_i('Wie erhalte ich Updates?','How do I get updates?'),sb_i('Unter „System → Updates“ findest du die letzten zehn stabilen GitHub-Versionen. Dort kannst du eine frühere Version installieren und die Updatequelle ändern oder abschalten. Automatische Updates aktivierst du in der Pluginliste.','System → Updates lists the last ten stable GitHub releases. You can install an earlier version and change or disable the update source there. Enable automatic updates on the Plugins screen.')],
         [sb_i('Brauche ich GeneratePress oder GenerateBlocks?','Do I need GeneratePress or GenerateBlocks?'),sb_i('Nein. Beide Integrationen sind optional. Mit GeneratePress kannst du die Schriften websiteweit synchronisieren. Das Forms-Modul von GenerateBlocks Pro ergänzt die Formularverwaltung. Für einen E-Mail-Link genügt die Einrichtung.','No. Both integrations are optional. GeneratePress offers site-wide font sync. The Forms module in GenerateBlocks Pro adds form management. For a public email link, use Setup.')],
         [sb_i('Wann sind meine Änderungen sichtbar?','When do changes go live?'),sb_i('Viele Einstellungen werden beim Reiterwechsel gespeichert. Auf veröffentlichten Seiten sind gespeicherte Änderungen direkt sichtbar. WordPress-Menüs speicherst du im Menüeditor. Die Standardnavigation bestätigst du mit „Navigation speichern“. Für Entwürfe bleibt eine eigene Veröffentlichung nötig.','Many settings save when you switch tabs. Saved changes appear immediately on published pages. Save WordPress menus in the menu editor. Use Save navigation for the default navigation. Drafts still need to be published separately.')],
         [sb_i('Bleibt das Originalfoto erhalten?','Does cropping change the original?'),sb_i('Ja. „Ausschnitt“ legt den Schwerpunkt für zugeschnittene Ansichten fest. Die Originaldatei bleibt unverändert. Entfernst du ein Foto aus der Galerie, bleibt es in der Mediathek.','Crop sets the focal point for cropped views. The original file stays intact. Removing a photo from a gallery keeps it in the Media Library.')],
@@ -195,6 +199,20 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '2.1.10'=>sb_i('Wähle ein oder zwei Vollbildlayouts für die Startseite und tausche ihre Reihenfolge. Menüeinträge unterstützen eigene Icons aus der Mediathek und den Import von ICO-Dateien als PNG.','Choose one or two fullscreen layouts for the homepage and swap their order. Menu items now support your own icons from the Media Library and ICO imports as PNG.'),
+        '2.1.9'=>sb_i('Serien können mit nur einem Vollbildlayout angezeigt werden. Wähle dafür unter „Sekundär“ die Option „Kein zweites Layout“.','Series can now use a single full-screen layout. Choose “No second layout” under Secondary to remove the switch.'),
+        '2.1.8'=>sb_i('Menüpunkte auf Wunsch nur als Symbol oder Bild anzeigen und die Größe einzeln einstellen. Für jede Serie zwei Vollbildlayouts wählen und ihre Reihenfolge tauschen.','Show just an icon or image for any menu item and adjust its size. Choose two full-screen layouts for each series and swap their order.'),
+        '2.1.7'=>sb_i('Fotos aus Dateien, Ordnern oder der Mediathek auf mehrere Serien verteilen und vor dem Speichern prüfen. Menüpunkte mit Symbolen und Bildern ergänzen. Das transparente Menü passt die Schriftfarbe pro Eintrag an. Leuchttisch und Clean Up wechseln in beide Richtungen mit Animation.','Distribute photos from files, folders or the Media Library across series and review before saving. Add icons and images to menu items. Transparent menus adapt the text color of each item. Light table and Clean Up animate in both directions.'),
+        '2.1.6'=>sb_i('Galerien durchsuchen, Fotos gemeinsam sortieren, kopieren oder verschieben und den letzten Schritt zurücknehmen. Der Leuchttisch übernimmt beim Wechsel aus Clean Up die Positionen der Fotos.','Search galleries, sort, copy or move groups of photos and undo the last step. The light table now animates from the photo positions in Clean Up.'),
+        '2.1.5'=>sb_i('Bilderpaare mit Vorschau, Größenreglern und Wechsel zu Clean Up. Neues Dashboard mit Direktzugriffen, Serienübersicht und klarer Galerie-Check. Farben, Lesbarkeit, Symbole und Übergänge sind einfacher einzustellen. Impressum und Datenschutz übernehmen den Menüstil. Der Biber mit Schraubenzieher öffnet die Einstellungen.','Picture pairs gain a preview, sizing controls and a transition to Clean Up. Dashboard shortcuts, a clearer series overview and gallery check. Easier controls for colors, readability, icons and transitions. Legal links match the menu. The beaver with a screwdriver opens settings.'),
+        '2.1.4'=>sb_i('Bilderpaare verwenden dieselbe Kopfzeile wie die übrigen Seiten. Bei verbundenen Menüs bleibt die gewählte Deckkraft beim Öffnen erhalten.','Picture pairs use the same header as other pages. Joined menus keep the selected opacity when opened.'),
+        '2.1.3'=>sb_i('Der Mattglas-Effekt hinter Impressum und Datenschutz bleibt auch bei frei platzierten Fußzeilen auf die Links begrenzt.','The frosted background stays behind the legal and privacy links even when the page repositions the footer.'),
+        '2.1.2'=>sb_i('Bei Bilderpaaren stehen Impressum und Datenschutz unter den Bedienelementen. Auf schmalen Bildschirmen bleibt das Menü auch mit WordPress-Werkzeugleiste erreichbar.','Legal and privacy links now sit below the picture pair controls. The menu stays accessible on small screens with the WordPress toolbar enabled.'),
+        '2.1.1'=>sb_i('Im Menüeditor kannst du am Eintrag der Startseite alle fehlenden Vollbild-Demos auf einmal ergänzen.','In the menu editor, select the homepage to add all missing fullscreen demos at once.'),
+        '2.1.0'=>sb_i('Bilderpaare zusammenstellen, benennen und sortieren. Der Block „SmartBeaver · Vollbildlayout“ bringt alle sechs Ansichten auf Seiten und in Beiträge. Untermenüs lassen sich abrunden oder mit dem Hauptmenü verbinden. Die Website-Sprache kann WordPress folgen.','Choose, name and arrange picture pairs. The SmartBeaver · Fullscreen layout block brings all six views to pages and posts. Round the corners of submenus or join them to the main menu. Site language can now follow WordPress.'),
+        '2.0.59'=>sb_i('Beim Wechsel zum versetzten Clean-Up-Raster gleiten die Fotos auch dann bis an ihren Platz, wenn eine Scrollleiste erscheint.','Photos now finish moving into the Clean Up masonry layout even when a scrollbar appears.'),
+        '2.0.58'=>sb_i('Beim Wechsel von Clean Up zum Leuchttisch gleiten die Fotos aus dem Raster an ihren Platz. Die Einstellung für reduzierte Bewegung wird berücksichtigt.','When you switch from Clean Up to the light table, photos glide from the grid into place. The transition respects your reduced motion setting.'),
+        '2.0.57'=>sb_i('Unter „Navigation“ kannst du WordPress-Menüs als Baum bearbeiten. Unter „Updates“ kannst du eine der letzten zehn stabilen GitHub-Versionen auswählen und installieren.','Edit WordPress menus as a tree under Navigation. Select and install one of the last ten stable GitHub releases under Updates.'),
         '2.0.56'=>sb_i('Farbige Logos behalten in allen Startseiten-Layouts ihre Originalfarben. Die optionale Invertierung gilt für rein schwarze oder rein weiße Logos auf transparentem Grund.','Color logos retain their original colors in all homepage layouts. Optional inversion applies to pure black or pure white logos on a transparent background.'),
         '2.0.55'=>sb_i('Startseitengalerie über die gesamte Fensterbreite und gemeinsamer WordPress-Menüeditor unter Website → Navigation.','Full-width homepage gallery and shared WordPress menu editor under Website → Navigation.'),
         '2.0.39'=>sb_i('Öffentliche Portfolio-Seiten laden mit weniger Aufwand für die Template-Suche. Kleine WebP-Varianten des Logos verkürzen den Download im Header.','Public portfolio pages do less template lookup work. Responsive WebP logo variants reduce header downloads.'),
@@ -220,10 +238,13 @@ function sb_plugin_information($result,$action,$args){
 }
 add_filter('plugins_api',__NAMESPACE__.'\\sb_plugin_information',10,3);
 
+if(is_admin())require_once __DIR__.'/release-history.php';
+
 function sb_updates_panel(){
-    echo '<h2>SmartBeaver '.esc_html(sb_version()).'</h2>';
-    if(is_multisite()||!current_user_can('update_plugins')||!current_user_can('install_plugins')||!wp_is_file_mod_allowed('smartbeaver')||!function_exists('openssl_verify')){
+    echo '<h2>SmartBeaver '.esc_html(sb_version()).' · '.esc_html(sb_i('Installiert','Installed')).'</h2>';
+    if(!sb_can_install_release()){
         echo '<p>'.sb_i('Benötigt eine Einzelinstallation, OpenSSL und Rechte zum Installieren und Aktualisieren.','Requires a single site, OpenSSL and permissions to install and update plugins.').'</p>';
+        sb_release_panel(false);
         return;
     }
     $auto=in_array(SB_PLUGIN,(array)get_site_option('auto_update_plugins',[]),true);
@@ -244,6 +265,8 @@ function sb_updates_panel(){
         $update=add_query_arg(['action'=>'upgrade-plugin','plugin'=>SB_PLUGIN],self_admin_url('update.php'));
         echo '<p><a class="button button-primary" href="'.esc_url(wp_nonce_url($update,'upgrade-plugin_'.SB_PLUGIN)).'">'.esc_html(sb_i('Jetzt aktualisieren','Update now')).'</a></p>';
     }
+    sb_release_panel(true);
+    echo '<h3>'.esc_html(sb_i('Updatequelle','Update source')).'</h3>';
     sb_manage_form('updates');
     echo '<button class="button" name="source" value="github">'.($source==='github'?sb_i('GitHub jetzt prüfen','Check GitHub now'):sb_i('GitHub prüfen und als Quelle verwenden','Check and use GitHub instead')).'</button></form>';
     echo '<details><summary>'.sb_i('Andere Quelle oder Updatesuche ausschalten','Other sources or disable update checks').'</summary>';

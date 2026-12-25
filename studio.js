@@ -111,6 +111,75 @@ function cleanVerticalMasonry(width,minHeight,maxColumns,ratios){
  last.forEach((frame,column)=>{frame.height+=Math.max(0,minHeight-heights[column])});
  return {frames,height:Math.max(minHeight,...heights)};
 }
+const inclinations=[-.78,.38,-.24,.88,-.54,.12,-.91,.56];
+function photoRatio(a){
+ const img=a.querySelector('img');
+ const w=Number(img.getAttribute('width')),h=Number(img.getAttribute('height'));
+ return Number(a.dataset.ratio)||(w>0&&h>0?w/h:img.naturalHeight?img.naturalWidth/img.naturalHeight:.72);
+}
+function drawString(width,period,top,sag,gallery){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.classList.add('hs-string');
+ svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('width',width);svg.setAttribute('height',Math.ceil(top+sag+3));
+ // One quadratic per span. The attachment point uses this exact curve.
+ let d='M0 '+top;
+ for(let x=0;x<width;x+=period)d+=' q'+period/2+' '+(2*sag)+' '+period+' 0';
+ const path=document.createElementNS(ns,'path');
+ path.setAttribute('d',d);path.setAttribute('fill','none');
+ path.style.stroke='var(--sb-cord,#817d75)';
+ path.setAttribute('stroke-width','1.35');svg.append(path);
+ gallery.prepend(svg);
+}
+function spread(style,scale,gap,tilt,sag,cropRatio,gallery,shots,center=false){
+ const W=gallery.clientWidth,H=gallery.clientHeight;
+ if(!W||!H)return;
+ const line=style==='line',period=Math.max(W,1.35*H);
+ const pitch=Math.min(W,H)*.043*gap*gap;
+ const margin=Math.max(16,W*.04);
+ const top=Math.max(36,H*.175),drop=H*sag/100;
+ const lanes=line||shots.length===1?1:2;
+ const laneHeight=(H*.88-pitch*(lanes-1))/lanes;
+ const cursors=[margin,margin+W*.085*gap];
+ const boxes=shots.map((a,i)=>{
+  const ratio=cropRatio(a)||photoRatio(a),angle=inclinations[i%8]*tilt,rad=angle*Math.PI/180;
+  const c=Math.cos(rad),s=Math.abs(Math.sin(rad));
+  const lane=i%lanes;
+  const available=line?H*.92-top-drop:laneHeight;
+  const target=(line ? .56:.35)*H*scale*(1+.09*Math.sin(i*4.2));
+  // Project both corners so even a tilted wide print fits its lane.
+  const h=Math.min(target,available/(c+s*ratio),(line ? .62:.43)*W/(ratio*c+s)),w=ratio*h;
+  const bw=w*c+h*s,bh=h*c+w*s;
+  const cx=cursors[lane]+bw/2;
+  cursors[lane]+=bw+pitch;
+  let x=cx-w/2,y;
+  if(line){
+   const pinX=cx+h*Math.sin(rad)/2,t=pinX%period/period;
+   y=top+4*t*(1-t)*drop-h*(1-c)/2;
+  }else{
+   const laneTop=.06*H+lane*(laneHeight+pitch);
+   y=laneTop+(laneHeight-h)/2+Math.sin(i*2.7)*(laneHeight-bh)*.39;
+  }
+  return {x,y,w,h,angle};
+ });
+ if(center){
+  const shift=Math.max(0,(W-Math.max(...cursors.slice(0,lanes))+pitch-margin)/2);
+  if(shift)for(const box of boxes){
+   box.x+=shift;
+   if(line){
+    const rad=box.angle*Math.PI/180;
+    const t=(box.x+(box.w+box.h*Math.sin(rad))/2)/period;
+    box.y=top+4*t*(1-t)*drop-box.h*(1-Math.cos(rad))/2;
+   }
+  }
+ }
+ if(line)drawString(Math.ceil(Math.max(W,cursors[0]-pitch+margin)),period,top,drop,gallery);
+ boxes.forEach(({x,y,w,h,angle},i)=>Object.assign(shots[i].style,{
+  left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:'rotate('+angle+'deg)'
+ }));
+ return boxes;
+}
+if(document.querySelector('.sb-photo-layout'))window.smartBeaverFrames=Object.freeze({tableFrame,fitTableFrame,photoRatio,spread,cleanGridLayout,cleanVerticalMasonry,cleanHorizontalMasonry,cleanHorizontalGrid});
 const site=document.getElementById('hs-site');
 if(!site){
  const focus=document.getElementById('sb-focus');
@@ -159,6 +228,15 @@ const phoneLandscape=matchMedia('(max-width:960px) and (max-height:500px) and (p
 const tabletInput=matchMedia(window.frameElement?.name==='sb-site-preview'?'all':'(pointer:coarse)');
 const tabletPortrait=matchMedia('(min-width:701px) and (max-width:1100px) and (orientation:portrait)');
 const menu=q('.hs-menu'),nav=q('#hs-nav');
+// A horizontal gallery has no document scrollbar. Measure the platform's
+// gutter for the header only, leaving the photographic canvas edge to edge.
+if(site.classList.contains('is-home')){
+ const probe=document.createElement('div');
+ probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;overflow:scroll;width:100px;height:100px;border:0;padding:0;inset:0 auto auto 0';
+ site.append(probe);
+ site.style.setProperty('--sb-scrollbar',(probe.offsetWidth-probe.clientWidth)+'px');
+ probe.remove();
+}
 // Measurements can change the observed element's size. Defer those writes
 // until the next frame and coalesce repeated notifications during a resize.
 function observeLayout(update){
@@ -175,20 +253,22 @@ if(!nav.querySelector('a'))menu.hidden=nav.hidden=true;
 function setupDropdown(details){
  const box=details.querySelector('div');
  const summary=details.querySelector('summary');
- let dropdownMotion,closing=false,hoverTimer;
+ let dropdownMotion,closing=false,hoverTimer,hoverOnly=false;
  function resetMotion(){
   if(dropdownMotion){dropdownMotion.onfinish=null;dropdownMotion.cancel();dropdownMotion=null}
   closing=false;
  }
  function toggle(open){
   resetMotion();
+  if(!open)hoverOnly=false;
   if(!details.open&&!open)return;
   if(open)for(const dropdown of dropdowns)if(dropdown.details!==details)dropdown.reset();
   details.open=true;
   box.style.left='';
-  if(!small.matches){
+  if(!small.matches&&nav.dataset.joined!=='1'){
    const r=box.getBoundingClientRect();
-   if(r.right>innerWidth-12)box.style.left=(-14+innerWidth-12-r.right)+'px';
+   const shift=Math.max(12-r.left,Math.min(0,innerWidth-12-r.right));
+   if(shift)box.style.left=(box.offsetLeft+shift)+'px';
   }
   const duration=less.matches?0:parseFloat(getComputedStyle(site).getPropertyValue('--hs-submenu'));
   if(!duration||!box.animate){details.open=open;return}
@@ -204,19 +284,31 @@ function setupDropdown(details){
  details.addEventListener('pointerenter',e=>{
   if(small.matches||e.pointerType!=='mouse')return;
   clearTimeout(hoverTimer);
-  if(!details.open||closing)toggle(true);
+  if(!details.open||closing){hoverOnly=true;toggle(true)}
  });
  details.addEventListener('pointerleave',e=>{
   if(small.matches||e.pointerType!=='mouse')return;
   clearTimeout(hoverTimer);
   hoverTimer=setTimeout(()=>{
-   if(!small.matches&&details.open&&!closing&&!details.matches(':hover')&&!details.querySelector('a:focus-visible'))toggle(false);
+   if(!small.matches&&details.open&&!closing&&!details.matches(':hover')&&!details.querySelector(':focus-visible'))toggle(false);
   },180);
  });
  summary.addEventListener('click',e=>{
   e.preventDefault();
   clearTimeout(hoverTimer);
+  // Pointer entry may already have opened the menu immediately before
+  // this click. The first deliberate activation keeps that menu open.
+  if(hoverOnly&&details.open&&!closing){hoverOnly=false;return}
+  hoverOnly=false;
   toggle(!details.open||closing);
+ });
+ summary.addEventListener('keydown',e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+  const links=box.querySelectorAll('a[href]');
+  if(!links.length)return;
+  e.preventDefault();clearTimeout(hoverTimer);hoverOnly=false;
+  if(!details.open||closing)toggle(true);
+  links[e.key==='ArrowDown'?0:links.length-1].focus();
  });
  details.addEventListener('focusout',e=>{
   if(!small.matches&&!details.contains(e.relatedTarget)&&!details.matches(':hover')&&details.open&&!closing)toggle(false);
@@ -226,6 +318,7 @@ function setupDropdown(details){
   if(details.open&&!closing)toggle(false);
  },reset(){
   clearTimeout(hoverTimer);
+  hoverOnly=false;
   resetMotion();
   details.open=false;
  }};
@@ -469,6 +562,11 @@ document.addEventListener('keydown',e=>{
  if(dialog.open && ['ArrowLeft','ArrowRight'].includes(e.key))stepPhoto(e.key==='ArrowLeft'?-1:1)
 });
 const actions=q('.hs-actions'),mode=q('.hs-mode');
+const pairPanel=q('[data-sb-home-pairs]');
+// Home and series share the gallery, viewer and transitions. Older homepages keep the device-specific switch.
+let configuredViews=(site.dataset.homeViews||site.dataset.seriesViews)?.split(' ').filter(name=>name==='pairs'?pairPanel:shots.length);
+let seriesViews=configuredViews;
+let viewIndex=0;
 const cleanControl=q('.hs-clean-format'),cleanSelect=cleanControl?.querySelector('select');
 function homePhotoFormat(){
  return cleanSelect?.value??actions?.dataset.cleanFormat??'';
@@ -558,6 +656,19 @@ const mobileLayout=layoutAction?[...layoutAction.childNodes]:[],mobileClean=clea
 const faces=new Map(Array.from(mode?.querySelectorAll('template[data-switch-layout]')||[],template=>[template.dataset.switchLayout,template.content]));
 let activeFaces='';
 function labelLayout(style,vertical){
+ if(!mode)return;
+ if(seriesViews){
+  const target=seriesViews[1-viewIndex];
+  mode.hidden=!target;
+  if(!target||target===activeFaces)return;
+  activeFaces=target;
+  const face=faces.get(target);
+  if(face){
+   layoutAction.replaceChildren(face.cloneNode(true));
+   cleanAction.replaceChildren(face.cloneNode(true));
+  }
+  return;
+ }
  const key=vertical?'vertical':style;
  if(key===activeFaces)return;
  activeFaces=key;
@@ -569,13 +680,23 @@ function labelLayout(style,vertical){
 // Read each photo once. ShortPixel can serve a cross-origin copy, so keep
 // a same-origin WordPress thumbnail as a fallback for the light meter.
 const maps=new WeakMap();
-const targets=all('#hs-nav,.hs-logo,.hs-actions>div,.hs-mode');
+// A single average over a wide menu loses white text over isolated dark prints.
+// Only top-level links sit over the canvas. Dropdowns have their own surface.
+const headerTargets=all('.hs-logo,#hs-nav[data-surface="auto"]>a,#hs-nav[data-surface="auto"]>details>summary,#hs-nav[data-surface="auto"]>.sb-social-menu a');
+const actionTargets=all('.hs-actions>div,.hs-mode');
 const legalNav=document.querySelector('.sb-legal-links');
+if(legalNav&&window.ResizeObserver){
+ const reserveFooter=()=>{
+  document.body.style.setProperty('--sb-footer-clearance',(legalNav.offsetHeight+18)+'px');
+  if(actions&&!actions.hidden)positionControls();
+ };
+ observeLayout(reserveFooter).observe(legalNav);
+}
 const legalTargets=site.classList.contains('is-home')&&legalNav?.dataset.surface==='auto'?[...legalNav.querySelectorAll('a')]:[];
 const arrows=actions?.querySelector('div'),[prev,next]=all('.hs-actions [data-move]');
 let frame=0,until=0,meterFrames=null;
 function measureFor(ms=0){
- if(!legalTargets.length&&(!actions||actions.hidden||site.dataset.phone))return;
+ if(!legalTargets.length&&!site.classList.contains('hs-ready'))return;
  until=Math.max(until,performance.now()+ms);
  if(!frame)frame=requestAnimationFrame(measure);
 }
@@ -615,7 +736,8 @@ if(backdropPhoto){
 }
 function measure(now){
  frame=0;
- const activeTargets=(!actions||actions.hidden||site.dataset.phone)?legalTargets:[...targets,...legalTargets];
+ const activeTargets=site.classList.contains('hs-ready')?[...headerTargets,...legalTargets]:[...legalTargets];
+ if(actions&&!actions.hidden&&!site.dataset.phone)activeTargets.push(...actionTargets);
  if(!activeTargets.length)return;
  if(site.classList.contains('hs-exhibition')){
   for(const el of activeTargets)if(el.dataset.ink!=='black')el.dataset.ink='black';
@@ -627,12 +749,12 @@ function measure(now){
  const contain=site.classList.contains('hs-home-original');
  // Only skip prints whose entire rotated frame is clear of every control.
  // During a transition their current position can differ from the target.
- const bounds=meterFrames&&!layoutAnimations.size?gallery.getBoundingClientRect():null;
+ const bounds=meterFrames&&(!layoutAnimations.size||motionSize)?gallery.getBoundingClientRect():null;
  const origin=bounds?bounds.left-gallery.scrollLeft:0;
  const left=bounds?Math.min(...controls.map(t=>t.b.left)):0;
  const right=bounds?Math.max(...controls.map(t=>t.b.right)):0;
  for(let i=0;i<shots.length;i++){
-  if(bounds){
+  if(bounds&&!motionSize?.moving.has(i)){
    const {x,w,h}=meterFrames[i];
    const center=origin+(x+w/2)*bounds.width/100;
    // Half the sum of both sides covers any rotation. Allow for hover scale and rounding.
@@ -679,6 +801,7 @@ function measure(now){
    const value=sample(x,y);sum+=value;count++;
 
   }
+  if(!count)continue;
   const level=sum/(255*count);
   const white=level<(el.dataset.ink==='white' ? .55 : .43);
   const ink=white?'white':'black';
@@ -705,7 +828,7 @@ function dockRect(w,h,corner,x,y,width,height,avoid){
  return best;
 }
 function positionControls(){
- if(!actions||small.matches||site.dataset.phone||actions.hidden)return;
+ if(!actions||small.matches||site.dataset.phone||actions.hidden||gallery?.hidden)return;
  const config=JSON.parse(actions.dataset.dock||'{}');
  if(!config.mode_corner)return;
  // Use local coordinates for placement, including the open submenu.
@@ -718,7 +841,7 @@ function positionControls(){
   .filter(r=>r?.height&&r.width)
   .map(r=>({left:r.left-frame.left,right:r.right-frame.left,top:r.top-frame.top,bottom:r.bottom-frame.top}));
  for(const [key,element] of [['mode',mode],['arrows',arrows]]){
-  if(element.hidden)continue;
+  if(!element||element.hidden)continue;
   const corner=config[key+'_corner'];
   const x=Math.max(0,inset+width*(Number(config[key+'_x'])-3)/100,safe(corner.endsWith('r')?'right':'left')-frame.left);
   const vertical=Number(config[key+'_y']);
@@ -735,62 +858,6 @@ function positionControls(){
 
 
 // Layouts use the same anchors as the viewer. Keep the angles stable across resizes.
-const inclinations=[-.78,.38,-.24,.88,-.54,.12,-.91,.56];
-function photoRatio(a){
- const img=a.querySelector('img');
- const w=Number(img.getAttribute('width')),h=Number(img.getAttribute('height'));
- return Number(a.dataset.ratio)||(w>0&&h>0?w/h:img.naturalHeight?img.naturalWidth/img.naturalHeight:.72);
-}
-function drawString(width,period,top,sag){
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.classList.add('hs-string');
- svg.setAttribute('aria-hidden','true');
- svg.setAttribute('width',width);svg.setAttribute('height',Math.ceil(top+sag+3));
- // One quadratic per span. The attachment point uses this exact curve.
- let d='M0 '+top;
- for(let x=0;x<width;x+=period)d+=' q'+period/2+' '+(2*sag)+' '+period+' 0';
- const path=document.createElementNS(ns,'path');
- path.setAttribute('d',d);path.setAttribute('fill','none');
- path.style.stroke='var(--sb-cord,#817d75)';
- path.setAttribute('stroke-width','1.35');svg.append(path);
- gallery.prepend(svg);
-}
-function spread(style,scale,gap,tilt,sag,cropRatio){
- const W=gallery.clientWidth,H=gallery.clientHeight;
- if(!W||!H)return;
- const line=style==='line',period=Math.max(W,1.35*H);
- const pitch=Math.min(W,H)*.043*gap*gap;
- const margin=Math.max(16,W*.04);
- const top=Math.max(36,H*.175),drop=H*sag/100;
- const lanes=line||shots.length===1?1:2;
- const laneHeight=(H*.88-pitch*(lanes-1))/lanes;
- const cursors=[margin,margin+W*.085*gap];
- const boxes=shots.map((a,i)=>{
-  const ratio=cropRatio(a)||photoRatio(a),angle=inclinations[i%8]*tilt,rad=angle*Math.PI/180;
-  const c=Math.cos(rad),s=Math.abs(Math.sin(rad));
-  const lane=i%lanes;
-  const available=line?H*.92-top-drop:laneHeight;
-  const target=(line ? .56:.35)*H*scale*(1+.09*Math.sin(i*4.2));
-  // Project both corners so even a tilted wide print fits its lane.
-  const h=Math.min(target,available/(c+s*ratio),(line ? .62:.43)*W/(ratio*c+s)),w=ratio*h;
-  const bw=w*c+h*s,bh=h*c+w*s;
-  const cx=cursors[lane]+bw/2;
-  cursors[lane]+=bw+pitch;
-  let x=cx-w/2,y;
-  if(line){
-   const pinX=cx+h*Math.sin(rad)/2,t=pinX%period/period;
-   y=top+4*t*(1-t)*drop-h*(1-c)/2;
-  }else{
-   const laneTop=.06*H+lane*(laneHeight+pitch);
-   y=laneTop+(laneHeight-h)/2+Math.sin(i*2.7)*(laneHeight-bh)*.39;
-  }
-  return {x,y,w,h,angle};
- });
- if(line)drawString(Math.ceil(Math.max(W,cursors[0]-pitch+margin)),period,top,drop);
- boxes.forEach(({x,y,w,h,angle},i)=>Object.assign(shots[i].style,{
-  left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:'rotate('+angle+'deg)'
- }));
-}
 // Fit each print and mount inside the available wall.
 let printStops=[];
 function exhibit(css,number,mobile,cropRatio){
@@ -856,6 +923,29 @@ function advance(direction){
  const stop=direction>0?printStops.find(n=>n>pos+2):[...printStops].reverse().find(n=>n<pos-2);
  gallery.scrollTo({left:stop??(direction>0?gallery.scrollWidth:0),behavior});
 }
+// The first few frames of the long, scrolling light table are all on
+// the left. Short series get a complete composition of their own.
+function shortTable(scale,gap,tilt,cropRatio){
+ const W=gallery.clientWidth,H=gallery.clientHeight;
+ const centers=[
+  [],[[.5,.5,.82,.8]],
+  [[.30,.45,.43,.70],[.70,.57,.42,.64]],
+  [[.20,.43,.34,.66],[.50,.59,.32,.61],[.80,.42,.34,.63]],
+  [[.19,.47,.30,.68],[.46,.32,.29,.45],[.53,.73,.32,.43],[.81,.49,.30,.68]],
+  [[.16,.47,.29,.66],[.40,.33,.25,.48],[.48,.72,.28,.45],[.69,.36,.25,.46],[.85,.64,.26,.54]]
+ ][shots.length];
+ shots.forEach((shot,i)=>{
+  const [x,y,mw,mh]=centers[i],ratio=cropRatio(shot)||photoRatio(shot);
+  const angle=inclinations[i]*tilt,rad=angle*Math.PI/180;
+  const c=Math.abs(Math.cos(rad)),s=Math.abs(Math.sin(rad));
+  const h=Math.min(mw*W/(ratio*c+s),mh*H/(c+ratio*s))*Math.min(1.22,scale),w=h*ratio;
+  const dx=(w*c+h*s)/2,dy=(h*c+w*s)/2;
+  const spread=.65+.35*gap;
+  const cx=Math.max(dx,Math.min(W-dx,W*(.5+(x-.5)*spread)));
+  const cy=Math.max(dy,Math.min(H-dy,H*(.5+(y-.5)*spread)));
+  Object.assign(shot.style,{left:cx-w/2+'px',top:cy-h/2+'px',width:w+'px',height:h+'px',transform:'rotate('+angle+'deg)'});
+ });
+}
 // On tablets, arrange complete prints in offset pairs instead of squeezing
 // the desktop collage into the shorter side of the screen.
 function placePrints(scale,gap,tilt,cropRatio){
@@ -896,7 +986,7 @@ function placePrints(scale,gap,tilt,cropRatio){
 // no layout reads or scroll listeners are needed when the browser bars move.
 function verticalTable(style,gap,tilt,density,cropRatio){
  const free=style==='table',single=shots.length===1;
- const columns=Math.min(shots.length,Math.max(2,Math.min(5,Math.round(density))));
+ const columns=Math.min(seriesViews&&free&&shots.length<=5?2:shots.length,Math.max(2,Math.min(5,Math.round(density))));
  const pad=2.8,pitch=(100-2*pad)/columns;
  const gutter=pitch*.078*gap;
  const cursors=Array.from({length:columns},(_,lane)=>pad+lane*pitch*(free?.17:.28));
@@ -957,11 +1047,132 @@ function syncOrderedImageSizes(size){
 }
 // Free layout positions are percentages. Preserve the same horizontal section on resize.
 let freeWidth=0,freePage=0;
+// Reuse the real layout switch so its labels, icons and keyboard handling stay in sync.
+const pairCaption=pairPanel?.querySelector('.bp-caption');
+const actionSlot=pairCaption&&actions&&mode?document.createComment('layout switch'):null;
+if(actionSlot)actions.before(actionSlot);
+function sizePairs(){
+ if(!pairCaption||pairPanel.hidden)return;
+ const header=q('.hs-top').getBoundingClientRect();
+ const footer=document.querySelector('.sb-legal-links');
+ const reserve=header.height+site.getBoundingClientRect().top+scrollY+pairCaption.offsetHeight+(footer?.offsetHeight||0)+32;
+ site.style.setProperty('--sb-pair-reserved',Math.ceil(reserve)+'px');
+}
+function pairFrames(fromPair){
+ const frames=[];
+ for(const a of pairPanel.querySelectorAll('.bp-pair:not([hidden]) .bp-photo')){
+  const shot=shots.find(item=>(item.dataset.full||photoLink(item).href)===a.href);
+  if(!shot)continue;
+  const source=(fromPair?a:shot).querySelector('img'),dest=(fromPair?shot:a).querySelector('img');
+  const box=source.getBoundingClientRect();
+  if(!source.naturalWidth||!box.width||box.right<=0||box.left>=innerWidth||box.bottom<=0||box.top>=innerHeight)continue;
+  frames.push({source,dest,box,focus:getComputedStyle(source).objectPosition});
+ }
+ return frames;
+}
+function transitionPairs(frames,toPair){
+ if(!frames)return;
+ const target=toPair?pairPanel:gallery;
+ const frame=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ const timing={duration:610,easing:'cubic-bezier(.22,.68,.26,1)'};
+ let moving=false;
+ for(const {source,dest,box,focus} of frames){
+  const end=dest.getBoundingClientRect();
+  if(!end.width||end.right<=0||end.left>=innerWidth||end.bottom<=0||end.top>=innerHeight)continue;
+  const image=document.createElement('img');
+  image.alt='';image.src=source.currentSrc||source.src;
+  image.style.cssText='position:fixed;pointer-events:none;object-fit:cover;z-index:25;max-width:none;max-height:none;box-shadow:none;border:0;border-radius:0;margin:0;padding:0';
+  document.body.append(image);
+  const flight=image.animate([{...frame(box),objectPosition:focus},{...frame(end),objectPosition:getComputedStyle(dest).objectPosition}],timing);
+  const hide=dest.animate([{opacity:0},{opacity:0,offset:.87},{opacity:1}],timing);
+  const clear=()=>image.remove();
+  flight.finished.then(clear,clear);
+  trackLayout(flight);trackLayout(hide);
+  moving=true;
+ }
+ if(moving)motionSize={width:gallery.clientWidth,height:gallery.clientHeight,moving:new Set()};
+ trackLayout(target.animate([{opacity:.15},{opacity:1}],{duration:moving?440:300,easing:'ease-out'}));
+}
+// Each WordPress demo is a separate document. Carry only visible print geometry.
+const demoMotionKey='sb-demo-motion';
+function visibleDemoLayout(){
+ if(site.classList.contains('hs-clean')||(small.matches&&clean&&!site.dataset.phone))return 'clean';
+ return site.dataset.phone||currentStyle;
+}
+function demoTransition(from,to){
+ return (from==='clean'&&['table','offset'].includes(to))||(to==='clean'&&['table','offset'].includes(from));
+}
+function rememberDemoLayout(event){
+ if(less.matches||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const link=event.target.closest('a[data-sb-layout-link]');
+ if(!link||link.origin!==location.origin||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+ const layout=link.dataset.sbLayoutLink;
+ if(gallery.hidden||!demoTransition(visibleDemoLayout(),layout))return;
+ const frames=[];
+ const viewport=gallery.getBoundingClientRect();
+ for(let i=0;i<shots.length&&frames.length<120;i++){
+  const r=shots[i].getBoundingClientRect();
+  if(r.right<=Math.max(0,viewport.left)||r.left>=Math.min(innerWidth,viewport.right)||
+     r.bottom<=Math.max(0,viewport.top)||r.top>=Math.min(innerHeight,viewport.bottom)||!r.width||!r.height)continue;
+  const {width,height,rotation}=photoFrame(shots[i]);
+  frames.push([i,r.left,r.top,r.right,r.bottom,parseFloat(width),parseFloat(height),rotation]);
+ }
+ if(!frames.length)return;
+ const transfer={at:Date.now(),path:link.pathname+link.search,layout,w:innerWidth,h:innerHeight,total:shots.length,frames};
+ try{sessionStorage.setItem(demoMotionKey,JSON.stringify(transfer))}catch{}
+}
+function resumeDemoLayout(){
+ let stored;
+ try{
+  stored=sessionStorage.getItem(demoMotionKey);
+  if(stored)sessionStorage.removeItem(demoMotionKey);
+ }catch{return}
+ if(!stored||less.matches||gallery.hidden||!gallery.animate)return;
+ let data;
+ try{data=JSON.parse(stored)}catch{return}
+ const layout=new URLSearchParams(location.search).get('sb_layout');
+ if(!data||data.path!==location.pathname+location.search||data.layout!==layout||visibleDemoLayout()!==layout||
+    data.total!==shots.length||![data.at,data.w,data.h].every(Number.isFinite)||Math.abs(Date.now()-data.at)>8000||
+    Math.abs(data.w-innerWidth)>30||Math.abs(data.h-innerHeight)>160||!Array.isArray(data.frames)||
+    data.frames.length>120||performance.getEntriesByType('navigation')[0]?.type==='back_forward')return;
+ const source=new Map();
+ for(const entry of data.frames){
+  if(!Array.isArray(entry)||entry.length!==8||!entry.every(n=>Number.isFinite(n)&&Math.abs(n)<100000))continue;
+  const [i,left,top,right,bottom,w,h,rotation]=entry;
+  if(!Number.isInteger(i)||i<0||i>=shots.length||right<=left||bottom<=top||w<=0||h<=0)continue;
+  source.set(i,{left,top,right,bottom,x:(left+right)/2,y:(top+bottom)/2,width:w+'px',height:h+'px',rotation});
+ }
+ if(!source.size)return;
+ const before=shots.map((shot,i)=>{
+  if(source.has(i))return source.get(i);
+  const target=photoFrame(shot);
+  // Incoming prints enter from the nearest edge without changing their aspect ratio.
+  const dx=target.x<innerWidth/2?-target.right-12:innerWidth-target.left+12;
+  return {...target,left:target.left+dx,right:target.right+dx,x:target.x+dx,rotation:0};
+ });
+ movePhotos(before,true,layout==='clean'&&!site.matches('.hs-clean-horizontal,.hs-clean-masonry'));
+ if(!layoutAnimations.size)return;
+ // Let the photos move from the first paint, independently of the page fade.
+ site.style.setProperty('--hs-enter','none');
+ window.addEventListener('pagereveal',event=>event.viewTransition?.skipTransition(),{once:true});
+}
 const layoutAnimations=new Set();
+let motionSize=null;
 function clearMotion(){
+ if(motionSize?.inFlow)gallery.style.removeProperty('overflow');
+ motionSize=null;
  site.classList.remove('hs-changing');
  gallery.style.removeProperty('--hs-motion-end');
 }
+function stopLayout(){
+ for(const animation of layoutAnimations)animation.cancel();
+ layoutAnimations.clear();
+ clearMotion();
+}
+less.addEventListener('change',()=>{
+ if(!less.matches||!layoutAnimations.size)return;
+ stopLayout();syncCleanEdges();update();
+});
 function trackLayout(animation){
  layoutAnimations.add(animation);
  animation.onfinish=animation.oncancel=()=>{
@@ -975,24 +1186,57 @@ function trackLayout(animation){
 function photoFrame(a){
  // The bounding box includes rotation. Only use it to locate the centre.
  const rect=a.getBoundingClientRect(),css=getComputedStyle(a);
- return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,left:rect.left,right:rect.right,
-         width:css.width,height:css.height,transform:css.transform};
+ const matrix=new DOMMatrixReadOnly(css.transform==='none'?undefined:css.transform);
+ // A rapid second switch can start partway through an in-flow transform.
+ const width=parseFloat(css.width)*Math.hypot(matrix.a,matrix.b);
+ const height=parseFloat(css.height)*Math.hypot(matrix.c,matrix.d);
+ return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,
+         width:width+'px',height:height+'px',rotation:Math.atan2(matrix.b,matrix.a)};
 }
-function movePhotos(before){
+function movePhotos(before,positioned=false,inFlow=false){
  const after=shots.map(photoFrame),viewport=gallery.getBoundingClientRect();
+ const touch=!!site.dataset.phone||small.matches;
+ const top=Math.max(0,viewport.top),bottom=Math.min(innerHeight,viewport.bottom);
+ const visible=frame=>frame.right>viewport.left&&frame.left<viewport.right&&frame.bottom>top&&frame.top<bottom;
+ // After a long scroll the two visible sets may be many screens apart.
+ // Keep the entire visible path, starting or ending just beyond the clipped edge.
+ const near=(value,min,max,radius)=>Math.max(min-radius-16,Math.min(max+radius+16,value));
+ const edgeX=f=>near(f.x,viewport.left,viewport.right,(f.right-f.left)/2);
+ const edgeY=f=>near(f.y,top,bottom,(f.bottom-f.top)/2);
+ if(inFlow)gallery.style.setProperty('overflow','clip');
+ if(positioned)motionSize={width:gallery.clientWidth,height:gallery.clientHeight,moving:new Set(),inFlow};
  // Keep the destination scrollable while the outermost frame is still moving.
  if(gallery.scrollLeft)gallery.style.setProperty('--hs-motion-end',(gallery.scrollWidth-1)+'px');
  site.classList.add('hs-changing');
  shots.forEach((a,i)=>{
   const b=before[i],u=after[i];
-  if(Math.max(b.right,u.right)<viewport.left||Math.min(b.left,u.left)>viewport.right)return;
-  // Resize the frame so object-fit crops the image without stretching it.
-  const matrix=new DOMMatrixReadOnly(b.transform==='none'?undefined:b.transform);
-  const rotation=Math.atan2(matrix.b,matrix.a);
-  trackLayout(a.animate([
-   {width:b.width,height:b.height,transform:'translate('+(b.x-u.x)+'px,'+(b.y-u.y)+'px) rotate('+rotation+'rad)'},
-   {width:u.width,height:u.height,transform:'translate(0px,0px) '+a.style.transform}
-  ],{duration:720,delay:i%8*18,easing:'cubic-bezier(.68,0,.2,1)',fill:'backwards'}));
+  if(!(parseFloat(b.width)>0&&parseFloat(b.height)>0&&parseFloat(u.width)>0&&parseFloat(u.height)>0))return;
+  if(positioned){
+   if(!visible(b)&&!visible(u))return;
+   motionSize.moving.add(i);
+  }else if(Math.max(b.right,u.right)<viewport.left||Math.min(b.left,u.left)>viewport.right)return;
+  // Fixed left/top coordinates move the centre when the frame resizes.
+  const widthChange=parseFloat(u.width)-parseFloat(b.width),heightChange=parseFloat(u.height)-parseFloat(b.height);
+  const dx=positioned?edgeX(b)-u.x+(inFlow?0:widthChange/2):b.x-u.x;
+  const dy=positioned?edgeY(b)-u.y+(inFlow?0:heightChange/2):b.y-u.y;
+  const endX=positioned?edgeX(u)-u.x:0,endY=positioned?edgeY(u)-u.y:0;
+  const timing={duration:touch?550:800,delay:i%8*(touch?10:18),easing:'cubic-bezier(.48,.04,.18,1)',fill:'backwards'};
+  const start='translate('+dx+'px,'+dy+'px) rotate('+b.rotation+'rad)';
+  const end='translate('+endX+'px,'+endY+'px) '+a.style.transform;
+  // Keep the grid rows and the mobile list at their settled heights.
+  const keyframes=inFlow?[
+   {transform:start+' scale('+parseFloat(b.width)/parseFloat(u.width)+','+parseFloat(b.height)/parseFloat(u.height)+')'},
+   {transform:end+' scale(1,1)'}
+  ]:[
+   {width:b.width,height:b.height,transform:start},
+   {width:u.width,height:u.height,transform:end}
+  ];
+  trackLayout(a.animate(keyframes,timing));
+  // Touch layouts normally let the intrinsic image height size the print.
+  if(touch&&!inFlow){
+   const fit={height:'100%',objectFit:'cover'};
+   trackLayout(a.querySelector('img').animate([fit,fit],timing));
+  }
  });
  if(!layoutAnimations.size)clearMotion();
 }
@@ -1000,7 +1244,16 @@ function reflow(){
  if(!layoutFrame)layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;arrange(false,true)});
 }
 function toggleView(){
+ if(layoutFrame){cancelAnimationFrame(layoutFrame);layoutFrame=0}
+ if(site.dataset.seriesViews||site.dataset.homeViews){
+  if(seriesViews.length!==2)return;
+  viewIndex=1-viewIndex;
+  arrange(true);
+  return;
+ }
  if(!site.dataset.phone){clean=!clean;arrange(true);return}
+ const motion=!less.matches&&!!gallery.animate;
+ const before=motion?shots.map(photoFrame):null;
  // Keep the print near the centre in view, even when the list is much taller.
  const header=Math.max(0,q('.hs-top').getBoundingClientRect().bottom);
  const middle=(header+innerHeight)/2;
@@ -1019,35 +1272,78 @@ function toggleView(){
   const rect=anchor.getBoundingClientRect();
   window.scrollBy({top:rect.top+rect.height/2-middle,behavior:'instant'});
  }
- if(!less.matches&&gallery.animate)gallery.animate([{opacity:.55},{opacity:1}],{duration:150,easing:'ease-out'});
+ if(before)movePhotos(before,true,verticalClean);
 }
 function arrange(animate=false,keepScroll=false){
- if(!actions||!shots.length)return;
+ if(!actions||!gallery||(!shots.length&&!pairPanel))return;
  const css=getComputedStyle(site);
+ if(site.dataset.homeViews){
+  const portrait=tabletInput.matches&&tabletPortrait.matches;
+  const deviceStyle=css.getPropertyValue(portrait?'--sb-tablet':'--sb-phone').trim();
+  const useOverride=(portrait||small.matches||phoneLandscape.matches)&&['table','offset'].includes(deviceStyle);
+  seriesViews=useOverride&&!configuredViews.includes(deviceStyle)
+   ?configuredViews.map(view=>['table','offset'].includes(view)?deviceStyle:view)
+   :configuredViews;
+ }
+ currentStyle=seriesViews?.[viewIndex]||css.getPropertyValue('--sb-style').trim()||'table';
+ if(seriesViews)clean=currentStyle==='clean';
+ if(currentStyle==='pairs'&&!pairPanel)currentStyle='table';
+ const paired=currentStyle==='pairs';
+ const showPairs=paired&&(!clean||!shots.length);
+ const wasPairs=gallery.hidden;
+ const frames=animate&&wasPairs!==showPairs&&!less.matches&&gallery.animate&&pairPanel?pairFrames(wasPairs):null;
+ if(actionSlot){
+  const focused=document.activeElement===mode;
+  if(showPairs&&actions.parentNode!==pairCaption)pairCaption.append(actions);
+  if(!showPairs&&actions.parentNode===pairCaption)actionSlot.after(actions);
+  if(focused)mode.focus({preventScroll:true});
+ }
+ site.classList.toggle('sb-pairs-home',showPairs);
+ site.classList.toggle('sb-pairs-switch',paired);
+ if(pairPanel)pairPanel.hidden=!showPairs;
+ gallery.hidden=showPairs;
+ if(showPairs){
+  stopLayout();freeWidth=0;meterFrames=null;
+  if(seriesViews){
+   gallery.querySelectorAll('.hs-plate,.hs-wall-end,.hs-string').forEach(el=>el.remove());
+   site.classList.remove('hs-unlabelled');
+   delete site.dataset.wall;delete site.dataset.edge;delete site.dataset.clip;
+   gallery.style.removeProperty('--mount');
+   gallery.style.removeProperty('aspect-ratio');
+  }
+  delete site.dataset.phone;
+  site.classList.remove('hs-ready','hs-clean','hs-clean-horizontal','hs-clean-masonry','hs-exhibition','hs-line','hs-offset','hs-prints');
+  actions.hidden=!mode||!shots.length;arrows.hidden=true;
+  if(cleanControl)cleanControl.hidden=true;
+  labelLayout('pairs',false);
+  cleanAction?.setAttribute('aria-hidden','false');layoutAction?.setAttribute('aria-hidden','true');
+  for(const key of ['left','top','visibility'])mode?.style.removeProperty(key);
+  sizePairs();
+  transitionPairs(frames,true);
+  return;
+ }
+ if(!shots.length){actions.hidden=true;return}
  const tablet=tabletInput.matches&&tabletPortrait.matches;
  const device=tablet?'tablet':'phone';
- const choice=css.getPropertyValue('--sb-'+device).trim();
- const vertical=(tablet||small.matches||phoneLandscape.matches)&&(choice==='table'||choice==='offset');
+ const choice=seriesViews?(clean?'table':currentStyle):css.getPropertyValue('--sb-'+device).trim();
+ const vertical=!paired&&(tablet||small.matches||phoneLandscape.matches)&&(choice==='table'||choice==='offset');
  const mobile=small.matches||vertical;
- const motion=animate&&!mobile&&!less.matches&&!!gallery.animate;
- currentStyle=css.getPropertyValue('--sb-style').trim()||'table';
+ const motion=animate&&(!mobile||seriesViews)&&!less.matches&&!!gallery.animate&&!wasPairs;
  const art=!vertical&&!clean&&currentStyle==='exhibition';
  const leaving=site.classList.contains('hs-exhibition')&&!art;
  const before=motion&&!art&&!leaving?shots.map(photoFrame):null;
  const scroll=gallery.scrollLeft;
- for(const animation of layoutAnimations)animation.cancel();
- layoutAnimations.clear();
- clearMotion();
+ stopLayout();
  const wasPhone=!!site.dataset.phone;
  if(vertical){
   site.dataset.phone=choice;
   if(!wasPhone){
    // Desktop positioning is calculated in pixels. The touch dock uses CSS.
-   for(const prop of ['left','top','visibility'])mode.style.removeProperty(prop);
+   for(const prop of ['left','top','visibility'])mode?.style.removeProperty(prop);
   }
   arrows.hidden=true;
  }else if(wasPhone)delete site.dataset.phone;
- const ordered=vertical?verticalClean:!mobile&&clean;
+ const ordered=seriesViews||paired?clean:vertical?verticalClean:!mobile&&clean;
  const cleanupGrid=ordered&&!mobile;
  const horizontal=cleanupGrid&&css.getPropertyValue('--sb-clean-scroll').trim()==='right';
  const wasHorizontal=site.classList.contains('hs-clean-horizontal');
@@ -1065,7 +1361,11 @@ function arrange(animate=false,keepScroll=false){
  for(const shot of shots)shot.style.setProperty('--sb-home-ratio',cropRatio(shot)||'auto');
  if(!cleanupGrid)syncOrderedImageSizes(vertical&&ordered?css.getPropertyValue(tablet?'--sb-tabletwidth':'--sb-mobile').trim()+'vw':'');
  if((wasPhone&&!vertical)||(vertical&&ordered))gallery.style.removeProperty('aspect-ratio');
- actions.hidden=mobile&&!vertical;
+ actions.hidden=mobile&&!vertical&&!paired&&!seriesViews;
+ if((paired||seriesViews)&&mobile){
+  arrows.hidden=true;
+  for(const key of ['left','top','visibility'])mode?.style.removeProperty(key);
+ }
  site.classList.toggle('hs-ready',!mobile);
  site.classList.toggle('hs-clean',ordered);
  site.classList.toggle('hs-clean-horizontal',horizontal);
@@ -1073,8 +1373,8 @@ function arrange(animate=false,keepScroll=false){
  const number=(prop,base)=>parseFloat(css.getPropertyValue('--sb-'+prop).trim()||base);
  const gap=number('gap',100)/100,tilt=number('tilt',3);
  labelLayout(currentStyle,vertical);
- cleanAction.setAttribute('aria-hidden',String(ordered));
- layoutAction.setAttribute('aria-hidden',String(!ordered));
+ cleanAction?.setAttribute('aria-hidden',String(ordered));
+ layoutAction?.setAttribute('aria-hidden',String(!ordered));
  const line=!vertical&&!clean&&currentStyle==='line';
  site.classList.toggle('hs-exhibition',art);
  gallery.querySelector('.hs-wall-end')?.remove();
@@ -1096,8 +1396,9 @@ function arrange(animate=false,keepScroll=false){
  meterFrames=!mobile&&!clean&&!art&&!prints&&!custom&&shots.length>16?[]:null;
  if(vertical&&!ordered)verticalTable(choice,number(device+'gap',100)/100,number(device+'tilt',7),tablet?number('tabletdensity',4):number('density',3),cropRatio);
  else if(art)exhibit(css,number,mobile,cropRatio);
+ else if(seriesViews&&!mobile&&currentStyle==='table'&&shots.length<=5)shortTable(factor,gap,tilt,cropRatio);
  else if(prints)placePrints(factor,gap,tilt,cropRatio);
- else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8),cropRatio);
+ else if(custom)spread(currentStyle,factor,gap,tilt,number('sag',8),cropRatio,gallery,shots,!!seriesViews);
  else if(mobile||cleanupGrid)shots.forEach(a=>{clearPosition(a);photoLink(a).removeAttribute('tabindex')});
  else{
   const width=gallery.clientWidth,height=gallery.clientHeight;
@@ -1120,29 +1421,45 @@ function arrange(animate=false,keepScroll=false){
   }else{
    const top=gallery.getBoundingClientRect().top+scrollY;
    const minHeight=Math.max(0,Math.ceil(innerHeight-Math.max(0,top)));
-   const layout=cleanVerticalMasonry(cleanWidth,minHeight,columns,ratios);
+   let layout=cleanVerticalMasonry(cleanWidth,minHeight,columns,ratios);
    gallery.style.setProperty('--sb-clean-masonry-height',layout.height+'px');
+   // A tall gallery can introduce a scrollbar. Settle the column width
+   // before calculating the first keyframe, not during the transition.
+   const available=gallery.clientWidth;
+   if(available!==cleanWidth){
+    cleanWidth=available;
+    layout=cleanVerticalMasonry(cleanWidth,minHeight,columns,ratios);
+    gallery.style.setProperty('--sb-clean-masonry-height',layout.height+'px');
+   }
    placeCleanFrames(layout.frames);
   }
  }
  else if(cleanupGrid)placeCleanGrid(columns,cropRatio,!!format,original);
  syncCleanEdges();
  freeWidth=!mobile&&!clean&&!prints&&currentStyle==='table'?gallery.clientWidth:0;
- if(mobile){measureFor();return}
+ if(mobile){
+  transitionPairs(frames,false);
+  if(before)movePhotos(before,true,ordered||!vertical);
+  else if(motion)trackLayout(gallery.animate([{opacity:.3},{opacity:1}],{duration:380,easing:'ease-out'}));
+  measureFor();return
+ }
  gallery.scrollLeft=freeWidth?freePage*freeWidth:keepScroll?scroll:(clean?0:offset);
- if(motion&&(art||leaving||horizontal||wasHorizontal)){
+ transitionPairs(frames,false);
+ if(before&&(seriesViews||currentStyle==='table'||currentStyle==='offset')){
+  movePhotos(before,true,clean&&!horizontal&&!verticalMasonry);
+ }else if(motion&&(art||leaving||horizontal||wasHorizontal)){
   trackLayout(gallery.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'cubic-bezier(.2,.6,.35,1)'}));
- }else if(before)movePhotos(before);
+ }else if(before)movePhotos(before,verticalMasonry);
  update();positionControls();
 }
 function update(){
- if(site.dataset.phone||actions.hidden)return;
+ if(site.dataset.phone||actions.hidden||gallery.hidden)return;
  measureFor();
  const d=gallery.scrollWidth-gallery.clientWidth;
  arrows.hidden=d<8;
  prev.disabled=gallery.scrollLeft<2;next.disabled=gallery.scrollLeft>=d-2
 }
-if(actions&&shots.length){
+if(actions&&gallery&&(shots.length||pairPanel)){
  gallery.addEventListener('load',e=>{
   if(e.target.tagName!=='IMG')return;
   const shot=e.target.closest('.hs-shot');
@@ -1155,7 +1472,7 @@ if(actions&&shots.length){
  document.fonts.ready.then(()=>measureFor());
  window.addEventListener('scroll',()=>measureFor(),{passive:true});
  window.addEventListener('pageshow',()=>measureFor());
- mode.onclick=toggleView;
+ if(mode)mode.onclick=toggleView;
  if(cleanSelect)cleanSelect.onchange=()=>arrange(false,true);
  all('[data-move]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.move)));
  gallery.addEventListener('keydown',e=>{
@@ -1181,6 +1498,10 @@ if(actions&&shots.length){
   if(x!==gallery.scrollLeft)e.preventDefault()
  },{passive:false});
  arrange();
+ if(!site.dataset.seriesViews){
+  document.addEventListener('click',rememberDemoLayout);
+  resumeDemoLayout();
+ }
  requestAnimationFrame(()=>{
   // The biggest visible print can follow several smaller ones on a vertical light table.
   if(!site.dataset.phone)return;
@@ -1198,20 +1519,44 @@ if(actions&&shots.length){
    largest.loading='eager';
   }
  });
+ // Switching between a tall grid and a viewport-sized table triggers its
+ // own resize. Reflow only when the measured destination really changes.
+ const motionSizeMatches=()=>motionSize&&gallery.clientWidth===motionSize.width&&gallery.clientHeight===motionSize.height;
  const reposition=()=>{
-  if(actions.hidden||site.dataset.phone)return;
+  if(site.dataset.phone||(small.matches&&actions.hidden)){
+   if(motionSize&&gallery.clientWidth!==motionSize.width)stopLayout();
+   return;
+  }
+  if(actions.hidden||motionSizeMatches())return;
   if(!small.matches)reflow();
   else{update();positionControls()}
  };
- site.addEventListener('sb-shuffle-preview',event=>{clean=!!event.detail?.clean;verticalClean=false;reflow()});
+ let waitingForPhotos=false;
+ site.addEventListener('sb-shuffle-preview',event=>{
+  if(site.dataset.homeViews&&event.detail?.layout){
+   configuredViews=[event.detail.layout];
+   viewIndex=0;
+  }
+  clean=!!event.detail?.clean;verticalClean=false;reflow();
+ });
  gallery.addEventListener('load',e=>{
-  if(e.target.tagName==='IMG'&&(!e.target.hasAttribute('width')||!e.target.hasAttribute('height'))&&!formatRatio(homePhotoFormat())&&(site.dataset.phone||!small.matches))reflow();
+  if(e.target.tagName!=='IMG'||(e.target.hasAttribute('width')&&e.target.hasAttribute('height'))||formatRatio(homePhotoFormat())||(!site.dataset.phone&&small.matches))return;
+  // Late intrinsic sizes must not abort the current move. Coalesce them into one final layout.
+  if(!layoutAnimations.size){reflow();return}
+  if(waitingForPhotos)return;
+  waitingForPhotos=true;
+  const finish=()=>{
+   if(layoutAnimations.size){requestAnimationFrame(finish);return}
+   waitingForPhotos=false;reflow();
+  };
+  requestAnimationFrame(finish);
  },true);
  window.addEventListener('resize',reposition);
  for(const dropdown of dropdowns)dropdown.details.addEventListener('toggle',positionControls);
  if(window.ResizeObserver){
-  observeLayout(()=>{if(!actions.hidden&&!site.dataset.phone&&(!clean||gallery.getBoundingClientRect().width!==cleanWidth))reflow()}).observe(gallery);
-  const observer=observeLayout(positionControls);
+  observeLayout(()=>{if(!gallery.hidden&&!actions.hidden&&!site.dataset.phone&&!motionSizeMatches()&&(!clean||gallery.getBoundingClientRect().width!==cleanWidth))reflow()}).observe(gallery);
+  const observer=observeLayout(()=>{positionControls();sizePairs()});
+  if(pairCaption)observer.observe(pairCaption);
   for(const el of [q('.hs-top'),nav,...dropdowns.map(dropdown=>dropdown.box),mode,actions.querySelector('div')])if(el)observer.observe(el);
  }
  document.fonts.ready.then(positionControls);

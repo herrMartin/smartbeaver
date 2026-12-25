@@ -9,6 +9,9 @@ function sb_ranges(){
         'grid_home_scale'=>[50,140,100,sb_i('Bildgröße','Size'),'%'],
         'grid_home_gap'=>[50,180,100,sb_i('Abstand','Spacing'),'%'],
         'grid_home_tilt'=>[0,15,3,sb_i('Neigung','Tilt'),'°'],
+        'grid_home_pairwidth'=>[60,100,96,sb_i('Breite des Paars','Pair width'),'%'],
+        'grid_home_pairgap'=>[0,48,8,sb_i('Bildabstand','Photo gap'),' px'],
+        'grid_home_pairsplit'=>[30,70,50,sb_i('Anteil des ersten Fotos','First photo share'),'%'],
         'grid_home_sag'=>[0,18,8,sb_i('Durchhang','Sag'),'%'],
         'grid_home_print'=>[45,80,66,sb_i('Bildhöhe','Print height'),'%'],
         'grid_home_space'=>[40,220,120,sb_i('Bildabstand','Print spacing'),' px'],
@@ -29,6 +32,7 @@ function sb_ranges_ui($global,$prefix='',$custom=[],$home=false,$device='desktop
         if(str_starts_with($key,'grid_home_')!==$home)continue;
         if($home){
             $group=match(true){
+                str_starts_with($key,'grid_home_pair')=>'pairs',
                 $key==='grid_home_mobile',str_starts_with($key,'grid_home_phone')=>'phone',
                 str_starts_with($key,'grid_home_tablet')=>'tablet',
                 default=>'desktop'
@@ -91,9 +95,10 @@ function sb_nearest_home_format($id,array $formats){
 }
 function sb_home_layout_names($language){
     $de=$language==='de';
-    return ['clean'=>'Clean up','table'=>$de?'Leuchttisch · frei':'Light table · Free',
-        'offset'=>$de?'Leuchttisch · versetzt':'Light table · Staggered',
-        'line'=>$de?'Wäscheleine':'Clothesline','exhibition'=>'Exhibition'];
+    return ['clean'=>'Clean Up','table'=>$de?'Leuchttisch':'Light table',
+        'offset'=>$de?'Versetzte Reihen':'Staggered rows',
+        'line'=>$de?'Wäscheleine':'Clothesline','exhibition'=>$de?'Ausstellung':'Exhibition',
+        'pairs'=>$de?'Bilderpaare':'Picture pairs'];
 }
 function sb_grid_defaults(){
     $result=['grid_layout'=>'masonry','grid_series_loop'=>'1','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
@@ -118,20 +123,27 @@ function sb_nav_ranges(){
         'menu_alpha'=>[0,100,78,'%',sb_i('Deckkraft','Opacity')],
         'menu_blur'=>[0,28,14,'px',sb_i('Unschärfe','Blur')],
         'menu_border'=>[0,4,1,'px',sb_i('Randstärke','Border width')],
-        'menu_radius'=>[0,30,2,'px',sb_i('Eckenradius','Corner radius')],
+        'menu_radius'=>[0,30,2,'px',sb_i('Eckenradius des Hauptmenüs','Main menu corner radius')],
         'menu_pad'=>[0,32,14,'px',sb_i('Innenabstand','Padding')],
         'menu_gap'=>[4,60,24,'px',sb_i('Linkabstand','Link spacing')],
     ];
 }
 function sb_nav_defaults(){
     $defaults=['menu_style'=>'auto','menu_wrap'=>'brackets','menu_align'=>'center','menu_limit'=>'1360','menu_paper'=>'#ffffff','menu_text'=>'#191919','menu_rule'=>'#d6d5d1'];
+    $defaults+=['menu_sub_radius'=>'auto','menu_joined'=>'0'];
     foreach(sb_nav_ranges() as $key=>$range)$defaults[$key]=(string)$range[2];
     return $defaults;
 }
 function sb_nav_css($settings){
     $limit=max(960,min(1920,(int)($settings['menu_limit']??1360)));
     $css='#hs-site{--sb-head-limit:'.$limit.'px}';
+    $radius=$settings['menu_sub_radius']??'auto';
+    if($radius!=='auto')$css.='#hs-site #hs-nav{--sb-sub-radius:'.max(0,min(32,(int)$radius)).'px}';
     if($settings['menu_style']!=='custom')return $css;
+    return $css.'#hs-site #hs-nav{'.sb_menu_surface_css($settings).'}';
+}
+// Both navigation bars use the same menu settings, including glass contrast.
+function sb_menu_surface_css($settings){
     $paper=sanitize_hex_color($settings['menu_paper'])?:'#ffffff';
     if(strlen($paper)===4)$paper=preg_replace('/[0-9a-f]/i','$0$0',$paper);
     $rgb=sscanf($paper,'#%02x%02x%02x');
@@ -140,7 +152,12 @@ function sb_nav_css($settings){
         return $v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4;
     },$rgb);
     $icon_ink=$linear[0]*.2126+$linear[1]*.7152+$linear[2]*.0722>.179?'#000':'#fff';
-    return $css.'#hs-site #hs-nav{'.sb_nav_surface_properties($settings).'--sb-icon-ink:'.$icon_ink.'}';
+    // At low opacity keep the lettering legible on dark or light photos.
+    // Apply the same backdrop treatment to both halves, including when closed.
+    $glass='blur(var(--sb-blur))';
+    if((int)$settings['menu_blur']>0&&(int)$settings['menu_alpha']<60)
+        $glass.=$icon_ink==='#000'?' contrast(.32) brightness(1.8)':' contrast(.45) brightness(.53)';
+    return sb_nav_surface_properties($settings).'--sb-icon-ink:'.$icon_ink.';--sb-glass-filter:'.$glass.';';
 }
 function sb_nav_surface_properties($settings){
     $css='';
@@ -169,14 +186,15 @@ function sb_layout_values($fields,$kind){
             'grid_home_tablet','grid_home_tabletdensity','grid_home_tabletwidth','grid_home_tabletgap','grid_home_tablettilt']));
     }
     if($kind==='links'){
-        // Keep placement when importing a design or submitting a tab from an older version.
-        $fields+=array_intersect_key(get_option('ps_links',[]),['menu_align'=>true,'menu_limit'=>true]);
+        // Keep placement and submenu settings when importing an older design or submitting an old tab.
+        $fields+=array_intersect_key(get_option('ps_links',[]),array_flip(['menu_align','menu_limit','menu_sub_radius','menu_joined']));
     }
     if($kind==='grid'&&!array_key_exists('grid_home_clean_formats',$fields)){
         $fields+=array_intersect_key(get_option('ps_grid',[]),['grid_home_clean_formats'=>true,'grid_home_default_format'=>true]);
     }
     if($kind==='grid'){
         $fields+=array_intersect_key(get_option('ps_grid',[]),array_fill_keys([
+            'grid_home_pairwidth','grid_home_pairgap','grid_home_pairsplit',
             'grid_home_clean_scroll','grid_home_clean_down_layout','grid_home_clean_right_layout','grid_home_clean_max_rows','grid_home_clean_photo_format','grid_series_loop',
         ],true));
     }
@@ -189,6 +207,8 @@ function sb_layout_values($fields,$kind){
                 $valid=ctype_digit($value)&&(int)$value>=$min&&(int)$value<=$max;
             }else $valid=match($key){
                 'menu_style'=>in_array($value,['auto','custom'],true),
+                'menu_sub_radius'=>$value==='auto'||(ctype_digit($value)&&(int)$value<=32),
+                'menu_joined'=>in_array($value,['0','1'],true),
                 'menu_align'=>in_array($value,['center','right'],true),
                 'menu_limit'=>ctype_digit($value)&&(int)$value>=960&&(int)$value<=1920,
                 'menu_wrap'=>in_array($value,['plain','brackets'],true),
@@ -224,7 +244,7 @@ function sb_layout_values($fields,$kind){
         }elseif($key==='grid_home_phone'||$key==='grid_home_tablet'){
             if(!in_array($value,['auto','table','offset'],true))wp_die('Invalid vertical layout');
         }elseif($key==='grid_home_style'){
-            if(!in_array($value,['table','offset','line','exhibition'],true))wp_die('Invalid shuffle layout');
+            if($value==='clean'||!isset(sb_home_layout_names('en')[$value]))wp_die('Invalid shuffle layout');
         }elseif(str_starts_with($key,'grid_home_')&&isset($choices[substr($key,10)])){
             if(!isset($choices[substr($key,10)][1][$value]))wp_die('Invalid exhibition setting');
         }elseif(in_array($key,['grid_layout','grid_home_clean_down_layout','grid_home_clean_right_layout'],true)){
@@ -237,11 +257,22 @@ function sb_layout_values($fields,$kind){
         }
         $values[$key]=$value;
     }
+    if($kind==='grid'&&(array_key_exists('grid_home_primary',$fields)||array_key_exists('grid_home_secondary',$fields))){
+        $first=$fields['grid_home_primary']??null;
+        $second=$fields['grid_home_secondary']??null;
+        if(!is_string($first)||!is_string($second)||!sb_valid_series_views($first,$second)){
+            wp_die(esc_html(sb_i('Wähle zwei verschiedene Layouts oder „Kein zweites Layout“.','Choose two different layouts or “No second layout”.')));
+        }
+        if(($fields['grid_home_mode']??'custom')!=='legacy'||sb_home_views($values)!==[$first,$second]){
+            $values=sb_home_layout_settings($values,$first,$second);
+        }
+    }
     return $values;
 }
 function sb_grid_panel(){
     $vals=get_option('ps_grid',[])+sb_grid_defaults();
     $start=sb_buttons()['start'];
+    [$primary,$secondary]=sb_home_views($vals);
     $enabled_formats=sb_clean_formats($vals['grid_home_clean_formats']);
     $default_format=sb_home_default_format($vals['grid_home_default_format'],$enabled_formats);
     $format_groups=[
@@ -254,7 +285,7 @@ function sb_grid_panel(){
     <div class="sb-layout-heading">
     <h2><?php echo esc_html(sb_i('Galerielayouts','Gallery layouts')); ?></h2>
     <div class="sb-layout-choice">
-    <button type="button" aria-controls="sb-home-panel" aria-pressed="true" data-jump-shuffle><?php echo esc_html(sb_i('Startseite','Homepage')); ?></button>
+    <button type="button" aria-controls="sb-home-panel" aria-pressed="true" data-jump-shuffle><?php echo esc_html(sb_i('Vollbild','Fullscreen')); ?></button>
     <button type="button" aria-controls="sb-series-panel" aria-pressed="false"><?php echo esc_html(sb_i('Serien','Series')); ?></button>
     </div></div>
     <?php if(sb_admin_query_flag('grid_saved'))echo '<p role="status">'.esc_html(sb_i('Galerieeinstellungen gespeichert.','Gallery settings saved.')).'</p>'; ?>
@@ -297,7 +328,7 @@ function sb_grid_panel(){
     sb_page_table($previews); ?>
     </div><div class="sb-area-body" id="sb-home-panel">
     <div class="sb-tools">
-    <label><strong><?php echo esc_html(sb_i('Desktop und iPad im Querformat','Desktop and landscape iPad')); ?></strong>
+    <label><strong><?php echo esc_html(sb_i('Startseite · erstes Layout','Homepage · first layout')); ?></strong>
     <select name="grid_home_style">
     <?php foreach(array_diff_key(sb_home_layout_names(sb_languages()['admin']),['clean'=>true]) as $value=>$label): ?>
     <option value="<?php echo esc_attr($value); ?>" <?php selected($vals['grid_home_style'],$value); ?>><?php echo esc_html($label); ?></option>
@@ -310,7 +341,20 @@ function sb_grid_panel(){
     </select></label>
     <button type="button" class="button" id="sb-shuffle-preview"><?php echo esc_html(sb_i('Layout ausprobieren','Try layout')); ?></button>
     </div>
+    <div class="sb-desktop-pair">
+        <input type="hidden" name="grid_home_mode" value="<?php echo isset($vals['grid_home_primary'])?'custom':'legacy'; ?>">
+        <?php sb_fullscreen_choices(compact('primary','secondary'),sb_i('Startseite','Homepage'),true); ?>
+        <p class="description" aria-live="polite"></p>
+    </div>
+    <div class="sb-pairs-jump" hidden>
+        <div class="sb-pair-sample" hidden aria-hidden="true"><img alt=""><img alt=""></div>
+        <div><strong><?php echo esc_html(sb_i('Bilderpaare','Picture pairs')); ?></strong>
+        <span data-pair-status aria-live="polite"></span></div>
+        <a href="#pairs" class="button"><?php echo esc_html(sb_i('Bilderpaare bearbeiten','Edit picture pairs')); ?></a>
+    </div>
+    <div data-pair-settings hidden><?php sb_ranges_ui($vals,'',[],true,'pairs'); ?></div>
     <div data-clean-settings>
+    <div data-clean-options>
     <p><label><strong><?php echo esc_html(sb_i('Clean up · Scrollrichtung','Clean up · Scroll direction')); ?></strong>
         <select name="grid_home_clean_scroll">
             <option value="down" <?php selected($vals['grid_home_clean_scroll'],'down'); ?>><?php echo esc_html(sb_i('Nach unten','Down')); ?></option>
@@ -331,12 +375,13 @@ function sb_grid_panel(){
     <p><label><strong><?php echo esc_html(sb_i('Clean up · Bildformat','Clean up · Photo format')); ?></strong>
         <select name="grid_home_clean_photo_format">
             <option value="original" <?php selected($vals['grid_home_clean_photo_format'],'original'); ?>><?php echo esc_html(sb_i('Originalformat','Original proportions')); ?></option>
-            <option value="homepage" <?php selected($vals['grid_home_clean_photo_format'],'homepage'); ?>><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?></option>
+            <option value="homepage" <?php selected($vals['grid_home_clean_photo_format'],'homepage'); ?>><?php echo esc_html(sb_i('Vollbild-Standardformat','Default fullscreen format')); ?></option>
         </select>
     </label></p>
+    </div>
     <p><?php echo esc_html(sb_i('Die gewählten Formate stehen in der Vorschau zur Auswahl. Mit „Automatisch“ verwendet jedes Foto das freigegebene Format, das seinem Original am nächsten kommt. Clean up kann die Originalformate direkt anzeigen.','The selected formats are available in the preview. With Automatic, each photo uses the allowed format closest to its original. Clean up can display the original proportions directly.')); ?></p>
     <input type="hidden" name="grid_home_clean_formats" value="<?php echo esc_attr($vals['grid_home_clean_formats']); ?>">
-    <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate der Startseitengalerie','Homepage gallery photo formats')); ?>">
+    <div class="sb-clean-formats" role="group" aria-label="<?php echo esc_attr(sb_i('Bildformate für Vollbild','Fullscreen photo formats')); ?>">
     <?php foreach($format_groups as $orientation=>$formats): ?>
         <div><strong><?php echo esc_html($orientation); ?></strong>
         <?php foreach($formats as $format): ?>
@@ -345,7 +390,7 @@ function sb_grid_panel(){
         </div>
     <?php endforeach; ?>
     </div>
-    <p><label><?php echo esc_html(sb_i('Standardformat der Startseite','Default homepage format')); ?>
+    <p><label><?php echo esc_html(sb_i('Vollbild-Standardformat','Default fullscreen format')); ?>
         <select name="grid_home_default_format">
         <option value="original" <?php selected($default_format,'original'); ?>><?php echo esc_html(sb_i('Originalformat','Original proportions')); ?></option>
         <option value="auto" <?php selected($default_format,'auto'); ?> <?php if(!$enabled_formats)echo ' hidden disabled'; ?>><?php echo esc_html(sb_i('Automatisch · nächstes Originalformat','Automatic · closest to original')); ?></option>
@@ -371,7 +416,7 @@ function sb_grid_panel(){
     <?php endforeach; ?>
     </div></div>
     <div data-exhibition hidden>
-    <p><?php echo esc_html(sb_i('Exhibition richtet die Fotos auf einer gemeinsamen Mittelachse aus. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.')); ?></p>
+    <p><?php echo esc_html(sb_i('Die Ausstellung richtet die Fotos auf einer gemeinsamen Mittelachse aus. Die Bildhöhe passt sich dem verfügbaren Platz an. Auf dem Handy stehen die Bilder untereinander.','Exhibition aligns prints along a common centre line. Height adapts to the available space. On phones the prints stack vertically.')); ?></p>
     <div class="sb-tools">
     <?php foreach(sb_exhibition_fields() as $key=>[$title,$choices]): ?>
     <label><strong><?php echo esc_html($title); ?></strong>
@@ -393,7 +438,7 @@ function sb_grid_panel(){
     <div class="sb-tools">
     <label><strong><?php echo $tablet?esc_html(sb_i('iPad im Hochformat','Portrait iPad')):esc_html(sb_i('Handy','Phone')); ?></strong>
     <select name="<?php echo esc_attr($field); ?>">
-    <?php foreach(['auto'=>$tablet?sb_i('Wie Desktop','Use desktop layout'):sb_i('Einzelbilder untereinander','Single column'),'table'=>sb_i('Leuchttisch · frei','Light table · Free'),'offset'=>sb_i('Leuchttisch · versetzt','Light table · Staggered')] as $value=>$label): ?>
+    <?php foreach(['auto'=>$tablet?sb_i('Wie Desktop','Use desktop layout'):sb_i('Einzelbilder untereinander','Single column'),'table'=>sb_i('Leuchttisch','Light table'),'offset'=>sb_i('Versetzte Reihen','Staggered rows')] as $value=>$label): ?>
     <option value="<?php echo esc_attr($value); ?>" <?php selected($vals[$field],$value); ?>><?php echo esc_html($label); ?></option>
     <?php endforeach; ?>
     </select></label>
@@ -417,6 +462,7 @@ function sb_grid_panel(){
 }
 function sb_link_panel(){
     $values=get_option('ps_links',[])+sb_links_default();
+    $sub_radius=$values['menu_sub_radius']==='auto'?($values['menu_style']==='custom'?$values['menu_radius']:10):$values['menu_sub_radius'];
     ?>
     <div id="sb-links">
     <div class="sb-menu-stage"><div class="hs-menu-preview" aria-live="polite"></div></div>
@@ -437,19 +483,19 @@ function sb_link_panel(){
     </fieldset>
     <h3><?php echo esc_html(sb_i('Menüstil','Menu style')); ?></h3>
     <div class="sb-looks" role="group" aria-label="<?php echo esc_attr(sb_i('Menüstil','Menu style')); ?>">
-    <?php foreach(['auto'=>sb_i('Automatisch','Automatic'),'glass'=>sb_i('Mattglas','Frosted glass'),'paper'=>sb_i('Papier','Paper'),'ink'=>sb_i('Tusche','Ink')] as $look=>$title): ?>
+    <?php foreach(['auto'=>sb_i('Transparent','Transparent'),'glass'=>sb_i('Mattglas','Frosted glass'),'paper'=>sb_i('Papier','Paper'),'ink'=>sb_i('Tusche','Ink')] as $look=>$title): ?>
     <button type="button" data-look="<?php echo esc_attr($look); ?>"><span aria-hidden="true"><i></i></span><?php echo esc_html($title); ?></button>
     <?php endforeach; ?>
     </div>
     <div class="sb-tools sb-menu-options">
     <label><?php echo esc_html(sb_i('Menüfläche','Menu surface')); ?> <select name="menu_style">
-    <?php foreach(['auto'=>sb_i('Automatisch','Automatic'),'custom'=>sb_i('Eigener Stil','Custom')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_style'],$key,false).'>'.esc_html($text).'</option>'; ?>
+    <?php foreach(['auto'=>sb_i('Transparent · automatische Schriftfarbe','Transparent · automatic text color'),'custom'=>sb_i('Eigener Stil','Custom')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_style'],$key,false).'>'.esc_html($text).'</option>'; ?>
     </select></label>
     <label><?php echo esc_html(sb_i('Beschriftung','Labels')); ?> <select name="menu_wrap">
     <?php foreach(['brackets'=>sb_i('[ Mit Klammern ]','[ With brackets ]'),'plain'=>sb_i('Ohne Klammern','Plain')] as $key=>$text)echo '<option value="'.esc_attr($key).'" '.selected($values['menu_wrap'],$key,false).'>'.esc_html($text).'</option>'; ?>
     </select></label>
     </div>
-    <p data-nav-auto><?php echo esc_html(sb_i('Automatisch passt die Schrift auf dem Leuchttisch an das Bild an. Wähle eine Vorlage, um Farben und Abstände zu ändern.','Automatic adapts text to the photo on the light table. Pick a preset to adjust colors and spacing.')); ?></p>
+    <p data-nav-auto><?php echo esc_html(sb_i('Über den Fotos wechselt die Schrift für jeden Menüpunkt zwischen Schwarz und Weiß. Geöffnete Untermenüs bekommen einen hellen Hintergrund.','Over photos, each menu item switches between black and white. Open submenus get a light background.')); ?></p>
     <div data-nav-custom hidden>
     <div class="sb-tools">
     <?php foreach(['menu_paper'=>sb_i('Hintergrund','Background'),'menu_text'=>sb_i('Schrift','Text'),'menu_rule'=>sb_i('Rand','Border')] as $key=>$text): ?>
@@ -461,7 +507,25 @@ function sb_link_panel(){
     <label><?php echo esc_html($title); ?><output></output><input type="range" min="<?php echo esc_attr($min); ?>" max="<?php echo esc_attr($max); ?>" name="<?php echo esc_attr($key); ?>" data-menu-unit="<?php echo esc_attr($unit); ?>" value="<?php echo (int)$values[$key]; ?>"></label>
     <?php endforeach; ?>
     </div>
-    <p><?php echo esc_html(sb_i('Bei 0 % ist die Menüfläche transparent. Für gute Lesbarkeit behalten Untermenü und Handymenü mindestens 92 % Deckkraft.','At 0% the menu background is transparent. The submenu and mobile menu retain at least 92% opacity for readability.')); ?></p>
+    <p><?php echo esc_html(sb_i('Verbundene Menüs nutzen dieselbe Deckkraft. Für gute Lesbarkeit behalten getrennte Untermenüs und das Handymenü mindestens 92 % Deckkraft.','Joined menus share the same opacity. Separate dropdowns and mobile menus retain at least 92% opacity for readability.')); ?></p>
+    </div>
+    <div class="sb-sub-style">
+    <div>
+    <input type="hidden" name="menu_sub_radius" value="<?php echo esc_attr($values['menu_sub_radius']); ?>">
+    <input type="hidden" name="menu_joined" value="<?php echo esc_attr($values['menu_joined']); ?>">
+    <label for="sb-menu-sub-radius"><strong><?php echo esc_html(sb_i('Eckenradius der Untermenüs','Submenu corner radius')); ?></strong></label>
+    <div class="sb-sub-range">
+    <input type="range" id="sb-menu-sub-radius" min="0" max="32" value="<?php echo (int)$sub_radius; ?>" aria-describedby="sb-menu-sub-help">
+    <output for="sb-menu-sub-radius"><?php echo (int)$sub_radius; ?> px</output>
+    <button class="button" type="button" data-sub-reset><?php echo esc_html(sb_i('Zurücksetzen','Reset')); ?></button>
+    </div>
+    <label><input type="checkbox" id="sb-menu-joined" <?php checked($values['menu_joined'],'1'); ?>> <?php echo esc_html(sb_i('Haupt- und Untermenü verbinden','Join main menu and submenus')); ?></label>
+    <p id="sb-menu-sub-help"><?php echo esc_html(sb_i('Gilt für aufklappende Menüs am Desktop. Nach dem Zurücksetzen gelten 10 px im automatischen Stil und der Radius des Hauptmenüs im eigenen Stil.','Applies to desktop dropdowns. Reset restores 10 px in automatic mode or the main menu radius in custom mode.')); ?></p>
+    </div>
+    <div class="sb-sub-preview" aria-hidden="true">
+    <strong>Portfolio ⌄</strong>
+    <div><?php echo esc_html(sb_i('Porträts','Portraits')); ?><br><?php echo esc_html(sb_i('Landschaften','Landscapes')); ?></div>
+    </div>
     </div>
     <details class="sb-menu-marks"><summary><?php echo esc_html(sb_i('Aktive Links und Mauszeiger','Active links and hover')); ?></summary>
     <div class="sb-pair">
@@ -481,9 +545,10 @@ function sb_layout_css(){
     $base=$grid;
     $grid=$custom+$grid;
     $layout=$grid['grid_layout'];
-    $style=in_array($base['grid_home_style'],['offset','line','exhibition'],true)?$base['grid_home_style']:'table';
+    $style=in_array($base['grid_home_style'],['offset','line','exhibition','pairs'],true)?$base['grid_home_style']:'table';
     $css='#hs-site.is-home{--sb-style:'.$style.';--sb-gap:'.(int)$base['grid_home_gap'].';--sb-tilt:'.(int)$base['grid_home_tilt'].';--sb-sag:'.(int)$base['grid_home_sag'].';--sb-scale:'.((int)$base['grid_home_scale']/100).';--sb-rows:'.(int)$base['grid_home_rows'].'}'.
         '@media(max-width:700px){#hs-site.is-home .hs-gallery .hs-shot{width:calc(var(--sb-mobile,100)*1%);margin-inline:auto}}';
+    foreach(['pairwidth','pairgap','pairsplit'] as $name)$css.='#hs-site.is-home{--sb-'.$name.':'.(int)$base['grid_home_'.$name].'}';
     $phone=in_array($base['grid_home_phone'],['table','offset'],true)?$base['grid_home_phone']:'auto';
     $css.='#hs-site.is-home{--sb-phone:'.$phone.';--sb-mobile:'.(int)$base['grid_home_mobile'].';--sb-phonegap:'.(int)$base['grid_home_phonegap'].';--sb-phonetilt:'.(int)$base['grid_home_phonetilt'].';';
     $css.='--sb-clean-scroll:'.($base['grid_home_clean_scroll']==='right'?'right':'down').';';
@@ -546,6 +611,7 @@ add_action('admin_post_ps_grid',static function(){
     $start=$values['grid_home_start']??null;
     if($start!==null&&!in_array($start,['clean','shuffle'],true))wp_die('Invalid selection');
     $global=sb_layout_values($values,'grid');
+    if(isset($global['grid_home_primary']))$start=$global['grid_home_primary']==='clean'?'clean':'shuffle';
     $changes=[];
     foreach(sb_grid_pages() as $id=>$title){
         if(!current_user_can('edit_post',$id)||empty($values['overrides'][$id]['present']))continue;

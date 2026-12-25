@@ -1,0 +1,444 @@
+{
+  "version": "2.1.10",
+  "testedOn": "2026-12-25",
+  "archiveSha256": "7bda365a6f26aa0f5304cd8e6b3de02885f17b99d9cd5b16d3fcc9b579d2004b",
+  "environment": {
+    "wordpress": "7.2",
+    "theme": "Twenty Twenty-Five 1.6",
+    "php": "8.6.1",
+    "sqlite": "3.54.1",
+    "os": "Windows",
+    "mode": "PHP CLI guest request through WordPress template loader"
+  },
+  "methodology": {
+    "sampleFiles": 12,
+    "attachmentRecords": 120,
+    "generatedImageSizes": false,
+    "layout": "Clean Up, vertical masonry on the homepage. Series use the default series gallery.",
+    "warmupsPerScenario": 1,
+    "measuredRunsPerScenario": 5,
+    "freshPhpProcessPerRun": true,
+    "persistentObjectOrPageCache": false,
+    "queryCounting": "WordPress get_num_queries() with SAVEQUERIES enabled. Gallery block counts are the difference between pre_render_block and the block-specific render filter.",
+    "timing": "PHP hrtime() around the gallery block and from WordPress bootstrap through template rendering. Page time excludes startup of the PHP executable and HTTP delivery.",
+    "gzipLevel": 9,
+    "gzipAssetScope": "Locally referenced SmartBeaver CSS and executable JavaScript files, once per page, plus named inline SmartBeaver CSS/JS compressed individually. Images, fonts, theme/core assets, and third-party scripts are excluded.",
+    "gzipHtmlScope": "Whole rendered HTML document, including inline assets, compressed separately.",
+    "browserMetricsMeasured": false
+  },
+  "scenarios": {
+    "home-12-none": {
+      "page": "home",
+      "photos": 12,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16539,
+        "totalBytes": 26571,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16539
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 5785,
+      "pageQueries": 38,
+      "htmlBytes": 79368,
+      "gzipHtmlBytes": 17681,
+      "blockRenderMs": {
+        "median": 6.957,
+        "min": 5.602,
+        "max": 7.806
+      },
+      "pageRenderMs": {
+        "median": 834.416,
+        "min": 632.014,
+        "max": 880.916
+      },
+      "runs": [
+        {
+          "blockRenderMs": 7.234,
+          "pageRenderMs": 880.916
+        },
+        {
+          "blockRenderMs": 5.637,
+          "pageRenderMs": 834.416
+        },
+        {
+          "blockRenderMs": 5.602,
+          "pageRenderMs": 632.014
+        },
+        {
+          "blockRenderMs": 7.806,
+          "pageRenderMs": 841.049
+        },
+        {
+          "blockRenderMs": 6.957,
+          "pageRenderMs": 692.399
+        }
+      ]
+    },
+    "home-120-none": {
+      "page": "home",
+      "photos": 120,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 112
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 119
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16539,
+        "totalBytes": 26571,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16539
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 58267,
+      "pageQueries": 38,
+      "htmlBytes": 133686,
+      "gzipHtmlBytes": 19736,
+      "blockRenderMs": {
+        "median": 44.017,
+        "min": 33.15,
+        "max": 52.313
+      },
+      "pageRenderMs": {
+        "median": 914.32,
+        "min": 746.241,
+        "max": 1065.004
+      },
+      "runs": [
+        {
+          "blockRenderMs": 45.842,
+          "pageRenderMs": 998.786
+        },
+        {
+          "blockRenderMs": 44.017,
+          "pageRenderMs": 914.32
+        },
+        {
+          "blockRenderMs": 36.444,
+          "pageRenderMs": 753.307
+        },
+        {
+          "blockRenderMs": 33.15,
+          "pageRenderMs": 746.241
+        },
+        {
+          "blockRenderMs": 52.313,
+          "pageRenderMs": 1065.004
+        }
+      ]
+    },
+    "home-12-table": {
+      "page": "home",
+      "photos": 12,
+      "secondary": "table",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10032,
+        "jsBytes": 16539,
+        "totalBytes": 26571,
+        "assets": [
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 9581,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16539
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 6361,
+      "pageQueries": 38,
+      "htmlBytes": 81760,
+      "gzipHtmlBytes": 18087,
+      "blockRenderMs": {
+        "median": 5.855,
+        "min": 5.721,
+        "max": 6.251
+      },
+      "pageRenderMs": {
+        "median": 790.283,
+        "min": 685.671,
+        "max": 874.993
+      },
+      "runs": [
+        {
+          "blockRenderMs": 6.02,
+          "pageRenderMs": 790.283
+        },
+        {
+          "blockRenderMs": 5.855,
+          "pageRenderMs": 813.657
+        },
+        {
+          "blockRenderMs": 6.251,
+          "pageRenderMs": 772.734
+        },
+        {
+          "blockRenderMs": 5.841,
+          "pageRenderMs": 685.671
+        },
+        {
+          "blockRenderMs": 5.721,
+          "pageRenderMs": 874.993
+        }
+      ]
+    },
+    "series-12-none": {
+      "page": "series",
+      "photos": 12,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 4
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 11
+      },
+      "assets": {
+        "cssBytes": 10346,
+        "jsBytes": 16539,
+        "totalBytes": 26885,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "gzipBytes": 9009
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 886,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16539
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 4515,
+      "pageQueries": 37,
+      "htmlBytes": 39592,
+      "gzipHtmlBytes": 8769,
+      "blockRenderMs": {
+        "median": 5.418,
+        "min": 4.903,
+        "max": 6.789
+      },
+      "pageRenderMs": {
+        "median": 708.944,
+        "min": 648.767,
+        "max": 829.233
+      },
+      "runs": [
+        {
+          "blockRenderMs": 6.622,
+          "pageRenderMs": 829.233
+        },
+        {
+          "blockRenderMs": 4.903,
+          "pageRenderMs": 648.767
+        },
+        {
+          "blockRenderMs": 6.789,
+          "pageRenderMs": 804.13
+        },
+        {
+          "blockRenderMs": 5.323,
+          "pageRenderMs": 655.254
+        },
+        {
+          "blockRenderMs": 5.418,
+          "pageRenderMs": 708.944
+        }
+      ]
+    },
+    "series-120-none": {
+      "page": "series",
+      "photos": 120,
+      "secondary": "none",
+      "loading": {
+        "eager": 8,
+        "lazy": 112
+      },
+      "fetchpriority": {
+        "high": 1,
+        "unspecified": 119
+      },
+      "assets": {
+        "cssBytes": 10346,
+        "jsBytes": 16539,
+        "totalBytes": 26885,
+        "assets": [
+          {
+            "name": "studio.css",
+            "kind": "css",
+            "gzipBytes": 9009
+          },
+          {
+            "name": "smartbeaver-inline-css",
+            "kind": "css",
+            "gzipBytes": 886,
+            "inline": true
+          },
+          {
+            "name": "menu-visuals.css",
+            "kind": "css",
+            "gzipBytes": 451
+          },
+          {
+            "name": "studio.min.js",
+            "kind": "js",
+            "gzipBytes": 16539
+          }
+        ]
+      },
+      "blockQueries": 3,
+      "blockHtmlBytes": 45477,
+      "pageQueries": 37,
+      "htmlBytes": 82393,
+      "gzipHtmlBytes": 10245,
+      "blockRenderMs": {
+        "median": 29.933,
+        "min": 27.506,
+        "max": 39.242
+      },
+      "pageRenderMs": {
+        "median": 863.67,
+        "min": 662.272,
+        "max": 1047.775
+      },
+      "runs": [
+        {
+          "blockRenderMs": 29.933,
+          "pageRenderMs": 863.67
+        },
+        {
+          "blockRenderMs": 28.271,
+          "pageRenderMs": 749.556
+        },
+        {
+          "blockRenderMs": 39.242,
+          "pageRenderMs": 919.507
+        },
+        {
+          "blockRenderMs": 27.506,
+          "pageRenderMs": 662.272
+        },
+        {
+          "blockRenderMs": 33.935,
+          "pageRenderMs": 1047.775
+        }
+      ]
+    }
+  },
+  "archiveDescription": "Measured build before the documentation refresh. The published package contains the same plugin code with revised Markdown files.",
+  "liveHomepage": {
+    "url": "https://mpp-service.de/",
+    "photos": 18,
+    "method": "Five anonymous compressed HTTP GET requests with curl, HTML document only. Timings in seconds since request start.",
+    "runs": [
+      {
+        "status": 200,
+        "firstByte": 0.126806,
+        "complete": 0.131407,
+        "compressedBytes": 22783
+      },
+      {
+        "status": 200,
+        "firstByte": 0.11536,
+        "complete": 0.119113,
+        "compressedBytes": 22783
+      },
+      {
+        "status": 200,
+        "firstByte": 0.095333,
+        "complete": 0.100019,
+        "compressedBytes": 22783
+      },
+      {
+        "status": 200,
+        "firstByte": 0.134519,
+        "complete": 0.135632,
+        "compressedBytes": 22783
+      },
+      {
+        "status": 200,
+        "firstByte": 0.101194,
+        "complete": 0.106333,
+        "compressedBytes": 22783
+      }
+    ]
+  }
+}

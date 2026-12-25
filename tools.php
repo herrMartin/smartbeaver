@@ -118,6 +118,7 @@ function sb_design($preview){
     $result['type']=$type;
     $result['links']=sb_layout_values($fields,'links');
     $result['grid']=sb_layout_values($fields,'grid');
+    if(isset($result['grid']['grid_home_primary']))$result['buttons']['start']=$result['grid']['grid_home_primary']==='clean'?'clean':'shuffle';
     if($preview){
         $scene=sb_data('scene');
         if(!is_array($scene['photos']??null)||!is_array($scene['menu']??null))wp_die('Invalid preview');
@@ -148,6 +149,10 @@ function sb_design($preview){
             $photos[$key]=array_values(array_filter(wp_parse_id_list($ids),static fn($id)=>$id&&wp_attachment_is_image($id)&&current_user_can('read_post',$id)));
         }
         $result['photos']=$photos;
+        if(isset($scene['picturePairs'])){
+            $pairs=sb_pairs_decode(wp_json_encode($scene['picturePairs']));
+            if(!is_wp_error($pairs))$result['picture_pairs']=$pairs;
+        }
     }
     $result['backdrop']=$cover;
     return $result;

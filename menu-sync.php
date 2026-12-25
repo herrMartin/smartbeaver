@@ -67,7 +67,7 @@ function sb_menu_review($targets){
     <div class="sb-menu-review" hidden tabindex="-1">
         <strong><?php echo esc_html(sb_i('Umbenennung prüfen','Review title changes')); ?></strong>
         <div data-renames></div>
-        <p><?php echo esc_html(sb_i('„Navigation speichern“ übernimmt diese Namen.','Save navigation applies these names.')); ?></p>
+        <p><?php echo esc_html(sb_i('„Einstellungen speichern“ übernimmt diese Namen.','Save settings applies these names.')); ?></p>
         <button type="button" class="button" data-discard-names><?php echo esc_html(sb_i('Umbenennung verwerfen','Discard name changes')); ?></button>
     </div>
     <?php
@@ -90,7 +90,7 @@ function sb_menu_prepare($layout,&$names,$data){
     sb_require(($data['nav_revision']??null)===sb_menu_revision($targets),
         'Die verknüpften Titel haben sich geändert. Bitte neu laden.','Linked titles changed. Please reload.');
     sb_require(!$changes||empty($_SERVER['HTTP_X_SMARTBEAVER_SAVE']),
-        'Umbenennungen bitte über „Navigation speichern“ bestätigen.','Use Save navigation to confirm name changes.');
+        'Umbenennungen bitte über „Einstellungen speichern“ bestätigen.','Use Save settings to confirm name changes.');
     $updates=[];
     foreach($changes as $key=>$value){
         $page=$targets['pages'][$key]??null;

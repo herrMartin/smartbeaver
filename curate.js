@@ -5,90 +5,15 @@ jQuery(function($){
  let wpMenus=menuPanel?JSON.parse(menuPanel.dataset.menus):{items:[]};
  function setupMenus(){
   if(!menuPanel||!menuForm)return;
-  const frame=menuPanel.querySelector('iframe');
-  const copy=menuPanel.querySelector('#sb-copy-navigation');
-  const notice=menuPanel.querySelector('[data-editor-message]');
-  const fallback=menuForm.querySelector('[data-default-menu]');
-  const status=menuPanel.querySelector('[data-menu-status]');
-  const urlFor=mode=>{
-   const url=new URL(frame.dataset.url);
-   const id=mode==='extra'?wpMenus.extra:wpMenus.primary||wpMenus.extra;
-   if(mode==='locations')url.searchParams.set('action','locations');
-   else if(mode==='new')url.search='action=edit&menu=0';
-   else if(id)url.searchParams.set('menu',id);
-   return url;
-  };
-  function render(){
-   const {names,primary,extra}=wpMenus;
-   const standard=isEnglish?'SmartBeaver default':'SmartBeaver-Standard';
-   const none=isEnglish?'None':'Keins';
-   status.textContent=(isEnglish?'Main menu · ':'Hauptmenü · ')+(names[primary]||standard)+
-    (isEnglish?'   |   Additional menu · ':'   |   Zusatzmenü · ')+(names[extra]||none);
-   fallback.hidden=!!primary;
-   if(copy)copy.hidden=!!primary;
-   if(frame){
-    menuPanel.querySelector('[data-menu-link]').href=urlFor('primary');
-    menuPanel.querySelector('[data-edit-menu=extra]').hidden=!primary||!extra||primary===extra;
-   }
+  menuPanel.addEventListener('sb-menu-saved',event=>{
+   wpMenus=event.detail;
+   menuForm.querySelector('[data-default-menu]').hidden=!!wpMenus.primary;
    menuPreview();
-  }
-  render();
-  if(!frame)return;
-  let request;
-  function message(text){
-   notice.hidden=!text;
-   notice.textContent=text;
-  }
-  async function refresh(){
-   request?.abort();
-   request=new AbortController();
-   try{
-    const nonce=menuForm.elements.namedItem('_wpnonce').value;
-    const params=new URLSearchParams({action:'sb_menu_overview',nonce});
-    const response=await fetch(ajaxurl+'?'+params,{signal:request.signal,cache:'no-store'});
-    const result=await response.json();
-    if(!result.success)throw Error();
-    wpMenus=result.data;
-    render();
-   }catch(error){
-    if(error.name!=='AbortError')message(isEnglish?'Reload the Studio to update the preview.':'Bitte lade das Studio neu, um die Vorschau zu aktualisieren.');
-   }
-  }
-  copy?.addEventListener('submit',event=>{
-   const editorDirty=frame.contentDocument&&frame.contentWindow?.wpNavMenu?.menusChanged;
-   if(saved.get(menuForm)===snapshot(menuForm)&&!editorDirty)return;
-   event.preventDefault();
-   message(isEnglish?'Save your menu changes before copying.':'Speichere zuerst die offenen Menüänderungen.');
   });
-  menuPanel.addEventListener('click',event=>{
-   const button=event.target.closest('[data-edit-menu]');
-   if(!button)return;
-   message(isEnglish?'Loading menu editor…':'Menüeditor wird geladen …');
-   frame.hidden=false;
-   frame.src=urlFor(button.dataset.editMenu);
-   frame.scrollIntoView({block:'nearest'});
+  menuPanel.addEventListener('sb-menu-preflight',event=>{
+   if(saved.get(menuForm)!==snapshot(menuForm))event.preventDefault();
   });
-  frame.addEventListener('load',()=>{
-   if(!frame.hasAttribute('src'))return;
-   const doc=frame.contentDocument;
-   if(!doc?.body.classList.contains('nav-menus-php')){
-    message(isEnglish?'If the editor cannot load, open it in WordPress.':'Falls der Editor nicht lädt, öffne ihn direkt in WordPress.');
-    return;
-   }
-   // Only hide duplicate admin chrome. Keep Screen Options, Help and all menu controls.
-   const style=doc.createElement('style');
-   style.textContent='#adminmenumain,#wpadminbar,#wpfooter{display:none!important}html.wp-toolbar{padding-top:0!important}#wpcontent,#wpfooter{margin:0!important}#wpbody{padding-top:0!important}#wpbody-content{padding-bottom:20px!important}';
-   doc.head.append(style);
-   message('');
-   refresh();
-  });
-  if(window.BroadcastChannel){
-   const channel=new BroadcastChannel('smartbeaver:'+new URL(frame.dataset.url).pathname);
-   channel.onmessage=()=>{if(!frame.hasAttribute('src'))refresh()};
-  }
-  document.addEventListener('visibilitychange',()=>{
-   if(!document.hidden&&!menuPanel.closest('[data-tab]').hidden)refresh();
-  });
+  menuPreview();
  }
  if(studio){
   // Read the native WordPress button outside our scoped styles.
@@ -110,11 +35,44 @@ jQuery(function($){
    studio.style.setProperty('--wash','rgb('+rgb.map(c=>Math.round(235+c*.08)).join(',')+')');
   }
  }
+ // Offer recognizable layout icons first. The native select retains every custom choice.
+ for(const row of document.querySelectorAll('#hs-blur-form .sb-switch')){
+  const select=row.querySelector('select'),choices=row.querySelector('.sb-icon-choices');
+  for(const option of select.options){
+   if(!option.value.startsWith('layout-'))continue;
+   const shape=studio.querySelector('template[data-switch-icon="'+option.value+'"]');
+   if(!shape)continue;
+   const button=document.createElement('button');
+   button.type='button';button.title=option.textContent;
+   button.setAttribute('aria-label',option.textContent);
+   button.dataset.symbol=option.value;
+   button.append(shape.content.cloneNode(true));
+   button.onclick=()=>{$(select).val(option.value).trigger('change')};
+   choices.append(button);
+  }
+ }
+ const iconDefaults={clean:'layout-grid',table:'layout-free',offset:'layout-offset',line:'layout-line',exhibition:'layout-exhibition',pairs:'layout-pairs'};
+ let beforeIcons;
+ $('[data-layout-icons]').on('click',function(){
+  beforeIcons??=new Map();
+  for(const row of studio.querySelectorAll('[data-switch-target]')){
+   const select=row.querySelector('select');
+   if(!beforeIcons.has(select))beforeIcons.set(select,select.value);
+   select.value=iconDefaults[row.dataset.switchTarget];
+  }
+  $('[data-undo-icons]').prop('hidden',false);
+  updateSwitch();
+ });
+ $('[data-undo-icons]').on('click',function(){
+  for(const [select,value] of beforeIcons)select.value=value;
+  beforeIcons=null;this.hidden=true;updateSwitch();
+ });
  function updateSwitch(){
   const layout=$('[name=grid_home_style] option:selected').text();
   if(layout)$('[data-start-layout]').text(layout);
+  const site=$('.sb-language select[name=site]'),language=site.val()==='auto'?site.attr('data-auto-language'):site.val();
   $('.sb-switch').each(function(){
-   const row=$(this),language=$('.sb-language select[name=site]').val();
+   const row=$(this);
    const icon=row.find('select option:selected');
    const id=icon.val(), size=row.find('.sb-size input'), custom=row.find('.sb-char input');
    custom.parent().prop('hidden',id!=='custom');
@@ -127,22 +85,34 @@ jQuery(function($){
     else mark.text(id==='custom'?custom.val():icon.text());
    }
    const label=row.find('input[name$="_'+language+']"]').val();
+   const face=this.closest('details')?.querySelector('[data-face-icon]');
+   if(face)face.replaceChildren(...Array.from(out[0].childNodes,n=>n.cloneNode(true)));
+   for(const button of this.querySelectorAll('[data-symbol]'))button.setAttribute('aria-pressed',String(button.dataset.symbol===id));
    out.append(document.createTextNode(label||''));
   });
  }
  $('.sb-switch input,.sb-switch select,.sb-language select,[name=grid_home_style],[name=grid_home_phone],[name=grid_home_tablet]').on('change input',updateSwitch);
  updateSwitch();
  const cover=$('#hs-cover-preview'),coverImage=cover.find('img');
- $('#hs-color').on('input change',function(){cover.css('background',this.value)});
- $('#hs-white').on('click',()=>$('#hs-color').val('#ffffff').trigger('input'));
+ function coverState(){
+  const hasImage=Number($('#hs-background-id').val())>0;
+  $('#hs-cover-clear,[data-cover-options]').prop('hidden',!hasImage);
+  $('#hs-cover-pick').text(hasImage?(isEnglish?'Replace image':'Bild wechseln'):(isEnglish?'Choose image':'Bild auswählen'));
+  const color=$('#hs-color').val();
+  cover.css('background',color);
+  $('[data-swatch]').each(function(){this.setAttribute('aria-pressed',String(this.dataset.swatch===color))});
+ }
+ $('#hs-color').on('input change',coverState);
+ $('[data-swatch]').on('click',function(){$('#hs-color').val(this.dataset.swatch).trigger('input')});
+ coverState();
  $('#hs-cover-alpha').on('input change',function(){coverImage.css('opacity',this.value/100)});
  $('#hs-cover-blur').on('input change',function(){coverImage.css('filter','blur('+this.value+'px)')});
- $('#hs-cover-clear').on('click',()=>{$('#hs-background-id').val('0');coverImage.hide().removeAttr('src')});
+ $('#hs-cover-clear').on('click',()=>{$('#hs-background-id').val('0');coverImage.hide().removeAttr('src');coverState()});
  $('#hs-cover-pick').on('click',()=>{
   const frame=wp.media({title:(isEnglish?'Choose background image':'Hintergrundbild wählen'),multiple:false,library:{type:'image'}});
   frame.on('select',()=>{
    const picture=frame.state().get('selection').first().toJSON();
-   $('#hs-background-id').val(picture.id);coverImage.attr('src',picture.sizes?.large?.url||picture.url).show();
+   $('#hs-background-id').val(picture.id);coverImage.attr('src',picture.sizes?.large?.url||picture.url).show();coverState();
   });
   frame.open();
  });
@@ -364,16 +334,21 @@ jQuery(function($){
  function tab(){
   const hash=canonicalTab(location.hash).slice(1);
   const showCaptions=hash==='hs-captions'||hash==='captions';
-  const target=showCaptions?'photos':hash;
+  const target=showCaptions||hash==='pairs'?'photos':hash;
   if(showCaptions&&captions)captions.open=true;
   const hasLink=links.toArray().some(link=>link.hash==='#'+target);
   const key=hasLink?target:$('#ps-studio').attr('data-start');
-  const section=key;
+  const section=hash==='pairs'&&hasLink?'pairs':key;
   sections.each(function(){
    const hidden=this.dataset.tab!==section;
    if(this.hidden!==hidden)this.hidden=hidden;
   });
   if(lastTab&&lastTab!==section)fadePanel(sections.toArray().find(el=>!el.hidden));
+  if(section==='project'&&lastTab!==section)requestAnimationFrame(()=>{
+   const card=document.querySelector('.sb-project-gift');
+   if(card&&card.querySelector('.sb-support-donate').getBoundingClientRect().bottom>innerHeight-12)
+    card.scrollIntoView({block:'center',behavior:'instant'});
+  });
   lastTab=section;
   support.attr('aria-current',key==='project'?'page':null);
   for(const a of shortcuts){
@@ -399,10 +374,61 @@ jQuery(function($){
  const seriesTitle=form=>fieldValue(form,'action')==='ps_manage'&&fieldValue(form,'op')==='series';
  const siteIdentity=form=>fieldValue(form,'action')==='ps_wordpress'&&fieldValue(form,'section')==='identity';
  const formsToSave=Array.from(root.querySelectorAll('.hs-section form')).filter(f=>f.id!=='hs-bind'&&!f.querySelector('button[name="preset"]')&&
-  (seriesTitle(f)||siteIdentity(f)||/^ps_(blur|grid|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings|mobile)$/.test(fieldValue(f,'action'))));
- const status=$('<span role="status" class="sb-save-status"></span>').insertAfter(root.querySelector('.sb-nav'));
- const hint=isEnglish?'SmartBeaver saves design settings, gallery changes and series titles when you switch tabs. Crops save as you move between photos or select Done.':'SmartBeaver speichert Gestaltung, Galerien und Serientitel beim Reiterwechsel. Bildausschnitte speichert es beim Fotowechsel oder über „Fertig“.';
- status.text(hint);
+  (seriesTitle(f)||siteIdentity(f)||/^ps_(blur|grid|pairs|navigation|social_profiles|captions|heights|core|binding|type|save|setup|webp_settings|mobile)$/.test(fieldValue(f,'action'))));
+ // Announce action results separately so screen readers don't repeat the tab instructions.
+ const saveLine=$('<div class="sb-save-line"></div>').insertAfter(root.querySelector('.sb-nav'));
+ const status=$('<span role="status" aria-atomic="true" class="sb-save-status"></span>').appendTo(saveLine);
+ const hint=$('<span class="sb-save-hint"></span>').appendTo(saveLine);
+ const tabHints={
+  pairs:['Beim Reiterwechsel speichert SmartBeaver deine Bildpaare. Nur vollständige Paare werden angezeigt.','Picture pairs save when you switch tabs. Only complete pairs appear on the site.'],
+  photos:['Änderungen bleiben beim Galeriewechsel erhalten. Beim Reiterwechsel speichert SmartBeaver automatisch.','Changes stay with you as you browse galleries. Switching Studio tabs saves them automatically.'],
+  series:['Geänderte Serientitel werden beim Reiterwechsel gespeichert.','Changes to existing series titles save when you switch tabs.'],
+  wordpress:['Beim Reiterwechsel wird nur die Website-Identität gespeichert.','Only site identity settings save when you switch tabs.'],
+  images:['Bildgrößen und Auslieferung werden beim Reiterwechsel gespeichert.','Image sizes and delivery settings save when you switch tabs.'],
+  setup:['Seitenzuordnung und Logo werden beim Reiterwechsel gespeichert.','Page assignments and logo settings save when you switch tabs.'],
+  fonts:['Die Schriftauswahl wird beim Reiterwechsel gespeichert.','Font choices save when you switch tabs.'],
+  grid:['Layoutänderungen werden beim Reiterwechsel gespeichert.','Layout changes save when you switch tabs.'],
+  background:['Die Gestaltung wird beim Reiterwechsel gespeichert.','Design settings save when you switch tabs.'],
+  social:['Profiländerungen werden beim Reiterwechsel gespeichert.','Profile changes save when you switch tabs.'],
+  mobile:['Mobile Einstellungen werden beim Reiterwechsel gespeichert.','Mobile settings save when you switch tabs.']
+ };
+ function updateHint(){
+  const active=formsToSave.some(f=>f.closest('.hs-section')?.dataset.tab===lastTab);
+  let text=active?tabHints[lastTab]?.[Number(isEnglish)]||'':'';
+  if(active&&lastTab==='navigation'){
+   const label=menuPanel?.querySelector('#sb-tree [data-save]')?.textContent.trim();
+   const action=label?(isEnglish?'Select “'+label+'” to apply menu changes. ':'Mit „'+label+'“ übernimmst du Menüänderungen. '):'';
+   text=action+tabHints.background[Number(isEnglish)];
+  }
+  hint.text(text);
+ }
+ menuPanel?.addEventListener('sb-menu-saved',()=>queueMicrotask(updateHint));
+ function reportSave(state='',message=''){
+  status.attr('data-state',state).text(message);
+ }
+ function reportSaved(source){
+  // A menu draft may still be open after the separate appearance form was saved.
+  const messages={
+   '#navigation':['Navigationseinstellungen gespeichert.','Navigation settings saved.'],
+   '#wordpress':['Website-Identität gespeichert.','Site identity saved.'],
+   '#series':['Serientitel gespeichert.','Series titles saved.'],
+   '#optimize':['WebP-Qualität gespeichert.','WebP quality saved.'],
+   language:['Sprache gespeichert.','Language saved.']
+  };
+  const title=links.toArray().find(link=>link.hash===source)?.textContent.trim();
+  const text=title?(isEnglish?'Saved changes in “'+title+'”.':'Änderungen unter „'+title+'“ gespeichert.'):(isEnglish?'Saved.':'Gespeichert.');
+  reportSave('saved',messages[source]?.[Number(isEnglish)]||text);
+ }
+ updateHint();
+ // Some saves require a reload. Show that result once, on the destination tab.
+ if(history.state?.sbStudioSaved){
+  const {sbStudioSaved,...rest}=history.state;
+  history.replaceState(rest,'');
+  reportSaved(sbStudioSaved);
+ }
+ $(root).on('input change sb-selection',()=>{
+  if(status.attr('data-state')==='saved')reportSave();
+ });
  // Manual save, tab change, live preview and crop preview all read the same ordered IDs.
  const photosForm=root.querySelector('.hs-set')?.closest('form');
  photosForm?.addEventListener('formdata',({formData})=>{
@@ -420,6 +446,8 @@ jQuery(function($){
  const saved=new Map();
  function capture(){for(const f of formsToSave)saved.set(f,snapshot(f))}
  capture();
+ // The gallery browser groups existing controls without changing the saved values.
+ photosForm?.addEventListener('sb-gallery-ready',()=>saved.set(photosForm,snapshot(photosForm)),{once:true});
  // The crop dialog commits only one homepage addition. Keep unrelated edits dirty.
  photosForm?.addEventListener('sb-home-added',()=>{
   if(!saved.has(photosForm))return;
@@ -435,17 +463,31 @@ jQuery(function($){
  root.addEventListener('sb-after-import',()=>{
   for(const f of formsToSave)if(snapshot(f)!==beforeImport.get(f))saved.set(f,snapshot(f));
  });
- let current=links.filter('.nav-tab-active')[0]?.hash,busy=false;
+ let current='#'+lastTab,busy=false;
  async function switchTab(next){
   next=canonicalTab(next);
   if(busy||next===current)return;
+  if(current==='#import'){
+   const importer=root.querySelector('#sb-image-import');
+   if(importer&&!importer.dispatchEvent(new Event('sb-leave-import',{cancelable:true})))return;
+   // Gallery forms and series lists must pick up the freshly saved revision.
+   if(importer?.dataset.reload){
+    const url=new URL(location.href);
+    url.hash=next;
+    for(const key of [...url.searchParams.keys()])if(/saved$|^configured$/.test(key))url.searchParams.delete(key);
+    history.replaceState(null,'',url);
+    location.reload();
+    return;
+   }
+  }
+  if(current==='#navigation'&&menuPanel&&!menuPanel.dispatchEvent(new Event('sb-leave-tree',{cancelable:true})))return;
   const section=sections.toArray().find(el=>!el.hidden);
   const changes=formsToSave.filter(f=>(section?.contains(f)||(current==='#images'&&f.id==='sb-grid'))&&saved.get(f)!==snapshot(f));
   if(changes.some(f=>!f.reportValidity()||!f.dispatchEvent(new Event('sb-before-save',{cancelable:true}))))return;
   if(changes.length){
    let refresh=false;
    busy=true;
-   status.text(isEnglish?'Saving…':'Wird gespeichert …');
+   reportSave('saving',isEnglish?'Saving…':'Wird gespeichert …');
    root.inert=true;
    try{
     for(const f of changes){
@@ -455,6 +497,10 @@ jQuery(function($){
       const result=await response.json();
       if(!result.success||result.data?.saved!==true)throw Error();
       if(f.id==='hs-navigation'&&result.data.refresh)refresh=true;
+      if(f.id==='sb-pairs'&&result.data.revision){
+       f.elements.namedItem('revision').value=result.data.revision;
+       data.set('revision',result.data.revision);
+      }
       if(seriesTitle(f)&&result.data.revision){
        f.elements.namedItem('revision').value=result.data.revision;
        data.set('revision',result.data.revision);
@@ -475,9 +521,9 @@ jQuery(function($){
      saved.set(f,JSON.stringify([...data]));
      root.dispatchEvent(new Event('sb-settings-saved'));
     }
-    status.text(isEnglish?'Saved. '+hint:'Gespeichert. '+hint);
+    reportSaved(current);
    }catch(error){
-    status.text((isEnglish?'Save failed. ':'Speichern fehlgeschlagen. ')+error.message);
+    reportSave('error',(isEnglish?'Save failed. ':'Speichern fehlgeschlagen. ')+(error.message||(isEnglish?'Please try again.':'Bitte erneut versuchen.')));
     status[0].scrollIntoView({block:'nearest'});
     return;
    }finally{root.inert=false;busy=false}
@@ -485,12 +531,14 @@ jQuery(function($){
     const dest=new URL(location.href);
     dest.hash=next;
     for(const key of [...dest.searchParams.keys()])if(/saved$|^configured$/.test(key))dest.searchParams.delete(key);
-    history.replaceState(null,'',dest);location.reload();return;
+    history.replaceState({sbStudioSaved:current},'',dest);location.reload();return;
    }
-  }
+  }else if(status.attr('data-state')!=='notice')reportSave();
   current=next;
   if(location.hash!==next)location.hash=next;
   tab();
+  updateHint();
+  if(next==='#pairs'||(next==='#photos'&&document.activeElement?.closest('[data-tab="pairs"]')))root.scrollIntoView({block:'start'});
  }
  root.addEventListener('sb-delivery',async event=>{
   await switchTab('#images');
@@ -503,7 +551,7 @@ jQuery(function($){
   const first=document.getElementById(button.getAttribute('aria-controls')).querySelector('a');
   switchTab(remembered.get(button.dataset.area)||first.hash);
  });
- links.add(support).on('click',function(e){
+ links.add(support).add(root.querySelectorAll('a[href="#pairs"],.hs-section[data-tab="pairs"] a[href="#photos"]')).on('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();switchTab(this.hash);
  });
@@ -555,13 +603,13 @@ jQuery(function($){
   languageForm.addEventListener('change',async event=>{
    const field=event.target;
    if(!original.has(field)||field.value===original.get(field))return;
-   if(busy){field.value=original.get(field);return}
+   if(busy){field.value=original.get(field);updateSwitch();return}
    const data=new FormData(languageForm);
    data.set('language_field',field.name);
    data.delete(field.name==='admin'?'site':'admin');
    busy=true;
    for(const select of fields)select.disabled=true;
-   status.text(isEnglish?'Saving…':'Wird gespeichert …');
+   reportSave('saving',isEnglish?'Saving language…':'Sprache wird gespeichert …');
    try{
     const response=await fetch(languageForm.getAttribute('action'),{method:'POST',body:data,credentials:'same-origin',headers:{'X-SmartBeaver-Save':'1'}});
     if(!response.ok||response.redirected)throw Error();
@@ -571,21 +619,21 @@ jQuery(function($){
     if(field.name==='admin'&&field.value!==root.lang){
      const pending=formsToSave.some(f=>saved.get(f)!==snapshot(f))||[...manual].some(f=>f.isConnected);
      if(pending){
-      status.text(isEnglish?'Language saved. Save your edits and reload to see the new studio language.':'Sprache gespeichert. Speichere deine offenen Änderungen und lade das Studio neu.');
+      reportSave('notice',isEnglish?'Language saved. Save your edits and reload to see the new studio language.':'Sprache gespeichert. Speichere deine offenen Änderungen und lade das Studio neu.');
       return;
      }
      const url=new URL(location.href);
      for(const key of [...url.searchParams.keys()])if(/saved$|^configured$/.test(key))url.searchParams.delete(key);
      url.hash=current;
-     history.replaceState(null,'',url);
+     history.replaceState({sbStudioSaved:'language'},'',url);
      location.reload();
      return;
     }
-    status.text((isEnglish?'Language saved. ':'Sprache gespeichert. ')+hint);
+    reportSaved('language');
    }catch{
     field.value=original.get(field);
     updateSwitch();
-    status.text(isEnglish?'Could not save the language. Please try again.':'Sprache konnte nicht gespeichert werden. Bitte erneut versuchen.');
+    reportSave('error',isEnglish?'Could not save the language. Please try again.':'Sprache konnte nicht gespeichert werden. Bitte erneut versuchen.');
    }finally{
     busy=false;
     for(const select of fields)select.disabled=false;
@@ -609,6 +657,15 @@ jQuery(function($){
  }
  function surface(){
   const custom=menuField('style').value==='custom',sample=menuForm.querySelector('.hs-menu-preview');
+  const preview=menuForm.querySelector('.sb-sub-preview'),slider=menuForm.querySelector('#sb-menu-sub-radius');
+  const radius=menuField('sub_radius').value,joined=menuField('joined').value==='1';
+  slider.value=radius==='auto'?(custom?menuField('radius').value:10):radius;
+  slider.nextElementSibling.textContent=slider.value+' px';
+  menuForm.querySelector('[data-sub-reset]').disabled=radius==='auto';
+  menuForm.querySelector('#sb-menu-joined').checked=joined;
+  preview.classList.toggle('is-joined',joined);
+  preview.classList.toggle('is-custom',custom);
+  preview.style.setProperty('--sb-sub-radius',slider.value+'px');
   positionSample();
   menuForm.querySelector('[data-nav-auto]').hidden=custom;
   menuForm.querySelector('[data-nav-custom]').hidden=!custom;
@@ -618,6 +675,7 @@ jQuery(function($){
    const val=el.value+(unit||'');
    if(unit)el.previousElementSibling.textContent=val;
    sample.style.setProperty('--sb-'+name,val);
+   preview.style.setProperty('--sb-'+name,val);
   }
   for(const button of menuForm.querySelectorAll('[data-look]')){
    const key=button.dataset.look;
@@ -632,6 +690,14 @@ jQuery(function($){
   menuField('style').value=preset?'custom':'auto';
   if(preset)lookFields.forEach((name,i)=>menuField(name).value=preset[i]);
   menuPreview();
+ }).on('input change','#sb-menu-sub-radius',function(){
+  menuField('sub_radius').value=this.value;
+  surface();
+ }).on('click','[data-sub-reset]',function(){
+  $(menuField('sub_radius')).val('auto').trigger('change');
+ }).on('change','#sb-menu-joined',function(){
+  menuField('joined').value=this.checked?'1':'0';
+  surface();
  }).on('input change','[name^=menu_]',function(){
   if(this.name==='menu_limit'||this.name==='menu_align')positionSample();
   else if(this.name==='menu_wrap')menuPreview();
@@ -696,7 +762,7 @@ jQuery(function($){
    rows.replaceChildren();changes.clear();review.hidden=true;menuPreview();
   };
   menuForm.addEventListener('sb-before-save',event=>{
-   if(!review.hidden){event.preventDefault();review.focus();review.scrollIntoView({block:'center'})}
+   if(!review.hidden){event.preventDefault();review.closest('details').open=true;review.focus();review.scrollIntoView({block:'center'})}
   });
  }
  groups.on('keydown','.sb-menu-name',function(e){
@@ -755,7 +821,34 @@ jQuery(function($){
   (this.disabled?row.find('button:enabled')[0]:this)?.focus();
  });
  setupMenus();
+ if(menuForm){
+  const policy=menuForm.elements.menu_drafts;
+  function checkDrafts(event){
+   if(!policy.checked)return;
+   const defaults=menuForm.querySelector('[data-default-menu]');
+   const changed=!defaults.hidden&&[...defaults.querySelectorAll('input[type=checkbox]')].some(el=>el.defaultChecked!==el.checked);
+   if(policy.defaultChecked&&!changed)return;
+   if(event.type==='sb-before-save'||!confirm(isEnglish?'This may move published and scheduled content outside the menu to draft. Save these settings?':'Seiten und Beiträge außerhalb des Menüs können auf Entwurf wechseln. Einstellungen speichern?')){
+    event.preventDefault();
+    menuForm.querySelector('[data-policy]').open=true;policy.focus();
+   }
+  }
+  menuForm.addEventListener('sb-before-save',checkDrafts);
+  menuForm.addEventListener('submit',checkDrafts);
+ }
  const form=$('#hs-blur-form'),demo=$('#hs-blur-demo')[0];
+ const fog=['blur','spread','opacity'].map(name=>form[0].elements[name]);
+ function syncFog(){
+  for(const btn of form[0].querySelectorAll('[data-contrast]')){
+   const [blur,space,opacity]=btn.dataset.contrast.split(',');
+   const active=fog[0].value===blur&&fog[2].value===opacity&&(fog[1].value===space||(!Number(blur)&&!Number(opacity)));
+   btn.setAttribute('aria-pressed',String(active));
+  }
+ }
+ form.on('click','[data-contrast]',function(){
+  this.dataset.contrast.split(',').forEach((value,i)=>$(fog[i]).val(value).trigger('input'));
+ });
+ $(fog).on('input change',syncFog);syncFog();
  form.find('.sb-fade').each(function(){
   const range=this.querySelector('input'),choices=this.querySelectorAll('[data-fade]');
   const play=this.querySelector('.sb-fade-demo'),photo=play.querySelector('img');
@@ -763,6 +856,7 @@ jQuery(function($){
   const sync=()=>{
    motion?.cancel();
    for(const button of choices)button.setAttribute('aria-pressed',String(button.dataset.fade===range.value));
+   this.querySelector('[data-time]').textContent=Number(range.value)?(Number(range.value)/1000).toLocaleString(isEnglish?'en':'de')+' s':(isEnglish?'Off':'Aus');
    play.disabled=reduced.matches||!Number(range.value)||!photo.animate;
   };
   for(const button of choices)button.onclick=()=>{
@@ -799,12 +893,13 @@ jQuery(function($){
  function addGalleryPhotos(section,files){
   if(!files.length)return;
   const list=section.querySelector('.hs-sort');
+  section.dispatchEvent(new CustomEvent('sb-before-photos',{bubbles:true}));
   const existing=new Map(Array.from(list.querySelectorAll('input[type=checkbox]'),field=>[field.value,field]));
   const batch=document.createDocumentFragment();
   for(const file of files){
    const id=String(file.id);
    if(existing.has(id)){existing.get(id).checked=true;continue}
-   const label=$('<label>').css('cursor','move');
+   const label=$('<label>').css('cursor','move').attr('data-photo-name',[file.title,file.filename].filter(Boolean).join(' '));
    const variants=file.variants||(file.sizes&&Object.keys(file.sizes));
    if(variants)label.attr('data-variants',variants.join(','));
    const field=$('<input>',{type:'checkbox',checked:true,value:id}).appendTo(label);
@@ -815,6 +910,7 @@ jQuery(function($){
   section.querySelector('input[name^="reset["]').checked=false;
   list.append(batch);
   $(root).trigger('sb-selection');
+  section.dispatchEvent(new CustomEvent('sb-photos-added',{bubbles:true}));
  }
  let photoPicker,photoSection;
  $('.hs-set .hs-add').on('click',function(){

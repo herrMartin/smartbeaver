@@ -71,39 +71,6 @@ function sb_default_menu_entries(){
     return $rows;
 }
 
-add_action('admin_post_ps_copy_navigation',static function(){
-    sb_require(current_user_can('manage_options')&&current_user_can('edit_theme_options'));
-    check_admin_referer('ps_copy_navigation');
-    $rows=sb_default_menu_entries();
-    sb_require(!sb_primary_menu_id()&&$rows&&sb_post_text('revision')===hash('sha256',serialize($rows)),
-        'Die Navigation hat sich geändert. Bitte neu laden.','The navigation changed. Please reload.');
-    $base=sb_i('SmartBeaver Hauptmenü','SmartBeaver Main Menu');
-    $name=$base;
-    for($i=2;wp_get_nav_menu_object($name);$i++)$name=$base.' '.$i;
-    $menu=wp_create_nav_menu($name);
-    sb_require(!is_wp_error($menu)&&$menu);
-    $parent=0;
-    foreach($rows as $index=>$args){
-        if(!empty($args['menu-item-parent-id']))$args['menu-item-parent-id']=$parent;
-        $item=wp_update_nav_menu_item($menu,0,wp_slash($args+['menu-item-status'=>'publish','menu-item-position'=>$index+1]));
-        if(is_wp_error($item)||!$item){
-            wp_delete_nav_menu($menu);
-            sb_require(false,'Übernahme fehlgeschlagen. Das bisherige Menü bleibt aktiv.','Copy failed. The previous menu is still active.');
-        }
-        if($args['menu-item-type']==='custom')$parent=$item;
-    }
-    $locations=get_nav_menu_locations();
-    if(empty($locations[SB_MENU_MAIN])){
-        $locations[SB_MENU_MAIN]=$menu;
-        set_theme_mod('nav_menu_locations',$locations);
-    }
-    if(sb_primary_menu_id()!==(int)$menu){
-        wp_delete_nav_menu($menu);
-        sb_require(false,'Das Menü konnte nicht zugewiesen werden.','The menu could not be assigned.');
-    }
-    sb_go('navigation');
-});
-
 function sb_menu_overview(){
     $main=sb_primary_menu_id();
     $extra=sb_additional_menu_id();
@@ -127,46 +94,43 @@ function sb_menu_overview(){
     return ['primary'=>$main,'extra'=>$extra,'items'=>$items,'names'=>$names];
 }
 
-add_action('wp_ajax_sb_menu_overview',static function(){
-    if(!current_user_can('manage_options'))wp_send_json_error(null,403);
-    check_ajax_referer('ps_navigation','nonce');
-    wp_send_json_success(sb_menu_overview());
-});
-
 function sb_additional_menu_editor(){
     $state=sb_menu_overview();
-    $url=admin_url('nav-menus.php');
-    $selected=$state['primary']?:$state['extra'];
+    $allowed=current_user_can('edit_theme_options');
+    $classic=admin_url('nav-menus.php');
+    $editor=wp_is_block_theme()||current_theme_supports('block-template-parts');
     ?>
-    <section id="sb-wordpress-menus" data-menus="<?php echo esc_attr(wp_json_encode($state,JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_TAG|JSON_HEX_APOS)); ?>">
-        <h3><?php echo esc_html(sb_i('WordPress-Menüs','WordPress menus')); ?></h3>
-        <p aria-live="polite" data-menu-status></p>
-        <?php if(current_user_can('edit_theme_options')): ?>
-        <p class="description"><?php echo esc_html(sb_i(
-            '„SmartBeaver · Hauptmenü“ ersetzt die Standardnavigation. „SmartBeaver · Zusatzmenü“ ergänzt sie. Speichere die Änderungen direkt im WordPress-Editor. Weitere Felder findest du dort unter „Ansicht anpassen“.',
-            '“SmartBeaver · Main menu” replaces the default navigation. “SmartBeaver · Additional menu” adds links. Save changes directly in the WordPress editor. Use Screen Options there to show additional fields.'
-        )); ?></p>
-        <div class="sb-menu-tools">
-            <button type="button" class="button button-primary" data-edit-menu="primary" aria-controls="sb-menu-frame"><?php echo esc_html(sb_i('Menü bearbeiten','Edit menu')); ?></button>
-            <button type="button" class="button" data-edit-menu="extra" aria-controls="sb-menu-frame" hidden><?php echo esc_html(sb_i('Zusatzmenü bearbeiten','Edit additional menu')); ?></button>
-            <button type="button" class="button" data-edit-menu="new" aria-controls="sb-menu-frame"><?php echo esc_html(sb_i('Menü erstellen','Create menu')); ?></button>
-            <button type="button" class="button" data-edit-menu="locations" aria-controls="sb-menu-frame"><?php echo esc_html(sb_i('Positionen verwalten','Manage locations')); ?></button>
-            <a data-menu-link href="<?php echo esc_url($selected?add_query_arg('menu',$selected,$url):$url); ?>" target="_blank" rel="noopener"><?php echo esc_html(sb_i('In WordPress öffnen ↗','Open in WordPress ↗')); ?></a>
+    <section id="sb-wordpress-menus" aria-label="<?php echo esc_attr(sb_i('Menüstruktur','Menu structure')); ?>"
+        data-menus="<?php echo esc_attr(wp_json_encode($state,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)); ?>">
+        <?php if($allowed): ?>
+        <div id="sb-tree" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_tree')); ?>"
+            data-classic="<?php echo esc_url($classic); ?>" data-site="<?php echo $editor?esc_url(admin_url('site-editor.php')):''; ?>"
+            data-drafts="<?php echo (int)sb_menu_drafts_enabled(); ?>">
+            <div class="sbt-top">
+                <select data-choose aria-label="<?php echo esc_attr(sb_i('Menü wählen','Select menu')); ?>"></select>
+                <button type="button" class="button" data-new><?php echo esc_html(sb_i('Neues Menü','New menu')); ?></button>
+                <div class="sbt-grow"></div>
+                <div class="sbt-history"></div>
+                <button type="button" class="button button-primary" data-save disabled><?php echo esc_html(sb_i('Menü speichern','Save menu')); ?></button>
+            </div>
+            <div data-intro></div>
+            <div class="sbt-notice" role="status" aria-live="polite"></div>
+            <div class="sbt-grid" hidden>
+                <div class="sbt-outline">
+                    <div class="sbt-line" data-tools></div>
+                    <div class="sbt-list"></div>
+                    <div data-append></div>
+                </div>
+                <div class="sbt-side"></div>
+            </div>
+            <div class="sbt-links">
+                <a target="_blank" rel="noopener" data-native href="<?php echo esc_url($classic); ?>"><?php echo esc_html(sb_i('WordPress-Menüs','WordPress menus')); ?> ↗</a>
+                <a target="_blank" rel="noopener" href="<?php echo esc_url(add_query_arg('action','locations',$classic)); ?>"><?php echo esc_html(sb_i('Menüpositionen','Menu locations')); ?> ↗</a>
+                <?php if($editor): ?><a target="_blank" rel="noopener" href="<?php echo esc_url(admin_url('site-editor.php')); ?>"><?php echo esc_html(sb_i('Website-Editor','Site Editor')); ?> ↗</a><?php endif; ?>
+            </div>
         </div>
-        <?php $entries=sb_default_menu_entries(); if($entries): ?>
-        <form method="post" id="sb-copy-navigation" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" <?php if($state['primary'])echo 'hidden'; ?>>
-            <input type="hidden" name="action" value="ps_copy_navigation">
-            <input type="hidden" name="revision" value="<?php echo esc_attr(hash('sha256',serialize($entries))); ?>">
-            <?php wp_nonce_field('ps_copy_navigation'); ?>
-            <p class="description"><?php echo esc_html(sb_i(
-                'Du kannst aus deiner gespeicherten Standardnavigation ein neues WordPress-Hauptmenü erstellen und direkt zuweisen. Wenn du die Zuweisung entfernst, erscheint wieder die Standardnavigation.',
-                'Create and assign a WordPress main menu from your saved navigation. Your previous navigation remains available as a fallback.'
-            )); ?></p>
-            <button type="submit" class="button"><?php echo esc_html(sb_i('Standardmenü als WordPress-Hauptmenü übernehmen','Use default navigation as WordPress main menu')); ?></button>
-        </form>
-        <?php endif; ?>
-        <p role="status" data-editor-message hidden></p>
-        <iframe id="sb-menu-frame" hidden title="<?php echo esc_attr(sb_i('WordPress-Menüeditor','WordPress menu editor')); ?>" data-url="<?php echo esc_url($url); ?>"></iframe>
+        <?php else: ?>
+        <p><?php echo esc_html(sb_i('Für WordPress-Menüs brauchst du das Recht, Theme-Einstellungen zu bearbeiten.','You need permission to edit theme options to manage WordPress menus.')); ?></p>
         <?php endif; ?>
     </section>
     <?php

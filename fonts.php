@@ -96,7 +96,10 @@ function site_type_css(){
             }
             if($size!==''){
                 $css.=$selectors[$selector].'{font-size:'.$size.'}';
-                if($selector==='primary-menu-items')$css.=$smallLinks.'{--sb-legal-size:max(10px,calc('.$size.' * .75))}';
+                if($selector==='primary-menu-items'){
+                    $css.='.sb-legal-links{--sb-legal-size:'.$size.'}';
+                    $css.=':is(.sb-social-footer,.sb-social-contact){--sb-legal-size:max(10px,calc('.$size.' * .75))}';
+                }
             }
         }
         $weight=$sync?($rules[$id][4]??''):($local['weights'][$id]??'');

@@ -1,5 +1,73 @@
 # SmartBeaver · Portable
 
+## 2.1.10
+
+- Choose one or two full-screen layouts for the homepage and swap their order. Choose **No second layout** to hide the switch.
+- Upload custom icons for menu items or import ICO files as PNG through the Media Library.
+
+See [PERFORMANCE.md](PERFORMANCE.md) for benchmarks and optimization settings.
+
+## 2.1.9
+
+- Choose **No second layout** to show a series in a single full-screen layout.
+
+## 2.1.8
+
+- Use an icon or image on its own for a menu item and adjust its size.
+- Choose and swap any two of the six full-screen layouts for each series. Picture pairs groups adjacent photos and keeps an unpaired final photo visible.
+
+## 2.1.7
+
+- Select files, a folder or items already in the Media Library. Review the selection and distribute photos across galleries, including new draft series.
+- Add built-in icons or Media Library images to menu items. Transparent menus adapt text contrast per item.
+- Photos animate in both directions between the Light Table and Clean Up.
+
+## 2.1.6
+
+- Search galleries and photos, browse 48 photos at a time or show all, and reorder, copy or move several photos together. Undo the last action or open a gallery directly from its link.
+- The Light Table starts its transition from the photos’ positions in Clean Up.
+
+## 2.1.5
+
+- Preview Picture pairs, adjust its sizing and switch to Clean Up.
+- Use dashboard shortcuts and the series overview to reach common tasks. Gallery Check identifies automatic alt text and incomplete pairs.
+- Adjust menu colors, readability, icons and transitions. Legal links can match the menu style. The beaver with a screwdriver opens settings.
+
+## 2.1.4
+
+- Picture pairs uses the same header as the other layouts. Joined menus retain their selected opacity when opened.
+
+## 2.1.3
+
+- Keep the frosted background behind the legal and privacy links within the footer links’ bounds.
+
+## 2.1.2
+
+- Place the legal and privacy links below the Picture pairs controls. Keep the menu accessible on narrow screens with the WordPress toolbar enabled.
+
+## 2.1.1
+
+- Add missing full-screen demo links from the homepage item in the menu editor.
+
+## 2.1.0
+
+- Choose, name and reorder picture pairs. Add any of the six layouts to a page or post with the **SmartBeaver · Fullscreen layout** block.
+- Round submenu corners or join submenus to the main menu. Let the public interface follow the WordPress site language.
+- Open project support from Studio.
+
+## 2.0.59
+
+- Finish the transition into Clean Up masonry when a scrollbar appears.
+
+## 2.0.58
+
+- Animate photos from Clean Up into the Light Table, respecting the browser’s reduced-motion preference.
+
+## 2.0.57
+
+- Edit classic WordPress menus and block navigation as a tree with nested groups, previews and undo. Studio asks you to reload if another editor changes the menu.
+- See the ten latest stable GitHub releases in **System → Updates**. Install an earlier version after confirming a current backup. SmartBeaver verifies the signed manifest and ZIP checksum.
+
 ## 2.0.56
 
 - Farbige Logos behalten in allen Startseiten-Layouts ihre Originalfarben. Wenn die Logo-Invertierung aktiviert ist, wechseln ausschließlich rein schwarze oder rein weiße Logos auf transparentem Grund passend zum Hintergrund.

@@ -165,10 +165,17 @@ function sb_wizard_links($links){
 function sb_wizard_design_fields(){
     $style=sb_buttons()['start'];
     $grid=get_option('ps_grid',[])+sb_grid_defaults();
-    sb_wizard_select('start_view',sb_i('Ansicht beim Öffnen','View when the homepage opens'),$style,[
-        'clean'=>sb_i('Clean up · geordnetes Raster','Clean up · ordered grid'),
-        'shuffle'=>sb_i('Gewähltes Galerielayout','Selected gallery layout'),
-    ],sb_i('Bestimmt, ob Besucher am Desktop zuerst das aufgeräumte Raster oder dein freies Layout sehen.','Choose whether desktop visitors first see the tidy grid or your gallery layout.'));
+    if(isset($grid['grid_home_primary'])){
+        [$first,$second]=sb_home_views($grid);
+        $names=sb_home_layout_names(sb_languages()['admin']);
+        sb_wizard_links([[sb_i('Startseite · Vollbild','Homepage · Fullscreen'),$names[$first].($second==='none'?sb_i(' · Ohne Umschalter',' · No switch'):' ⇄ '.$names[$second]),'grid']]);
+        echo '<input type="hidden" name="start_view" value="'.esc_attr($style).'">';
+    }else{
+        sb_wizard_select('start_view',sb_i('Ansicht beim Öffnen','View when the homepage opens'),$style,[
+            'clean'=>sb_i('Clean up · geordnetes Raster','Clean up · ordered grid'),
+            'shuffle'=>sb_i('Gewähltes Galerielayout','Selected gallery layout'),
+        ],sb_i('Unter „Vollbild“ kannst du beide Layouts frei wählen und den Schalter ausblenden.','Use Fullscreen to choose both layouts or hide the switch.'));
+    }
     sb_wizard_select('phone_layout',sb_i('Galerie auf dem Handy','Gallery on phones'),$grid['grid_home_phone'],[
         'auto'=>sb_i('Automatisch','Automatic'),
         'table'=>sb_i('Leuchttisch · frei','Light table · Free'),

@@ -8,7 +8,7 @@ function sb_mcp_fields_map(){
         'tagline'=>['blogdescription',null,['type'=>'string','maxLength'=>240]],
         'comments_closed'=>['ps_discussion_closed',null,['type'=>'boolean']],
         'start_view'=>['ps_buttons','start',['type'=>'string','enum'=>['clean','shuffle']]],
-        'desktop_layout'=>['ps_grid','grid_home_style',['type'=>'string','enum'=>['table','offset','line','exhibition']]],
+        'desktop_layout'=>['ps_grid','grid_home_style',['type'=>'string','enum'=>['table','offset','line','exhibition','pairs']]],
         'phone_layout'=>['ps_grid','grid_home_phone',['type'=>'string','enum'=>['auto','table','offset']]],
         'tablet_layout'=>['ps_grid','grid_home_tablet',['type'=>'string','enum'=>['auto','table','offset']]],
         'menu_style'=>['ps_links','menu_style',['type'=>'string','enum'=>['auto','custom']]],
@@ -107,6 +107,20 @@ function sb_mcp_update_settings($input){
         }else{
             $updates[$option]??=get_option($option,[]);
             $updates[$option][$key]=$value;
+        }
+    }
+    // The legacy API exposes the opening view and free layout separately.
+    // Reconcile explicit changes with a custom selection without adding a switch.
+    if(isset($changes['desktop_layout'])||isset($changes['start_view'])){
+        $grid=$updates['ps_grid']??get_option('ps_grid',[]);
+        if(isset($grid['grid_home_primary'])&&
+            (($changes['desktop_layout']??$before['desktop_layout'])!==$before['desktop_layout']||($changes['start_view']??$before['start_view'])!==$before['start_view'])){
+            [$wasFirst,$second]=sb_home_views($grid);
+            $style=$grid['grid_home_style'];
+            $first=($changes['start_view']??$before['start_view'])==='clean'?'clean':$style;
+            if($second!=='none'&&$first==='clean')$second=$style;
+            elseif($first===$second)$second=$wasFirst;
+            $updates['ps_grid']=sb_home_layout_settings($grid,$first,$second);
         }
     }
     foreach($updates as $option=>$value)update_option($option,$value);

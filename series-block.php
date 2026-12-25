@@ -59,7 +59,10 @@ function sb_series_state($id){
         'align'=>get_post_meta($id,'_ps_align_menu',true)==='1',
     ];
     if($home){
+        [$primary,$secondary]=sb_home_views($defaults);
         $data['homeLayout']=[
+            'primary'=>$primary,
+            'secondary'=>$secondary,
             'desktop'=>$defaults['grid_home_style'],
             'tablet'=>$defaults['grid_home_tablet'],
             'mobile'=>$defaults['grid_home_phone'],
@@ -78,6 +81,11 @@ function sb_series_state($id){
 function sb_series_validate($value,$current){
     if(($value['revision']??null)!==$current['revision']){
         return new \WP_Error('smartbeaver_gallery_changed',sb_i('Die Galerie wurde inzwischen geändert. Lade die Seite neu, bevor du die Galerie erneut bearbeitest.','The gallery has changed. Reload the page before editing it again.'),['status'=>409]);
+    }
+    $layout=$value['homeLayout']??[];
+    if($current['kind']==='home'&&(isset($layout['primary'])||isset($layout['secondary']))
+        &&(!is_string($layout['primary']??null)||!is_string($layout['secondary']??null)||!sb_valid_series_views($layout['primary'],$layout['secondary']))){
+        return new \WP_Error('smartbeaver_invalid_layout',sb_i('Prüfe die beiden Vollbildlayouts.','Check both fullscreen layouts.'),['status'=>400]);
     }
     $ids=array_values(wp_parse_id_list($value['ids']));
     $added=array_diff($ids,$current['ids']);
@@ -145,10 +153,21 @@ function sb_series_rest_update($value,$post){
             $layout=$value['homeLayout']??$current['homeLayout'];
             if($layout!=$current['homeLayout']){
                 $grid=get_option('ps_grid',[]);
-                $grid['grid_home_style']=$layout['desktop'];
+                $changedViews=isset($layout['primary'],$layout['secondary'])&&
+                    [$layout['primary'],$layout['secondary']]!==sb_home_views($grid);
+                if($changedViews){
+                    $grid=sb_home_layout_settings($grid,$layout['primary'],$layout['secondary']);
+                }elseif($layout['desktop']!==$current['homeLayout']['desktop']){
+                    $grid['grid_home_style']=$layout['desktop'];
+                    unset($grid['grid_home_primary'],$grid['grid_home_secondary']);
+                }
                 $grid['grid_home_tablet']=$layout['tablet'];
                 $grid['grid_home_phone']=$layout['mobile'];
                 if(!update_option('ps_grid',$grid,false)&&get_option('ps_grid',[])!==$grid)return sb_series_save_error();
+                if($changedViews){
+                    $start=$layout['primary']==='clean'?'clean':'shuffle';
+                    if($start!==sb_buttons()['start'])update_option('ps_buttons',['start'=>$start]+get_option('ps_buttons',[]),false);
+                }
             }
         }else{
             $space=(array)get_post_meta($id,'_ps_grid_space',true);
@@ -195,7 +214,9 @@ add_action('rest_api_init',static function(){
                 'revision'=>['type'=>'string','required'=>true],
                 'placed'=>['type'=>'boolean'],
                 'homeLayout'=>['type'=>'object','properties'=>[
-                    'desktop'=>['type'=>'string','enum'=>['table','offset','line','exhibition'],'required'=>true],
+                    'primary'=>['type'=>'string','enum'=>array_keys(sb_home_layout_names('en'))],
+                    'secondary'=>['type'=>'string','enum'=>array_merge(['none'],array_keys(sb_home_layout_names('en')))],
+                    'desktop'=>['type'=>'string','enum'=>['table','offset','line','exhibition','pairs'],'required'=>true],
                     'tablet'=>['type'=>'string','enum'=>['auto','table','offset'],'required'=>true],
                     'mobile'=>['type'=>'string','enum'=>['auto','table','offset'],'required'=>true],
                 ]],
@@ -233,6 +254,6 @@ add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();
     if($screen->base!=='post'||!in_array($screen->post_type,['page','post'],true))return;
     $handle=BASE.'-series-block';
-    wp_localize_script($handle,'smartBeaverSeriesBlock',['language'=>sb_languages()['admin']]);
+    wp_localize_script($handle,'smartBeaverSeriesBlock',['language'=>sb_languages()['admin'],'pairsUrl'=>current_user_can('manage_options')?admin_url('admin.php?page=ps-studio#pairs'):'']);
     wp_enqueue_script($handle);
 });

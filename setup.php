@@ -389,14 +389,14 @@ function portfolio_content($key){
         }
         $out=gallery($key,'');
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- gallery() builds markup with escaped URLs, attributes and attachment images.
-        if(str_contains($out,'hs-shot'))echo $out;
+        if(str_contains($out,'hs-shot')||str_contains($out,'sb-pair-view'))echo $out;
         elseif(is_preview()&&current_user_can('manage_options')&&trim(get_post_field('post_content',get_the_ID()))===''){
             echo '<p class="sb-empty-preview">'.esc_html(sb_i('Deine Portfolio-Seite ist bereit.','Your portfolio page is ready.')).' <a href="'.esc_url(admin_url('admin.php?page=ps-studio#photos')).'">'.esc_html(sb_i('Erste Fotos auswählen','Choose your first photos')).'</a></p>';
         }else the_content();
         return;
     }
     if(str_starts_with($key,'series-')){
-        echo '<h1>'.esc_html(get_the_title()).'</h1>';
+        echo '<h1'.(sb_series_screens($key)?' class="sb-canvas-title"':'').'>'.esc_html(get_the_title()).'</h1>';
         the_content();
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- gallery() builds markup with escaped URLs, attributes and attachment images.
         if(!has_block(SB_SERIES_BLOCK)&&!get_post_meta(get_the_ID(),SB_SERIES_PLACED,true))echo gallery($key,'');

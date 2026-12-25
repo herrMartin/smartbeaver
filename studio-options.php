@@ -19,23 +19,27 @@ function backdrop_fields(){
     $b=backdrop();
     $url=$b['image']?wp_get_attachment_image_url($b['image'],'large'):'';
     ?>
-    <h2 style="margin-top:0">Seitenhintergrund</h2>
-    <p><strong><?php echo esc_html(sb_i('Startseite, Serien und weitere SmartBeaver-Seiten','Homepage, series and other SmartBeaver pages')); ?></strong><br>
-    <?php echo esc_html(sb_i('Die Grundfarbe liegt hinter dem Inhalt. Ein optionales Foto füllt den Bildschirm aus. Im Raster siehst du den Hintergrund nur in freien Bereichen.','The base color sits behind the content. An optional photo fills the screen. In the grid, the background is visible only in gaps.')); ?></p>
-    <p><strong><?php echo esc_html(sb_i('Ausnahme für Exhibition','Exhibition exception')); ?></strong><br>
-    <?php echo esc_html(sb_i('Exhibition verwendet die Wandfarbe aus Gestaltung → Galerielayouts. Die mobile Kopfzeile und die Vollbildansicht haben ebenfalls eigene Hintergründe.','Exhibition uses the wall color from Design → Gallery layouts. The mobile header and full-screen viewer also have their own backgrounds.')); ?></p>
-    <p><label>Grundfarbe <input type="color" id="hs-color" name="color" value="<?php echo esc_attr($b['color']); ?>"></label>
-    <button class="button" type="button" id="hs-white">Weiß</button></p>
+    <h2><?php echo esc_html(sb_i('Seitenhintergrund','Page background')); ?></h2>
+    <p><?php echo esc_html(sb_i('Wähle die Farbe hinter deinen Fotos. Optional kannst du ein Bild darüberlegen.','Choose the color behind your photos. You can also add a background image.')); ?></p>
+    <div class="sb-bg-palette">
+    <?php foreach(['#ffffff'=>sb_i('Weiß','White'),'#f4f1eb'=>sb_i('Sand','Sand'),'#e5e9ec'=>sb_i('Nebelgrau','Mist grey'),'#28292c'=>sb_i('Graphit','Graphite'),'#101010'=>sb_i('Schwarz','Black')] as $color=>$text): ?>
+    <button type="button" class="sb-bg-swatch" data-swatch="<?php echo esc_attr($color); ?>" style="--swatch:<?php echo esc_attr($color); ?>" aria-label="<?php echo esc_attr($text); ?>" title="<?php echo esc_attr($text); ?>"></button>
+    <?php endforeach; ?>
+    <label><?php echo esc_html(sb_i('Eigene Farbe','Custom color')); ?> <input type="color" id="hs-color" name="color" value="<?php echo esc_attr($b['color']); ?>"></label>
+    </div>
     <input type="hidden" name="backdrop_id" id="hs-background-id" value="<?php echo (int)$b['image']; ?>">
-    <p><button class="button" id="hs-cover-pick" type="button">Hintergrundbild wählen</button> <button type="button" class="button-link" id="hs-cover-clear">Bild entfernen</button></p>
     <div id="hs-cover-preview" style="height:175px;overflow:hidden;background:<?php echo esc_attr($b['color']); ?>">
     <img alt="" <?php if($url)echo 'src="'.esc_url($url).'"'; ?> style="display:<?php echo $url?'block':'none'; ?>;width:100%;height:100%;object-fit:cover;opacity:<?php echo (int)$b['alpha']; ?>%;filter:blur(<?php echo (int)$b['blur']; ?>px)">
     </div>
+    <p class="sb-cover-actions"><button class="button" id="hs-cover-pick" type="button"><?php echo esc_html(sb_i('Bild auswählen','Choose image')); ?></button> <button type="button" class="button-link" id="hs-cover-clear"><?php echo esc_html(sb_i('Bild entfernen','Remove image')); ?></button></p>
+    <div data-cover-options>
     <?php foreach(['alpha'=>['Bilddeckkraft',100,'%'],'blur'=>['Bildunschärfe',40,'px']] as $key=>[$title,$max,$unit]): ?>
     <p class="hs-control"><label for="hs-cover-<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></label>
     <input id="hs-cover-<?php echo esc_attr($key); ?>" type="range" name="cover_<?php echo esc_attr($key); ?>" min="0" max="<?php echo esc_attr($max); ?>" data-unit="<?php echo esc_attr($unit); ?>" value="<?php echo (int)$b[$key]; ?>"><output><?php echo (int)$b[$key].' '.esc_html($unit); ?></output></p>
     <?php endforeach; ?>
-    <p><?php echo esc_html(sb_i('Bei 0 % Bilddeckkraft bleibt nur die Grundfarbe sichtbar. „Bild entfernen“ behält die Datei in der Mediathek.','At 0% image opacity only the base color is visible. Removing the image keeps the file in the Media Library.')); ?></p>
+    <p><?php echo esc_html(sb_i('Bei 0 % siehst du nur die Farbe. Entfernte Bilder bleiben in der Mediathek.','At 0% only the color shows. Removed images stay in the Media Library.')); ?></p>
+    </div>
+    <p class="sb-bg-help"><?php echo esc_html(sb_i('Bei „Ausstellung“ gilt die Wandfarbe. Bilderpaare haben einen weißen Hintergrund.','Exhibition uses its wall color. Picture pairs use a white background.')); ?> <a href="#grid"><?php echo esc_html(sb_i('Galerielayouts öffnen','Open gallery layouts')); ?></a></p>
     <?php
 }
 function backdrop_input(){
