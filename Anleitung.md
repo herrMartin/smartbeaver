@@ -8,6 +8,28 @@ Du brauchst WordPress ab **7.1**, PHP ab **8.0** und die Berechtigung, Plugins z
 - [Screenshots zu Einstellungen, Bildausschnitt und Teilen-Vorschau](SETTINGS-SCREENSHOTS.md) (englische Oberfläche)
 - [Performance-Messungen und Hinweise zur Optimierung](PERFORMANCE.md) (Englisch)
 
+## Welche Plugins kann SmartBeaver ersetzen?
+
+Für ein Fotoportfolio übernimmt SmartBeaver diese Aufgaben direkt in WordPress. Wähle eine Funktion, um die passende Ansicht im Studio zu sehen.
+
+| Typisches Zusatzplugin | In SmartBeaver enthalten |
+| --- | --- |
+| [Fotogalerie & Portfolio](https://mpp-service.de/settings/#de-shot-galleries) | Sortiere Fotos in Serien und zeige sie im Raster, als Bilderpaare oder in einer von vier weiteren Ansichten. |
+| [Lightbox](https://mpp-service.de/settings/#de-shot-gallery-layouts) | Öffne ein Foto im Vollbild und blättere per Wischgeste oder Pfeiltaste durch die Serie. |
+| [WebP-Konverter](https://mpp-service.de/settings/#de-shot-import-settings) | Geeignete JPEGs und PNGs werden beim Import automatisch in WebP umgewandelt, sofern der Server WebP unterstützt. |
+| [Bildgrößen & Vorschaubilder](https://mpp-service.de/settings/#de-shot-image-sizes) | Erzeuge beim Upload passende Größen für Handy, Tablet und Desktop. Fehlende Vorschauen kannst du später ergänzen. |
+| [Fokuspunkt & Zuschnitt](https://mpp-service.de/smartbeaver/#fokus) | Setze den Fokus einmal und vergleiche den Ausschnitt in sieben Formaten. |
+| [Stapelimport](https://mpp-service.de/settings/#de-shot-import-results) | Verteile die Fotos eines ganzen Ordners auf mehrere Galerien und prüfe die Zuordnung vor dem Speichern. |
+| [Menü-Icons & Untermenüs](https://mpp-service.de/settings/#de-shot-navigation-menu) | Ordne ganze Menüäste neu und zeige Symbole oder eigene Bilder mit oder ohne Text an. |
+| [Lokale Schriften](https://mpp-service.de/settings/#de-shot-fonts) | Lade eigene WOFF2-Schriften hoch und passe die Schriftgröße für kleine und große Bildschirme an. |
+| [Social-Media-Profile](https://mpp-service.de/settings/#de-shot-social-media) | Verlinke deine Profile und bereite als Administrator einen Beitrag mit Foto, Text und Link vor. |
+| [Einfaches Kontaktformular](https://mpp-service.de/settings/#de-shot-spam-protection) | Empfange über die Kontaktseite eine E-Mail-Adresse und eine Nachricht. Ein verstecktes Feld hilft gegen Bots. |
+| [Seiten- und Beitragsumwandlung](https://mpp-service.de/settings/#de-shot-convert) | Wechsle nach einer Vorschau zwischen Seite und Beitrag. Die Galerie bleibt zugeordnet. |
+
+**Wofür brauchst du noch einen Dienst oder ein Plugin?** Für Umami, Matomo und Google Analytics 4 ist die Einbindung inklusive Zustimmung integriert. Die Auswertung liefert der jeweilige Anbieter. Für den zusätzlichen Spamschutz mit Cloudflare Turnstile brauchst du eigene Schlüssel. Seiten-Caching erfordert weiterhin ein Cache-Plugin wie WP Super Cache oder eine Lösung deines Hosters.
+
+Prüfe vor dem Abschalten eines Plugins, ob andere Seiten noch dessen Blöcke, Formulare oder Shortcodes verwenden.
+
 ## Installation und erste Schritte
 
 1. Sichere deine Website. Lade das Plugin-ZIP unter **Plugins → Installieren → Plugin hochladen** hoch und aktiviere SmartBeaver. Verwende pro Website eine SmartBeaver-Ausgabe.

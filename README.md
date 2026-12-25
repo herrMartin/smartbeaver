@@ -4,9 +4,31 @@
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
-[Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
+[What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
 
-This guide covers [SmartBeaver 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10). The screenshots show this version with the English interface. [Explore all six layouts](https://mpp-service.de/smartbeaver/#english) or [follow the illustrated guide](https://mpp-service.de/anleitung-how-to/#english).
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10)
+
+## What SmartBeaver can replace
+
+SmartBeaver handles these tasks in WordPress for a photography portfolio. Select a feature to see its Studio controls.
+
+| Typical plugin | Built into SmartBeaver |
+| --- | --- |
+| [Portfolio galleries](https://mpp-service.de/settings/#en-shot-galleries) | Arrange photos in series and show them in a grid, in pairs or in four other layouts. |
+| [Lightbox](https://mpp-service.de/settings/#en-shot-gallery-layouts) | Open photos full screen and move through the series with a swipe or the arrow keys. |
+| [WebP converter](https://mpp-service.de/settings/#en-shot-import-settings) | Convert eligible JPEG and PNG uploads to WebP automatically on supported servers. |
+| [Image resizing and thumbnail regeneration](https://mpp-service.de/settings/#en-shot-image-sizes) | Generate image sizes for phones, tablets and desktops on upload. Rebuild missing previews later. |
+| [Focal point and cropping](https://mpp-service.de/smartbeaver/#focus) | Set one focal point and compare the crop in seven aspect ratios. |
+| [Batch uploads](https://mpp-service.de/settings/#en-shot-import-results) | Distribute a folder of photos across galleries and review the assignments before saving. |
+| [Menu icons and submenus](https://mpp-service.de/settings/#en-shot-navigation-menu) | Reorder menu branches and display icons or your own images with or without text. |
+| [Local fonts](https://mpp-service.de/settings/#en-shot-fonts) | Upload static WOFF2 fonts and adjust type sizes for small and large screens. |
+| [Social profile links](https://mpp-service.de/settings/#en-shot-social-media) | Link your profiles and prepare a post with a photo, text and link as an administrator. |
+| [Simple contact form](https://mpp-service.de/settings/#en-shot-spam-protection) | Collect an email address and a message on the contact page. A hidden field helps filter bots. |
+| [Post type switching](https://mpp-service.de/settings/#en-shot-convert) | Preview a switch between a page and a post while keeping the gallery attached. |
+
+**What still needs a service or plugin?** SmartBeaver handles analytics scripts and visitor consent for Umami, Matomo and Google Analytics 4. The provider supplies the reports. Optional Cloudflare Turnstile protection requires your own keys. Page caching still needs a plugin such as WP Super Cache or a host-level cache.
+
+Before deactivating a plugin, check whether other pages still use its blocks, forms or shortcodes.
 
 ## One focal point, seven crops
 
@@ -15,20 +37,6 @@ Move the circle onto the flower you want to keep in view. Watch the portrait and
 [![A focal point moves between two flowers as all seven crop previews update together](assets/settings/focus-formats.gif)](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4)
 
 [Try it on a photo](https://mpp-service.de/smartbeaver/#focus) · [Play the video](#set-a-focal-point-for-cropping) · [Clips for sharing](assets/social/) · [Open the Studio screenshot](assets/settings/crop-formats.jpg)
-
-## What SmartBeaver can replace
-
-| Typical plugin task | What SmartBeaver provides |
-| --- | --- |
-| Portfolio galleries and lightboxes | Homepage galleries, photo series, responsive layouts and a full-screen viewer. |
-| Thumbnail and crop previews | Focal-point editing with seven format previews and layouts for desktop, iPad and phone. |
-| Image imports, WebP conversion and media resizing | Batch import with assignment to multiple galleries, color-managed conversion, configured image sizes and before-and-after file sizes for uploads and batches. Conversion uses the WebP support available on the server. |
-| Social profile icons and sharing assistance | Signed-in administrators can see the profile links and open the photo sharing preview with editable text. |
-| Basic contact forms and form spam protection | A built-in form for the assigned contact page. Optional spam protection uses a Cloudflare Turnstile widget. |
-| Analytics script integration | Setup for Umami, Matomo or Google Analytics 4 and visitor controls for enabling or withdrawing analytics. Reporting comes from the configured provider. |
-| Page and post conversion | A preview and conversion workflow for changing between WordPress pages and posts. |
-
-SmartBeaver’s cache screen configures **WP Super Cache** when that plugin is installed. It can also bind forms from **GenerateBlocks Pro**.
 
 ## See SmartBeaver in action
 
