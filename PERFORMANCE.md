@@ -60,11 +60,19 @@ The SmartBeaver 2.1.11 homepage used **26.8 kB of SmartBeaver CSS and JavaScript
 
 [Raw measurements for SmartBeaver 2.1.11](assets/benchmarks/2.1.11.json)
 
-### Live demo response before the update (2.1.10)
+### Live demo response (2.1.11)
 
-On December 25, 2026, five separate anonymous requests to [mpp-service.de](https://mpp-service.de/) returned the homepage with 18 photos and HTTP 200. The median time to the first byte was **115 ms**. The complete HTML response took **119 ms** at the median (100–136 ms across the five requests, 22,783 compressed body bytes each). These are elapsed times from the start of each request. The second figure includes the first.
+On December 25, 2026, five separate anonymous requests to [mpp-service.de](https://mpp-service.de/) returned the homepage with 18 photos and HTTP 200. The median time to the first byte was **121 ms**. The complete HTML response took **125 ms** at the median (109–200 ms across the five requests, 22,824 compressed body bytes each). These are elapsed times from the start of each request. The second figure includes the first.
 
-We used curl with compression enabled. It fetched only the HTML document. Images, browser rendering and LCP require a separate browser test. The hosting cache was left in its normal state.
+We used curl with compression enabled. It fetched only the HTML document. Images, browser rendering and LCP require a separate browser test. We cleared WP Super Cache after the update, then kept the cache enabled. All five responses referenced 2.1.11.
+
+| Request | First byte | Complete HTML |
+| ---: | ---: | ---: |
+| 1 | 199 ms | 200 ms |
+| 2 | 121 ms | 125 ms |
+| 3 | 125 ms | 129 ms |
+| 4 | 105 ms | 109 ms |
+| 5 | 120 ms | 124 ms |
 
 ### Homepage and series rendering
 
