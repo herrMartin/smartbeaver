@@ -14,7 +14,7 @@ Move the circle onto the flower you want to keep in view. Watch the portrait and
 
 [![A focal point moves between two flowers as all seven crop previews update together](assets/settings/focus-formats.gif)](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4)
 
-[Try it on a photo](https://mpp-service.de/smartbeaver/#focus) · [Watch the MP4](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4) · [Clips for sharing](assets/social/) · [Open the Studio screenshot](assets/settings/crop-formats.jpg)
+[Try it on a photo](https://mpp-service.de/smartbeaver/#focus) · [Play the video](#set-a-focal-point-for-cropping) · [Clips for sharing](assets/social/) · [Open the Studio screenshot](assets/settings/crop-formats.jpg)
 
 ## What SmartBeaver can replace
 
@@ -66,7 +66,9 @@ In **Portfolio → Galleries & order**, search galleries and photos, browse 48 p
 
 ### Set a focal point for cropping
 
-[Try the interactive crop demo](https://mpp-service.de/smartbeaver/#focus) · [See the Studio controls](assets/screenshot-6.jpg)
+https://github.com/user-attachments/assets/62024077-7a19-4206-82b7-a8c44bb042ce
+
+[Try the interactive crop demo](https://mpp-service.de/smartbeaver/#focus) · [See the Studio controls](assets/screenshot-6.jpg) · [Download MP4](https://raw.githubusercontent.com/herrMartin/smartbeaver/main/assets/social/SmartBeaver-Fokus-4x5-EN.mp4)
 
 Drag the focus point onto the subject and compare how the photo appears in each layout and aspect ratio. SmartBeaver preserves the original image, including in the full-screen viewer.
 
