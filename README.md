@@ -142,6 +142,10 @@ On an empty site open **Setup**. Check the publication box and select **Publish 
 
 ## Import and review a shoot
 
+When you upload photos, SmartBeaver automatically converts eligible JPEG and PNG files to WebP. WordPress generates the configured image sizes for phones, tablets and desktops. Smaller downloads can help galleries load faster. No extra image optimization plugin is needed.
+
+The sizes created depend on the resolution of the original and your settings under **Optimization → Image sizes**. WebP conversion requires server support. If conversion cannot be completed safely, the file keeps its original format. Selecting existing photos from the Media Library does not convert them again. Keep your own originals. After a successful conversion, the WebP file can replace the uploaded JPEG or PNG on the server.
+
 Under **Portfolio → Import images**, select files, a folder or items already in the Media Library. Review the selection and distribute photos across galleries before saving. Create a draft series from the import when you need a new destination. The importer shows file sizes before and after conversion. For benchmarks and optimization settings, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ![Selecting photos and assigning them to a destination gallery](assets/settings/import-results.jpg)

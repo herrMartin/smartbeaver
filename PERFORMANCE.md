@@ -57,6 +57,8 @@ Compression was calculated offline with gzip level 9. The code figures include e
 
 ## Image delivery and caching
 
+When you upload photos, SmartBeaver automatically converts eligible JPEG and PNG files to WebP. WordPress generates the configured image sizes for phones, tablets and desktops. Smaller downloads can help galleries load faster. No extra image optimization plugin is needed. WebP conversion requires server support. If conversion cannot be completed safely, the file keeps its original format. Selecting existing photos from the Media Library does not convert them again.
+
 - **Generate the image sizes your layout uses.** In **Optimization → Image sizes**, check the WordPress size presets and add missing preview sizes for existing photos. Responsive image delivery uses the sizes WordPress has available.
 - **Check image bytes in the first screen.** Use the browser’s Network panel on a phone-sized viewport to see which image sizes are downloaded. Test the layouts you plan to use with a representative mix of photos.
 - **Preview WebP conversion.** Compare image quality and file size in SmartBeaver before converting your library. Keep the optional backup if you want to retain the JPEG originals for recovery.

@@ -30,6 +30,10 @@ Auf einer leeren Website kannst du unter **Einrichtung → Mit einem Beispielpor
 
 ### Dateien, Ordner und Mediathek
 
+Beim Hochladen wandelt SmartBeaver geeignete JPEG- und PNG-Dateien automatisch in WebP um. WordPress erzeugt die eingestellten Bildgrößen für Smartphone, Tablet und Desktop. So können deine Galerien mit weniger Daten schneller laden. Dafür brauchst du kein zusätzliches Bildoptimierungs-Plugin.
+
+Welche Größen erstellt werden, hängt von der Auflösung des Fotos und deinen Einstellungen unter **Optimierung → Bildgrößen** ab. Die WebP-Umwandlung setzt voraus, dass dein Server sie unterstützt. Ist eine sichere Umwandlung nicht möglich, bleibt das Dateiformat erhalten. Fotos aus der Mediathek werden beim Auswählen nicht erneut konvertiert. Bewahre die Originaldateien bei dir auf. Nach erfolgreicher Umwandlung kann die WebP-Datei das hochgeladene JPEG oder PNG auf dem Server ersetzen.
+
 1. Öffne **Portfolio → Bilder importieren**. Ziehe Dateien auf **Fotos hier ablegen**, klicke auf **Fotos hochladen** oder wähle **Aus der Mediathek**. Wenn dein Browser die Ordnerauswahl unterstützt, erscheint auch **Ordner hochladen**.
 2. Unter **Bildgröße, Qualität & Upload** kannst du WebP-Höhe, Qualität, Imagick-Komprimierung und parallele Uploads einstellen. Die Anzeige nennt die WebP-Unterstützung des Servers. Der Import zeigt pro Datei den Fortschritt und die Größenänderung sowie am Ende die addierten Dateigrößen.
 3. Neue Dateien landen beim Hochladen in der Mediathek. Markiere die Fotos im Import und wähle ihre Zielgalerien. **Passende Ordner zuordnen** ordnet offene Fotos bestehenden Serien zu, wenn Ordner und Serie gleich heißen. Prüfe die Zuordnung vor dem Speichern.

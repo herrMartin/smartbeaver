@@ -24,6 +24,8 @@ Check which page opens your portfolio and which pages still need to be assigned.
 
 Drop files here, select a folder or reuse photos from the Media Library.
 
+When you upload photos, SmartBeaver automatically converts eligible JPEG and PNG files to WebP. WordPress generates the configured image sizes for phones, tablets and desktops. Smaller downloads can help galleries load faster. No extra image optimization plugin is needed. WebP conversion requires server support. If conversion cannot be completed safely, the file keeps its original format. Selecting existing photos from the Media Library does not convert them again.
+
 ![Import images in SmartBeaver Studio](assets/settings/import-settings.jpg)
 
 ### Assign photos
