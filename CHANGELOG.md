@@ -1,5 +1,9 @@
 # SmartBeaver · Portable
 
+## 2.1.12
+
+- Limit the initial Masonry preview candidates to the sizes the display can use. Keep the full WordPress source set for wider layouts and higher pixel densities.
+
 ## 2.1.11
 
 - Plan responsive widths for Clean Up before layout and avoid downloading a second, smaller file for the same frame.

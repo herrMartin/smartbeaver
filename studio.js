@@ -600,6 +600,7 @@ function syncOriginalSources(original){
   const width=Number(image.getAttribute('width')),height=Number(image.getAttribute('height'));
   if(!ratio||!width||!height||Math.abs(width-height*ratio)<=Math.max(1,ratio))continue;
   croppedSources.set(image,{src:image.src,srcset:image.getAttribute('srcset')});
+  releaseMasonryPreview(image);
   image.removeAttribute('srcset');
   image.src=shot.dataset.full||photoLink(shot).href;
  }
@@ -1034,6 +1035,10 @@ function clearPosition(a){
 let currentStyle='table',layoutFrame=0,orderedGallerySize='';
 const responsivePhotos=shots.map(shot=>shot.querySelector('img')).filter(photo=>photo.hasAttribute('srcset'));
 const originalSizes=new WeakMap();
+function releaseMasonryPreview(photo){
+ const source=photo.previousElementSibling;
+ if(source?.matches('source[data-sb-masonry]'))source.remove();
+}
 function syncOrderedImageSizes(size){
  if(!size&&!orderedGallerySize)return;
  orderedGallerySize=size;
@@ -1059,7 +1064,11 @@ function syncOrderedImageSizes(size){
    const actual=parseFloat(target)*(target.endsWith('vw')?innerWidth/100:1);
    if(actual>widths.get(initial)+1)next=target;
   }
-  if(photo.sizes!==next)photo.sizes=next;
+  if(photo.sizes!==next){
+   photo.sizes=next;
+   // The preview limit only describes the opening columns.
+   if(next!==initial)releaseMasonryPreview(photo);
+  }
  }
 }
 // Free layout positions are percentages. Preserve the same horizontal section on resize.

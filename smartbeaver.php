@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.1.11
+ * Version: 2.1.12
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -346,6 +346,8 @@ function gallery($key,$fallback,$page=null) {
     if($opening==='pairs')$opening=$views[1]??'clean';
     $table_scale=$opening==='table'?(int)$grid['grid_home_scale']/100:null;
     $fixed_grid=$opening==='clean'&&$grid['grid_home_clean_scroll']==='down';
+    $masonry_columns=$fixed_grid&&$grid['grid_home_clean_down_layout']==='masonry'
+        ?min(8,count($ids),(int)$grid['grid_home_rows']):0;
     if($fixed_grid){
         $sizes=sb_clean_grid_sizes($grid,count($ids));
     }
@@ -363,6 +365,7 @@ function gallery($key,$fallback,$page=null) {
         $alt=sb_gallery_photo_alt($id,$default_alt);
         $img=sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale);
         if(!$img)continue;
+        if($masonry_columns&&$shown<$eager)$img=sb_masonry_preview($img,$masonry_columns,$sizes);
         if($fixed_grid&&$shown>=$eager&&str_contains($img,' sizes="auto, ')){
             $img=sb_clean_image_sizes(str_replace(' sizes="auto, ',' data-sb-grid sizes="auto, ',$img));
         }

@@ -79,6 +79,41 @@ function sb_clean_grid_sizes(array $grid,int $count): string {
     $rules[]=ceil(100/$last).'vw';
     return implode(', ',$rules);
 }
+// When a previous layout used larger prints, Chrome can reconsider those files
+// after its preload scanner has already picked the right Masonry preview.
+// Bound the candidates only where a full column is guaranteed to fit. The
+// original img still covers larger displays, zoom and alternate layouts.
+function sb_masonry_preview(string $image,int $columns,string $sizes): string {
+    if($columns<2||!class_exists('WP_HTML_Tag_Processor')||stripos($image,'<picture')!==false)return $image;
+    $tag=new \WP_HTML_Tag_Processor($image);
+    if(!$tag->next_tag('IMG')||$tag->get_attribute('sizes')!==$sizes)return $image;
+    $set=$tag->get_attribute('srcset');
+    if(!is_string($set)||$set==='')return $image;
+    $files=[];
+    foreach(preg_split('/(?<=w),\s*/',$set) as $entry){
+        if(!preg_match('/^\s*\S+\s+(\d+)w\s*$/D',$entry,$match))return $image;
+        $files[(int)$match[1]]=trim($entry);
+    }
+    ksort($files,SORT_NUMERIC);
+    $preview=[];
+    foreach($files as $width=>$entry){
+        $preview[]=$entry;
+        if($width>=768)break;
+    }
+    if(count($preview)===count($files))return $image;
+
+    // Match the gallery's minimum column width plus room for a scrollbar.
+    $min=max(701,320*$columns+32);
+    $slot=ceil(100/$columns);
+    $media=[];
+    foreach([1,1.25,1.5,2,3] as $density){
+        $max=(int)floor(100*$width/($slot*$density));
+        if($max<$min)break;
+        $media[]="(min-width: {$min}px) and (max-width: {$max}px) and (max-resolution: {$density}dppx)";
+    }
+    if(!$media)return $image;
+    return '<picture style="display:contents"><source data-sb-masonry media="'.esc_attr(implode(', ',$media)).'" sizes="'.$slot.'vw" srcset="'.esc_attr(implode(', ',$preview)).'">'.$image.'</picture>';
+}
 function sb_source_settings($key,&$sizes=null,$page=null,$count=1){
     $page??=get_queried_object_id();
     $global=get_option('ps_grid',[])+sb_grid_defaults();

@@ -1,0 +1,1428 @@
+{
+  "date": "2026-12-25",
+  "browser": "Chrome 156",
+  "theme": "Twenty Twenty-Five 1.6",
+  "wordpress": "7.2",
+  "dpr": 1.5,
+  "notes": [
+    "Additional single-run checks per combination and version (2.1.11 data from the published 2.1.11 layout audit), using the same 120 WebP attachments and local test protocol as 2.1.12-gallery.json. Compare all=true for fully loaded galleries. Opening views (all=false) can vary with lazy loading. See 2.1.12-masonry.json for the separate paired test after other layouts.",
+    "smart = Clean Up grid, masonry and right = vertical masonry and horizontal scrolling in Clean Up, table = light table, pairs = picture pairs. The first layout in a combination opens first. Pairs start with two visible photos. Hidden secondary views can share files. photos and loaded count image elements, not necessarily different files.",
+    "bytes is the sum of encodedBodySize for reported photo entries, including any extra candidates. requests includes zeroBodyEntries. imagesWithMultipleResponses counts photo IDs with more than one positive-size entry. This does not measure transport overhead or cancelled transfers."
+  ],
+  "cases": [
+    {
+      "variant": "smart",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 12,
+        "bytes": 633106,
+        "requests": 12,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 12,
+        "bytes": 633106,
+        "requests": 12,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "table",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 233278,
+        "requests": 15,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 9,
+        "bytes": 330948,
+        "requests": 20,
+        "zeroBodyEntries": 11,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      }
+    },
+    {
+      "variant": "offset",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 9,
+        "bytes": 444012,
+        "requests": 9,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          190,
+          248,
+          289,
+          270,
+          175,
+          544,
+          284,
+          427
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 9,
+        "bytes": 507712,
+        "requests": 9,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          190,
+          248,
+          289,
+          270,
+          175,
+          544,
+          284,
+          427
+        ]
+      }
+    },
+    {
+      "variant": "line",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 469848,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          293,
+          386,
+          452,
+          421,
+          269,
+          833,
+          444,
+          673
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 469848,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          293,
+          386,
+          452,
+          421,
+          269,
+          833,
+          444,
+          673
+        ]
+      }
+    },
+    {
+      "variant": "exhibition",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 463826,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          353,
+          461,
+          682,
+          475,
+          648,
+          391,
+          640,
+          462
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 463826,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          353,
+          461,
+          682,
+          475,
+          648,
+          391,
+          640,
+          462
+        ]
+      }
+    },
+    {
+      "variant": "pairs",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 2,
+        "photos": 120,
+        "loaded": 2,
+        "bytes": 171948,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          652,
+          0
+        ]
+      },
+      "2.1.12": {
+        "shown": 2,
+        "photos": 120,
+        "loaded": 2,
+        "bytes": 171948,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          652,
+          0
+        ]
+      }
+    },
+    {
+      "variant": "masonry",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 14,
+        "bytes": 815266,
+        "requests": 21,
+        "zeroBodyEntries": 6,
+        "imagesWithMultipleResponses": 1,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 14,
+        "bytes": 803846,
+        "requests": 21,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "right",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 410042,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          320,
+          384,
+          394,
+          502,
+          337,
+          484
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 410042,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          320,
+          384,
+          394,
+          502,
+          337,
+          484
+        ]
+      }
+    },
+    {
+      "variant": "clean_table",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 12,
+        "bytes": 633106,
+        "requests": 17,
+        "zeroBodyEntries": 5,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 12,
+        "bytes": 633106,
+        "requests": 17,
+        "zeroBodyEntries": 5,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "table_clean",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 9,
+        "bytes": 330948,
+        "requests": 16,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 9,
+        "bytes": 330948,
+        "requests": 16,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      }
+    },
+    {
+      "variant": "pairs_clean",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 2,
+        "photos": 240,
+        "loaded": 4,
+        "bytes": 171948,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          652,
+          0
+        ]
+      },
+      "2.1.12": {
+        "shown": 2,
+        "photos": 240,
+        "loaded": 4,
+        "bytes": 171948,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          652,
+          0
+        ]
+      }
+    },
+    {
+      "variant": "clean_pairs",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 240,
+        "loaded": 12,
+        "bytes": 633106,
+        "requests": 12,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          0,
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 240,
+        "loaded": 14,
+        "bytes": 633106,
+        "requests": 12,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          0,
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "smart",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 6331060,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 6331060,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "table",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7563042,
+        "requests": 127,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7563042,
+        "requests": 127,
+        "zeroBodyEntries": 7,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          249,
+          293,
+          260,
+          392,
+          168,
+          446,
+          379,
+          238
+        ]
+      }
+    },
+    {
+      "variant": "offset",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7739806,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          190,
+          248,
+          289,
+          270,
+          175,
+          544,
+          284,
+          427
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7739806,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          190,
+          248,
+          289,
+          270,
+          175,
+          544,
+          284,
+          427
+        ]
+      }
+    },
+    {
+      "variant": "line",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7799612,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          293,
+          386,
+          452,
+          421,
+          269,
+          833,
+          444,
+          673
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7799612,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          293,
+          386,
+          452,
+          421,
+          269,
+          833,
+          444,
+          673
+        ]
+      }
+    },
+    {
+      "variant": "exhibition",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7793590,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          353,
+          461,
+          682,
+          475,
+          648,
+          391,
+          640,
+          462
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7793590,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          353,
+          461,
+          682,
+          475,
+          648,
+          391,
+          640,
+          462
+        ]
+      }
+    },
+    {
+      "variant": "masonry",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 6412498,
+        "requests": 195,
+        "zeroBodyEntries": 73,
+        "imagesWithMultipleResponses": 2,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 6331060,
+        "requests": 195,
+        "zeroBodyEntries": 75,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          450,
+          451
+        ]
+      }
+    },
+    {
+      "variant": "right",
+      "width": 1366,
+      "height": 768,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7739806,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          320,
+          384,
+          394,
+          502,
+          337,
+          484
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 7739806,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          320,
+          384,
+          394,
+          502,
+          337,
+          484
+        ]
+      }
+    },
+    {
+      "variant": "smart",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 16,
+        "zeroBodyEntries": 8,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 18,
+        "zeroBodyEntries": 10,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "table",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 56,
+        "bytes": 861246,
+        "requests": 56,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      }
+    },
+    {
+      "variant": "offset",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 53,
+        "bytes": 888344,
+        "requests": 53,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          98,
+          103,
+          106,
+          101,
+          108,
+          102,
+          107
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 53,
+        "bytes": 867382,
+        "requests": 53,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          98,
+          103,
+          106,
+          101,
+          108,
+          102,
+          107
+        ]
+      }
+    },
+    {
+      "variant": "line",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          309
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          309
+        ]
+      }
+    },
+    {
+      "variant": "exhibition",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          283
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          283
+        ]
+      }
+    },
+    {
+      "variant": "pairs",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 2,
+        "photos": 120,
+        "loaded": 2,
+        "bytes": 153124,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          374,
+          0
+        ]
+      },
+      "2.1.12": {
+        "shown": 2,
+        "photos": 120,
+        "loaded": 2,
+        "bytes": 153124,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          374,
+          0
+        ]
+      }
+    },
+    {
+      "variant": "masonry",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "right",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "clean_table",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "table_clean",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 56,
+        "bytes": 951374,
+        "requests": 56,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 56,
+        "bytes": 951374,
+        "requests": 56,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      }
+    },
+    {
+      "variant": "pairs_clean",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 2,
+        "photos": 240,
+        "loaded": 4,
+        "bytes": 153124,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          374,
+          0
+        ]
+      },
+      "2.1.12": {
+        "shown": 2,
+        "photos": 240,
+        "loaded": 4,
+        "bytes": 153124,
+        "requests": 2,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          374,
+          0
+        ]
+      }
+    },
+    {
+      "variant": "clean_pairs",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": false,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 240,
+        "loaded": 11,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          0,
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 240,
+        "loaded": 8,
+        "bytes": 328400,
+        "requests": 8,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          0,
+          375
+        ]
+      }
+    },
+    {
+      "variant": "smart",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "table",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          122,
+          86,
+          123,
+          132,
+          101,
+          95,
+          104,
+          140
+        ]
+      }
+    },
+    {
+      "variant": "offset",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          98,
+          103,
+          106,
+          101,
+          108,
+          102,
+          107
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          98,
+          103,
+          106,
+          101,
+          108,
+          102,
+          107
+        ]
+      }
+    },
+    {
+      "variant": "line",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          309
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          309
+        ]
+      }
+    },
+    {
+      "variant": "exhibition",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          283
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          283
+        ]
+      }
+    },
+    {
+      "variant": "masonry",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    },
+    {
+      "variant": "right",
+      "width": 390,
+      "height": 844,
+      "count": 120,
+      "all": true,
+      "2.1.11": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      },
+      "2.1.12": {
+        "shown": 120,
+        "photos": 120,
+        "loaded": 120,
+        "bytes": 5515480,
+        "requests": 120,
+        "zeroBodyEntries": 0,
+        "imagesWithMultipleResponses": 0,
+        "layoutWidths": [
+          375
+        ]
+      }
+    }
+  ]
+}

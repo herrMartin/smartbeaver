@@ -199,6 +199,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '2.1.12'=>sb_i('Masonry vermeidet beim Wechsel aus anderen Layouts zusätzliche Bildabrufe. Auf hochauflösenden Displays stehen weiterhin größere Dateien zur Verfügung.','Masonry avoids extra image downloads after other layouts. Larger images remain available for high-density displays.'),
         '2.1.11'=>sb_i('Clean Up berücksichtigt die Spaltenbreite schon beim Laden. Verdeckte Bilderpaare und Galerien laden erst bei Bedarf.','Clean Up accounts for column widths from the first request. Hidden pairs and galleries load on demand.'),
         '2.1.10'=>sb_i('Wähle ein oder zwei Vollbildlayouts für die Startseite und tausche ihre Reihenfolge. Menüeinträge unterstützen eigene Icons aus der Mediathek und den Import von ICO-Dateien als PNG.','Choose one or two fullscreen layouts for the homepage and swap their order. Menu items now support your own icons from the Media Library and ICO imports as PNG.'),
         '2.1.9'=>sb_i('Serien können mit nur einem Vollbildlayout angezeigt werden. Wähle dafür unter „Sekundär“ die Option „Kein zweites Layout“.','Series can now use a single full-screen layout. Choose “No second layout” under Secondary to remove the switch.'),

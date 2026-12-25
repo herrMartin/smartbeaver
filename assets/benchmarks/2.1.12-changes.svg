@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="456" viewBox="0 0 1000 456" role="img" aria-labelledby="title description">
+<title id="title">Clean Up before and after the update</title>
+<desc id="description">Grid from 11.32 MB to 6.33 MB, down 44.1%. Masonry from 11.32 MB to 6.33 MB, down 44.1%. Horizontal scroll from 12.21 MB to 7.74 MB, down 36.6%.</desc>
+<rect width="1000" height="456" rx="14" fill="#f7f9f7"/>
+<g fill="#182822" font-family="Arial, Helvetica, sans-serif">
+<text x="38" y="46" font-size="29" font-weight="700">Clean Up · 120 photos on desktop</text>
+<rect x="682" y="30" width="14" height="14" fill="#616d71" rx="2"/><text x="704" y="44" font-size="19">2.1.10</text>
+<rect x="832" y="30" width="14" height="14" fill="#2947b3" rx="2"/><text x="854" y="44" font-size="19">2.1.12</text>
+<path d="M38 74H962M38 390H962" stroke="#ced8d4"/>
+<g transform="translate(0 101)">
+<text x="38" y="37" font-size="21" font-weight="600">Grid</text>
+<rect x="240" y="0" width="448.54" height="24" rx="3" fill="#616d71"/>
+<text x="838" y="19" text-anchor="end" font-size="20" font-weight="500">11.32 MB</text>
+<rect x="240" y="33" width="250.81" height="24" rx="3" fill="#2947b3"/>
+<text x="838" y="52" text-anchor="end" font-size="20" font-weight="700">6.33 MB</text>
+<text x="963" y="38" font-size="23" text-anchor="end" fill="#2947b3" font-weight="700">−44.1%</text></g>
+<g transform="translate(0 200)">
+<text x="38" y="37" font-size="21" font-weight="600">Masonry</text>
+<rect x="240" y="0" width="448.54" height="24" rx="3" fill="#616d71"/>
+<text x="838" y="19" text-anchor="end" font-size="20" font-weight="500">11.32 MB</text>
+<rect x="240" y="33" width="250.81" height="24" rx="3" fill="#2947b3"/>
+<text x="838" y="52" text-anchor="end" font-size="20" font-weight="700">6.33 MB</text>
+<text x="963" y="38" font-size="23" text-anchor="end" fill="#2947b3" font-weight="700">−44.1%</text></g>
+<g transform="translate(0 299)">
+<text x="38" y="37" font-size="21" font-weight="600">Horizontal scroll</text>
+<rect x="240" y="0" width="483.68" height="24" rx="3" fill="#616d71"/>
+<text x="838" y="19" text-anchor="end" font-size="20" font-weight="500">12.21 MB</text>
+<rect x="240" y="33" width="306.62" height="24" rx="3" fill="#2947b3"/>
+<text x="838" y="52" text-anchor="end" font-size="20" font-weight="700">7.74 MB</text>
+<text x="963" y="38" font-size="23" text-anchor="end" fill="#2947b3" font-weight="700">−36.6%</text></g>
+<text x="38" y="428" font-size="18" fill="#465951">Gallery image data  ·  All photos at once  ·  1366 × 768  ·  Shared scale from 0 to 13 MB</text>
+</g></svg>

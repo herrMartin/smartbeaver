@@ -6,7 +6,7 @@
 
 [What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.11](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.11)
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.12](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.12)
 
 ## What SmartBeaver can replace
 
@@ -34,9 +34,11 @@ Before deactivating a plugin, check whether other pages still use its blocks, fo
 
 **68.4% less image data with Clean Up on desktop.** The same 120 photos loaded at once took **6.33 MB instead of 20.04 MB** in our comparison with the standard WordPress JPEG gallery. SmartBeaver converted the JPEG uploads to WebP and supplied responsive sizes without an extra optimizer.
 
-[![Desktop — 20.04 MB in the WordPress JPEG gallery, 7.80 MB with SmartBeaver WebP in the same block, 6.33 MB in Clean Up. Phone width — 10.46 MB in the WordPress JPEG gallery, 5.52 MB with SmartBeaver WebP in the same block, 5.52 MB in Clean Up.](assets/benchmarks/2.1.11-all.svg)](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
+[![Desktop — 20.04 MB in the WordPress JPEG gallery, 7.80 MB with SmartBeaver WebP in the same block, 6.33 MB in Clean Up. Phone width — 10.46 MB in the WordPress JPEG gallery, 5.52 MB with SmartBeaver WebP in the same block, 5.52 MB in Clean Up.](assets/benchmarks/2.1.12-all.svg)](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
 Keeping the WordPress Gallery block and using SmartBeaver’s WebP files saved **61.1%** on desktop. Both WebP galleries saved **47.3%** at phone width. [See the normal first visit, test setup and raw results](PERFORMANCE.md#what-happens-on-a-normal-visit).
+
+[Masonry after switching layouts · 120 photos, 120 image responses](PERFORMANCE.md#how-masonry-handles-a-layout-change)
 
 ## One focal point, seven crops
 

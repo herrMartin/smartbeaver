@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="388" viewBox="0 0 1000 388" role="img" aria-labelledby="title description">
+<title id="title">Masonry after a layout change</title>
+<desc id="description">Image data for photos 7 and 8 fell from 140,182 to 58,744 bytes. The entire gallery now takes 120 image responses instead of 122.</desc>
+<rect width="1000" height="388" rx="14" fill="#f5f7fc"/>
+<g fill="#172337" font-family="Arial, Helvetica, sans-serif">
+<text x="38" y="46" font-size="29" font-weight="700">Masonry after a layout change</text>
+<text x="962" y="46" font-size="24" font-weight="700" fill="#2947b3" text-anchor="end">81,438 bytes saved</text>
+<text x="38" y="82" font-size="19" fill="#47546c">Image data for the two affected photos · Desktop · 1366 × 768</text>
+<path d="M38 104H962M38 309H962" stroke="#cdd4e0"/>
+<g transform="translate(38 144)">
+<text font-size="20" font-weight="600">2.1.11 · 4 image responses</text>
+<text x="924" font-size="20" font-weight="600" text-anchor="end">140,182 bytes</text>
+<rect x="0" y="14" width="924" height="24" rx="3" fill="#e2e7f2"/>
+<rect x="0" y="14" width="924.00" height="24" rx="3" fill="#616d71"/></g>
+<g transform="translate(38 226)">
+<text font-size="20" font-weight="600">2.1.12 · 2 image responses</text>
+<text x="924" font-size="20" font-weight="600" text-anchor="end">58,744 bytes</text>
+<rect x="0" y="14" width="924" height="24" rx="3" fill="#e2e7f2"/>
+<rect x="0" y="14" width="387.21" height="24" rx="3" fill="#2947b3"/></g>
+<text x="38" y="352" font-size="20" font-weight="600">All 120 photos</text><text x="229" y="352" font-size="20">122 → 120 responses</text><text x="962" y="352" text-anchor="end" font-size="20">6.41 MB → 6.33 MB  (−1.27%)</text>
+</g></svg>
