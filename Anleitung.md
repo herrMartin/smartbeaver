@@ -6,6 +6,7 @@ Du brauchst WordPress ab **7.1**, PHP ab **8.0** und die Berechtigung, Plugins z
 
 - [Live-Demo](https://mpp-service.de/)
 - [Screenshots zu Einstellungen, Bildausschnitt und Teilen-Vorschau](SETTINGS-SCREENSHOTS.md) (englische Oberfläche)
+- [120 Fotos in Twenty Twenty-Five · JPEG und SmartBeaver-WebP im Vergleich](https://mpp-service.de/performance/#de-bildvergleich)
 - [Performance-Messungen und Hinweise zur Optimierung](PERFORMANCE.md) (Englisch)
 
 ## Welche Plugins kann SmartBeaver ersetzen?

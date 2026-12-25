@@ -4,7 +4,7 @@
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
-[What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [Performance benchmarks and optimization guide](PERFORMANCE.md)
+[What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
 [Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.1.10](https://github.com/herrMartin/smartbeaver/releases/tag/v2.1.10)
 
@@ -29,6 +29,14 @@ SmartBeaver handles these tasks in WordPress for a photography portfolio. Select
 **What still needs a service or plugin?** SmartBeaver handles analytics scripts and visitor consent for Umami, Matomo and Google Analytics 4. The provider supplies the reports. Optional Cloudflare Turnstile protection requires your own keys. Page caching still needs a plugin such as WP Super Cache or a host-level cache.
 
 Before deactivating a plugin, check whether other pages still use its blocks, forms or shortcodes.
+
+## 120 photos on Twenty Twenty-Five
+
+**61.1% less image data in the standard WordPress gallery on desktop.** SmartBeaver converted the same JPEG uploads to WebP and generated responsive sizes. Loading all 120 photos at once took **7.80 MB instead of 20.04 MB**. No separate image optimizer was installed.
+
+[![Desktop — 20.04 MB in the WordPress JPEG gallery, 7.80 MB with SmartBeaver WebP in the same block, 11.32 MB in Clean Up. Phone width — 10.46 MB in the WordPress JPEG gallery, 5.52 MB with SmartBeaver WebP in the same block, 5.52 MB in Clean Up.](assets/benchmarks/2.1.10-all.svg)](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
+
+SmartBeaver’s own Clean Up gallery saved **43.5%** on desktop and **47.3%** at phone width compared with the JPEG gallery. These figures measure image data. [See the normal first visit, test setup and raw results](PERFORMANCE.md#what-happens-on-a-normal-visit).
 
 ## One focal point, seven crops
 
