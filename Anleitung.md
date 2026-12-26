@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.0**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.1**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -295,6 +295,8 @@ Beim Öffnen von **Cache & Mediathek** startet die Speicherberechnung automatisc
 - Unter **Optimierung → Mobile Optimierung** findest du Einstellungen für den Menüknopf und das Linkziel der Startseitenfotos.
 
 #### Änderungen sichtbar machen
+
+Lade bereits geöffnete WordPress-Tabs nach einem SmartBeaver-Update einmal neu. Seit 2.3.1 tragen CSS- und JavaScript-Dateien die Versionsnummer im Namen. So laden neue Seiten die passenden Dateien auch dann, wenn ein CDN Versionsparameter ignoriert. Das Installationspaket unterstützt weiterhin die alten Dateinamen für zwischengespeicherte Seiten aus 2.3.0. Wenn öffentliche Seiten noch altes HTML ausliefern, kannst du den Seiten-Cache gezielt aktualisieren.
 
 Öffne **Einfach → Cache leeren** oder **Optimierung → Cache & Mediathek**. Prüfe die nummerierte Liste und bestätige den Auftrag. SmartBeaver ruft zuerst Redis Object Cache auf, danach die verfügbaren Cache-Plugins und zuletzt BunnyCDN. Wenn nur ein Dienst verfügbar ist, steht sein Name oder die Cache-Art auf dem Button. Der Gesundheitscheck zeigt die Reihenfolge, ohne den Cache zu leeren.
 

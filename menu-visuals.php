@@ -150,5 +150,5 @@ add_filter('render_block_core/navigation-link',__NAMESPACE__.'\sb_block_visual_r
 add_filter('render_block_core/navigation-submenu',__NAMESPACE__.'\sb_block_visual_render',5,2);
 
 add_action('wp_enqueue_scripts',static function(){
-    wp_enqueue_style(BASE.'-menu-visuals',plugins_url('menu-visuals.css',__FILE__),[],sb_version());
+    wp_enqueue_style(BASE.'-menu-visuals',sb_asset_url('menu-visuals.css'),[],sb_version());
 });

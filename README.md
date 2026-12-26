@@ -2,7 +2,9 @@
 
 **A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
 
-**New in 2.3.0** · Choose **Improve website → Entire site → Check website** in Simple view. The scan records progress on the server. Review media repairs, duplicate files, image links, storage use and server conditions before making changes. Switch to **All settings** for detailed controls.
+**New in 2.3.1** · SmartBeaver includes the release version in CSS and JavaScript filenames. This keeps the Studio, editor and public pages consistent when a CDN ignores query strings. Reload open admin tabs after updating. The installation ZIP still serves the previous unversioned paths for older cached HTML.
+
+Choose **Improve website → Entire site → Check website** in Simple view. The scan records progress on the server. Review media repairs, duplicate files, image links, storage use and server conditions before making changes. Switch to **All settings** for detailed controls.
 
 Empty internal links, linked images and buttons with explicit local destinations can use the public page title as their accessible name. This is enabled by default and can be turned off in **Names for links and buttons**. Existing labels and saved content remain intact.
 
@@ -12,7 +14,7 @@ Back up the database and uploads before applying fixes. Website runs can continu
 
 [What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.0](CHANGELOG.md)
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.1](CHANGELOG.md)
 
 ## What SmartBeaver can replace
 
@@ -260,6 +262,8 @@ For development, clone the repository into `wp-content/plugins/smartbeaver` on a
 ## License and credits
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
+
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.1.css` and `studio.2.3.1.min.js` correspond to version 2.3.1. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.1.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

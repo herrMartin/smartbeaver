@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.3.1
+
+- Include the release version in SmartBeaver CSS and JavaScript filenames. The Studio, editor and public site now request new paths after an update, even when a CDN ignores query parameters.
+- Keep the previous unversioned paths available in the installation ZIP for cached pages from 2.3.0 and earlier. Refresh open admin tabs after updating.
+
 ## 2.3.0
 
 - Detect connected Redis Object Cache, supported page cache plugins and the official Bunny integration. Add a confirmed purge in that order, verify the Bunny zone and stop on reported failures. Require separate confirmation before flushing a dedicated Redis database.

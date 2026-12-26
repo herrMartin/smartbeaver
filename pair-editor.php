@@ -3,8 +3,8 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 add_action('init',static function(){
-    wp_register_script('smartbeaver-pair-editor',plugins_url('pair-editor.js',__FILE__),['media-editor'],sb_version(),true);
-    wp_register_style('smartbeaver-pair-editor',plugins_url('pair-editor.css',__FILE__),[],sb_version());
+    wp_register_script('smartbeaver-pair-editor',sb_asset_url('pair-editor.js'),['media-editor'],sb_version(),true);
+    wp_register_style('smartbeaver-pair-editor',sb_asset_url('pair-editor.css'),[],sb_version());
 },5);
 
 add_action('admin_enqueue_scripts',static function(){

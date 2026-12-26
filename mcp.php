@@ -155,7 +155,7 @@ function sb_mcp_browser_control($ready){
 }
 
 function sb_mcp_enqueue_admin(){
-    wp_enqueue_script(BASE.'-mcp-admin',plugins_url('mcp-admin.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script(BASE.'-mcp-admin',sb_asset_url('mcp-admin.js'),[],sb_version(),true);
 }
 
 function sb_mcp_account_control(){

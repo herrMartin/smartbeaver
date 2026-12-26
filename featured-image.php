@@ -22,7 +22,7 @@ add_action('init',__NAMESPACE__.'\\sb_register_featured_visibility');
 add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();
     if(!$screen||$screen->base!=='post'||!in_array($screen->post_type,['post','page'],true))return;
-    wp_enqueue_script(BASE.'-featured-layout',plugins_url('featured-layout.js',__FILE__),
+    wp_enqueue_script(BASE.'-featured-layout',sb_asset_url('featured-layout.js'),
         ['wp-plugins','wp-editor','wp-components','wp-element','wp-data'],sb_version(),true);
     wp_add_inline_script(BASE.'-featured-layout','window.sbFeaturedDefaults='.wp_json_encode(sb_featured_defaults()).';','before');
 });

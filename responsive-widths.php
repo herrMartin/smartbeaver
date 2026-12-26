@@ -199,7 +199,7 @@ add_action('wp_ajax_sb_responsive',static function(){
 
 function sb_responsive_ui($mobile=false){
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))return;
-    wp_enqueue_script('sb-responsive-widths',plugins_url('responsive-widths.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script('sb-responsive-widths',sb_asset_url('responsive-widths.js'),[],sb_version(),true);
     ?>
     <section id="<?php echo $mobile?'sb-mobile-widths':'sb-responsive-widths'; ?>" data-width-audit data-endpoint="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_responsive')); ?>" style="margin-block:24px">
         <?php if($mobile): ?>

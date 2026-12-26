@@ -35,7 +35,7 @@ add_action('admin_notices',static function(){
 add_action('admin_enqueue_scripts',static function($screen){
     if($screen!=='nav-menus.php'||!current_user_can('edit_theme_options'))return;
     $locations=sb_admin_query_text('action')==='locations'&&wp_verify_nonce(sb_post_text('_wpnonce'),'save-menu-locations');
-    wp_enqueue_script(BASE.'-menu-refresh',plugins_url('menu-refresh.js',__FILE__),['nav-menu'],sb_version(),true);
+    wp_enqueue_script(BASE.'-menu-refresh',sb_asset_url('menu-refresh.js'),['nav-menu'],sb_version(),true);
     wp_localize_script(BASE.'-menu-refresh','sbMenuRefresh',[
         'saved'=>($locations||did_action('wp_update_nav_menu')||did_action('wp_delete_nav_menu'))?'1':'0',
         'warning'=>sb_i('Ein Menü wurde in einem anderen Tab gespeichert. Prüfe deine offenen Änderungen vor dem Speichern.','Another tab saved a menu. Review your unsaved changes before saving.'),

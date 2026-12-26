@@ -32,7 +32,7 @@ function sb_pictrs_render($attrs){
 }
 
 add_action('init',static function(){
-    wp_register_script(BASE.'-pictrs-editor',plugins_url('pictrs-editor.js',__FILE__),['wp-blocks','wp-block-editor','wp-components','wp-element'],sb_version(),true);
+    wp_register_script(BASE.'-pictrs-editor',sb_asset_url('pictrs-editor.js'),['wp-blocks','wp-block-editor','wp-components','wp-element'],sb_version(),true);
     wp_register_script(BASE.'-pictrs-view',sb_frontend_script('pictrs-view'),[],sb_version(),true);
     register_block_type(SB_PICTRS_BLOCK,[
         'api_version'=>3,'title'=>'Pictrs','category'=>'embed','icon'=>'format-gallery',

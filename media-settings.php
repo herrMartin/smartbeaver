@@ -7,8 +7,8 @@ function sb_in_media_settings(){
 }
 
 function sb_enqueue_media_settings(){
-    wp_enqueue_script(BASE.'-media-settings',plugins_url('media-settings.js',__FILE__),[],sb_version(),true);
-    wp_enqueue_style(BASE.'-media-settings',plugins_url('media-settings.css',__FILE__),[],sb_version());
+    wp_enqueue_script(BASE.'-media-settings',sb_asset_url('media-settings.js'),[],sb_version(),true);
+    wp_enqueue_style(BASE.'-media-settings',sb_asset_url('media-settings.css'),[],sb_version());
 }
 
 add_action('load-options-media.php',static function(){

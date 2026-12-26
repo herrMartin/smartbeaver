@@ -30,38 +30,38 @@ add_action('admin_menu',static function(){
         }
         if(sb_in_customizer()){
             add_filter('admin_body_class',static fn($class)=>$class.' sb-customizer-studio');
-            wp_enqueue_script(BASE.'-customizer',plugins_url('customizer.js',__FILE__),[],sb_version(),true);
-            wp_enqueue_style(BASE.'-customizer',plugins_url('customizer.css',__FILE__),[],sb_version());
+            wp_enqueue_script(BASE.'-customizer',sb_asset_url('customizer.js'),[],sb_version(),true);
+            wp_enqueue_style(BASE.'-customizer',sb_asset_url('customizer.css'),[],sb_version());
         }
         wp_enqueue_media();
         sb_mcp_enqueue_admin();
         if(!sb_in_media_settings()){
-            wp_enqueue_script(BASE.'-image-import',plugins_url('image-import.js',__FILE__),['media-editor'],sb_version(),true);
-            wp_enqueue_style(BASE.'-image-import',plugins_url('image-import.css',__FILE__),[BASE.'-admin'],sb_version());
+            wp_enqueue_script(BASE.'-image-import',sb_asset_url('image-import.js'),['media-editor'],sb_version(),true);
+            wp_enqueue_style(BASE.'-image-import',sb_asset_url('image-import.css'),[BASE.'-admin'],sb_version());
         }
-        wp_enqueue_script(BASE.'-social-admin',plugins_url('social-profiles-admin.js',__FILE__),[],sb_version(),true);
-        wp_enqueue_script(BASE.'-frames',plugins_url('studio.js',__FILE__),[],sb_version(),true);
-        wp_enqueue_script(BASE.'-galleries',plugins_url('gallery-browser.js',__FILE__),['jquery-ui-sortable'],sb_version(),true);
-        wp_enqueue_script(BASE.'-manager',plugins_url('manager.js',__FILE__),['ps-design',BASE.'-frames',BASE.'-galleries'],sb_version(),true);
-        wp_enqueue_script(BASE.'-series-display',plugins_url('series-fullscreen.js',__FILE__),[BASE.'-layout-icons'],sb_version(),true);
-        wp_enqueue_style(BASE.'-galleries',plugins_url('gallery-browser.css',__FILE__),[BASE.'-admin'],sb_version());
+        wp_enqueue_script(BASE.'-social-admin',sb_asset_url('social-profiles-admin.js'),[],sb_version(),true);
+        wp_enqueue_script(BASE.'-frames',sb_asset_url('studio.js'),[],sb_version(),true);
+        wp_enqueue_script(BASE.'-galleries',sb_asset_url('gallery-browser.js'),['jquery-ui-sortable'],sb_version(),true);
+        wp_enqueue_script(BASE.'-manager',sb_asset_url('manager.js'),['ps-design',BASE.'-frames',BASE.'-galleries'],sb_version(),true);
+        wp_enqueue_script(BASE.'-series-display',sb_asset_url('series-fullscreen.js'),[BASE.'-layout-icons'],sb_version(),true);
+        wp_enqueue_style(BASE.'-galleries',sb_asset_url('gallery-browser.css'),[BASE.'-admin'],sb_version());
         if(current_user_can('manage_options'))sb_enqueue_share_preview();
-        wp_enqueue_script(BASE.'-webp',plugins_url('webp.js',__FILE__),['jquery'],sb_version(),true);
-        wp_enqueue_style(BASE.'-admin',plugins_url('admin.css',__FILE__),[],sb_version());
+        wp_enqueue_script(BASE.'-webp',sb_asset_url('webp.js'),['jquery'],sb_version(),true);
+        wp_enqueue_style(BASE.'-admin',sb_asset_url('admin.css'),[],sb_version());
         if(current_user_can('edit_theme_options')&&!sb_in_media_settings()){
-            wp_enqueue_script(BASE.'-navigation',plugins_url('navigation-tree.js',__FILE__),['ps-curate',BASE.'-layout-icons'],sb_version(),true);
+            wp_enqueue_script(BASE.'-navigation',sb_asset_url('navigation-tree.js'),['ps-curate',BASE.'-layout-icons'],sb_version(),true);
             wp_localize_script(BASE.'-navigation','smartBeaverDemos',sb_layout_demo_links());
             wp_localize_script(BASE.'-navigation','smartBeaverMedia',['nonce'=>wp_create_nonce('media-form')]);
-            wp_enqueue_style(BASE.'-navigation',plugins_url('navigation-tree.css',__FILE__),[BASE.'-admin'],sb_version());
+            wp_enqueue_style(BASE.'-navigation',sb_asset_url('navigation-tree.css'),[BASE.'-admin'],sb_version());
         }
-        wp_enqueue_script('ps-optimize',plugins_url('optimization.js',__FILE__),['jquery'],sb_version(),true);
-        wp_enqueue_script(BASE.'-health',plugins_url('health.js',__FILE__),[BASE.'-webp'],sb_version(),true);
-        wp_enqueue_script(BASE.'-care',plugins_url('care.js',__FILE__),[BASE.'-health','ps-curate'],sb_version(),true);
-        wp_enqueue_style(BASE.'-health',plugins_url('health.css',__FILE__),[BASE.'-admin'],sb_version());
-        wp_enqueue_script('ps-grid',plugins_url('layout.js',__FILE__),['jquery',BASE.'-layout-icons'],sb_version(),true);
-        wp_enqueue_script('ps-images',plugins_url('images.js',__FILE__),['jquery'],sb_version(),true);
-        wp_enqueue_script('ps-design',plugins_url('design.js',__FILE__),['ps-curate'],sb_version(),true);
-        wp_enqueue_script('ps-curate',plugins_url('curate.js',__FILE__),['jquery-ui-sortable','media-editor'],sb_version(),true);
+        wp_enqueue_script('ps-optimize',sb_asset_url('optimization.js'),['jquery'],sb_version(),true);
+        wp_enqueue_script(BASE.'-health',sb_asset_url('health.js'),[BASE.'-webp'],sb_version(),true);
+        wp_enqueue_script(BASE.'-care',sb_asset_url('care.js'),[BASE.'-health','ps-curate'],sb_version(),true);
+        wp_enqueue_style(BASE.'-health',sb_asset_url('health.css'),[BASE.'-admin'],sb_version());
+        wp_enqueue_script('ps-grid',sb_asset_url('layout.js'),['jquery',BASE.'-layout-icons'],sb_version(),true);
+        wp_enqueue_script('ps-images',sb_asset_url('images.js'),['jquery'],sb_version(),true);
+        wp_enqueue_script('ps-design',sb_asset_url('design.js'),['ps-curate'],sb_version(),true);
+        wp_enqueue_script('ps-curate',sb_asset_url('curate.js'),['jquery-ui-sortable','media-editor'],sb_version(),true);
     });
 });
 add_action('admin_post_ps_save',static function(){

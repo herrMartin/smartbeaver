@@ -25,8 +25,8 @@ add_action('customize_register',static function($customizer){
 
 add_action('customize_controls_enqueue_scripts',static function(){
     if(!current_user_can('manage_options'))return;
-    wp_enqueue_script(BASE.'-customizer',plugins_url('customizer.js',__FILE__),['customize-controls'],sb_version(),true);
-    wp_enqueue_style(BASE.'-customizer',plugins_url('customizer.css',__FILE__),[],sb_version());
+    wp_enqueue_script(BASE.'-customizer',sb_asset_url('customizer.js'),['customize-controls'],sb_version(),true);
+    wp_enqueue_style(BASE.'-customizer',sb_asset_url('customizer.css'),[],sb_version());
 });
 
 function sb_in_customizer(){

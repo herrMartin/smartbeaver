@@ -15,8 +15,8 @@ function sb_front_photo_actions($key){
 }
 
 function sb_enqueue_share_preview(){
-    wp_enqueue_script(BASE.'-share-preview',plugins_url('share-preview.js',__FILE__),[],sb_version(),true);
-    wp_enqueue_style(BASE.'-share-preview',plugins_url('share-preview.css',__FILE__),[],sb_version());
+    wp_enqueue_script(BASE.'-share-preview',sb_asset_url('share-preview.js'),[],sb_version(),true);
+    wp_enqueue_style(BASE.'-share-preview',sb_asset_url('share-preview.css'),[],sb_version());
 }
 
 function sb_front_photo_menu($id,$key,$alt){

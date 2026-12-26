@@ -5,8 +5,8 @@ defined('ABSPATH')||exit;
 add_action('admin_enqueue_scripts',static function($screen){
     global $post;
     if($screen!=='post.php'||!$post||$post->post_type!=='attachment'||!wp_attachment_is_image($post->ID)||!current_user_can('edit_post',$post->ID))return;
-    wp_enqueue_script(BASE.'-attachment',plugins_url('attachment-tools.js',__FILE__),[],sb_version(),true);
-    wp_enqueue_style(BASE.'-attachment',plugins_url('attachment-tools.css',__FILE__),[],sb_version());
+    wp_enqueue_script(BASE.'-attachment',sb_asset_url('attachment-tools.js'),[],sb_version(),true);
+    wp_enqueue_style(BASE.'-attachment',sb_asset_url('attachment-tools.css'),[],sb_version());
 });
 
 add_action('edit_form_after_title',static function($post){

@@ -58,7 +58,7 @@ add_action('wp_ajax_sb_dimensions_repair',static function(){
 
 function sb_dimensions_repair_ui(): void {
     if(!current_user_can('manage_options'))return;
-    wp_enqueue_script('smartbeaver-dimensions-repair',plugins_url('dimensions-repair.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script('smartbeaver-dimensions-repair',sb_asset_url('dimensions-repair.js'),[],sb_version(),true);
     ?>
     <section id="sb-dimensions-repair" data-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
         data-nonce="<?php echo esc_attr(wp_create_nonce('sb_dimensions_repair')); ?>" style="border-top:1px solid #bbb;margin-top:24px;padding-top:16px">

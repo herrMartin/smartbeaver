@@ -19,7 +19,7 @@ function sb_legal_links(){
 add_action('wp_enqueue_scripts',static function(){
     if(!sb_legal_links())return;
     $handle=BASE.'-legal-links';
-    wp_enqueue_style($handle,plugins_url('legal-links.css',__FILE__),[],sb_version());
+    wp_enqueue_style($handle,sb_asset_url('legal-links.css'),[],sb_version());
     $settings=get_option('ps_links',[])+sb_links_default();
     $marks=sb_link_marks($settings);
     $css='.sb-legal-links a[aria-current="page"] .sb-legal-label{'.($marks[$settings['nav_current']]??'').'}';

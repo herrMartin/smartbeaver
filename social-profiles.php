@@ -151,7 +151,7 @@ add_action('wp_enqueue_scripts',static function(){
     $role=sb_portfolio_role(get_queried_object_id());
     if(!sb_social_profiles('footer')&&!($role&&sb_social_profiles('menu'))&&!($role==='contact'&&sb_social_profiles('contact')))return;
     $handle=BASE.'-social';
-    wp_enqueue_style($handle,plugins_url('social-profiles.css',__FILE__),[],sb_version());
+    wp_enqueue_style($handle,sb_asset_url('social-profiles.css'),[],sb_version());
     $style=get_option('ps_links',[])+sb_links_default();
     $marks=sb_link_marks($style);
     $css='.sb-social-links a:is(:hover,:active) .sb-social-mark{'.($marks[$style['nav_hover']]??'').'}';

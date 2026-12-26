@@ -210,8 +210,8 @@ add_action('wp_ajax_sb_install_release',static function(){
 
 add_action('admin_enqueue_scripts',static function(){
     if(!wp_style_is(BASE.'-admin','enqueued'))return;
-    wp_enqueue_style(BASE.'-releases',plugins_url('release-history.css',__FILE__),[BASE.'-admin'],sb_version());
-    wp_enqueue_script(BASE.'-releases',plugins_url('release-history.js',__FILE__),['ps-curate'],sb_version(),true);
+    wp_enqueue_style(BASE.'-releases',sb_asset_url('release-history.css'),[BASE.'-admin'],sb_version());
+    wp_enqueue_script(BASE.'-releases',sb_asset_url('release-history.js'),['ps-curate'],sb_version(),true);
 });
 
 function sb_release_panel($can_install){

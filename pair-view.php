@@ -4,8 +4,8 @@ defined('ABSPATH') || exit;
 
 function sb_enqueue_pair_view(): void {
     $handle=BASE.'-pair-view';
-    wp_enqueue_style($handle,plugins_url('pair-view.css',__FILE__),[],sb_version());
-    wp_enqueue_script($handle,plugins_url('pair-view.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_style($handle,sb_asset_url('pair-view.css'),[],sb_version());
+    wp_enqueue_script($handle,sb_asset_url('pair-view.js'),[],sb_version(),true);
 }
 
 function sb_pair_image_available(int $id): bool {

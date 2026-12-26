@@ -228,10 +228,10 @@ add_action('rest_api_init',static function(){
 
 add_action('init',static function(){
     $handle=BASE.'-series-block';
-    wp_register_script($handle,plugins_url('series-block.js',__FILE__),[
+    wp_register_script($handle,sb_asset_url('series-block.js'),[
         'wp-blocks','wp-block-editor','wp-components','wp-core-data','wp-data','wp-editor','wp-element','wp-plugins',
     ],sb_version(),true);
-    wp_register_style($handle,plugins_url('series-block.css',__FILE__),[],sb_version());
+    wp_register_style($handle,sb_asset_url('series-block.css'),[],sb_version());
     $titles=[SB_SERIES_BLOCK=>sb_i('SmartBeaver-Seriengalerie','SmartBeaver Series Gallery'),
         SB_HOME_BLOCK=>sb_i('SmartBeaver-Startgalerie','SmartBeaver Homepage Gallery')];
     foreach($titles as $name=>$title){

@@ -647,7 +647,7 @@ add_action('add_meta_boxes',static function($type,$post){
     if(!in_array($type,['page','post'],true)||($type==='post'&&!str_starts_with(role($post->ID),'series-')))return;
     add_meta_box('ps_series_layout','SmartBeaver · '.sb_i('Galerieansicht','Gallery layout'),static function($page){
         wp_nonce_field('ps_layout_'.$page->ID,'ps_grid_nonce');
-        wp_enqueue_script(BASE.'-columns',plugins_url('layout.js',__FILE__),['jquery'],sb_version(),true);
+        wp_enqueue_script(BASE.'-columns',sb_asset_url('layout.js'),['jquery'],sb_version(),true);
         $choice=get_post_meta($page->ID,'_ps_grid_layout',true);
         echo '<select name="ps_grid_override">';
         foreach([''=>sb_i('Standard übernehmen','Use default'),'masonry'=>'Masonry','grid'=>sb_i('Raster','Grid')] as $value=>$label)echo '<option value="'.esc_attr($value).'" '.selected($choice,$value,false).'>'.esc_html($label).'</option>';

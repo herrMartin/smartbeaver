@@ -88,15 +88,15 @@ function sb_render_layout_block(array $attributes,$content='', $block=null): str
 
 add_action('init',static function(){
     $handle=BASE.'-layout-block';
-    wp_register_script(BASE.'-editor-frames',plugins_url('editor-frames.js',__FILE__),[],sb_version(),true);
-    wp_register_script(BASE.'-editor-view',plugins_url('editor-view.js',__FILE__),[BASE.'-editor-frames'],sb_version(),true);
-    wp_register_script($handle,plugins_url('layout-block.js',__FILE__),[
+    wp_register_script(BASE.'-editor-frames',sb_asset_url('editor-frames.js'),[],sb_version(),true);
+    wp_register_script(BASE.'-editor-view',sb_asset_url('editor-view.js'),[BASE.'-editor-frames'],sb_version(),true);
+    wp_register_script($handle,sb_asset_url('layout-block.js'),[
         'wp-blocks','wp-block-editor','wp-components','wp-core-data','wp-data','wp-element','wp-api-fetch',
         'smartbeaver-layout-icons','smartbeaver-pair-editor',BASE.'-editor-view',
     ],sb_version(),true);
     // editor_style_handles and its dependencies are also loaded inside the canvas iframe.
-    wp_register_style(BASE.'-editor-layout-view',plugins_url('layout-view.css',__FILE__),[],sb_version());
-    wp_register_style($handle,plugins_url('layout-block.css',__FILE__),['smartbeaver-pair-editor',BASE.'-editor-layout-view'],sb_version());
+    wp_register_style(BASE.'-editor-layout-view',sb_asset_url('layout-view.css'),[],sb_version());
+    wp_register_style($handle,sb_asset_url('layout-block.css'),['smartbeaver-pair-editor',BASE.'-editor-layout-view'],sb_version());
     $language=sb_languages()['admin'];
     $layouts=sb_home_layout_names($language);
     $title=sb_i('SmartBeaver · Vollbildlayout','SmartBeaver · Fullscreen layout');
@@ -129,7 +129,7 @@ add_action('init',static function(){
 
 add_action('enqueue_block_editor_assets',static function(){
     wp_enqueue_media();
-    wp_enqueue_style(BASE.'-layout-inspector',plugins_url('layout-inspector.css',__FILE__),[],sb_version());
+    wp_enqueue_style(BASE.'-layout-inspector',sb_asset_url('layout-inspector.css'),[],sb_version());
     if((get_option('ps_grid',[])['grid_series_loop']??'1')==='1'&&sb_public_viewer_series()){
         wp_add_inline_script(BASE.'-layout-block','window.smartBeaverLayoutBlock.settings.loopAvailable=true;','before');
     }

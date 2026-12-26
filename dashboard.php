@@ -8,7 +8,7 @@ add_action('wp_dashboard_setup',static function(){
 });
 add_action('admin_enqueue_scripts',static function($screen){
     if($screen!=='index.php'||is_network_admin()||is_user_admin()||!current_user_can('manage_options'))return;
-    wp_enqueue_style(BASE.'-dashboard',plugins_url('dashboard.css',__FILE__),[],sb_version());
+    wp_enqueue_style(BASE.'-dashboard',sb_asset_url('dashboard.css'),[],sb_version());
 });
 
 function sb_dashboard_widget(){

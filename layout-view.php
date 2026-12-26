@@ -3,7 +3,7 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 add_action('init',static function(){
-    wp_register_script(BASE.'-layout-icons',plugins_url('layout-icons.js',__FILE__),[],sb_version(),true);
+    wp_register_script(BASE.'-layout-icons',sb_asset_url('layout-icons.js'),[],sb_version(),true);
 },5);
 
 // Older sites store one free layout and the position of Clean Up in separate options.
@@ -139,10 +139,10 @@ add_action('template_redirect',static function(){
 },3);
 
 function sb_enqueue_embedded_layout(): void {
-    wp_enqueue_style(BASE.'-layout-view',plugins_url('layout-view.css',__FILE__),[],sb_version());
+    wp_enqueue_style(BASE.'-layout-view',sb_asset_url('layout-view.css'),[],sb_version());
     // studio.js publishes its geometry helpers but mounts its page controls only on #hs-site.
     if(!wp_script_is(BASE,'registered'))wp_register_script(BASE,sb_frontend_script('studio'),[],sb_portfolio_asset_version(),true);
-    wp_enqueue_script(BASE.'-series-inline',plugins_url('series-inline.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script(BASE.'-series-inline',sb_asset_url('series-inline.js'),[],sb_version(),true);
     wp_enqueue_script(BASE.'-layout-view',sb_frontend_script('layout-view'),[BASE,BASE.'-series-inline'],sb_version(),true);
 }
 

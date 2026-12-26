@@ -125,7 +125,7 @@ function sb_render_apply($o){
         // Fallback for an upstream CSP blocking inline event handlers.
         add_action('wp_footer',static function()use(&$used){
             if(!$used)return;
-            wp_print_script_tag(['src'=>plugins_url('render-fallback.js',__FILE__).'?ver='.sb_version(),'defer'=>true,'id'=>'sb-css-fallback']);
+            wp_print_script_tag(['src'=>sb_asset_url('render-fallback.js').'?ver='.sb_version(),'defer'=>true,'id'=>'sb-css-fallback']);
         },99);
     }
     if($o['defer']!==''){
@@ -194,7 +194,7 @@ add_action('init',static function(){
 add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();
     if(!$screen||$screen->base!=='post'||!in_array($screen->post_type,['page','post'],true))return;
-    wp_enqueue_script('smartbeaver-render-editor',plugins_url('render-editor.js',__FILE__),['wp-plugins','wp-editor','wp-components','wp-element','wp-data'],sb_version(),true);
+    wp_enqueue_script('smartbeaver-render-editor',sb_asset_url('render-editor.js'),['wp-plugins','wp-editor','wp-components','wp-element','wp-data'],sb_version(),true);
 });
 
 add_action('wp_ajax_sb_rendering',static function(){
@@ -230,7 +230,7 @@ add_action('wp_ajax_sb_rendering',static function(){
 function sb_render_panel(){
     if(!current_user_can('manage_options'))return;
     $o=sb_render_options();
-    wp_enqueue_script('smartbeaver-render-check',plugins_url('render-check.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script('smartbeaver-render-check',sb_asset_url('render-check.js'),[],sb_version(),true);
     ?>
     <div class="hs-section" data-tab="rendering" id="sb-rendering" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_rendering')); ?>" data-revision="<?php echo esc_attr(wp_hash(serialize($o))); ?>">
         <h2>Rendering</h2>

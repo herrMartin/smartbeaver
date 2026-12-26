@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.3.0
+ * Version: 2.3.1
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -45,16 +45,25 @@ function sb_version(){
     static $version;
     return $version ??= get_file_data(__FILE__,['version'=>'Version'])['version'];
 }
+// A query string alone cannot separate releases on CDNs that cache by path.
+// The package retains plain names for cached pages from before 2.3.1.
+function sb_asset_file(string $file): string {
+    $versioned=preg_replace('/(\.min)?\.(js|css)$/D','.'.sb_version().'$1.$2',$file);
+    return is_file(__DIR__.'/'.$versioned)?$versioned:$file;
+}
+function sb_asset_url(string $file): string {
+    return plugins_url(sb_asset_file($file),__FILE__);
+}
 function sb_portfolio_asset_version(){
-    return sb_version().'-'.max(filemtime(__DIR__.'/studio.css'),filemtime(__DIR__.'/studio.min.js'));
+    return sb_version().'-'.max(filemtime(__DIR__.'/'.sb_asset_file('studio.css')),filemtime(__DIR__.'/'.sb_asset_file('studio.min.js')));
 }
 function sb_logo_url(){
     return add_query_arg('ver',sb_version(),plugins_url('smartbeaver-logo.png',__FILE__));
 }
 function sb_frontend_script($name){
     $minified=$name.'.min.js';
-    $file=(!defined('SCRIPT_DEBUG')||!SCRIPT_DEBUG)&&is_file(__DIR__.'/'.$minified)?$minified:$name.'.js';
-    return plugins_url($file,__FILE__);
+    $file=(!defined('SCRIPT_DEBUG')||!SCRIPT_DEBUG)&&is_file(__DIR__.'/'.sb_asset_file($minified))?$minified:$name.'.js';
+    return sb_asset_url($file);
 }
 function sb_saved($url,$data=[]){
     // Avoid rendering the complete admin screen on every background save.
@@ -453,9 +462,9 @@ function sb_enqueue_portfolio_styles($home){
     $size=max(44,min(56,(int)sb_mobile_settings()['tap_size']));
     $css.='#hs-site{--sb-menu-touch-size:'.$size.'px}';
     if((int)sb_mobile_settings()['viewer_size']===56)$css.='@media(max-width:700px){#hs-site dialog.hs-viewer button,#hs-site[data-phone] .hs-viewer button{min-width:56px;min-height:56px}}';
-    $home_css=$home?file_get_contents(__DIR__.'/studio.css'):'';
+    $home_css=$home?file_get_contents(__DIR__.'/'.sb_asset_file('studio.css')):'';
     // An inline-only handle must be registered before it is enqueued.
-    wp_register_style(BASE,$home_css?false:plugins_url('studio.css',__FILE__),[],sb_portfolio_asset_version());
+    wp_register_style(BASE,$home_css?false:sb_asset_url('studio.css'),[],sb_portfolio_asset_version());
     wp_enqueue_style(BASE);
     wp_add_inline_style(BASE,$home_css.$css);
     if(get_option('ps_type',[])&&class_exists('WP_Font_Face_Resolver')&&remove_action('wp_head','wp_print_font_faces',50)){

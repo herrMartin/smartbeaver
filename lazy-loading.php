@@ -41,7 +41,7 @@ add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();
     if(!$screen||$screen->base!=='post'||!in_array($screen->post_type,['post','page'],true))return;
     $handle=BASE.'-lazy-editor';
-    wp_enqueue_script($handle,plugins_url('lazy-editor.js',__FILE__),['wp-plugins','wp-editor','wp-components','wp-element','wp-data'],sb_version(),true);
+    wp_enqueue_script($handle,sb_asset_url('lazy-editor.js'),['wp-plugins','wp-editor','wp-components','wp-element','wp-data'],sb_version(),true);
     $config=['fields'=>sb_lazy_fields(),'defaults'=>sb_lazy_values(),'inherit'=>sb_i('Global','Default'),
         'help'=>sb_i('„Global“ folgt den Einstellungen unter SmartBeaver → Optimierung.','Default follows SmartBeaver → Optimization.')];
     wp_add_inline_script($handle,'window.sbLazyEditor='.wp_json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP).';','before');
@@ -192,7 +192,7 @@ add_action('wp_before_include_template',static function(){
     $modes=sb_lazy_values(is_singular(['post','page'])?get_queried_object_id():0);
     if(!array_diff($modes,['original']))return;
     $assets=['play'=>sb_i('Video abspielen','Play video'),
-        'style'=>'<link rel="stylesheet" href="'.esc_url(plugins_url('lazy-video.css',__FILE__).'?ver='.sb_version()).'">',
-        'script'=>wp_get_script_tag(['src'=>plugins_url('lazy-video.js',__FILE__).'?ver='.sb_version(),'defer'=>true])];
+        'style'=>'<link rel="stylesheet" href="'.esc_url(sb_asset_url('lazy-video.css').'?ver='.sb_version()).'">',
+        'script'=>wp_get_script_tag(['src'=>sb_asset_url('lazy-video.js').'?ver='.sb_version(),'defer'=>true])];
     add_filter('wp_template_enhancement_output_buffer',static fn($html)=>sb_lazy_html($html,$modes,$assets),12);
 },25);

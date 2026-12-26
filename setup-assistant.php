@@ -62,11 +62,11 @@ function sb_wizard_register(){
     $parent=sb_setup_ready()?'':'ps-studio';
     $screen=add_submenu_page($parent,$title,$title,'manage_options','ps-setup-assistant',__NAMESPACE__.'\\sb_wizard_panel');
     if($screen)add_action('load-'.$screen,static function(){
-        wp_enqueue_style(BASE.'-admin',plugins_url('admin.css',__FILE__),[],sb_version());
+        wp_enqueue_style(BASE.'-admin',sb_asset_url('admin.css'),[],sb_version());
         sb_mcp_enqueue_admin();
         if(sb_admin_query_text('mode')==='basic'&&sb_wizard_step('basic',sb_admin_query_text('step'))==='photos'){
             wp_enqueue_media();
-            wp_enqueue_script(BASE.'-setup-assistant',plugins_url('setup-assistant.js',__FILE__),['media-editor'],sb_version(),true);
+            wp_enqueue_script(BASE.'-setup-assistant',sb_asset_url('setup-assistant.js'),['media-editor'],sb_version(),true);
         }
     });
 }

@@ -6,7 +6,7 @@ const SB_PROJECT_DONATE='https://www.paypal.biz/MPeterdamm';
 
 add_action('admin_enqueue_scripts',static function(){
     if(!wp_script_is('ps-curate','enqueued')||sb_in_media_settings())return;
-    wp_enqueue_style(BASE.'-support-panel',plugins_url('support-panel.css',__FILE__),[BASE.'-admin'],sb_version());
+    wp_enqueue_style(BASE.'-support-panel',sb_asset_url('support-panel.css'),[BASE.'-admin'],sb_version());
 });
 
 function sb_project_support_panel(){

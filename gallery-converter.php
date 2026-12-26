@@ -253,7 +253,7 @@ add_action('wp_ajax_sb_gallery_convert',static function(){
 
 function sb_gc_script(bool $editor){
     $handle='smartbeaver-gallery-converter';
-    wp_enqueue_script($handle,plugins_url('gallery-converter.js',__FILE__),$editor?
+    wp_enqueue_script($handle,sb_asset_url('gallery-converter.js'),$editor?
         ['wp-hooks','wp-element','wp-blocks','wp-block-editor','wp-components','wp-data','wp-compose','wp-editor']:[],sb_version(),true);
     wp_add_inline_script($handle,'window.sbGalleryConvert='.wp_json_encode(['url'=>admin_url('admin-ajax.php'),
         'nonce'=>wp_create_nonce('sb_gallery_convert'),'editor'=>$editor]).';','before');
