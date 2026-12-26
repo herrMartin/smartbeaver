@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.1**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.2**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -62,6 +62,17 @@ Lade statische SVG-Dateien über **Medien → Mediendatei hinzufügen** hoch. Di
 Die Vorschau lädt die Grafik als Bild. Bereits vorhandene Dateien werden nicht nachträglich bereinigt. Bei deaktivierter Upload-Funktion verwaltet SmartBeaver die Upload-Berechtigung für SVG nicht. Andere Plugins können eigene Freigaben vornehmen.
 
 ### Migrationsassistent für die Mediathek
+
+#### FileBird-Galerien in bestehenden Beiträgen und Seiten übernehmen
+
+1. Sichere Datenbank und Uploads. Lass FileBird aktiv. Öffne **Werkzeuge → SmartBeaver · Migration → Galerien prüfen**. Du brauchst Administratorrechte, Zugriff auf die jeweiligen Inhalte und die WordPress-Berechtigung für ungefiltertes HTML. Die Prüfung verändert keine Beiträge.
+2. Kontrolliere die Treffer über **Ansehen**. Wähle **Übernehmen** für einen Beitrag oder **Alle geprüften Galerien übernehmen** für den Stapel. Nach Bestätigung ersetzt SmartBeaver alle unterstützten FileBird-Galerien je Beitrag an ihrer bisherigen Position. Lass den Tab offen. Nach einer Unterbrechung starte erneut **Galerien prüfen**. Bereits übernommene Beiträge werden erkannt.
+3. SmartBeaver gleicht die FileBird-Ausgabe mit den Ordnern und lokalen Bilddateien ab. Die Bildreihenfolge, Verlinkung, Alternativtexte, Bildunterschriften und Layoutangaben bleiben im WordPress-Block **Individuelles HTML** erhalten. Die Bilder bleiben in der Mediathek. Die Liste ist fest und übernimmt spätere Ordneränderungen nicht automatisch.
+4. Bei fehlenden Dateien, aktiver Bearbeitung, geschützten Inhalten, eigener Lightbox, Sonderinhalten oder unklaren Zuordnungen bleibt der ganze Beitrag unangetastet. Bearbeite die angezeigten Fälle einzeln. Pro Beitrag gelten maximal 1.000 Bilder und 4 MiB Inhalt vor und nach der Umwandlung.
+5. Über **Originaltext herunterladen** bekommst du den gesicherten Beitragsinhalt. **Original wiederherstellen** funktioniert bei unverändertem Inhalt und passender FileBird-Ausgabe. Aktiviere dafür FileBird wieder. Spätere Änderungen werden nicht überschrieben.
+6. Prüfe das Ergebnis auf der Website. SmartBeaver meldet offene Verweise in aktuellen WordPress-Inhalten, Text-, HTML- und Block-Widgets sowie typischen Zusatzfeldern. Prüfe auch eigene Templates, externe Erweiterungen und die weitere Nutzung der Ordnerverwaltung. Erst dann kannst du FileBird selbst deaktivieren. Lösche die Ordnerdaten nicht, solange du zur ursprünglichen Fassung zurückkehren möchtest.
+
+#### Ordner als neue Serien importieren
 
 Öffne **Portfolio → Bilder importieren → Migrationsassistent** oder **Werkzeuge → SmartBeaver · Migration**. Du benötigst die Rechte zum Verwalten der Website, Hochladen von Medien und Bearbeiten von Beiträgen.
 

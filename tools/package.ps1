@@ -22,6 +22,11 @@ foreach($name in $paths){
         if($plain -eq $name -or $plain -match '\.\d+\.\d+\.\d+\.'){throw "Incorrect release version in $name"}
         $entries.Add($plain,$source)
         $aliases++
+        # 2.3.2 changes no existing asset bytes. Keep the 2.3.1 paths for cached pages.
+        if($version -eq '2.3.2' -and $plain -notin @('folder-gallery.css','filebird-migration.js')){
+            $entries.Add($name.Replace('.2.3.2.','.2.3.1.'),$source)
+            $aliases++
+        }
     }
 }
 if(!$aliases -or !$entries.Contains('smartbeaver.php')){throw 'Incomplete release'}

@@ -1,5 +1,13 @@
 # SmartBeaver · Portable
 
+## 2.3.2
+
+- Preview and migrate supported FileBird galleries in existing posts and pages. One confirmation starts the batch. No content is rewritten during installation.
+- Keep each gallery in place, preserving image order, links, alt text, captions, columns, crop settings and flex, grid or masonry layout. Store a fixed list in a WordPress HTML block that displays images without FileBird.
+- Back up and verify the full original content before each write. Offer a download and a guarded restore. Leave ambiguous posts intact and continue with other posts.
+- Recheck content, common widgets and custom fields for remaining FileBird dependencies. Keep FileBird active until these checks and a visual review are complete.
+- Retain the 2.3.1 asset paths and legacy filenames in the installation ZIP.
+
 ## 2.3.1
 
 - Include the release version in SmartBeaver CSS and JavaScript filenames. The Studio, editor and public site now request new paths after an update, even when a CDN ignores query parameters.

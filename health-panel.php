@@ -19,6 +19,9 @@ function sb_health_panel(){
             </div>
         </div>
         <?php sb_care_panel(); ?>
+        <?php if(function_exists(__NAMESPACE__.'\\sb_migration_allowed') && sb_migration_allowed() && \WP_Block_Type_Registry::get_instance()->is_registered(SB_FB_BLOCK)): ?>
+        <p><a class="button" href="<?php echo esc_url(admin_url('tools.php?page=sb-migration#sb-fb')); ?>"><?php echo esc_html(sb_i('FileBird-Galerien prüfen und übernehmen','Check and migrate FileBird galleries')); ?></a></p>
+        <?php endif; ?>
         <div data-focused>
         <div class="sb-h-head">
             <label><?php echo esc_html(sb_i('Bereich','Scope')); ?>

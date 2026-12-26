@@ -1,0 +1,11 @@
+/* Keep the saved list readable in themes that load core gallery CSS on demand. */
+ul.sb-folder-gallery { margin:auto !important; padding:0 !important; width:100%; list-style:none }
+ul.sb-folder-gallery > li { list-style:none; min-width:0 }
+ul.sb-folder-gallery figure { margin:0; padding:0; width:100%; height:100%; position:relative }
+ul.sb-folder-gallery img { max-width:100%; height:auto; vertical-align:middle }
+ul.sb-folder-gallery.layout-grid { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:20px }
+ul.sb-folder-gallery.layout-grid img { box-sizing:border-box; width:100%; height:100%; object-fit:cover; border:1px solid #ccc; box-shadow:2px 2px 6px #0005 }
+ul.sb-folder-gallery.layout-masonry { display:block; column-count:var(--columns); column-gap:var(--space); overflow:auto }
+ul.sb-folder-gallery.layout-masonry > li { break-inside:avoid; margin-bottom:var(--space) }
+ul.sb-folder-gallery figcaption.blocks-gallery-item__caption { position:absolute; inset:auto 0 0; box-sizing:border-box; max-height:100%; overflow:auto; margin:0; padding:3em .77em .7em; color:white; background:linear-gradient(to top,#000b,transparent); font-size:.8em; text-align:center }
+ul.sb-folder-gallery figcaption a { color:inherit }

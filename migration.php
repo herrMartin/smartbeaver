@@ -1,6 +1,7 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/filebird-migration.php';
 
 // FileBird 6.x virtual folders. Only read the current site's media tables.
 function sb_migration_allowed(){
@@ -128,7 +129,9 @@ function sb_migration_choose(){
     $selected=sb_admin_query_text('source');
     echo '<div class="wrap"><h1>'.esc_html(sb_i('SmartBeaver · Migrationsassistent','SmartBeaver · Migration wizard')).'</h1>';
     echo '<p><a href="'.esc_url(admin_url('admin.php?page=ps-studio#series')).'">'.esc_html(sb_i('Serien verwalten','Manage series')).'</a></p>';
-    echo '<h2>'.esc_html(sb_i('1. Quelle wählen','1. Choose a source')).'</h2>';
+    sb_fb_panel();
+    echo '<h2>'.esc_html(sb_i('Ordner als neue Serien importieren','Import folders as new series')).'</h2>';
+    echo '<p>'.esc_html(sb_i('1. Quelle wählen','1. Choose a source')).'</p>';
     echo '<p>'.esc_html(sb_i('Vorhandene Zuordnungen dieser Website. Real Media Library muss aktiv sein.','Stored assignments on this site. Real Media Library must be active.')).'</p>';
     $choice=[];
     foreach($sources as $key=>$label){
