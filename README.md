@@ -2,7 +2,9 @@
 
 **A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
 
-**New in 2.3.3** · Migrate FileBird galleries with a lightbox and media file links. SmartBeaver includes PhotoSwipe for these galleries. Keep FileBird active and open **Tools → SmartBeaver · Migration → Check galleries**. Review the results, then confirm a single post or all ready posts. The update itself changes no posts. Each gallery becomes a fixed image list in a WordPress HTML block. Later folder edits do not sync. SmartBeaver backs up original content and leaves uncertain cases for review. Check remaining dependencies and the public site before disabling FileBird.
+**New in 2.3.4** · Use the arrow keys or Escape as soon as a migrated lightbox opens. Tab and Shift+Tab move between controls, and closing returns focus to the photo. Existing galleries need no further migration.
+
+**Migrating FileBird galleries** · SmartBeaver includes PhotoSwipe for lightbox galleries that link to media files. Keep FileBird active and open **Tools → SmartBeaver · Migration → Check galleries**. Review the results, then confirm a single post or all ready posts. The update itself changes no posts. Each gallery becomes a fixed image list in a WordPress HTML block. Later folder edits do not sync. SmartBeaver backs up original content and leaves uncertain cases for review. Check remaining dependencies and the public site before disabling FileBird.
 
 Choose **Improve website → Entire site → Check website** in Simple view. The scan records progress on the server. Review media repairs, duplicate files, image links, storage use and server conditions before making changes. Switch to **All settings** for detailed controls.
 
@@ -14,7 +16,7 @@ Back up the database and uploads before applying fixes. Website runs can continu
 
 [What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.3](CHANGELOG.md)
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.4](CHANGELOG.md)
 
 ## What SmartBeaver can replace
 
@@ -265,7 +267,7 @@ Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photosw
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.3.css` and `studio.2.3.3.min.js` correspond to version 2.3.3. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.3.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.4.css` and `studio.2.3.4.min.js` correspond to version 2.3.4. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.4.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

@@ -1,0 +1,10 @@
+/* Keep focused controls visible above the WordPress toolbar and during mouse idle. */
+.admin-bar .sb-swipe.pswp { z-index: 100000; }
+.sb-swipe .pswp__button:focus-visible,
+.sb-swipe .pswp__share-tooltip a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.sb-swipe .pswp__button:focus-visible { color: #fff; }
+.sb-swipe .pswp__ui--idle .pswp__top-bar:focus-within,
+.sb-swipe .pswp__ui--idle .pswp__button:focus-visible { opacity: 1; }

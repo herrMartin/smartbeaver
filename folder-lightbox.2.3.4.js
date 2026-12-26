@@ -36,6 +36,67 @@
         return {src:link.href, msrc:img.currentSrc || img.src, w, h, thumb:img, caption, title:img.alt || caption};
     }
 
+    function tabControl(root, reverse) {
+        const controls = Array.from(root.querySelectorAll('button:enabled, a[href]')).filter(el =>
+            el.tabIndex >= 0 && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+        if (!controls.length) return root.focus({preventScroll:true});
+        const current = controls.indexOf(document.activeElement);
+        const next = current < 0 ? (reverse ? controls.length - 1 : 0) :
+            (current + (reverse ? -1 : 1) + controls.length) % controls.length;
+        controls[next].focus({preventScroll:true});
+    }
+
+    function bindKeyboard(viewer, root, count) {
+        let ready = false, closing = false, pending = 0;
+        function move(delta) {
+            if (count > 1 && delta) viewer.goTo((viewer.getCurrentIndex() + delta + count) % count);
+        }
+
+        // PhotoSwipe only finishes setting up the neighbouring slides after the opening zoom.
+        // Keep the net movement until that point, including when the zoom is disabled.
+        viewer.listen('bindEvents',function () {
+            ready = true;
+            if (pending) queueMicrotask(function () {
+                if (!closing) move(pending);
+                pending = 0;
+            });
+        });
+        viewer.listen('close',function () {
+            closing = true;
+            pending = 0;
+        });
+        // A slide change can hide the focused share link. Do not steal focus from another field.
+        root.addEventListener('focusout',function (event) {
+            if (event.relatedTarget) return;
+            queueMicrotask(function () {
+                if (!closing && document.activeElement === document.body && document.hasFocus()) {
+                    root.focus({preventScroll:true});
+                }
+            });
+        });
+        root.addEventListener('keydown',function (event) {
+            if (closing || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+                event.ctrlKey || event.altKey || event.metaKey || event.target.isContentEditable ||
+                event.target.closest('input,textarea,select,[role="textbox"]')) return;
+            const key = event.key && event.key !== 'Unidentified' ? event.key :
+                ({9:'Tab',27:'Escape',37:'ArrowLeft',39:'ArrowRight'})[event.keyCode];
+            if ((event.shiftKey && key !== 'Tab') || !['Tab','Escape','ArrowLeft','ArrowRight'].includes(key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (key === 'Escape') {
+                if (!ready) viewer.options.hideAnimationDuration = 0;
+                viewer.close();
+                return;
+            }
+            viewer.ui.showControls();
+            viewer.ui.setIdle(false);
+            if (key === 'Tab') return tabControl(root, event.shiftKey);
+            const delta = key === 'ArrowLeft' ? -1 : 1;
+            if (ready) move(delta);
+            else pending = (pending + delta) % count;
+        },true);
+    }
+
     document.addEventListener('click',function (event) {
         if (event.defaultPrevented || event.button || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
         const link = event.target.closest?.('a[href]');
@@ -51,6 +112,8 @@
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const options = {
             index,
+            // Handle keys only in this dialog, without PhotoSwipe's late document shortcuts.
+            focus:false, arrowKeys:false, escKey:false,
             galleryUID: Array.from(document.querySelectorAll(selector)).indexOf(list)+1,
             getThumbBoundsFn(i) {
                 const r = slides[i].thumb.getBoundingClientRect();
@@ -75,14 +138,17 @@
             ]
         };
         if (reduced) options.showAnimationDuration = options.hideAnimationDuration = 0;
+        if (event.detail === 0) options.showAnimationDuration = 0; // Keyboard opens with controls ready.
         document.body.append(root);
         try {
             const viewer = new api.PhotoSwipe(root,api.PhotoSwipeUI_Default,slides,options);
+            bindKeyboard(viewer,root,slides.length);
             viewer.listen('destroy',function () {
                 root.remove();
                 if (link.isConnected) link.focus({preventScroll:true});
             });
             viewer.init();
+            root.focus({preventScroll:true});
             event.preventDefault();
         } catch (error) {
             root.remove(); // Keep the original media link as a fallback.

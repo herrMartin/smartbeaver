@@ -2,11 +2,8 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=process.argv[2] || path.resolve(__dirname,'..');
-function asset(name,ext){
-    const found=fs.readdirSync(dir).find(f=>new RegExp('^'+name+'\\.\\d+\\.\\d+\\.\\d+\\.'+ext+'$').test(f));
-    assert(found,'Missing '+name+'.'+ext);
-    return fs.readFileSync(path.join(dir,found),'utf8');
-}
+const version=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Version: (\d+\.\d+\.\d+)/)[1];
+const asset=(name,ext)=>fs.readFileSync(path.join(dir,name+'.'+version+'.'+ext),'utf8');
 const css=asset('folder-lightbox','css'),lib=asset('folder-photoswipe','js'),js=asset('folder-lightbox','js');
 const gallery=(n,lit)=>'<ul class="sb-folder-gallery '+(lit?'sb-folder-lightbox':'')+'">'+[1,2,3].map(i=>
     '<li><figure><a href="/sample-0'+i+'.webp"><img width="80" data-full-width="2000" data-full-height="1400" alt="Photo '+n+i+' &lt;em&gt; &amp;" src="/sample-0'+i+'.webp"></a><figcaption>Caption '+i+'</figcaption></figure></li>').join('')+'</ul>';

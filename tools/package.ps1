@@ -22,14 +22,12 @@ foreach($name in $paths){
         if($plain -eq $name -or $plain -match '\.\d+\.\d+\.\d+\.'){throw "Incorrect release version in $name"}
         $entries.Add($plain,$source)
         $aliases++
-        # All existing assets remain byte-identical. Only include aliases that existed.
-        if($version -eq '2.3.3' -and $plain -notin @('folder-lightbox.css','folder-lightbox.js','folder-photoswipe.js')){
-            $entries.Add($name.Replace('.2.3.3.','.2.3.2.'),$source)
+        # Older cached pages still use these paths. The viewer accepts the original gallery markup.
+        foreach($old in '2.3.3','2.3.2','2.3.1'){
+            if($old -ne '2.3.3' -and $plain -in @('folder-lightbox.css','folder-lightbox.js','folder-photoswipe.js')){continue}
+            if($old -eq '2.3.1' -and $plain -in @('folder-gallery.css','filebird-migration.js')){continue}
+            $entries.Add($name.Replace(".$version.",".$old."),$source)
             $aliases++
-            if($plain -notin @('folder-gallery.css','filebird-migration.js')){
-                $entries.Add($name.Replace('.2.3.3.','.2.3.1.'),$source)
-                $aliases++
-            }
         }
     }
 }

@@ -19,4 +19,5 @@ for(const [file,mime] of [['default-skin.png','png'],['default-skin.svg','svg+xm
     const b64=fs.readFileSync(path.join(dist,'default-skin',file)).toString('base64');
     css=css.replace('url('+file+')','url(data:image/'+mime+';base64,'+b64+')');
 }
+css+='\n'+fs.readFileSync(path.join(__dirname,'folder-controls.css'),'utf8').trimEnd();
 write('folder-lightbox.'+version+'.css','/*! Scoped by tools/build-photoswipe.cjs · see PhotoSwipe-LICENSE.txt */\n'+css);

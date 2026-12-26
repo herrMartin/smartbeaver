@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.3.4
+
+- Accept arrow keys and Escape during the opening animation of migrated FileBird lightboxes. Opening with Enter makes controls available immediately.
+- Keep keyboard focus on visible controls, including after a share link disappears. Return focus to the original photo on close and leave shortcuts in unrelated fields alone.
+- Keep the controls above the WordPress toolbar. Existing galleries and post content need no changes.
+
 ## 2.3.3
 
 - Migrate FileBird lightboxes linked to media files. The locally bundled PhotoSwipe viewer preserves zoom, swipe, keyboard navigation, sharing and full screen. Plain galleries load no viewer assets.

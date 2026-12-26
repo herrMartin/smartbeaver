@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.3**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.4**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -71,6 +71,8 @@ Die Vorschau lädt die Grafik als Bild. Bereits vorhandene Dateien werden nicht 
 4. Bei Links zur Mediendatei übernimmt SmartBeaver auch die FileBird-Lightbox. Prüfe nach der Übernahme den Bildwechsel, Zoom und die Vollbildansicht. Bei anderen Lightbox-Verlinkungen, fehlenden Dateien, aktiver Bearbeitung, geschützten Inhalten, Sonderinhalten oder unklaren Zuordnungen bleibt der ganze Beitrag unangetastet. Pro Beitrag gelten maximal 1.000 Bilder und 4 MiB Inhalt vor und nach der Umwandlung.
 5. Über **Originaltext herunterladen** bekommst du den gesicherten Beitragsinhalt. **Original wiederherstellen** funktioniert bei unverändertem Inhalt und passender FileBird-Ausgabe. Aktiviere dafür FileBird wieder. Spätere Änderungen werden nicht überschrieben.
 6. Prüfe das Ergebnis auf der Website. SmartBeaver meldet offene Verweise in aktuellen WordPress-Inhalten, Text-, HTML- und Block-Widgets sowie typischen Zusatzfeldern. Prüfe auch eigene Templates, externe Erweiterungen und die weitere Nutzung der Ordnerverwaltung. Erst dann kannst du FileBird selbst deaktivieren. Lösche die Ordnerdaten nicht, solange du zur ursprünglichen Fassung zurückkehren möchtest.
+
+**Lightbox mit der Tastatur bedienen** · Wähle ein Bild mit Tab und öffne es mit Enter. Mit ← und → wechselst du das Bild, auch wenn sich die Lightbox gerade öffnet. Tab und Umschalt+Tab wechseln zwischen den Bedienelementen. Esc schließt die Lightbox und setzt den Fokus zurück auf das gewählte Bild. Bereits übernommene Galerien musst du dafür nicht erneut importieren.
 
 #### Ordner als neue Serien importieren
 

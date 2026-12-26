@@ -7,7 +7,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
         const p=await browser.newPage({viewport:{width:360,height:800}});
         p.setDefaultTimeout(3500);
         const dir=process.argv[3] || path.resolve(__dirname,'..');
-        const file=fs.readdirSync(dir).find(f=>/^filebird-migration\.\d+\.\d+\.\d+\.js$/.test(f));
+        const version=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Version: (\d+\.\d+\.\d+)/)[1];
+        const file='filebird-migration.'+version+'.js';
         const errors=[],saved=new Set();
         let confirm=false,blocked=true,fail=true,extra=false;
         p.on('dialog',d=>confirm?d.accept():d.dismiss());
