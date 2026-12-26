@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.3.3
+
+- Migrate FileBird lightboxes linked to media files. The locally bundled PhotoSwipe viewer preserves zoom, swipe, keyboard navigation, sharing and full screen. Plain galleries load no viewer assets.
+- Check full-size image dimensions and links before writing. Leave unsupported link modes for review and keep the original post available for recovery.
+- Keep previously migrated galleries unchanged and retain cached asset URLs from 2.3.2, 2.3.1 and earlier.
+
 ## 2.3.2
 
 - Preview and migrate supported FileBird galleries in existing posts and pages. One confirmation starts the batch. No content is rewritten during installation.

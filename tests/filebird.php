@@ -66,7 +66,8 @@ foreach ([
     'unsupported options'=>str_replace('"layout"','"unexpected":1,"layout"',$second),
     'half safe'=>$source.str_replace('selectedFolder','brokenFolder',$second),
     'old shortcode'=>$source.'[filebird-gallery id="4"]',
-    'lightbox'=>str_replace('"layout"','"hasLightbox":true,"layout"',$second),
+    'lightbox without media links'=>str_replace('"layout"','"hasLightbox":true,"layout"',$second),
+    'invalid lightbox flag'=>str_replace('"columns"','"hasLightbox":"false","columns"',$source),
     'hidden images'=>str_replace('"layout"','"imagesRemoved":[1],"layout"',$second),
 ] as $case=>$input) {
     $other = fb_fixture($input);
@@ -108,9 +109,22 @@ fb_expect($raw($race)==='concurrent edit','concurrent database edit wins');
 $last=fb_fixture($source,'page');
 $lastRow=S\sb_fb_apply($last,S\sb_fb_inspect($last)['token'],false);
 fb_expect(S\sb_fb_original($last) === $source,'a verified original remains available for manual recovery');
+$lit = str_replace('"columns"','"hasLightbox":true,"columns"',$source);
+$album = fb_fixture($lit.$second);
+$check = S\sb_fb_inspect($album);
+fb_expect($check['state']==='ready' && $check['images']===4,'mixed galleries with a media lightbox are supported');
+$saved = S\sb_fb_apply($album,$check['token'],false);
+$markup = $raw($album);
+fb_expect($saved['state']==='converted' && S\sb_fb_original($album)===$lit.$second && substr_count($markup,'sb-folder-lightbox')===1
+    && substr_count($markup,'data-full-width=')===2 && substr_count($markup,'data-full-height=')===2
+    && substr_count($markup,'<a href=')===2 && !str_contains($markup,'filebird'),'full image geometry and links only on requested galleries');
+fb_expect(S\sb_fb_apply($album,$saved['token'],true)['state']==='ready' && $raw($album)===$lit.$second,'exact lightbox restore');
 unregister_block_type($name);
 fb_expect($lastRow['state']==='converted' && substr_count(do_blocks($raw($last)),'<img ')===2,'page displays both images without FileBird');
 fb_expect(wp_style_is('sb-folder-gallery','enqueued'),'migrated galleries retain layout styles without FileBird');
+fb_expect(!wp_script_is('sb-folder-lightbox','enqueued'),'ordinary galleries avoid lightbox assets');
+do_blocks($markup);
+fb_expect(wp_script_is('sb-folder-lightbox','enqueued') && wp_style_is('sb-folder-lightbox','enqueued'),'lightbox loads independently of FileBird');
 update_option('widget_block',[['content'=>$source]]);
 fb_expect(S\sb_fb_external(),'FileBird widget prevents a clean final check');
 update_option('widget_block',[]);

@@ -22,10 +22,14 @@ foreach($name in $paths){
         if($plain -eq $name -or $plain -match '\.\d+\.\d+\.\d+\.'){throw "Incorrect release version in $name"}
         $entries.Add($plain,$source)
         $aliases++
-        # 2.3.2 changes no existing asset bytes. Keep the 2.3.1 paths for cached pages.
-        if($version -eq '2.3.2' -and $plain -notin @('folder-gallery.css','filebird-migration.js')){
-            $entries.Add($name.Replace('.2.3.2.','.2.3.1.'),$source)
+        # All existing assets remain byte-identical. Only include aliases that existed.
+        if($version -eq '2.3.3' -and $plain -notin @('folder-lightbox.css','folder-lightbox.js','folder-photoswipe.js')){
+            $entries.Add($name.Replace('.2.3.3.','.2.3.2.'),$source)
             $aliases++
+            if($plain -notin @('folder-gallery.css','filebird-migration.js')){
+                $entries.Add($name.Replace('.2.3.3.','.2.3.1.'),$source)
+                $aliases++
+            }
         }
     }
 }

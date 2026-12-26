@@ -85,9 +85,12 @@ function sb_fb_gallery($attrs, int &$total): string {
     $keys = ['selectedFolder','sortBy','sortType','columns','layout','isCropped','sizeSlug','hasCaption','linkTo',
         'hasLightbox','images','imagesRemoved','captions','spaceAroundImage','imgMinWidth','align'];
     sb_fb_require(is_array($attrs) && !array_diff(array_keys($attrs),$keys) && is_array($attrs['selectedFolder'] ?? null)
-        && empty($attrs['images']) && empty($attrs['imagesRemoved']) && empty($attrs['captions']) && empty($attrs['hasLightbox']),
-        'Zusatzfunktionen, Bildauswahl oder Lightbox im Editor prüfen.', 'Review extra options, image selection or lightbox in the editor.');
+        && empty($attrs['images']) && empty($attrs['imagesRemoved']) && empty($attrs['captions']),
+        'Zusatzfunktionen oder Bildauswahl im Editor prüfen.', 'Review extra options or image selection in the editor.');
     $a = $type->prepare_attributes_for_render($attrs);
+    $lightbox = $a['hasLightbox'] ?? false;
+    sb_fb_require(is_bool($lightbox) && (!$lightbox || ($a['linkTo'] ?? '') === 'media'),
+        'Für die Lightbox muss jedes Bild auf seine Mediendatei verlinken.', 'Lightbox images must link to their media files.');
     $layout = $a['layout'] ?? '';
     foreach ($attrs as $key=>$value) {
         sb_fb_require(isset($a[$key]) && $a[$key] === $value, 'Ungültige Galerieoption · '.$key, 'Invalid gallery option · '.$key);
@@ -136,10 +139,19 @@ function sb_fb_gallery($attrs, int &$total): string {
             'media'=>$full[0], 'attachment'=>get_attachment_link($id), default=>''
         };
         sb_fb_require($a['linkTo']==='none' || ($link && esc_url($link)), 'Bildlink prüfen.', 'Check image link.');
+        $dimensions = '';
+        if ($lightbox) {
+            sb_fb_require((int)$full[1] > 0 && (int)$full[2] > 0
+                && (string)$tags->get_attribute('data-full-width') === (string)$full[1]
+                && (string)$tags->get_attribute('data-full-height') === (string)$full[2]
+                && esc_url($link,['http','https']),
+                'Maße oder Link der Vollansicht prüfen · #'.$id, 'Review full image size or link · #'.$id);
+            $dimensions = ' data-full-width="'.(int)$full[1].'" data-full-height="'.(int)$full[2].'"';
+        }
         $caption = get_post_field('post_excerpt',$id,'raw');
         $items .= '<li class="blocks-gallery-item"><figure>'.($link ? '<a href="'.esc_url($link).'">' : '')
             .'<img src="'.esc_url($src).'" alt="'.esc_attr($alt).'" width="'.(int)$img[1].'" height="'.(int)$img[2]
-            .'" class="wp-image-'.$id.'">'.($link ? '</a>' : '');
+            .'" class="wp-image-'.$id.'"'.$dimensions.'>'.($link ? '</a>' : '');
         if ($a['hasCaption'] && !empty($caption)) {
             sb_fb_require(!str_contains($caption,'<!--') && !preg_match('~</?(?:ul|li|figure|figcaption|img|script|style)\b~i',$caption),
                 'Komplexe Bildunterschrift prüfen · #'.$id, 'Review complex caption · #'.$id);
@@ -150,6 +162,7 @@ function sb_fb_gallery($attrs, int &$total): string {
     sb_fb_require(!$ids, 'FileBird zeigt nur einen Teil der Bilder. Ordner prüfen.', 'FileBird shows only some images. Check folders.');
     $class = 'sb-folder-gallery '.($layout==='flex' ? 'wp-block-gallery blocks-gallery-grid' : 'layout-'.$layout)
         .' columns-'.$a['columns'].($a['isCropped'] ? ' is-cropped' : '').(!empty($a['align']) ? ' align'.$a['align'] : '');
+    if ($lightbox) $class .= ' sb-folder-lightbox';
     $style = '--columns:'.$a['columns'].';--space:'.(float)$a['spaceAroundImage'].'px;--min-width:'.(float)$a['imgMinWidth'].'px';
     // Store real markup in a core block so images still render without either plugin.
     return '<!-- wp:html -->'."\n".'<ul class="'.esc_attr($class).'" style="'.esc_attr($style).'">'
@@ -381,8 +394,8 @@ function sb_fb_panel(): void {
         <p data-fb-extra></p>
         <div data-fb-list></div>
         <details><summary><?php echo esc_html(sb_i('Was wird geprüft?', 'What is checked?')); ?></summary>
-        <p><?php echo esc_html(sb_i('Aktuelle WordPress-Inhalte einschließlich Entwürfen und Vorlagen, Text-, HTML- und Block-Widgets sowie typische Verweise in Zusatzfeldern. Papierkorb, Revisionen, Theme-Code und fremde Tabellen sind ausgenommen. Ordnerverwaltung und Spezialfunktionen wie FileBird-Lightbox separat prüfen.',
-            'Current WordPress content including drafts and templates, text, HTML and block widgets and common custom-field references. Excludes trash, revisions, theme code and third-party tables. Review folder management and special features like FileBird lightbox separately.')); ?></p></details>
+        <p><?php echo esc_html(sb_i('Aktuelle WordPress-Inhalte einschließlich Entwürfen und Vorlagen, Text-, HTML- und Block-Widgets sowie typische Verweise in Zusatzfeldern. Papierkorb, Revisionen, Theme-Code und fremde Tabellen sind ausgenommen. SmartBeaver übernimmt die Lightbox bei Links zur Mediendatei. Prüfe die Vollbildansicht und ob du die FileBird-Ordner noch brauchst.',
+            'Current WordPress content including drafts and templates, text, HTML and block widgets and common custom-field references. Excludes trash, revisions, theme code and third-party tables. SmartBeaver preserves the lightbox for media file links. Check full-screen viewing and whether you still need FileBird folders.')); ?></p></details>
     </section>
     <?php
 }
