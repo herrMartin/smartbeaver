@@ -119,9 +119,13 @@ function sb_health_row($id,$rules=null){
         }
         if($row['webp']!=='repair')$row['width']=sb_health_width($id,$record);
         if($row['webp']||$row['width']){
-            $hash=hash_file('sha256',$record['main']);
-            if(!$hash)throw new \RuntimeException('read');
-            $row['ticket']=wp_hash(serialize(['health',get_current_user_id(),get_current_blog_id(),$id,sb_restore_state($id),$hash,$row['width'],$row['webp'],$check['repair']['ticket']??'']));
+            $hashes=[];
+            foreach($record['files'] as $path=>$kind){
+                $file=sb_local_path($path);
+                if(!$file&&$kind==='variants'&&$row['webp']==='repair'){$hashes[$path]=null;continue;}
+                if(!$file||!($hashes[$path]=hash_file('sha256',$file)))throw new \RuntimeException('read');
+            }
+            $row['ticket']=wp_hash(serialize(['health',get_current_user_id(),get_current_blog_id(),$id,sb_restore_state($id),$hashes,$row['width'],$row['webp'],$check['repair']['ticket']??'']));
         }
     }catch(\Throwable $error){$row['problem']='metadata';$row['webp']='';$row['fix']=false;$row['width']=0;$row['ticket']='';}
     return $row;
@@ -250,3 +254,9 @@ add_action('wp_ajax_sb_health',static function(){
     wp_send_json_success($data);
 });
 require_once __DIR__.'/health-panel.php';
+require_once __DIR__.'/care-media.php';
+require_once __DIR__.'/care-refs.php';
+require_once __DIR__.'/care-repair.php';
+require_once __DIR__.'/care-system.php';
+require_once __DIR__.'/care-queue.php';
+require_once __DIR__.'/care-admin.php';

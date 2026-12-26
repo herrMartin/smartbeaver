@@ -65,7 +65,7 @@ function sb_dashboard_widget(){
         'import'=>['upload',sb_i('Bilder importieren','Import images')],
         'grid'=>['screenoptions',sb_i('Layouts','Layouts')],
         'navigation'=>['menu',sb_i('Navigation','Navigation')],
-        'check'=>['yes-alt',sb_i('Galerie-Check','Gallery check')]
+        'check'=>['yes-alt',sb_i('Galerieauswahl prüfen','Review gallery selection')]
     ];
     if(!current_user_can('upload_files'))unset($links['import']);
     $primary=$start==='pairs'?'pairs':'photos';

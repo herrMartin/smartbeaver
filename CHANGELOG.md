@@ -1,5 +1,21 @@
 # SmartBeaver · Portable
 
+## 2.3.0
+
+- Detect connected Redis Object Cache, supported page cache plugins and the official Bunny integration. Add a confirmed purge in that order, verify the Bunny zone and stop on reported failures. Require separate confirmation before flushing a dedicated Redis database.
+- Default to sanitized static SVG uploads for accounts with upload permission, a 512 KiB limit and media previews. Keep saved preferences.
+
+- Align the storage status and button, show the count of distinct media records once and hide empty recommendations.
+
+- Supply missing accessible names for empty internal links, GenerateBlocks overlays, image links and destination buttons from public WordPress titles at render time. Report controls that need manual labels and allow a site-wide opt-out.
+
+- Add a per-user Simple view with task shortcuts and a switch to all settings. Separate gallery selection, storage and website repair tasks.
+- Check media, accessible content, selected custom fields, gallery references and uploads in date folders. Persist website scans and confirmed repairs across visits with bounded work per request, server checkpoints and a WordPress cron worker.
+- Detect missing originals, corrupt derivatives, inconsistent metadata, format and path issues, files with matching bytes and possible visual matches. Offer separate recovery copies, conditional relinking, corrections to image tags when displayed and reversible URL sharing for eligible identical files.
+- Rebuild missing or broken proportional JPEG and static PNG sizes. Retry eligible encoder failures using a short file name. Check image variants before applying a recommendation. Back up new WebP conversions and keep larger results in JPEG format.
+- Quarantine selected legacy sizes after confirmation. Restore individual repairs, or manually remove eligible private quarantine copies after at least 30 days.
+- Report hosting conditions, WordPress maintenance hints and possible plugin overlaps. Inspect the homepage at six viewport widths. Compare rendering previews for asset loading, image and layout issues and changes in detected menus, galleries, forms and script errors.
+
 ## 2.2.0
 
 - Add a health check for the media library, homepage, series, pages and posts with a reviewable optimization plan and simple and advanced views.

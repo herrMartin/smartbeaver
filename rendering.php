@@ -174,6 +174,9 @@ add_action('template_redirect',static function(){
         if($plan['id']?$plan['id']!==$id:!is_front_page())return;
         show_admin_bar(false);
         add_action('wp_footer',__NAMESPACE__.'\\sb_render_trace',PHP_INT_MAX);
+        add_action('wp_head',static function(){
+            wp_print_inline_script_tag('window.sbPreviewErrors=0;for(const type of ["error","unhandledrejection"])window.addEventListener(type,()=>window.sbPreviewErrors++);');
+        },0);
         if(str_ends_with($test,'-off'))return;
         $o=$plan['options'];
         if($o['scope']==='off'&&empty($plan['live']))$o['scope']='all';

@@ -1,5 +1,34 @@
 #sb-health{--h-tone:#1b2b45;--h-ink:#455975;--h-blue:var(--wp-admin-theme-color,#3858e9);container-type:inline-size}
 #sb-health [hidden]{display:none!important}
+#ps-studio[data-guided=true] .sb-care-advanced{display:none!important}
+#ps-studio [data-guide][hidden],#ps-studio [data-guide] [hidden],#ps-studio[data-guided=true] .sb-nav{display:none!important}
+#ps-studio [data-guide]{padding:16px 20px;margin-block:14px;border:1px solid #dce3ee;border-radius:14px;background:white}
+#ps-studio [data-guide] .sb-choice,#ps-studio .sb-goals,#ps-studio [data-guide] .sb-h-switch,#sb-health .sb-care-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ps-studio [data-guide] .sb-choice{justify-content:space-between;font-size:16px}
+#ps-studio [data-guide] .sb-h-switch{padding:4px;gap:4px;border-radius:10px;background:#edf1fa}
+#ps-studio [data-guide] .sb-h-switch button,#ps-studio .sb-goals a{padding:9px 13px;color:#304563;line-height:1.5;font-size:14px;font-weight:600;cursor:pointer;background:transparent;border:0;border-radius:7px;text-decoration:none}
+#ps-studio [data-guide] .sb-h-switch [aria-pressed=true]{background:white;box-shadow:0 1px 5px #142c5120;color:var(--pine,#2747cb)}
+#ps-studio .sb-goals{margin-top:12px}
+#ps-studio .sb-goals a:hover,#ps-studio .sb-goals a:focus-visible{background:#edf1fa}
+#ps-studio .sb-goals a[aria-current],#sb-health .sb-care-tabs [aria-pressed=true]{background:var(--pine,#304fd8);color:#fff;border-color:transparent}
+#sb-health .sb-care-tabs{margin-top:16px;padding-bottom:16px;border-bottom:1px solid #dde4ee;margin-bottom:18px}
+#sb-health [data-care]{overflow-wrap:anywhere;line-height:1.55}
+#sb-health [data-care] summary{color:#243650}
+#sb-health [data-care] details{border-top:1px solid #dde4ee;padding:5px 0}
+#sb-health [data-care] details[open]{padding-bottom:14px}
+#sb-health [data-care] details details{padding-left:12px}
+#sb-health [data-care] .sb-h-plan>small,#sb-health [data-care-timing]>small{display:block;margin-bottom:12px}
+#sb-health [data-care-status]:empty{display:none}
+#sb-health [data-care-meter]{accent-color:var(--pine,#3858e9);width:100%;height:13px;margin:10px 0}
+#sb-health [data-care-frame]{position:fixed;left:-6000px;top:0;width:1920px;height:930px;pointer-events:none}
+#sb-health [data-care] .sb-care-warning{background:#fff5d8;padding:12px;border-radius:8px}
+#sb-health [data-care] .sb-care-group{border-left:3px solid #ccd5e4;margin-top:12px;padding-left:14px}
+#sb-health [data-care] .sb-care-space{margin:24px 0 16px}
+#sb-health .sb-care-rate{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--h-ink)}
+#sb-health .sb-care-rate progress{height:10px;flex:1;min-width:120px;accent-color:#27806a}
+#sb-health [data-care] .sb-h-plan[inert]{opacity:.64}
+#sb-health [data-care] .sb-care-space>small{display:block;margin-bottom:16px}
+@media(max-width:600px){#ps-studio [data-guide]{padding:12px}#ps-studio .sb-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#ps-studio .sb-goals a{padding:8px;font-size:13px}#sb-health .sb-care-tabs .button{width:100%}}
 #sb-health :is(button,input,select){max-width:100%}
 #sb-health .button{height:auto;white-space:normal;line-height:1.45;padding-block:9px}
 #sb-health :is(.sb-h-head,.sb-h-toggle,.sb-h-line){display:flex;align-items:center;flex-wrap:wrap;gap:12px}

@@ -56,6 +56,7 @@ add_action('admin_menu',static function(){
         }
         wp_enqueue_script('ps-optimize',plugins_url('optimization.js',__FILE__),['jquery'],sb_version(),true);
         wp_enqueue_script(BASE.'-health',plugins_url('health.js',__FILE__),[BASE.'-webp'],sb_version(),true);
+        wp_enqueue_script(BASE.'-care',plugins_url('care.js',__FILE__),[BASE.'-health','ps-curate'],sb_version(),true);
         wp_enqueue_style(BASE.'-health',plugins_url('health.css',__FILE__),[BASE.'-admin'],sb_version());
         wp_enqueue_script('ps-grid',plugins_url('layout.js',__FILE__),['jquery',BASE.'-layout-icons'],sb_version(),true);
         wp_enqueue_script('ps-images',plugins_url('images.js',__FILE__),['jquery'],sb_version(),true);
@@ -414,10 +415,11 @@ function panel(){
     $embedded=sb_in_customizer();
     $media=sb_in_media_settings();
     if($media)$areas=array_intersect_key($areas,['optimize'=>true]);
-    $start=$media?'images':($embedded?'grid':(isset($areas['setup'])?'setup':'background'));
-    $start_area=$media?'optimize':($start==='setup'?'setup':'design');
+    $start=$media?'images':($embedded?'grid':(isset($areas['setup'])?'setup':(sb_care_view()==='expert'?'background':'health')));
+    $start_area=$media||$start==='health'?'optimize':($start==='setup'?'setup':'design');
     echo '<div class="wrap" id="ps-studio" lang="'.esc_attr(sb_languages()['admin']).'" data-start="'.esc_attr($start).'"'.($embedded?' data-customizer':'').($media?' data-media-embed':'').'>';
     if(!$media)sb_header();
+    if(!$media&&!$embedded)sb_care_guide();
     if(sb_admin_query_flag('sb_done'))echo '<p role="status">'.esc_html(sb_i('Änderung gespeichert.','Change saved.')).'</p>';
     echo '<nav class="sb-nav" aria-label="SmartBeaver"><div class="sb-nav-top"><div class="sb-areas">';
     foreach($areas as $area=>[$title,$items]){

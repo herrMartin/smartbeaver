@@ -444,7 +444,7 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
             // intermediate metadata update can outlive a failed conversion.
             $rebuild=$missing[$path]??null;
             $before=$rebuild?null:($plan['hashes'][$path]??hash_file('sha256',$path));
-            $result=$rebuild?sb_webp_encode($main,$q,$rebuild[1]):sb_webp_encode($path,$q);
+            $result=$rebuild?sb_care_encode($main,$q,$rebuild[1]):sb_care_encode($path,$q);
             $pending[$target]=$result['path'];
             if($rebuild&&[$result['width'],$result['height']]!==$rebuild)throw new \RuntimeException('resize');
             unset($result['path']);

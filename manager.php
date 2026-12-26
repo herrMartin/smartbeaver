@@ -580,8 +580,8 @@ function sb_manager_panel(){
     ?>
     <div class="hs-section" data-tab="series"><?php sb_series_panel(); ?></div>
     <div class="hs-section" data-tab="check" data-action="ps_audit" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_audit')); ?>">
-        <h2><?php echo esc_html(sb_i('Galerie-Check','Gallery check')); ?></h2>
-        <p><?php echo esc_html(sb_i('Prüft die gespeicherte Fotoauswahl, Bilddateien und Alternativtexte. Ob die Fotos im Browser laden, siehst du in der Vorschau.','Checks saved photo selections, image files and alt text. Use the preview to see whether photos load in the browser.')); ?></p>
+        <h2><?php echo esc_html(sb_i('Galerieauswahl prüfen','Review gallery selection')); ?></h2>
+        <p><?php echo esc_html(sb_i('Kontrolliere, welche Fotos und Alternativtexte den Galerien zugeordnet sind.','Check which photos and alternative text are assigned to your galleries.')); ?> <a href="#health"><?php echo esc_html(sb_i('Bilddateien reparieren','Repair image files')); ?></a></p>
         <button type="button" class="button"><?php echo esc_html(sb_i('Erneut prüfen','Check again')); ?></button>
         <?php sb_gc_panel(); ?>
         <div aria-live="polite" id="sb-report"></div>

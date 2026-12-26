@@ -3,9 +3,11 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 const SB_SVG_OPTION='smartbeaver_svg_v1';
-const SB_SVG_DEFAULTS=['access'=>'off','preview'=>0,'kb'=>512];
+const SB_SVG_DEFAULTS=['access'=>'uploaders','preview'=>1,'kb'=>512];
 function sb_svg_settings(){
-    return wp_parse_args(get_option(SB_SVG_OPTION,[]),SB_SVG_DEFAULTS);
+    $saved=get_option(SB_SVG_OPTION,SB_SVG_DEFAULTS);
+    // Incomplete legacy settings must never grant a new upload permission.
+    return (is_array($saved)?$saved:[])+['access'=>'off','preview'=>0,'kb'=>512];
 }
 function sb_svg_ready(){
     return class_exists('DOMDocument')&&class_exists('DOMXPath')&&extension_loaded('libxml')&&is_file(__DIR__.'/svg-lib/Sanitizer.php');

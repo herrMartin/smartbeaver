@@ -551,7 +551,7 @@ jQuery(function($){
   const first=document.getElementById(button.getAttribute('aria-controls')).querySelector('a');
   switchTab(remembered.get(button.dataset.area)||first.hash);
  });
- links.add(support).add(root.querySelectorAll('a[href="#pairs"],.hs-section[data-tab="pairs"] a[href="#photos"]')).on('click',function(e){
+ links.add(support).add(root.querySelectorAll('[data-guide] a,a[href="#pairs"],.hs-section[data-tab="pairs"] a[href="#photos"]')).on('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();switchTab(this.hash);
  });

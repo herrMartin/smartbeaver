@@ -2,13 +2,17 @@
 
 **A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
 
-**New in 2.2.0** · Open **Optimization → Health check** to review media issues, compare mobile rendering, and apply recommended fixes to a page, a series, or the library. You can resume an interrupted run and restore new backed-up conversions.
+**New in 2.3.0** · Choose **Improve website → Entire site → Check website** in Simple view. The scan records progress on the server. Review media repairs, duplicate files, image links, storage use and server conditions before making changes. Switch to **All settings** for detailed controls.
+
+Empty internal links, linked images and buttons with explicit local destinations can use the public page title as their accessible name. This is enabled by default and can be turned off in **Names for links and buttons**. Existing labels and saved content remain intact.
+
+Back up the database and uploads before applying fixes. Website runs can continue via WordPress cron. Focused checks still resume in the same browser. Quarantine requires explicit approval and a private directory. It only covers eligible older derivatives. Original files, unknown plugin data and ambiguous references are never deleted by the website scan.
 
 **[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
 
 [What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.2.0](https://github.com/herrMartin/smartbeaver/releases/tag/v2.2.0)
+[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.0](CHANGELOG.md)
 
 ## What SmartBeaver can replace
 
@@ -29,6 +33,10 @@ SmartBeaver handles these tasks in WordPress for a photography portfolio. Select
 | [Post type switching](https://mpp-service.de/settings/#en-shot-convert) | Preview a switch between a page and a post while keeping the gallery attached. |
 
 **What still needs a service or plugin?** SmartBeaver handles analytics scripts and visitor consent for Umami, Matomo and Google Analytics 4. The provider supplies the reports. Optional Cloudflare Turnstile protection requires your own keys. Page caching still needs a plugin such as WP Super Cache or a host-level cache.
+
+**Clearing caches.** Choose **Optimization → Cache & media library** to review the detected services. A confirmed purge calls connected Redis Object Cache first, supported cache plugins next and the official bunny.net plugin last. Only confirm a whole Redis database flush if it contains cache data for this installation alone. Shared Redis requires a unique prefix and selective flushing. A Bunny purge affects the entire verified zone. Check the site as a visitor after the requests finish.
+
+**SVG defaults.** Accounts with upload permission can upload sanitized static SVGs up to 512 KiB. Media previews are enabled by default. Existing preferences and network restrictions are respected.
 
 Before deactivating a plugin, check whether other pages still use its blocks, forms or shortcodes.
 

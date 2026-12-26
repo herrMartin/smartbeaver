@@ -64,6 +64,68 @@ function table(labels,rows){
     for(const row of rows){const tr=body.insertRow();row.forEach(text=>tr.insertCell().textContent=text);}
     container.append(table);return container;
 }
+function inspectPage(win,entries){
+    const doc=win.document,issues=[],ratio=win.devicePixelRatio||1;
+    const add=(name,de,en)=>{if(issues.length<24)issues.push(name+' · '+tr(de,en))};
+    const counts=new Map();
+    for(const entry of entries){
+        if(!entry.name.startsWith('http')||!entry.transferSize)continue;
+        counts.set(entry.name,(counts.get(entry.name)||0)+1);
+    }
+    for(const [url,n] of counts)if(n>1)add(file(url),n+' Übertragungen',n+' transfers');
+    let broken=0;
+    const photos=[...doc.images].filter(im=>!im.closest('#wpadminbar'));
+    for(const im of photos){
+        const src=im.currentSrc||im.src;
+        if(!src||!src.startsWith('http'))continue;
+        const box=im.getBoundingClientRect(),name=file(src);
+        const first=box.top<win.innerHeight&&box.bottom>0&&box.width>0&&box.height>0;
+        if(im.complete&&!im.naturalWidth){broken++;add(name,'Bild lädt nicht','Image failed to load');continue}
+        if(!im.naturalWidth)continue;
+        if(!box.width||!box.height){
+            if(counts.has(src))add(name,'Geladen, derzeit unsichtbar','Loaded but currently hidden');
+            continue;
+        }
+        const candidate=im.srcset.split(',').map(p=>p.trim().match(/^(\S+)\s+(\d+)w$/)).find(m=>{
+            try{return m&&new URL(m[1],doc.baseURI).href===src}catch{return false}
+        });
+        const actual=candidate?Number(candidate[2]):im.naturalWidth,needed=Math.ceil(box.width*ratio);
+        if(actual>needed*1.6&&actual-needed>180){
+            const hint=actual+' → ≈ '+needed+' px';
+            add(name,hint+' · Bildgröße und sizes prüfen',hint+' · check image width and sizes');
+        }
+        if(first&&im.loading==='lazy'&&box.width>win.innerWidth*.45)add(name,'Sichtbares Bild lädt verzögert','Visible image uses lazy loading');
+        if(!im.hasAttribute('width')&&!im.hasAttribute('height')&&win.getComputedStyle(im).aspectRatio==='auto')
+            add(name,'Platz für Bild reservieren','Reserve image space');
+        if(box.top>win.innerHeight*2&&im.loading!=='lazy'&&counts.has(src))add(name,'Später laden prüfen','Consider lazy loading');
+    }
+    const has=selector=>!!doc.querySelector(selector);
+    for(const node of doc.querySelectorAll('a[href],button,[role=button],[role=link],area[href],input[type=image]')){
+        if(node.closest('[aria-hidden=true],[hidden],#wpadminbar')||!node.getClientRects().length)continue;
+        const by=(node.getAttribute('aria-labelledby')||'').trim().split(/\s+/).some(id=>doc.getElementById(id)?.textContent.trim());
+        if(by||node.getAttribute('aria-label')?.trim()||node.title?.trim()||node.getAttribute('alt')?.trim())continue;
+        const clone=node.cloneNode(true);
+        clone.querySelectorAll('[aria-hidden=true],[hidden],script,style').forEach(n=>n.remove());
+        if(clone.textContent.trim()||[...clone.querySelectorAll('img[alt],[aria-label]')].some(child=>child.alt?.trim()||child.getAttribute('aria-label')?.trim()))continue;
+        const label=node.tagName.toLowerCase()+(node.classList.contains('gb-container-link')?'.gb-container-link':'');
+        add(label+(node.pathname?' '+node.pathname:''),'Kein erkennbarer Name. Linktext oder Beschriftung prüfen.','No visible name detected. Check link text or label.');
+    }
+    const features=[[/forminator/i,'.forminator-ui,.forminator-custom-form,.forminator-poll,.forminator-quiz','Forminator'],
+        [/woocommerce|wc-block/i,'.woocommerce,.wc-block-components-product-name,[class*="wp-block-woocommerce"]','WooCommerce'],
+        [/swiper|slick\.min|slider/i,'.swiper,.slick-slider,[class*="slider"]','Slider'],
+        [/lightbox|fancybox|photoswipe/i,'[data-lightbox],[data-fancybox],.pswp, .lightbox','Lightbox']];
+    for(const [pattern,selector,title] of features)if(!has(selector)&&entries.some(e=>pattern.test(e.name)))add(title,'Keine passenden Elemente erkannt. Bedarf prüfen.','No matching elements seen. Review conditional loading.');
+    if([...doc.querySelectorAll('iframe')].some(f=>f.loading!=='lazy'&&f.getBoundingClientRect().top>win.innerHeight))
+        add('iframe','Einbettung unterhalb der Ansicht verzögert laden','Consider lazy loading off-screen embeds');
+    const fonts=entries.filter(e=>/\.(?:woff2?|ttf)(?:\?|$)/i.test(e.name));
+    if(fonts.length>4)add(fonts.length+' Fonts','Schriftstärken prüfen','Review font weights');
+    const checks={images:photos.length,broken,forms:doc.forms.length,menus:doc.querySelectorAll('nav,[role=navigation]').length,
+        galleries:doc.querySelectorAll('.wp-block-gallery,.gallery,[data-gallery],.ps-gallery').length,
+        overflow:doc.documentElement.scrollWidth>win.innerWidth+4,errors:Number(win.sbPreviewErrors)||0};
+    if(checks.overflow)add('Layout','Horizontaler Überlauf','Horizontal overflow');
+    if(checks.errors)add('JavaScript',checks.errors+' Fehler',checks.errors+' errors');
+    return {issues,checks,width:win.innerWidth};
+}
 function read(win){
     const doc=win.document,trace=doc.querySelector('#sb-render-trace');
     if(!trace)throw Error(tr('Keine Vorschau-Daten. Anmeldung, Seitencache oder Einbettung prüfen.','No preview data. Check your sign-in, caching and embedded page settings.'));
@@ -109,7 +171,7 @@ function read(win){
             end:r.responseEnd,bytes:r.transferSize,external:true});
         if(parent&&assets.has(parent))add(parent,id);
     }
-    return {assets,edges,load:nav?.loadEventEnd,ttfb:nav?.responseStart,
+    return {...inspectPage(win,entries),assets,edges,load:nav?.loadEventEnd,ttfb:nav?.responseStart,
         fcp:win.performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
         blocks:entries.filter(e=>e.renderBlockingStatus==='blocking').length,
         total:entries.length,hasTiming:entries.some(e=>'renderBlockingStatus' in e),
@@ -233,6 +295,10 @@ function show(before,after){
     report.replaceChildren(el('h3',tr('Vorher und Vorschau','Before and preview')),table(['Test',tr('Erstes Byte','First byte'),'FCP','LCP',tr('Ladezeit','Load time'),tr('Blockierend','Blocking'),tr('Ressourcen','Resources')],[
         [tr('Ohne Regeln','No rules'),...summary(before)],[tr('Vorschau','Preview'),...summary(after)]]));
     report.append(el('p',tr('Ein Durchlauf je Ansicht im angemeldeten Browser. Der zweite Aufruf kann vom Browsercache profitieren. „–“ bedeutet, dass der Browser keinen Messwert geliefert hat. Für einen belastbaren Vergleich mehrfach mit leerem Cache messen.','One run per view while signed in. Browser caching can speed up the second run. A dash indicates missing data. Repeat with an empty cache to compare.')));
+    const changes=Object.keys(before.checks).filter(k=>before.checks[k]!==after.checks[k]);
+    if(changes.length)report.append(el('h3',tr('Vorschau vor dem Speichern kontrollieren','Review preview before saving')),
+        table([tr('Merkmal','Check'),tr('Vorher','Before'),tr('Danach','After')],changes.map(k=>[k,String(before.checks[k]),String(after.checks[k])])));
+    if(after.issues.length)report.append(el('p',after.issues.join(' · ')));
     suggestions(before);
     const rows=[];
     for(const a of before.assets.values()){
@@ -255,11 +321,12 @@ function show(before,after){
     }
     report.append(el('h3',tr('Seitenvorschau','Page preview')));
 }
-root.sbMeasure=async(url,host)=>{
+root.sbMeasure=async(url,host,width=390)=>{
     try{
-        const r=await preview(url,host,390);
+        const r=await preview(url,host,width);
         const sheets=[...r.assets.values()].filter(a=>a.type==='css'||a.type==='link');
-        return {load:Math.round(r.load||0),fcp:Math.round(r.fcp||0),requests:r.total,
+        return {load:Math.round(r.load||0),fcp:Math.round(r.fcp||0),requests:r.total,width:r.width,issues:r.issues,
+            lcp:r.lcp,shift:r.shift,defer:[...r.assets.values()].filter(a=>a.methods?.includes('defer')).map(a=>a.name),
             blocking:r.hasTiming?sheets.filter(a=>a.mode===tr('Blockierend','Blocking')).length:null,
             suggestions:sheets.filter(a=>a.methods?.includes('async')).map(a=>a.name)};
     }finally{host.replaceChildren()}

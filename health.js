@@ -51,7 +51,7 @@ function checkpoint(changes=[],reset=false){
 }
 async function load(){
  try{
-  expert=localStorage.getItem(storeKey+'-view')==='expert';
+  expert=(root.dataset.profile||localStorage.getItem(storeKey+'-view'))==='expert';
   db=await new Promise((resolve,reject)=>{
    const q=indexedDB.open(storeKey,1);q.onupgradeneeded=()=>q.result.createObjectStore('job');
    q.onsuccess=()=>resolve(q.result);q.onerror=q.onblocked=reject;
@@ -373,8 +373,11 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-restore-batch]');
  if(b)beginUndo(b.dataset.restoreBatch);
 });
-for(const v of root.querySelectorAll('[data-view]'))v.onclick=()=>{
+const views=[...root.querySelectorAll('[data-view]')];
+for(const v of views)v.onclick=()=>{
  expert=v.dataset.view==='expert';
+ root.dataset.profile=v.dataset.view;
+ root.dispatchEvent(new CustomEvent('sb-view',{detail:v.dataset.view}));
  try{localStorage.setItem(storeKey+'-view',expert?'expert':'simple')}catch{}
  render();
 };

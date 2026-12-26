@@ -9,6 +9,7 @@ function sb_health_panel(){
     foreach($pages as $id)if(current_user_can('edit_post',$id))$choices[$id]=get_the_title($id)?:'#'.$id;
     ?>
     <div class="hs-section" data-tab="health" id="sb-health" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_health')); ?>"
+         data-profile="<?php echo esc_attr(sb_care_view()); ?>" data-edit="<?php echo esc_url(admin_url('post.php')); ?>"
          data-store="<?php echo esc_attr(get_current_blog_id().'-'.get_current_user_id().'-'.substr(md5(home_url('/')),0,10)); ?>">
         <div class="sb-h-head">
             <h2><?php echo esc_html(sb_i('Gesundheitscheck','Health check')); ?></h2>
@@ -17,7 +18,8 @@ function sb_health_panel(){
                 <button type="button" aria-pressed="false" data-view="expert"><?php echo esc_html(sb_i('Erweitert','Advanced')); ?></button>
             </div>
         </div>
-        <p><?php echo esc_html(sb_i('Prüfe deine Bilder, mobile Vorschauen und den Seitenaufbau. Vor jeder Änderung siehst du, was SmartBeaver vorhat.','Check your images, mobile previews and page rendering. Review the proposed work before anything changes.')); ?></p>
+        <?php sb_care_panel(); ?>
+        <div data-focused>
         <div class="sb-h-head">
             <label><?php echo esc_html(sb_i('Bereich','Scope')); ?>
                 <select data-h-scope>
@@ -31,7 +33,7 @@ function sb_health_panel(){
                     } ?>
                 </select>
             </label>
-            <button type="button" class="button button-primary" data-h-start><?php echo esc_html(sb_i('Gesundheitscheck starten','Start health check')); ?></button>
+            <button type="button" class="button button-primary" data-h-start><?php echo esc_html(sb_i('Auswahl prüfen','Check selection')); ?></button>
         </div>
         <p class="sb-h-note"><?php echo esc_html(sb_i('Eine Seitenauswahl erfasst erkennbare Bilder im Inhalt, das Beitragsbild und zugeordnete Galeriefotos. Änderungen am Medium gelten überall, wo es eingebunden ist.','Page scope includes identifiable content images, the featured image and assigned gallery photos. Media changes apply wherever those images are used.')); ?></p>
         <label><input type="checkbox" checked data-measure> <?php echo esc_html(sb_i('Mobile Ladezeit im Browser messen. Für die gesamte Mediathek wird die Startseite geöffnet.','Measure mobile load time in this browser. The library check uses the homepage.')); ?></label>
@@ -46,6 +48,7 @@ function sb_health_panel(){
         <div data-h-report></div>
         <div data-h-history></div>
         <div data-h-frame aria-hidden="true" inert></div>
+        </div>
     </div>
     <?php
 }

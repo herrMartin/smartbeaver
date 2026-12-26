@@ -1,6 +1,7 @@
 <?php
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
+require_once __DIR__.'/cache-purge.php';
 function sb_core(){
     $saved=(array)get_option('ps_last_sizes',[]);
     $out=[];
@@ -122,19 +123,22 @@ function sb_disabled(){
 function sb_opt_panel(){
     ?>
     <div class="hs-section" data-tab="optimize" id="sb-opt" data-action="ps_opt" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_opt')); ?>">
-    <h2><?php echo esc_html(sb_i('Optimierung','Optimization')); ?></h2>
+    <h2><?php echo esc_html(sb_i('Cache & Mediathek','Cache & media library')); ?></h2>
     <?php sb_page_cache_panel(); ?>
-    <h3><?php echo esc_html(sb_i('Mediathek','Media library')); ?></h3>
+    <h3><?php echo esc_html(sb_i('Speicherbelegung','Storage usage')); ?></h3>
     <p><?php echo esc_html(sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.')); ?></p>
-    <button type="button" class="button button-primary" data-mode="storage"><?php echo esc_html(sb_i('Speicher berechnen','Calculate storage')); ?></button>
-    <span id="sb-storage-progress" role="status"></span>
+    <div class="sb-tools sb-storage-actions">
+        <button type="button" class="button button-primary" data-mode="storage"><?php echo esc_html(sb_i('Speicher berechnen','Calculate storage')); ?></button>
+        <button type="button" class="button" data-storage-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
+        <span id="sb-storage-progress" role="status" aria-atomic="true"></span>
+    </div>
     <div id="sb-totals"></div>
     <div id="sb-insights"></div>
     <?php sb_webp_panel(); ?>
     <h3><?php echo esc_html(sb_i('Verwendung prüfen','Check usage')); ?></h3>
     <p><?php echo esc_html(sb_i('Geprüft werden unter anderem Seiten, Beiträge, Metadaten, Einstellungen und Galerien. Direkte Links von außen, individueller Code und eigene Plugin-Tabellen können fehlen. Prüfe jeden Treffer und erstelle vor dem Löschen ein Backup.','Checks include pages, posts, metadata, settings and galleries. External links, custom code and plugin tables may be missed. Review each result and make a backup before deleting.')); ?></p>
     <div class="sb-tools">
-    <?php foreach(['unused'=>sb_i('Ungenutzte Medien','Unused media'),'pdf'=>'PDF','font'=>sb_i('Lokale Schriften','Local fonts'),'formats'=>sb_i('Andere Bildformate','Other image formats')] as $k=>$label): ?>
+    <?php foreach(['unused'=>sb_i('Medien ohne erkannten Verweis','Media with no detected references'),'pdf'=>'PDF','font'=>sb_i('Lokale Schriften','Local fonts'),'formats'=>sb_i('Andere Bildformate','Other image formats')] as $k=>$label): ?>
     <button type="button" class="button" data-mode="<?php echo esc_attr($k); ?>"><?php echo esc_html($label); ?></button>
     <?php endforeach; ?>
     </div>
@@ -160,10 +164,22 @@ function sb_files($id){
 // Label physical files, not aliases. Do not query post contents or issue
 // deletion tickets during the automatic storage scan.
 function sb_storage_rules(){
-    $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $valid=true;
+    // Inspect the stored value before the frontend compatibility filter discards invalid fields.
+    $inspect=static function($raw)use(&$valid){
+        $valid=is_array($raw)&&is_string($raw['grid_home_files']??'')&&is_string($raw['grid_files']??'');
+        return $raw;
+    };
+    add_filter('option_ps_grid',$inspect,1);
+    try{$grid=get_option('ps_grid',[]);}finally{remove_filter('option_ps_grid',$inspect,1);}
+    $grid=(is_array($grid)?$grid:[])+sb_grid_defaults();
     $delivery=[$grid['grid_home_files'],$grid['grid_files']];
-    foreach(sb_grid_pages() as $id=>$title)$delivery[]=sb_page_config($id)['grid_files']??'';
-    return [sb_disabled(),wp_get_registered_image_subsizes()+sb_preview_sizes()+sb_variants(),array_fill_keys(explode(',',implode(',',$delivery)),true)];
+    try{
+        foreach(sb_grid_pages() as $id=>$title)$delivery[]=sb_page_config($id)['grid_files']??'';
+        foreach($delivery as $list)if(!is_string($list))$valid=false;
+        $known=wp_get_registered_image_subsizes()+sb_preview_sizes()+sb_variants();
+        return [sb_disabled(),$known,array_fill_keys(explode(',',implode(',',array_filter($delivery,'is_string'))),true),$valid];
+    }catch(\Throwable $error){return [[],[],[],false];}
 }
 function sb_storage_item($id,$rules,&$totals){
     [$disabled,$registered,$selected]=$rules;
@@ -245,7 +261,8 @@ function sb_opt_item($mode,$id,$key=''){
     $info=sb_info($id);
     $allowed=current_user_can('delete_post',$id);
     if($mode==='size'){
-        if(!isset(sb_disabled()[$key])||isset(sb_storage_rules()[2][$key]))return null;
+        $rules=sb_storage_rules();
+        if(!$rules[3]||!isset($rules[0][$key])||isset($rules[2][$key]))return null;
         $file=$meta['sizes'][$key]['file']??'';
         if(!$file||wp_basename($file)!==$file||!preg_match('/-\d+x\d+\.(?:jpe?g|png|gif|webp|avif)$/iD',$file))return null;
         $copy=sb_local_path(dirname($main).'/'.$file);

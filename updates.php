@@ -199,6 +199,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '2.3.0'=>sb_i('Die einfache Ansicht führt zu den wichtigsten Aufgaben. Der Website-Check speichert den Fortschritt auf dem Server, prüft Bildverweise und Dubletten und bietet überprüfbare Reparaturen mit Wiederherstellung an.','Simple view offers task shortcuts. The site check saves progress on the server, identifies broken references and duplicate images, and lets you review and restore repairs.'),
         '2.2.0'=>sb_i('Der Gesundheitscheck findet Medienfehler und fehlende mobile Vorschauen. Prüfe empfohlene Reparaturen, setze unterbrochene Läufe fort und stelle neu gesicherte Umwandlungen wieder her.','The health check identifies media issues and missing mobile previews. Review suggested repairs, resume interrupted runs and restore new backed-up conversions.'),
         '2.1.12'=>sb_i('Masonry vermeidet beim Wechsel aus anderen Layouts zusätzliche Bildabrufe. Auf hochauflösenden Displays stehen weiterhin größere Dateien zur Verfügung.','Masonry avoids extra image downloads after other layouts. Larger images remain available for high-density displays.'),
         '2.1.11'=>sb_i('Clean Up berücksichtigt die Spaltenbreite schon beim Laden. Verdeckte Bilderpaare und Galerien laden erst bei Bedarf.','Clean Up accounts for column widths from the first request. Hidden pairs and galleries load on demand.'),

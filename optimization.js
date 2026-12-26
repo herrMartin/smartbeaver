@@ -2,9 +2,66 @@ jQuery(function($){
  const root=document.querySelector('#sb-opt');
  if(!root)return;
  const t=(de,en)=>root.closest('[lang]').lang==='en'?en:de;
+ const purge=root.querySelector('[data-purge]'),purgeBtn=purge?.querySelector('[data-purge-button]');
+ if(purgeBtn){
+  const note=purge.querySelector('[data-purge-note]'),scope=purge.querySelector('[data-purge-scope]'),cdn=purge.dataset.cdn==='1';
+  const errors={
+   denied:t('Administratorrechte erforderlich.','Administrator access required.'),
+   busy:t('Ein anderer Vorgang läuft. Bitte kurz warten.','Another request is running. Please wait.'),
+   scope:t('Prüfe zuerst, ob Redis exklusiv genutzt wird.','Check whether this Redis database is dedicated first.'),
+   expired:t('Konfiguration oder Freigabe geändert. Seite neu laden.','Configuration or permission changed. Reload this page.'),
+   blocked:t('Verbindung und Cache-Einstellungen prüfen.','Check connection and cache settings.'),
+   redis:t('Redis konnte das Leeren nicht bestätigen. Weitere Schritte gestoppt.','Redis did not confirm the flush. Further steps stopped.'),
+   local:t('Cache-Aufruf fehlgeschlagen. Weitere Schritte gestoppt.','Cache request failed. Further steps stopped.'),
+   zone:t('Die Bunny-Zone passt nicht zur Website. Kein CDN-Auftrag gesendet.','Bunny zone does not match this site. No CDN purge submitted.'),
+   verify:t('Bunny-Zone nicht erreichbar oder Zugriff fehlt. Kein CDN-Auftrag gesendet.','Cannot verify Bunny zone or access. No CDN purge submitted.'),
+   unknown:t('Ergebnis unklar. Prüfe den Cache vor einem neuen Versuch.','Result uncertain. Check the cache before trying again.')
+  };
+  if(scope){
+   scope.checked=false;
+   scope.addEventListener('change',()=>{purgeBtn.disabled=!scope.checked});
+  }
+  purgeBtn.addEventListener('click',async()=>{
+   if(purgeBtn.disabled||!window.confirm(t('Diese Caches jetzt leeren?','Purge these caches now?')+'\n\n'+purge.dataset.targets+
+      (cdn?'\n\n'+t('Das betrifft die gesamte Bunny-Zone.','This affects the entire Bunny zone.'):'')+
+      (scope?'\n\n'+t('Die ganze ausgewählte Redis-Datenbank wird geleert.','The entire selected Redis database will be flushed.'):'')+
+      '\n'+t('Die Website kann kurz langsamer laden.','The site may briefly load more slowly.')))return;
+   purgeBtn.disabled=true;if(scope)scope.disabled=true;
+   const call=async(stage,ticket='')=>{
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),90000);
+    try{
+     const res=await fetch(window.ajaxurl,{method:'POST',credentials:'same-origin',signal:ctrl.signal,
+      body:new URLSearchParams({action:'sb_purge_caches',stage,nonce:purge.dataset.nonce,confirm:'purge',ticket,dedicated:scope?.checked?'yes':'no'})});
+     const json=await res.json();
+     if(!res.ok||json?.success!==true||!json.data?.code)throw Error(typeof json?.data==='string'?json.data:'unknown');
+     return json.data;
+    }finally{clearTimeout(timer)}
+   };
+   let prior='';
+   try{
+    note.textContent=t('Wird geleert … ','Purging … ')+purge.dataset.targets;
+    let data=await call('start');
+    if(data.completed?.length)prior=data.completed.join(', ')+t(' aufgerufen. ',' called. ');
+    if(data.code==='next'&&cdn&&data.ticket){
+     note.textContent=prior+t('Bunny-Zone wird geprüft …','Checking Bunny zone …');
+     data=await call('cdn',data.ticket);
+    }
+    if(data.code!=='done')throw Error(data.code+(data.failed?'|'+data.failed:''));
+    note.textContent=cdn?prior+t('BunnyCDN hat den Auftrag angenommen.','BunnyCDN accepted the purge.'):
+     t('Cache-Aufrufe abgeschlossen. ','Cache requests completed. ')+purge.dataset.targets;
+   }catch(e){
+    const [code,failed]=String(e.message).split('|');
+    note.textContent=prior+(failed?failed+' · ':'')+(errors[code]||errors.unknown);
+   }finally{
+    if(scope){scope.checked=false;scope.disabled=false}
+    purgeBtn.disabled=!!scope;
+   }
+  });
+ }
  const $r=$(root),info=$r.find('#sb-opt-info'),list=$r.find('#sb-opt-list'),bar=$r.find('#sb-selection'),all=bar.find('input'),del=bar.find('button'),stop=$r.find('#sb-halt');
  const format=n=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(n>=1048576?n/1048576:n/1024)+(n>=1048576?' MiB':' KiB');
  const insights=$r.find('#sb-insights'),progress=$r.find('#sb-storage-progress');
+ const calculate=$r.find('[data-mode=storage]'),stopStorage=$r.find('[data-storage-stop]'),initial=calculate.text();
  const percent=(n,total)=>new Intl.NumberFormat(t('de-DE','en-US'),{style:'percent',maximumFractionDigits:1}).format(total?n/total:0);
  const quantity=n=>n+(n===1?t(' Datei',' file'):t(' Dateien',' files'));
  function inventory(items,totals){
@@ -79,7 +136,8 @@ jQuery(function($){
    t('Für Bearbeitung und Wiederherstellung.','Used for editing and recovery.'),format(totals.original+totals.backup));
   if(!total)$('<p>').text(t('Keine lokalen Dateien erfasst.','No local files found.')).appendTo(box);
    if(totals.missing)$('<p>').text(totals.missing+t(' leer oder lokal nicht lesbar. Pfade und Cloud-Speicher prüfen.',' empty or unavailable locally. Check paths and cloud storage.')).appendTo(box);
-  $('<small>').text(t('Belegter Speicher ist keine garantierte Ersparnis. Auch automatisch ausgewählte Größen können in Beiträgen und Galerien verwendet werden.',
+  if(box.children().length===1)box.remove();
+  else $('<small>').text(t('Belegter Speicher ist keine garantierte Ersparnis. Auch automatisch ausgewählte Größen können in Beiträgen und Galerien verwendet werden.',
    'These figures show occupied space. Automatic delivery, posts and galleries can still use these files.')).appendTo(box);
   const section=(title,open=false)=>{
    const details=$('<details class="sb-size-task">').prop('open',open).appendTo(insights);
@@ -159,11 +217,12 @@ jQuery(function($){
   bar.find('strong').text(items.length+' / '+total+' · '+format(items.reduce((n,i)=>n+i.bytes,0)));
  }
  function lock(state){
-  busy=state;stop.prop('hidden',!busy);
+  busy=state;stop.prop('hidden',!busy||mode==='storage');
+  stopStorage.prop('hidden',!busy||mode!=='storage');
   $r.find('#sb-disabled-size,[data-mode],[data-review],#sb-opt-list input').prop('disabled',busy);
   update();
  }
- stop.on('click',()=>stopped=true);
+ stop.add(stopStorage).on('click',()=>stopped=true);
  all.on('change',()=>{list.find('input').prop('checked',all.prop('checked'));update()});
  list.on('change','input',update);
  function row(item){
@@ -179,9 +238,9 @@ jQuery(function($){
   if(busy)return;
   mode=next;key=mode==='size'?$r.find('#sb-disabled-size').val():'';
   stopped=false;list.empty();lock(true);
-  info.prop('hidden',false).text(t('Prüfung läuft …','Checking …'));
+  info.prop('hidden',mode==='storage').text(t('Prüfung läuft …','Checking …'));
   const totals={},items=[];let page=1,bytes=0,num=0;
-  if(mode==='storage'){insights.empty();$r.find('#sb-totals').empty();progress.text(info.text());}
+  if(mode==='storage'){insights.empty();$r.find('#sb-totals').empty();progress.text(info.text());calculate.text(initial);}
   try{
    do{
     const data=await request({page:page++});
@@ -195,6 +254,9 @@ jQuery(function($){
    if(stopped){list.empty();info.text(t('Prüfung angehalten.','Scan stopped.'));return;}
    if(mode==='storage'){
     inventory(items,totals);
+    const checked=new Set(items.map(item=>item.id)).size;
+    info.text(checked+(checked===1?t(' Mediathek-Eintrag geprüft',' media entry checked'):t(' Mediathek-Einträge geprüft',' media entries checked')));
+    calculate.text(t('Neu berechnen','Recalculate'));
     const box=$r.find('#sb-totals').empty();
     const labels={total:t('Gesamt','Total'),main:t('Hauptdateien','Main files'),original:t('Zusätzliche Originale','Extra originals'),variants:t('Varianten','Variants'),backup:t('Sicherungen','Backups')};
     totals.total=totals.main+totals.original+totals.variants+totals.backup;
@@ -220,7 +282,7 @@ jQuery(function($){
    try{await request({remove:item.id,ticket:item.ticket,confirm:'delete',last:item===items[items.length-1]?'1':'0'});done++}catch{skipped++}
    info.text((done+skipped)+' / '+items.length);
   }
-  list.empty();$r.find('#sb-totals').empty();insights.empty();progress.empty();lock(false);
+  list.empty();$r.find('#sb-totals').empty();insights.empty();progress.empty();calculate.text(initial);lock(false);
   info.text(done+t(' entfernt · ',' removed · ')+skipped+t(' übersprungen · Bitte neu prüfen.',' skipped · Please scan again.'));
  });
  const open=()=>{if(location.hash==='#optimize'&&!mode)scan('storage')};

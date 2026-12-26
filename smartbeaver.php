@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.2.0
+ * Version: 2.3.0
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -99,6 +99,8 @@ require_once __DIR__.'/sharing.php';
 require_once __DIR__.'/social-profiles.php';
 require_once __DIR__.'/sources.php';
 require_once __DIR__.'/media-integrity.php';
+require_once __DIR__.'/care-links.php';
+require_once __DIR__.'/link-names.php';
 require_once __DIR__.'/svg-media.php';
 require_once __DIR__.'/gallery-converter.php';
 require_once __DIR__.'/block-options.php';
@@ -109,7 +111,7 @@ require_once __DIR__.'/image-priority.php';
 require_once __DIR__.'/photo-links.php';
 require_once __DIR__.'/types.php';
 // Public requests only need the shared media helpers and URL filters.
-if(is_admin()||wp_doing_ajax()||(defined('WP_CLI')&&WP_CLI)){
+if(is_admin()||wp_doing_ajax()||wp_doing_cron()||(defined('WP_CLI')&&WP_CLI)){
     require_once __DIR__.'/tools.php';
     require_once __DIR__.'/optimization.php';
     require_once __DIR__.'/webp.php';
@@ -520,7 +522,7 @@ function sb_studio_areas(){
             'mobile'=>sb_i('Mobile Optimierung','Mobile optimization')
         ]],
         'system'=>['System',[
-            'check'=>sb_i('Galerie-Check','Gallery check'),
+            'check'=>sb_i('Galerieauswahl prüfen','Review gallery selection'),
             'types'=>sb_i('Umwandeln','Convert'),
             'history'=>sb_i('Verlauf','History'),
             'mcp'=>sb_i('MCP-Anbindung','MCP connection'),

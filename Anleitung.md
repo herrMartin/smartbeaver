@@ -1,6 +1,8 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.2.0**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.0**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+
+Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
 Du brauchst WordPress ab **7.1**, PHP ab **8.0** und die Berechtigung, Plugins zu installieren. SmartBeaver unterstützt klassische Themes und Block-Themes. GeneratePress und GenerateBlocks sind optional.
 
@@ -39,7 +41,7 @@ Prüfe vor dem Abschalten eines Plugins, ob andere Seiten noch dessen Blöcke, F
 4. Öffne **Portfolio → Galerien & Reihenfolge**, wähle **Startseite** und füge einige Fotos hinzu. Sortiere sie und klicke auf **Änderungen speichern**. Auf der Portfolio-Startseite erscheint die ausgewählte Galerie. Auf Serienseiten bestimmt der Galerieblock ihre Position.
 5. Lege unter **Gestaltung → Galerielayouts → Vollbild** ein erstes Layout fest. Öffne **Layout ausprobieren** und prüfe Desktop, Tablet und Handy. Übernimm die Vorschauwerte und speichere die Galerieeinstellungen.
 6. Bearbeite und veröffentliche die Portfolio-Seite in WordPress. Wenn sie die Startseite der ganzen Website werden soll, wähle sie unter **Einstellungen → Lesen** als statische Startseite aus. Du findest dieselbe Einstellung im Studio unter **WordPress → WordPress-Einstellungen**.
-7. Passe das Menü unter **Website → Navigation** an und prüfe das Portfolio als abgemeldeter Besucher. Mit **System → Galerie-Check** findest du unter anderem fehlende Bilddateien und automatisch erzeugte Alternativtexte.
+7. Passe das Menü unter **Website → Navigation** an und prüfe das Portfolio als abgemeldeter Besucher. Mit **System → Galerieauswahl prüfen** findest du unter anderem fehlende Bilddateien und automatisch erzeugte Alternativtexte.
 
 ### Mit Beispielbildern starten
 
@@ -53,7 +55,7 @@ Auf einer leeren Website kannst du unter **Einrichtung → Mit einem Beispielpor
 
 ### SVG-Dateien in der Mediathek
 
-Unter **Einstellungen → SmartBeaver · SVG** oder **Portfolio → Bilder importieren → SVG-Upload und Vorschau** kannst du SVG-Uploads für Administratoren oder alle Konten mit Upload-Recht freigeben. Die Standardeinstellung ist aus. Du kannst die Vorschau getrennt einschalten und ein Limit zwischen 32 und 2048 KiB festlegen. Eine Multisite muss SVG auch im Netzwerk erlauben.
+Standardmäßig können alle Konten mit Upload-Recht statische SVG-Dateien bis **512 KiB** hochladen. Die Mediathek zeigt Vorschauen. Gespeicherte Einstellungen bleiben beim Update erhalten. Unter **Einstellungen → SmartBeaver · SVG** kannst du Uploads abschalten, auf Administratoren beschränken, die Vorschau ändern oder ein Limit zwischen 32 und 2048 KiB festlegen. Eine Multisite muss SVG auch im Netzwerk erlauben.
 
 Lade statische SVG-Dateien über **Medien → Mediendatei hinzufügen** hoch. Die Dateien werden als Vektorgrafiken gespeichert. Der Fotoimport und die WebP-Konvertierung bleiben getrennt. SmartBeaver verwendet enshrined/svg-sanitize 1.1.1 und akzeptiert zusätzlich nur eine eingeschränkte Auswahl statischer Elemente. Entfernte Inhalte können die Darstellung verändern. Prüfe deshalb nach dem Upload die Vorschau. Exportiere komplexe Logos mit Präsentationsattributen und ohne CSS, externe Referenzen, eingebettete Bilder, Animationen oder DTD. SVGZ wird nicht unterstützt.
 
@@ -201,7 +203,7 @@ Oben im Studio speicherst du die Sprachen getrennt für **Studio** und **Website
 | WordPress | Website-Identität, Permalinks, Diskussion, Lesen und Datenschutzseite |
 | Tracking & Anti-Spam | Einstellungen für Statistikdienste und den Spam-Schutz |
 | Optimierung | Cache, Mediathek, Bildgrößen und mobile Optimierung |
-| System | Galerie-Check, Umwandeln, Verlauf, MCP-Anbindung, Updates und Projektunterstützung |
+| System | Galerieauswahl prüfen, Umwandeln, Verlauf, MCP-Anbindung, Updates und Projektunterstützung |
 
 **Einrichtung** steht beim Start eines neuen Portfolios zuerst. Sobald eine öffentliche Portfolio-Startseite mit Fotos zugeordnet ist, findest du **Einrichtung** unter **System**.
 
@@ -243,12 +245,37 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 
 ### Gesundheitscheck und empfohlene Optimierungen
 
-1. Öffne **Optimierung → Gesundheitscheck**. Wähle die Mediathek, die Startseite, eine Serie, eine Seite oder einen Beitrag aus. Bei einer Seite erfasst SmartBeaver zugeordnete Galeriebilder, das Beitragsbild sowie erkennbare Bilder im gespeicherten Inhalt. Dynamische Einbettungen, Hintergrundbilder und externe Verweise können fehlen. Ein Medium kann an mehreren Stellen verwendet werden. Änderungen wirken überall.
-2. Klicke **Gesundheitscheck starten**. Die Prüfung verändert keine Bilddateien. Für die optionale Messung lädt dein Browser die gewählte öffentliche Seite mit 390 px Breite. Bei der Mediathek ist das die Startseite. Cache, Verbindung und Anmeldung beeinflussen die Einzelmessungen. Die Vorschau kann Ressourcen eingebundener Dienste laden.
-3. Lies die Vorschläge und wähle die gewünschten Maßnahmen. Unter **Erweitert** kannst du einzelne Bilder ausschließen. SmartBeaver prüft die Bilddaten vor dem Schreiben erneut. Fehlerhafte Einträge werden separat gemeldet. Die Prüfung kennzeichnet auch leere Serien, unvollständige Paare, unklare Zuordnungen, mögliche Lücken bei Alternativtexten und frühere Bildgrößen. Eine fehlende lokale Datei kann bei Cloud-Speichern beabsichtigt sein.
+#### Ganze Website
+
+1. Öffne **Website verbessern → Ganze Website → Website prüfen**. In der vollständigen Navigation findest du dieselbe Prüfung unter **Optimierung → Gesundheitscheck**. Beim Prüfen speichert SmartBeaver nur Bericht und Fortschritt.
+2. Lies zuerst die **empfohlenen Schritte**. Die Prozentangabe beschreibt den Anteil geprüfter Medieneinträge ohne Dateibefund. Die Speicherangaben können sich überschneiden. Prüfe unklare Bilder über die verlinkte Medien-ID.
+3. Sichere Datenbank und Uploads. Mit **Auswahl durchführen** bestätigst du die angehakten Maßnahmen. Dazu können die Rekonstruktion von Bilddaten, das Neuerstellen proportionaler JPEG- oder PNG-Vorschauen und die Ergänzung mobiler Vorschauen gehören. Unbekannte Zuschnitte werden übersprungen.
+4. Wähle WebP nur dann zusätzlich aus, wenn sich die Bildadressen ändern dürfen. SmartBeaver prüft die reparierten JPEGs erneut, sichert die Dateien in einem privaten Ordner und ersetzt nur kleinere Bildsätze. Nach unklaren Serverantworten wird ein begonnener Schreibvorgang zur Kontrolle vorgemerkt.
+5. Du kannst die Prüfung und bestätigte Sammelaufträge pausieren und mit demselben Konto in einem anderen Browser fortsetzen. WordPress-Cron kann bei Seitenaufrufen im Hintergrund weiterarbeiten. Ist Cron deaktiviert oder fehlen Aufrufe, öffne den Gesundheitscheck wieder. Mit **Lauf beenden** stoppst du die weiteren Schritte. Abgeschlossene Änderungen bleiben erhalten.
+6. Starte zur Kontrolle eine neue Prüfung. Unter **Reparaturen und Quarantäne rückgängig machen** findest du die zuvor gesicherten Korrekturen. Nimm bei kombinierten Änderungen zuerst die Umwandlung oder mobile Vorschau zurück, anschließend die Reparatur. Spätere Änderungen und Dateikonflikte können die Wiederherstellung blockieren.
+
+**Einzelfälle prüfen**
+
+- **Namen für Links und Buttons** · SmartBeaver ergänzt fehlende Namen bei der Ausgabe automatisch. Ein leerer GenerateBlocks-Link bekommt zum Beispiel den Titel der verlinkten öffentlichen WordPress-Seite als `aria-label`. Ist das einzige Linkbild ohne `alt`, erhält es den Titel als Alternativtext. Eigene Beschriftungen, sichtbarer Text und bewusst leere Bildbeschreibungen bleiben erhalten. Die Mediathek und der gespeicherte Seiteninhalt ändern sich dabei nicht. Unter **Namen für Links und Buttons** kannst du die Funktion für die Website abschalten.
+- **Offene Beschriftungen** · Prüfe externe Ziele, Sprungmarken und Buttons ohne eindeutiges Seitenziel. Beschreibe bei einem Aktionsbutton die Funktion, etwa „Menü öffnen“. Die Prüfung erfasst gespeicherte Inhalte. Bei erst im Browser erzeugten Elementen hilft zusätzlich die Vorschau. Leere nach Änderungen einen externen Seiten-Cache und kontrolliere das Ergebnis als Gast.
+
+- **Fehlende Hauptdatei** · Prüfe zuerst Cloud und Sicherungen. Eine verbliebene Variante kann als eigenständige Kopie in die Mediathek aufgenommen werden. Ihre Auflösung bleibt erhalten. Bei einem möglichen Umzug reichen Name und Maße für eine eindeutige Zuordnung des Motivs nicht aus. Prüfe die Datei vor dem Verknüpfen.
+- **Alte Domain** · Prüfe die Zieladressen einzeln. Nach Bestätigung ersetzt SmartBeaver passende Adressen in den Bild-Tags des Beitrags bei der Ausgabe. Der gespeicherte Inhalt bleibt intakt. Nach Deaktivierung des Plugins erscheinen wieder die gespeicherten Adressen.
+- **Doppelte Bilder** · Identische Inhalte und optische Ähnlichkeiten werden getrennt angezeigt. Bei bytegleichen Originalen im selben Ordner kannst du in der vollständigen Ansicht die WordPress-Bildadresse auf der Website gemeinsam nutzen. Beide Dateien und Medien-IDs bleiben bestehen. Diese Option spart keinen Speicherplatz.
+- **Quarantäne** · Verschiebe nur geprüfte frühere Größen. Ein privates Verzeichnis ist erforderlich. Die Kopien belegen weiter Speicher. Erst nach mindestens 30 Tagen kannst du sie in der vollständigen Ansicht ausdrücklich und endgültig löschen. Damit entfällt die Wiederherstellung. Es gibt keine automatische Löschung.
+- **Server und WordPress** · Die Hinweise auf alte Aufgaben, Optionen und Plugin-Überschneidungen sind Prüfaufträge. SmartBeaver löscht keine fremden Plugin-Tabellen. Ein externes CDN, Theme-Code und individuelle Datenstrukturen können der Prüfung entgehen.
+- **Vorschau** · Die Messung öffnet die Startseite bei 320, 390, 430, 768, 1.440 und 1.920 Pixeln mit der Pixeldichte deines Browsers. Dabei können eingebundene Dienste laden. Prüfe Vorschläge unter **Rendering** vor dem Speichern. Teste Menüs, Galerien und Formulare auch von Hand.
+
+Der Ordnervergleich umfasst Bilder direkt im Upload-Verzeichnis und in üblichen Jahres- und Monatsordnern. Benutzerdefinierte Plugin-Verzeichnisse werden nicht rekursiv durchsucht. Verweise aus Beiträgen, ausgewählten Zusatzfeldern, Widgets und Vorlagen können Hinweise liefern. Ein fehlender Treffer ist keine Freigabe zur Löschung.
+
+#### Nur Bilder oder einzelne Seiten
+
+1. Wähle im Gesundheitscheck **Nur Bilder oder einzelne Seiten** und dann die Mediathek, die Startseite, eine Serie, eine Seite oder einen Beitrag aus. Bei einer Seite erfasst SmartBeaver zugeordnete Galeriebilder, das Beitragsbild sowie erkennbare Bilder im gespeicherten Inhalt. Dynamische Einbettungen, Hintergrundbilder und externe Verweise können fehlen. Ein Medium kann an mehreren Stellen verwendet werden. Änderungen wirken überall.
+2. Klicke **Auswahl prüfen**. Die Prüfung verändert keine Bilddateien. Für die optionale Messung lädt dein Browser die gewählte öffentliche Seite mit 390 px Breite. Bei der Mediathek ist das die Startseite. Cache, Verbindung und Anmeldung beeinflussen die Einzelmessungen. Die Vorschau kann Ressourcen eingebundener Dienste laden.
+3. Lies die Vorschläge und wähle die gewünschten Maßnahmen. In der Ansicht **Alle Einstellungen** kannst du einzelne Bilder ausschließen. SmartBeaver prüft die Bilddaten vor dem Schreiben erneut. Fehlerhafte Einträge werden separat gemeldet. Die Prüfung kennzeichnet auch leere Serien, unvollständige Paare, unklare Zuordnungen, mögliche Lücken bei Alternativtexten und frühere Bildgrößen. Eine fehlende lokale Datei kann bei Cloud-Speichern beabsichtigt sein.
 4. Sichere Datenbank und Uploads, bevor du den ersten Lauf bestätigst. **Empfohlene Optimierungen durchführen** ergänzt bei deutlichen Breitenlücken höchstens eine mobile Vorschau je geeignetem Foto mit 480 oder 768 px. Eindeutige Maßfehler kann SmartBeaver unabhängig von WebP korrigieren. Für den automatischen JPEG-Ersatz sind ein privater Sicherungsordner und WebP-Unterstützung nötig. Der Lauf ersetzt ein Bild nur, wenn seine WebP-Dateien zusammen kleiner sind als seine JPEG-Dateien. Die separate mobile Vorschau und die private Sicherung können den Gesamtbedarf erhöhen.
 5. Unter **Anhalten** kannst du pausieren. Nach einem Neuladen im selben Browser und mit demselben Konto öffnest du den Gesundheitscheck und wählst **Fortsetzen**. Dafür muss der Browser lokale Daten speichern dürfen. Ein unbestätigter Schreibvorgang wird anhand der letzten Serverantwort geprüft. Bleibt sein Status unklar, prüfe die angezeigte Medien-ID manuell. Nach drei aufeinanderfolgenden unklaren Antworten pausiert der Lauf.
-6. Im Ergebnis siehst du die Dateigrößen der verarbeiteten Bilder, den zusätzlichen Sicherungsspeicher und bei erfolgreicher Messung die Ladezeiten. Hinweise zu CSS, ungenutzten Größen und Cache bleiben zur Prüfung stehen. Der Gesundheitscheck ändert keine CSS-Regeln und löscht keine alten Größen.
+6. Im Ergebnis siehst du die Dateigrößen der verarbeiteten Bilder, den zusätzlichen Sicherungsspeicher und bei erfolgreicher Messung die Ladezeiten. Hinweise zu CSS, ungenutzten Größen und Cache bleiben zur Prüfung stehen. Die Einzelprüfung ändert keine CSS-Regeln und löscht keine alten Größen.
 
 #### Änderungen rückgängig machen
 
@@ -258,12 +285,24 @@ SmartBeaver prüft die Zuordnung, Dateien und gespeicherten Werte, bevor es Orig
 
 ### Bildgrößen, WebP und Cache
 
+Beim Öffnen von **Cache & Mediathek** startet die Speicherberechnung automatisch. Die Zahl neben **Neu berechnen** zählt geprüfte Mediathek-Einträge. Ein Eintrag kann mehrere Dateien enthalten. Der Button aktualisiert das Ergebnis.
+
 - Unter **Optimierung → Cache & Mediathek** zeigt die Speicherberechnung die größten Medien, Dateiformate und einzelnen Bildgrößen. Dateien mit mehreren Größennamen zählen nur einmal. Beginne bei großen Gruppen mit deaktivierten oder früher registrierten Größen. Prüfe, ob alte Beiträge, das Theme oder Plugins sie noch nutzen. Die angegebenen Werte zeigen den belegten Platz. Eine Prüfung ändert keine Dateien.
 - Unter **Optimierung → Bildgrößen** legst du die Größen für neue Uploads fest. Bei sehr ähnlichen Höhen, etwa 1.920 und 1.964 px, lohnt es sich, die Verwendung beider Kopien zu prüfen. Unter **Vorhandene Fotos · Kopien erstellen** kannst du fehlende Größen gezielt ergänzen.
 - Unter **Bildgrößen → Auslieferung** wählst du die Auslieferungsgrößen getrennt für Serien und Startseite. Bei beschränkter Größenauswahl entfallen Fotos ohne passende lokale Variante. **Fotos anzeigen** führt zu den betroffenen Bildern. Die Vollbildansicht verwendet ihre eigene Auswahl. Dort werden Fläche, Seitenverhältnis und Pixeldichte berücksichtigt.
 - Die Bildhöhenprüfung kann für unterstützte Formate eine Kopie mit 2.880 px erzeugen. Mit **Original verwenden** wechselst du zurück. Die separate Löschaktion ersetzt Dateien über 2.880 px dauerhaft am selben Pfad durch kleinere Fassungen. Metadaten können beim Neuberechnen entfallen.
 - Die Mediathekprüfung gibt Hinweise auf verwendete Dateien. Individuelle Links, Theme-Code, eigene Tabellen, Cache-Dateien und dynamische Verwendungen lassen sich dabei nur teilweise erfassen. Prüfe die Verwendung vor dem Löschen. Das Löschen eines Mediathek-Eintrags betrifft das gesamte Medium. Bei der Bereinigung deaktivierter Größen betrifft es die ausgewählte Variante.
-- SmartBeaver integriert **WP Super Cache**. Wenn du zusätzlich einen externen Cache oder ein CDN verwendest, musst du dort nach Änderungen gegebenenfalls den Cache leeren. Unter **Optimierung → Mobile Optimierung** findest du Einstellungen für den Menüknopf und das Linkziel der Startseitenfotos.
+- Unter **Optimierung → Mobile Optimierung** findest du Einstellungen für den Menüknopf und das Linkziel der Startseitenfotos.
+
+#### Änderungen sichtbar machen
+
+Öffne **Einfach → Cache leeren** oder **Optimierung → Cache & Mediathek**. Prüfe die nummerierte Liste und bestätige den Auftrag. SmartBeaver ruft zuerst Redis Object Cache auf, danach die verfügbaren Cache-Plugins und zuletzt BunnyCDN. Wenn nur ein Dienst verfügbar ist, steht sein Name oder die Cache-Art auf dem Button. Der Gesundheitscheck zeigt die Reihenfolge, ohne den Cache zu leeren.
+
+- **Redis Object Cache** muss mit WordPress verbunden sein. Bei gemeinsam genutztem Redis zuerst ein eindeutiges Präfix und selektives Leeren einrichten. Ein Präfix allein genügt nicht. Bei einer kompletten Datenbankleerung musst du ausdrücklich bestätigen, dass dort nur Cache-Daten dieser Installation liegen. Frage im Zweifel beim Hoster nach. Ein unbeschränktes Leeren aller Cluster-Knoten ist gesperrt.
+- **Cache-Plugins** werden über ihre eigenen Funktionen aufgerufen. Unterstützt werden WP Super Cache, WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Fastest Cache, Breeze, Cache Enabler, Speed Optimizer, WP-Optimize und Super Page Cache. Manche leeren dabei zusätzlich eigene Objekt-, Server- oder CDN-Caches. Weitere Hosting-Caches und der Browser-Cache können separat zu prüfen sein.
+- **BunnyCDN** nutzt die Verbindung des offiziellen bunny.net-Plugins. SmartBeaver prüft die dort konfigurierte Zone vor dem Leeren über das Bunny-Konto. Die Aktion betrifft die gesamte Zone einschließlich gemeinsam genutzter Adressen. Wenn ein anderes Plugin die Zone selbst verwaltet, z. B. W3 Total Cache mit eigener Bunny-Anbindung, oder ein Dienst keine unterstützte Schnittstelle hat, beachte die Hinweise zur manuellen Reihenfolge.
+
+Warte auf die Rückmeldung. Bei einem gemeldeten Fehler stoppt SmartBeaver die Kette. Frühere Schritte können bereits ausgeführt sein. Bei Verbindungsabbruch prüfe den Stand vor einem neuen Versuch. Die Plugins bestätigen teilweise nur den Aufruf. Prüfe die geänderte Seite anschließend als Gast. Die ersten Aufrufe können langsamer sein.
 
 #### JPEGs aus älteren Beständen umwandeln
 
@@ -284,9 +323,9 @@ SmartBeaver prüft die Zuordnung, Dateien und gespeicherten Werte, bevor es Orig
 - Die Breite nachgeladener Galerievorschauen steht zuerst auf **Automatisch**. Für kleine Bildschirme bis 700 px kannst du 640, 768 oder 1.024 px testen. Der Grenzwert greift nur bei geeigneten Varianten. Vergleiche Schärfe und Ladevolumen auf dem Smartphone. Das Vollbild behält seine eigenen Größen. Für die Vollbildnavigation kannst du größere Tippflächen mit 56 px aktivieren.
 - Starte unter **Rendering** die Seitenvorschau. Teste vorgeschlagene lokale Stylesheets und eigenständige Skripte einzeln. Prüfe Mobil- und Desktopansicht, Menü, Formulare und weitere Seiten im gewählten Bereich. Erst **Rendering speichern** übernimmt Änderungen. Forminator ist standardmäßig abgewählt. Eine bereits gespeicherte Aktivierung bleibt erhalten.
 
-### Galerie-Check, Umwandeln und Updates
+### Galerieauswahl prüfen, Umwandeln und Updates
 
-Unter **System → Galerie-Check** prüfst du gespeicherte Fotoauswahlen, Dateivarianten, Bildpaare und Alternativtexte. Die Vorschau zeigt, ob die Fotos im Browser laden. Ergänze aussagekräftige Alternativtexte in der Mediathek, wenn der Check automatische Texte meldet.
+Unter **System → Galerieauswahl prüfen** prüfst du gespeicherte Fotoauswahlen, Dateivarianten, Bildpaare und Alternativtexte. Die Vorschau zeigt, ob die Fotos im Browser laden. Ergänze aussagekräftige Alternativtexte in der Mediathek, wenn der Check automatische Texte meldet.
 
 Unter **System → Umwandeln** kannst du eine Seite oder einen Beitrag suchen und den Inhaltstyp nach Vorschau und Bestätigung wechseln. Die ID, die Galerie und verknüpfte klassische Menüeinträge bleiben erhalten. Prüfe anschließend die Adresse und Links. Veröffentlichte Beiträge können im Blog und Feed erscheinen.
 
