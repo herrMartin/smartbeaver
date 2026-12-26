@@ -10,6 +10,7 @@ function sb_sized($id,$meta=null){
     return ($meta['height']??0)>SB_HEIGHT && (int)($size['height']??0)===SB_HEIGHT && !empty($size['file']);
 }
 function sb_full($id){
+    if(!sb_media_displayable($id))return false;
     if(sb_sized($id)){
         $url=wp_get_attachment_image_url($id,'smartbeaver-2880');
         if($url)return $url;
@@ -30,7 +31,15 @@ function sb_grid_image($id,$attrs){
     }finally{remove_filter('wp_calculate_image_srcset',$filter,99);}
 }
 function sb_heights(){
-    return get_option('ps_heights',[512=>true,1080=>true,1440=>true,1920=>true,1964=>true]);
+    $default=[512=>true,1080=>true,1440=>true,1920=>true,1964=>true];
+    $saved=get_option('ps_heights',$default);
+    if(!is_array($saved))return $default;
+    $out=[];
+    foreach($saved as $height=>$state){
+        if(!is_int($height)||$height<64||$height>8192||!in_array($state,[true,false,1,0,'1','0'],true))continue;
+        $out[$height]=(bool)$state;
+    }
+    return $out;
 }
 function sb_variants(){
     $sizes=[];
@@ -42,6 +51,8 @@ function sb_preview_sizes(){
         'smartbeaver-preview-320'=>['width'=>320,'height'=>0,'crop'=>false],
         'smartbeaver-preview-480'=>['width'=>480,'height'=>0,'crop'=>false],
         'smartbeaver-preview-640'=>['width'=>640,'height'=>0,'crop'=>false],
+        'smartbeaver-preview-768'=>['width'=>768,'height'=>0,'crop'=>false],
+        'smartbeaver-preview-1024'=>['width'=>1024,'height'=>0,'crop'=>false],
     ];
 }
 add_action('init',static function(){
@@ -64,7 +75,7 @@ add_action('admin_post_ps_heights',static function(){
         $sizes[$height]=!empty($sizes[$height])||isset($_POST['enabled'][$index]);
     }
     ksort($sizes,SORT_NUMERIC);
-    $retired=get_option('ps_retired',[]);
+    $retired=(array)get_option('ps_retired',[]);
     foreach(sb_heights() as $old=>$state)if(!isset($sizes[$old]))$retired[$old]=false;
     update_option('ps_retired',$retired,false);
     update_option('ps_heights',$sizes,false);
@@ -97,6 +108,7 @@ function sb_height_fields(){
     <?php
 }
 function sb_build_sizes($id){
+    if(!sb_media_writable_source($id))return false;
     if(!wp_attachment_is_image($id)||!current_user_can('edit_post',$id)||!in_array(get_post_mime_type($id),['image/jpeg','image/webp','image/avif','image/png'],true))return false;
     $meta=wp_get_attachment_metadata($id);
     $file=get_attached_file($id);
@@ -157,7 +169,12 @@ function sb_image_panel(){
     ?>
     <div class="hs-section" data-tab="images" id="sb-images" data-action="ps_image_check" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_check')); ?>">
     <h2><?php echo esc_html(sb_i('Bildgrößen','Image sizes')); ?></h2>
-    <p><?php echo esc_html(sb_i('Lege zuerst die Größen für neue Uploads fest und ergänze bei Bedarf Kopien vorhandener Fotos. Unter „Auslieferung“ wählst du anschließend die Größen für deine Galerien.','Set the sizes for new uploads first and generate copies for existing photos as needed. Then choose the sizes for your galleries under Delivery.')); ?></p>
+    <p><?php echo esc_html(sb_i('Lege fest, welche Kopien bei neuen Uploads entstehen. Ergänze bei älteren Fotos nur benötigte Größen. Unter „Auslieferung“ wählst du, welche davon deine Galerien anbieten.','Choose which copies to create on upload. Fill gaps in older photos as needed. Under Delivery, choose which sizes your galleries offer.')); ?></p>
+    <p class="sb-height-advice" data-height-advice role="status" hidden></p>
+    <div class="sb-tools">
+        <a class="button" href="#optimize"><?php echo esc_html(sb_i('Speicher je Größe prüfen','Review storage by size')); ?></a>
+        <a class="button" href="#mobile"><?php echo esc_html(sb_i('Mobile Vorschauen prüfen','Check mobile previews')); ?></a>
+    </div>
     <details class="sb-size-task" <?php if(sb_admin_query_flag('sizes_saved')||sb_admin_query_flag('core_saved'))echo 'open'; ?>>
     <summary><span aria-hidden="true" class="dashicons dashicons-upload"></span> <?php echo esc_html(sb_i('Neue Uploads · Standardgrößen und Bildhöhen','New uploads · Default sizes and heights')); ?></summary>
     <?php sb_core_form(); sb_height_fields(); ?>
@@ -176,7 +193,7 @@ function sb_image_panel(){
     </details>
     <div id="sb-delivery" hidden>
     <h3><?php echo esc_html(sb_i('Auslieferung','Delivery')); ?></h3>
-    <p><?php echo esc_html(sb_i('Wähle die Größen, die Besucher in der Galerie laden können. Das Vollbild hat eigene Einstellungen.','Choose the sizes visitors can load in the gallery. Full screen has its own settings.')); ?></p>
+    <p><?php echo esc_html(sb_i('Die Zählung umfasst nutzbare Fotos im SmartBeaver-Portfolio und seinen Serien. Eingebettete Galerien in Seiten und Beiträgen sind ausgenommen. Auffällige Einträge findest du unter „Cache & Mediathek“.','Counts include usable photos in the SmartBeaver portfolio and its series. Galleries embedded in posts or pages are excluded. Check Cache & media library for problem items.')); ?></p>
     <div data-delivery-list></div>
     <button class="button button-primary" type="submit" form="sb-grid" name="sb_delivery" value="1"><?php echo esc_html(sb_i('Auslieferung speichern','Save delivery settings')); ?></button>
     </div>
@@ -184,6 +201,7 @@ function sb_image_panel(){
     <?php
 }
 function sb_report_image($id){
+    if(sb_media_record($id)['issues'])return null;
     if(!wp_attachment_is_image($id)||!current_user_can('edit_post',$id))return null;
     $meta=wp_get_attachment_metadata($id);
     $height=(int)($meta['height']??0);
@@ -199,6 +217,7 @@ function sb_report_image($id){
         'can'=>in_array(get_post_mime_type($id),['image/jpeg','image/png','image/webp','image/avif'],true)];
 }
 function sb_resize($id){
+    if(!sb_media_writable_source($id))return false;
     $meta=wp_get_attachment_metadata($id);
     if(($meta['height']??0)<=SB_HEIGHT)return false;
     $file=get_attached_file($id);
@@ -301,7 +320,14 @@ add_action('wp_ajax_ps_image_check',static function(){
         $ids=array_slice($all,($page-1)*$chunk,$chunk);
     }
     sb_prime_photos($ids);
-    $list=array_values(array_filter(array_map(__NAMESPACE__.'\\sb_report_image',$ids)));
-    wp_send_json_success(['list'=>$list,'total'=>$total,'done'=>min($total,$page*$chunk)]);
+    $list=[];$skipped=0;
+    foreach($ids as $id){
+        try{
+            if(sb_media_record($id)['issues']){$skipped++;continue;}
+            $item=sb_report_image($id);
+            if($item)$list[]=$item;
+        }catch(\Throwable $error){$skipped++;}
+    }
+    wp_send_json_success(['list'=>$list,'total'=>$total,'skipped'=>$skipped,'done'=>min($total,$page*$chunk)]);
 });
 

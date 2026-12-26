@@ -488,6 +488,30 @@
 #sb-totals{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 #sb-totals>div,#ps-studio .sb-pair fieldset{background:var(--wash);border-radius:10px;padding:14px;min-width:0}
 #sb-totals strong{font-size:20px}
+#ps-studio .sb-opportunities{padding:16px 20px;margin-block:18px;border:1px solid var(--line);border-radius:12px;background:white}
+#ps-studio .sb-opportunities h3{margin:0 0 8px}
+#ps-studio .sb-audit-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#ps-studio .sb-audit-line>div:first-child{flex:1 1 270px;min-width:0;overflow-wrap:anywhere}
+#ps-studio .sb-audit-line small,#ps-studio .sb-opportunities>small{display:block;color:var(--soft);font-size:13px}
+#ps-studio .sb-audit-line>.sb-tools{margin:0}
+#ps-studio .sb-audit-line button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);color:var(--accent)}
+#ps-studio .sb-size-meter{display:block;width:min(100%,400px);height:5px;border-radius:4px;background:var(--wash);margin:7px 0 0;overflow:hidden}
+#ps-studio .sb-size-meter i{display:block;height:100%;background:var(--accent)}
+#ps-studio .sb-size-scroll{max-height:430px;overflow:auto;padding-right:10px}
+#sb-storage-progress{margin-inline:8px;color:var(--soft)}
+#ps-studio #sb-insights{margin-bottom:20px}
+#sb-insights .sb-size-task{padding:14px 0;border-bottom:1px solid var(--line)}
+#sb-insights .sb-size-task>summary{cursor:pointer;font-size:16px;font-weight:600}
+#sb-insights .sb-size-task[open]>summary{margin-bottom:12px}
+#ps-studio .sb-height-advice{border-left:3px solid var(--accent);background:var(--wash);padding:10px 14px}
+#ps-studio [data-width-audit] ul{padding:0 6px;overflow-wrap:anywhere}
+#ps-studio [data-width-audit] li{padding-block:5px}
+#ps-studio [data-width-audit] .sb-tools{gap:10px}
+@media(max-width:600px){
+ #ps-studio .sb-opportunities{padding:12px}
+ #ps-studio .sb-audit-line>div:first-child{flex-basis:100%}
+ #ps-studio :is(#sb-opt,#sb-rendering,[data-tab=mobile]) .button{white-space:normal;height:auto}
+}
 #ps-studio .sb-pair legend{font-weight:bold}
 #ps-studio .sb-pair fieldset label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
 #ps-studio .sb-pair input[type=number]{width:100px}
@@ -515,6 +539,23 @@
 #sb-webp form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #sb-webp form input{display:block;width:min(290px,65vw);margin-top:8px}
 #sb-webp select{max-width:100%}
+#sb-webp :is([data-errors],[data-scan-issues],.sb-webp-progress){overflow-wrap:anywhere}
+#sb-webp :is([data-errors],[data-scan-issues]) summary{cursor:pointer;font-weight:600}
+#sb-webp :is([data-errors],[data-scan-issues]) ul{max-height:22rem;overflow:auto;padding:0 6px}
+#sb-webp :is([data-errors],[data-scan-issues]) li{padding:9px 0;border-bottom:1px solid var(--line)}
+#sb-webp .sb-repair-offer{margin-top:16px;padding:16px;background:var(--wash);border-radius:8px}
+#sb-webp .sb-repair-offer p{margin:6px 0 12px}
+#sb-webp :is([data-errors],[data-scan-issues]) small{display:block;font-size:14px;line-height:1.55;margin-top:5px}
+#sb-webp [data-repair]{margin-top:8px}
+#sb-webp [data-recheck]{margin-top:6px}
+#sb-webp [data-review]{margin-block:14px}
+#sb-webp .sb-review-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#sb-webp .sb-review-filter button.button{font-size:14px;min-height:36px;padding:4px 10px;line-height:1.45}
+#sb-webp .sb-review-filter button[aria-pressed=true]{color:white;background:var(--wp-admin-theme-color,#3858e9);border-color:transparent}
+#sb-webp [data-review] details{padding:10px 0;border-bottom:1px solid var(--line)}
+#sb-webp [data-review] li[hidden],#sb-webp [data-review][hidden]{display:none}
+#sb-webp :is([data-repair],[data-repair-all]){white-space:normal;line-height:1.4;padding-block:8px;height:auto;max-width:100%}
+#sb-webp :is([data-repair-offer],[data-run],[data-single],[data-compare],[data-stop])[hidden]{display:none}
 #sb-webp .sb-webp-step{border-top:1px solid var(--line);margin-block:16px;padding-top:12px}
 #sb-webp .sb-webp-step h4{margin:0 0 6px;font-size:1em}
 #sb-webp .sb-webp-quality{margin-top:10px}

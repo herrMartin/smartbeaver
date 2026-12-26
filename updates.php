@@ -199,6 +199,7 @@ function sb_plugin_information($result,$action,$args){
     $faq='';
     foreach($questions as [$q,$a])$faq.='<h3>'.esc_html($q).'</h3><p>'.esc_html($a).'</p>';
     $notes=[
+        '2.2.0'=>sb_i('Der Gesundheitscheck findet Medienfehler und fehlende mobile Vorschauen. Prüfe empfohlene Reparaturen, setze unterbrochene Läufe fort und stelle neu gesicherte Umwandlungen wieder her.','The health check identifies media issues and missing mobile previews. Review suggested repairs, resume interrupted runs and restore new backed-up conversions.'),
         '2.1.12'=>sb_i('Masonry vermeidet beim Wechsel aus anderen Layouts zusätzliche Bildabrufe. Auf hochauflösenden Displays stehen weiterhin größere Dateien zur Verfügung.','Masonry avoids extra image downloads after other layouts. Larger images remain available for high-density displays.'),
         '2.1.11'=>sb_i('Clean Up berücksichtigt die Spaltenbreite schon beim Laden. Verdeckte Bilderpaare und Galerien laden erst bei Bedarf.','Clean Up accounts for column widths from the first request. Hidden pairs and galleries load on demand.'),
         '2.1.10'=>sb_i('Wähle ein oder zwei Vollbildlayouts für die Startseite und tausche ihre Reihenfolge. Menüeinträge unterstützen eigene Icons aus der Mediathek und den Import von ICO-Dateien als PNG.','Choose one or two fullscreen layouts for the homepage and swap their order. Menu items now support your own icons from the Media Library and ICO imports as PNG.'),

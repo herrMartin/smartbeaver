@@ -142,7 +142,7 @@ function sb_wizard_photos(){
         <input type="hidden" name="gallery_revision" value="<?php echo esc_attr(sb_gallery_revision($galleries)); ?>">
         <ul class="sb-wizard-thumbs" aria-label="<?php echo esc_attr(sb_i('Ausgewählte Fotos','Selected photos')); ?>" data-wizard-thumbs>
             <?php foreach($ids as $id):
-                $image=wp_get_attachment_image($id,[80,80],false,['alt'=>'','loading'=>'lazy','sizes'=>'80px']);
+                $image=sb_media_displayable($id)?wp_get_attachment_image($id,[80,80],false,['alt'=>'','loading'=>'lazy','sizes'=>'80px']):'';
                 if($image)echo '<li data-id="'.absint($id).'">'.wp_kses_post($image).'</li>'; ?>
             <?php endforeach; ?>
         </ul>
@@ -391,7 +391,7 @@ add_action('admin_post_ps_wizard',static function(){
                 'photos'=>isset($input['photos'])?sb_wizard_save_photos($input):true,
                 'design'=>sb_wizard_save_design($input),
                 'media'=>!empty($input['preset'])?sb_apply_core_preset($input['preset'],$input['media_revision']??''):true,
-                'mcp'=>sb_mcp_save_mode($input['mcp_access']??''),
+                'mcp'=>sb_mcp_save_access($input['mcp_access']??'',($input['mcp_admin']??'')==='1'),
                 default=>true,
             };
             if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['back_link'=>true]);

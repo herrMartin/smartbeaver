@@ -15,8 +15,30 @@ function sb_mcp_supported(){
 }
 
 function sb_mcp_account_allowed($user){
+    if(sb_mcp_admin_eligible($user)){
+        $grant=get_user_meta($user->ID,sb_mcp_admin_key(),true);
+        return is_string($grant)&&$grant!==''&&$grant===get_option('ps_mcp_admin_generation','enabled');
+    }
     return $user->roles===[SB_MCP_ROLE]&&user_can($user,'read')
         &&!user_can($user,'manage_options')&&!user_can($user,'edit_posts')&&!user_can($user,'unfiltered_html');
+}
+function sb_mcp_admin_key(){
+    global $wpdb;
+    return '_'.$wpdb->get_blog_prefix().'sb_mcp_admin_access';
+}
+function sb_mcp_admin_eligible($user){
+    return $user->ID>0&&in_array('administrator',$user->roles,true)
+        &&!in_array(SB_MCP_ROLE,$user->roles,true)&&user_can($user,'manage_options');
+}
+function sb_mcp_save_access($mode,$admin){
+    $user=wp_get_current_user();
+    if($admin&&!sb_mcp_admin_eligible($user))return new \WP_Error('ps_mcp_admin','Administrator required.');
+    $result=sb_mcp_save_mode($mode);
+    if(is_wp_error($result)||!sb_mcp_admin_eligible($user))return $result;
+    if($admin&&$mode!=='off')update_user_meta($user->ID,sb_mcp_admin_key(),get_option('ps_mcp_admin_generation','enabled'));
+    else delete_user_meta($user->ID,sb_mcp_admin_key());
+    if(sb_mcp_account_allowed($user)!==($admin&&$mode!=='off'))return new \WP_Error('ps_mcp_admin_save','Check administrator access.');
+    return true;
 }
 
 function sb_mcp_permission($write=false){
@@ -39,7 +61,7 @@ function sb_mcp_connection_status(){
     $application_passwords_available=wp_is_application_passwords_available();
     if(!$browser_ready&&!$application_passwords_available)return $status;
 
-    foreach(get_users(['role'=>SB_MCP_ROLE,'count_total'=>false]) as $user){
+    foreach(array_merge([wp_get_current_user()],get_users(['role'=>SB_MCP_ROLE,'count_total'=>false])) as $user){
         if(!sb_mcp_account_allowed($user))continue;
         $status['browser']=$browser_ready;
         if($application_passwords_available&&wp_is_application_passwords_available_for_user($user)
@@ -88,6 +110,7 @@ function sb_mcp_save_mode($mode){
         }
         add_role(SB_MCP_ROLE,'SmartBeaver MCP',['read'=>true]);
     }
+    if($mode==='off')update_option('ps_mcp_admin_generation',wp_generate_uuid4(),false);
     update_option('ps_mcp_access',$mode,false);
     return sb_mcp_mode()===$mode?true:new \WP_Error('ps_mcp_save',sb_i('Die MCP-Freigabe konnte nicht gespeichert werden.','Could not save MCP access.'));
 }
@@ -167,6 +190,15 @@ function sb_mcp_fields(){
             <?php endforeach; ?>
         </select>
     </label></p>
+    <?php if(sb_mcp_admin_eligible(wp_get_current_user())): ?>
+    <p><label><input type="checkbox" name="mcp_admin" value="1" <?php checked(sb_mcp_account_allowed(wp_get_current_user())); ?>>
+    <strong><?php echo esc_html(sb_i('Mein Administratorkonto für SmartBeaver über MCP freigeben','Allow SmartBeaver MCP access for my administrator account')); ?></strong></label></p>
+    <p class="description"><?php echo esc_html(sb_i(
+        'Gilt auf dieser Website für alle MCP-Verbindungen deines Kontos. Die Auswahl oben begrenzt den Zugriff. Andere Administratoren müssen sich selbst freigeben. Entferne den Haken und speichere, um deine Freigabe zu widerrufen.',
+        'Applies to all MCP connections for your account on this site, subject to the access level above. Other administrators opt in separately. Clear the checkbox and save to revoke your access.'
+    )); ?></p>
+    <?php endif; ?>
+    <p class="description"><?php echo esc_html(sb_i('Optimierung über MCP unterstützt Lesen, Vorschau und bestätigte Änderungen. Eine neue Änderung benötigt den aktuellen Revisionswert.','MCP supports reading, previewing and confirming optimization changes. Each change requires the current revision.')); ?></p>
     <?php sb_mcp_adapter_control(); ?>
     <?php sb_mcp_account_control(); ?>
     <details class="sb-mcp-method">
@@ -186,7 +218,7 @@ function sb_mcp_fields(){
         <ol>
             <li><?php echo esc_html(sb_i('Öffne in ChatGPT „Plugins“ und wähle über „+“ einen eigenen MCP-Server. Falls dein Arbeitsbereich noch „Apps“ verwendet, findest du den Einstieg unter „Apps → Erstellen“.','In ChatGPT, open Plugins and use the plus button to add a custom MCP server. If your workspace still uses Apps, go to Apps → Create.')); ?></li>
             <li><?php echo esc_html(sb_i('Gib der Verbindung den Namen „SmartBeaver“. Füge die Verbindungsadresse von oben ein und wähle „OAuth“ als Anmeldung. Falls ChatGPT nach der Registrierungsmethode fragt, wähle „Dynamic Client Registration (DCR)“.','Name the connection SmartBeaver. Paste the connection URL from above and choose OAuth as the authentication method. If ChatGPT asks for a registration method, select Dynamic Client Registration (DCR).')); ?></li>
-            <li><?php echo esc_html(sb_i('Erstelle das Plugin und melde dich im WordPress-Fenster mit deinem separaten SmartBeaver-MCP-Konto an. Bestätige dort den Zugriff.','Create the plugin and sign in to WordPress with your dedicated SmartBeaver MCP account. Approve access in the WordPress window.')); ?></li>
+            <li><?php echo esc_html(sb_i('Melde dich mit einem separaten SmartBeaver-MCP-Konto oder deinem freigegebenen Administratorkonto an. Bestätige den Zugriff in WordPress.','Sign in with a dedicated SmartBeaver MCP account or your opted-in administrator account and approve access in WordPress.')); ?></li>
         </ol>
         <p><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer"><?php echo esc_html(sb_i('Plugins in ChatGPT öffnen','Open Plugins in ChatGPT')); ?></a></p>
         <p><?php echo esc_html(sb_i('In Claude findest du die Einrichtung unter „Einstellungen → Konnektoren“. Verwende dieselbe Verbindungsadresse und melde dich mit dem MCP-Konto an.','In Claude, go to Settings → Connectors. Use the same connection URL and sign in with the MCP account.')); ?></p>
@@ -226,7 +258,7 @@ function sb_mcp_panel(){
 
 add_action('admin_post_ps_mcp',static function(){
     check_admin_referer('ps_mcp');
-    $result=sb_mcp_save_mode(sb_post_text('mcp_access'));
+    $result=sb_mcp_save_access(sb_post_text('mcp_access'),sb_post_text('mcp_admin')==='1');
     if(is_wp_error($result))wp_die(esc_html($result->get_error_message()),'',['back_link'=>true]);
     sb_saved(admin_url('admin.php?page=ps-studio&mcp_saved=1#mcp'));
 });

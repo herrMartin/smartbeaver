@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.1.12
+ * Version: 2.2.0
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -73,6 +73,8 @@ require_once __DIR__.'/additional-menu.php';
 require_once __DIR__.'/menu-visibility.php';
 require_once __DIR__.'/images.php';
 require_once __DIR__.'/featured-image.php';
+require_once __DIR__.'/lazy-loading.php';
+require_once __DIR__.'/rendering.php';
 require_once __DIR__.'/layout.php';
 require_once __DIR__.'/pair-view.php';
 require_once __DIR__.'/pair-editor.php';
@@ -89,12 +91,20 @@ require_once __DIR__.'/wordpress-settings.php';
 require_once __DIR__.'/gallery-settings.php';
 require_once __DIR__.'/mcp.php';
 require_once __DIR__.'/mcp-tools.php';
+require_once __DIR__.'/mcp-optimization.php';
 register_activation_hook(__FILE__,__NAMESPACE__.'\\sb_activate_wordpress_defaults');
 require_once __DIR__.'/turnstile.php';
 require_once __DIR__.'/page-cache.php';
 require_once __DIR__.'/sharing.php';
 require_once __DIR__.'/social-profiles.php';
 require_once __DIR__.'/sources.php';
+require_once __DIR__.'/media-integrity.php';
+require_once __DIR__.'/svg-media.php';
+require_once __DIR__.'/gallery-converter.php';
+require_once __DIR__.'/block-options.php';
+require_once __DIR__.'/image-dimensions.php';
+require_once __DIR__.'/dimensions-repair.php';
+require_once __DIR__.'/responsive-widths.php';
 require_once __DIR__.'/image-priority.php';
 require_once __DIR__.'/photo-links.php';
 require_once __DIR__.'/types.php';
@@ -162,8 +172,11 @@ function link_to($key,$label='',$top=false,$menu_group='') {
 }
 function gallery_ids($key) {
     $saved=get_option('ps_photos',[]);
-    if (isset($saved[$key])) return $saved[$key];
-    return [];
+    $ids=is_array($saved)?($saved[$key]??[]):[];
+    if(is_string($ids))$ids=explode(',',$ids);
+    if(!is_array($ids))return [];
+    return array_values(array_map('intval',array_filter($ids,static fn($id)=>
+        (is_int($id)||is_string($id))&&ctype_digit((string)$id)&&(int)$id>0)));
 }
 function sb_remember($key,$data){
     $log=get_option('ps_history',[]);
@@ -320,7 +333,8 @@ function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale=n
     $attrs=['alt'=>$alt,'loading'=>$loading,'sizes'=>$sizes];
     if(!$shown&&$eager)$attrs['fetchpriority']='high';
     if($settings)$settings[1]=$sizes;
-    return $settings?sb_source_image($id,$settings,$alt,$loading,!$shown&&$eager):sb_grid_image($id,$attrs);
+    $image=$settings?sb_source_image($id,$settings,$alt,$loading,!$shown&&$eager):sb_grid_image($id,$attrs);
+    return $loading==='lazy'?sb_mobile_preview($image,(int)sb_mobile_settings()['preview_width']):$image;
 }
 function gallery($key,$fallback,$page=null) {
     $views=$key==='home'?sb_home_screens():sb_series_screens($key);
@@ -436,6 +450,7 @@ function sb_enqueue_portfolio_styles($home){
     $css=panel_page_css().site_type_css().sb_layout_css();
     $size=max(44,min(56,(int)sb_mobile_settings()['tap_size']));
     $css.='#hs-site{--sb-menu-touch-size:'.$size.'px}';
+    if((int)sb_mobile_settings()['viewer_size']===56)$css.='@media(max-width:700px){#hs-site dialog.hs-viewer button,#hs-site[data-phone] .hs-viewer button{min-width:56px;min-height:56px}}';
     $home_css=$home?file_get_contents(__DIR__.'/studio.css'):'';
     // An inline-only handle must be registered before it is enqueued.
     wp_register_style(BASE,$home_css?false:plugins_url('studio.css',__FILE__),[],sb_portfolio_asset_version());
@@ -497,7 +512,10 @@ function sb_studio_areas(){
             'turnstile'=>'Anti-Spam'
         ]],
         'optimize'=>[sb_i('Optimierung','Optimization'),[
+            'health'=>sb_i('Gesundheitscheck','Health check'),
             'optimize'=>sb_i('Cache & Mediathek','Cache & media library'),
+            'lazy'=>'Lazy Loading',
+            'rendering'=>'Rendering',
             'images'=>sb_i('Bildgrößen','Image sizes'),
             'mobile'=>sb_i('Mobile Optimierung','Mobile optimization')
         ]],

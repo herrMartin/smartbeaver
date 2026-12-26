@@ -4,9 +4,150 @@ jQuery(function($){
  const t=(de,en)=>root.closest('[lang]').lang==='en'?en:de;
  const $r=$(root),info=$r.find('#sb-opt-info'),list=$r.find('#sb-opt-list'),bar=$r.find('#sb-selection'),all=bar.find('input'),del=bar.find('button'),stop=$r.find('#sb-halt');
  const format=n=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(n>=1048576?n/1048576:n/1024)+(n>=1048576?' MiB':' KiB');
+ const insights=$r.find('#sb-insights'),progress=$r.find('#sb-storage-progress');
+ const percent=(n,total)=>new Intl.NumberFormat(t('de-DE','en-US'),{style:'percent',maximumFractionDigits:1}).format(total?n/total:0);
+ const quantity=n=>n+(n===1?t(' Datei',' file'):t(' Dateien',' files'));
+ function inventory(items,totals){
+  // A file can be registered under several sizes or attachments, even across batches.
+  const files=new Map(),formats=new Map(),groups=new Map();
+  const order=['main','original','backup','variants'];
+  for(const item of items){
+   item.total=0;item.variants=0;
+   for(const f of item.files){
+    const prior=files.get(f.id);
+    if(prior){
+     for(const owner of [item,prior.owner]){
+      owner.issues??=[];
+      if(!owner.issues.includes('multiple'))owner.issues.push('multiple');
+     }
+     if(order.indexOf(prior.kind)<=order.indexOf(f.kind)){
+      if(prior.kind==='variants')prior.state='shared';
+      continue;
+     }
+    }
+    files.set(f.id,{...f,owner:item});
+   }
+  }
+  const add=(map,key,f)=>{
+   if(!map.has(key))map.set(key,{key,count:0,bytes:0,state:f.state});
+   const group=map.get(key);group.count++;group.bytes+=f.bytes;
+  };
+  for(const k of order)totals[k]=0;
+  for(const f of files.values()){
+   totals[f.kind]+=f.bytes;f.owner.total+=f.bytes;
+   add(formats,f.format.toUpperCase()||'–',f);
+   if(f.kind!=='variants')continue;
+   f.owner.variants+=f.bytes;
+   if(f.state==='disabled'&&f.owner.issues?.length)f.state='review';
+   const groupID=f.state==='shared'?'':f.state+'/'+f.key;
+   add(groups,groupID,f);
+   groups.get(groupID).key=f.state==='shared'?'':f.key;
+  }
+  const desc=(a,b)=>b.bytes-a.bytes;
+  const sizes=[...groups.values()].sort(desc);
+  const states={active:t('Aktiv','Active'),disabled:t('Deaktiviert','Disabled'),legacy:t('Nicht mehr registriert','No longer registered'),
+   shared:t('Mehrfach zugeordnet','Shared file'),review:t('Eintrag zuerst prüfen','Review media item first'),delivery:t('Zur Auslieferung gewählt','Selected for delivery')};
+  const name=k=>k.startsWith('sb-height-')?k.slice(10)+t(' px Höhe',' px high'):k.startsWith('smartbeaver-preview-')?k.slice(20)+t(' px Vorschau',' px preview'):k||states.shared;
+  const box=$('<section class="sb-opportunities">').appendTo(insights);
+  $('<h3>').text(t('Wo lohnt sich ein Blick?','Where to start')).appendTo(box);
+  const line=(parent,title,note,amount)=>{
+   const block=$('<div class="sb-audit-line">').appendTo(parent),text=$('<div>').appendTo(block);
+   if(typeof title==='string')$('<strong>').text(title).appendTo(text);else text.append(title);
+   $('<small>').text(note).appendTo(text);
+   if(amount)$('<strong>').text(amount).appendTo(block);
+   return block;
+  };
+  const total=order.reduce((n,k)=>n+totals[k],0);
+  const summary=(state,label,why)=>{
+   const set=sizes.filter(s=>s.state===state);
+   if(set.length)line(box,label,quantity(set.reduce((n,s)=>n+s.count,0))+' · '+why,format(set.reduce((n,s)=>n+s.bytes,0)));
+  };
+  summary('disabled',t('Deaktivierte Größen prüfen','Review disabled sizes'),t('Unten die Verwendung je Größe prüfen.','Check usage by size below.'));
+  summary('legacy',t('Frühere Bildgrößen','Historical sizes'),t('Theme, Plugins und alte Beiträge können noch darauf zugreifen.','Themes, plugins and older posts may still use them.'));
+  const heights=sizes.filter(s=>s.state==='active'&&/^sb-height-\d+$/.test(s.key)).sort((a,b)=>Number(a.key.slice(10))-Number(b.key.slice(10)));
+  heights.forEach((s,i)=>{
+   if(!i||Number(s.key.slice(10))>Number(heights[i-1].key.slice(10))*1.05)return;
+   const both=name(heights[i-1].key)+' / '+name(s.key);
+   line(box,$('<a href="#images">').text(both),t('Höchstens 5 % Unterschied. Beide Höhen für neue Uploads prüfen. Speicher beider Gruppen zusammen.',
+    'At most 5% apart. Review both heights for new uploads. The figure includes both groups.'),format(s.bytes+heights[i-1].bytes));
+  });
+  if(sizes.length){
+   const top=sizes[0];
+   line(box,t('Größte Gruppe · ','Largest group · ')+name(top.key),percent(top.bytes,totals.variants)+t(' aller Varianten · ',' of variant storage · ')+states[top.state],format(top.bytes));
+  }
+  if(totals.original||totals.backup)line(box,t('Originale und Sicherungen behalten','Keep originals and backups'),
+   t('Für Bearbeitung und Wiederherstellung.','Used for editing and recovery.'),format(totals.original+totals.backup));
+  if(!total)$('<p>').text(t('Keine lokalen Dateien erfasst.','No local files found.')).appendTo(box);
+   if(totals.missing)$('<p>').text(totals.missing+t(' leer oder lokal nicht lesbar. Pfade und Cloud-Speicher prüfen.',' empty or unavailable locally. Check paths and cloud storage.')).appendTo(box);
+  $('<small>').text(t('Belegter Speicher ist keine garantierte Ersparnis. Auch automatisch ausgewählte Größen können in Beiträgen und Galerien verwendet werden.',
+   'These figures show occupied space. Automatic delivery, posts and galleries can still use these files.')).appendTo(box);
+  const section=(title,open=false)=>{
+   const details=$('<details class="sb-size-task">').prop('open',open).appendTo(insights);
+   $('<summary>').text(title).appendTo(details);return details;
+  };
+  const problems=items.filter(i=>i.issues?.length);
+  if(problems.length){
+   const labels={
+    path:t('Dateipfad fehlt oder ist ungültig','Missing or invalid path'),main:t('Hauptdatei lokal nicht lesbar','Main file unavailable locally'),
+    variants:t('Kopie lokal nicht lesbar','Copy unavailable locally'),backup:t('Sicherung lokal nicht lesbar','Backup unavailable locally'),
+    original:t('Original lokal nicht lesbar','Original unavailable locally'),empty:t('Leere Datei','Empty file'),
+    metadata:t('Unvollständige oder ungültige Bilddaten','Incomplete or invalid image metadata'),
+    dimensions:t('Pixelmaße weichen ab oder der Bildkopf ist unlesbar','Pixel dimensions differ or the image header is unreadable'),
+    mismatch:t('Dateipfad und Bilddaten stimmen nicht überein','File path and metadata differ'),
+    overlap:t('Kopie verweist auf Original oder Hauptdatei','A copy points to the original or main file'),
+    multiple:t('Datei gehört zu mehreren Einträgen','File shared by multiple media items'),
+    error:t('Eintrag konnte nicht gelesen werden','Unable to read item')
+   };
+   const panel=section(t('Auffällige Mediathek-Einträge · ','Media items to review · ')+problems.length,true);
+   $('<p>').text(t('Erst Pfade, Cloud-Auslagerung und Sicherungen prüfen. Die übrigen Einträge wurden weiter geprüft.',
+    'Check paths, cloud storage and backups first. The scan continued with the other items.')).appendTo(panel);
+   const list=$('<div class="sb-size-scroll">').appendTo(panel);
+   let start=0;
+   const more=$('<button type="button" class="button">').text(t('Weitere anzeigen','Show more')).appendTo(panel);
+   function showProblems(){
+    for(const item of problems.slice(start,start+25)){
+     const title=item.edit?$('<a target="_blank" rel="noopener">').attr('href',item.edit).text(item.name):item.name;
+     line(list,title,item.issues.map(key=>labels[key]||labels.error).join(' · '),'#'+item.id);
+    }
+    start+=25;more.prop('hidden',start>=problems.length);
+   }
+   more.on('click',showProblems);showProblems();
+  }
+  const chart=(parent,group,label,note,base)=>{
+   const row=line(parent,label,note,format(group.bytes));
+   $('<span class="sb-size-meter" aria-hidden="true">').append($('<i>').css('width',(base?100*group.bytes/base:0)+'%')).appendTo(row.children().first());
+   return row;
+  };
+  if(sizes.length){
+   const panel=section(t('Varianten nach Größe','Variants by size')+' · '+percent(totals.variants,total)+t(' des Speichers',' of storage'),true);
+   const list=$('<div class="sb-size-scroll">').appendTo(panel);
+   for(const s of sizes){
+    const row=chart(list,s,name(s.key),(s.key?states[s.state]+' · ':'')+quantity(s.count)+' · '+percent(s.bytes,totals.variants),totals.variants);
+    if(s.state==='disabled'&&[...root.querySelectorAll('#sb-disabled-size option')].some(o=>o.value===s.key)){
+     $('<button type="button" class="button" data-review>').text(t('Verwendung prüfen','Review usage')).on('click',()=>{
+      if(busy)return;
+      $r.find('#sb-disabled-size').val(s.key);
+      scan('size');info[0].scrollIntoView({block:'center'});
+     }).appendTo(row);
+    }
+   }
+  }
+  if(!total)return;
+  const byType=section(t('Speicher nach Dateiformat','Storage by format'));
+  for(const s of [...formats.values()].sort(desc))chart(byType,s,s.key,quantity(s.count)+' · '+percent(s.bytes,total),total);
+  const largest=section(t('Größte Mediathek-Einträge','Largest media items'));
+  for(const item of items.filter(i=>i.total).sort((a,b)=>b.total-a.total).slice(0,10)){
+   const title=item.edit?$('<a target="_blank" rel="noopener">').attr('href',item.edit).text(item.name):item.name;
+   line(largest,title,t('Davon Varianten · ','Variants · ')+format(item.variants),format(item.total));
+  }
+ }
  let mode='',key='',stopped=false,busy=false;
- const request=async args=>{
+ const request=async (args,retry=true)=>{
   const r=await fetch(window.ajaxurl,{method:'POST',body:new URLSearchParams({nonce:root.dataset.nonce,action:root.dataset.action,mode,key,...args})});
+  if(mode==='storage'&&r.status>=500&&retry&&!stopped){
+   await new Promise(resolve=>setTimeout(resolve,200));
+   return request(args,false);
+  }
   const j=await r.json();if(!j.success)throw Error();return j.data;
  };
  const selected=()=>list.find('input:checked').toArray().map(el=>$(el).data('item'));
@@ -19,7 +160,7 @@ jQuery(function($){
  }
  function lock(state){
   busy=state;stop.prop('hidden',!busy);
-  $r.find('select:not([data-photo]),[data-mode],#sb-opt-list input').prop('disabled',busy);
+  $r.find('#sb-disabled-size,[data-mode],[data-review],#sb-opt-list input').prop('disabled',busy);
   update();
  }
  stop.on('click',()=>stopped=true);
@@ -36,20 +177,24 @@ jQuery(function($){
  }
  async function scan(next){
   if(busy)return;
-  mode=next;key=mode==='size'?$r.find('select:not([data-photo])').val():'';
+  mode=next;key=mode==='size'?$r.find('#sb-disabled-size').val():'';
   stopped=false;list.empty();lock(true);
   info.prop('hidden',false).text(t('Prüfung läuft …','Checking …'));
-  const totals={};let page=1,bytes=0,num=0;
+  const totals={},items=[];let page=1,bytes=0,num=0;
+  if(mode==='storage'){insights.empty();$r.find('#sb-totals').empty();progress.text(info.text());}
   try{
    do{
     const data=await request({page:page++});
+    if(mode==='storage')items.push(...data.inventory);
     Object.entries(data.totals||{}).forEach(([k,v])=>totals[k]=(totals[k]||0)+v);
     data.list.forEach(item=>{row(item);if(item.ticket){bytes+=item.bytes;num++}});
     info.text(data.done+' / '+data.total+t(' geprüft',' checked')+(mode==='storage'?'':' · '+num+t(' auswählbar · ',' eligible · ')+format(bytes)));
+    if(mode==='storage')progress.text(info.text());
     if(data.done>=data.total)break;
    }while(!stopped);
    if(stopped){list.empty();info.text(t('Prüfung angehalten.','Scan stopped.'));return;}
    if(mode==='storage'){
+    inventory(items,totals);
     const box=$r.find('#sb-totals').empty();
     const labels={total:t('Gesamt','Total'),main:t('Hauptdateien','Main files'),original:t('Zusätzliche Originale','Extra originals'),variants:t('Varianten','Variants'),backup:t('Sicherungen','Backups')};
     totals.total=totals.main+totals.original+totals.variants+totals.backup;
@@ -57,13 +202,13 @@ jQuery(function($){
      const part=$('<div>').appendTo(box);
      $('<small>').text(v).appendTo(part);$('<strong>').text(format(totals[k])).appendTo(part);
     }
-    if(totals.missing)info.append(' · '+totals.missing+t(' lokal nicht gefunden',' not found locally'));
+    if(totals.missing)info.append(' · '+totals.missing+t(' leer oder lokal nicht lesbar',' empty or unavailable locally'));
    }
   }catch{list.empty();info.text(t('Prüfung abgebrochen. Bitte neu laden.','Check failed. Please reload.'))}
-  finally{lock(false)}
+  finally{if(mode==='storage')progress.text(info.text());lock(false)}
  }
  $r.find('[data-mode]').on('click',function(){scan(this.dataset.mode)});
- $r.find('select:not([data-photo])').on('change',()=>{list.empty();info.prop('hidden',true);update()});
+ $r.find('#sb-disabled-size').on('change',()=>{list.empty();info.prop('hidden',true);update()});
  del.on('click',async()=>{
   const items=selected();if(busy||!items.length)return;
   const what=mode==='size'?t('Nur Kopien der deaktivierten Größe löschen?','Delete copies of the disabled size only?'):mode==='font'?t('Schriftdateien und ihre Registrierung endgültig löschen?','Permanently remove font files and their registration?'):t('Ganze Mediathek-Einträge samt Originalen und allen Varianten löschen?','Delete complete media items including originals and all versions?');
@@ -75,7 +220,7 @@ jQuery(function($){
    try{await request({remove:item.id,ticket:item.ticket,confirm:'delete',last:item===items[items.length-1]?'1':'0'});done++}catch{skipped++}
    info.text((done+skipped)+' / '+items.length);
   }
-  list.empty();$r.find('#sb-totals').empty();lock(false);
+  list.empty();$r.find('#sb-totals').empty();insights.empty();progress.empty();lock(false);
   info.text(done+t(' entfernt · ',' removed · ')+skipped+t(' übersprungen · Bitte neu prüfen.',' skipped · Please scan again.'));
  });
  const open=()=>{if(location.hash==='#optimize'&&!mode)scan('storage')};

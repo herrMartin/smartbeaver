@@ -13,6 +13,7 @@ require_once __DIR__.'/project-support.php';
 require_once __DIR__.'/attachment-tools.php';
 require_once __DIR__.'/media-settings.php';
 require_once __DIR__.'/image-import.php';
+require_once __DIR__.'/migration.php';
 add_action('admin_enqueue_scripts',static function(){
     if(!current_user_can('manage_options'))return;
     wp_add_inline_style('admin-menu', '#toplevel_page_ps-studio > a .wp-menu-image img {'
@@ -54,6 +55,8 @@ add_action('admin_menu',static function(){
             wp_enqueue_style(BASE.'-navigation',plugins_url('navigation-tree.css',__FILE__),[BASE.'-admin'],sb_version());
         }
         wp_enqueue_script('ps-optimize',plugins_url('optimization.js',__FILE__),['jquery'],sb_version(),true);
+        wp_enqueue_script(BASE.'-health',plugins_url('health.js',__FILE__),[BASE.'-webp'],sb_version(),true);
+        wp_enqueue_style(BASE.'-health',plugins_url('health.css',__FILE__),[BASE.'-admin'],sb_version());
         wp_enqueue_script('ps-grid',plugins_url('layout.js',__FILE__),['jquery',BASE.'-layout-icons'],sb_version(),true);
         wp_enqueue_script('ps-images',plugins_url('images.js',__FILE__),['jquery'],sb_version(),true);
         wp_enqueue_script('ps-design',plugins_url('design.js',__FILE__),['ps-curate'],sb_version(),true);
@@ -384,7 +387,7 @@ function sb_pages_panel(){
             $published=get_post_status($id)==='publish';
             $state=$published?sb_i('Veröffentlicht','Published'):(get_post_status($id)==='draft'?sb_i('Entwurf','Draft'):get_post_status_object(get_post_status($id))->label??'');
             $path=$published?wp_parse_url(get_permalink($id),PHP_URL_PATH):'#'.$id;
-            $thumb=$photos?wp_get_attachment_image($photos[0],'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'48px']):'';
+            $thumb=$photos&&sb_media_displayable($photos[0])?wp_get_attachment_image($photos[0],'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'48px']):'';
         ?>
         <div class="sb-page-entry">
             <div class="sb-page-thumb"><?php echo $thumb?wp_kses_post($thumb):'<span aria-hidden="true" class="dashicons dashicons-media-document"></span>'; ?></div>
@@ -458,6 +461,8 @@ function panel(){
         contact_panel();
     }
     echo '</div><div class="hs-section" data-tab="import">';
+    sb_migration_link();
+    sb_svg_link();
     sb_image_import_panel();
     echo '</div><div class="hs-section" data-tab="pairs">';
     sb_pairs_panel();
@@ -495,10 +500,11 @@ function panel(){
         foreach(array_unique($ids) as $id){
             $variants=implode(',',sb_admin_variants($id));
             if(!$reuse||!isset($thumbs[$id])){
-                $thumbs[$id]=wp_get_attachment_image($id,[75,75],false,['loading'=>'lazy','sizes'=>'75px']);
+                $thumbs[$id]=sb_media_displayable($id)?wp_get_attachment_image($id,[75,75],false,['loading'=>'lazy','sizes'=>'75px']):'';
             }
             $image=$thumbs[$id];
-            $name=trim(get_the_title($id).' '.wp_basename((string)get_post_meta($id,'_wp_attached_file',true)));
+            $raw_file=get_post_meta($id,'_wp_attached_file',true);
+            $name=trim(get_the_title($id).' '.(is_string($raw_file)?wp_basename($raw_file):''));
             echo '<label style="cursor:move" data-photo-name="'.esc_attr($name).'" data-variants="'.esc_attr($variants).'" data-focused="'.(int)is_array(get_post_meta($id,'_ps_focus',true)).'"><input type="checkbox" checked value="'.absint($id).'">'.($image?wp_kses_post($image):'#'.absint($id)).'</label>';
         }
         echo '</div><input type="hidden" name="photos['.esc_attr($k).']" value="'.esc_attr(implode(',',$ids)).'"><button type="button" class="button hs-add">Fotos hinzufügen</button> <label><input type="checkbox" name="reset['.esc_attr($k).']" value="1"> Galerie leeren</label></section>';
@@ -511,7 +517,10 @@ function panel(){
     sb_tools();
     sb_manager_panel();
     sb_image_panel();
+    sb_health_panel();
     sb_opt_panel();
+    sb_lazy_panel();
+    sb_render_panel();
     sb_grid_panel();
     echo '</div>';
     ob_end_flush();

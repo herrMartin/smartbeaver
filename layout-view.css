@@ -189,7 +189,52 @@
     vertical-align: middle;
 }
 
+/* Series retain Studio's column flow and switch to square cells for grid. */
+.sb-photo-layout[data-sbl-series] .sbl-track {
+    padding: var(--sbl-inset,0);
+    column-count: var(--sbl-columns,1);
+    column-gap: var(--sbl-x-gap,0);
+}
+.sb-photo-layout[data-sbl-series=grid] .sbl-track {
+    display: grid;
+    column-count: auto;
+    grid-template-columns: repeat(var(--sbl-columns,1),minmax(0,1fr));
+    row-gap: var(--sbl-y-gap,0);
+}
+:is(#hs-site .sb-photo-layout,.sb-photo-layout)[data-sbl-series] a.sbl-photo {
+    position: relative;
+    width: 100%;
+    break-inside: avoid;
+    overflow: hidden;
+}
+:is(#hs-site .sb-photo-layout,.sb-photo-layout)[data-sbl-series=masonry] a.sbl-photo {
+    margin-bottom: var(--sbl-y-gap,0);
+}
+:is(#hs-site .sb-photo-layout,.sb-photo-layout)[data-sbl-series] a.sbl-photo img {
+    position: absolute;
+    inset: 0;
+}
+
 /* Controls are in the document flow and do not cover the photographs. */
+.sb-photo-layout .sbl-switch {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding-block: 4px 14px;
+}
+:is(#hs-site .sb-photo-layout,.sb-photo-layout) .sbl-switch button {
+    width: auto;
+    height: auto;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 2rem;
+    font: 500 14px/1.3 system-ui,sans-serif;
+}
+:is(#hs-site .sb-photo-layout,.sb-photo-layout) .sbl-switch button[aria-pressed=true] {
+    background: color-mix(in srgb,currentColor 15%,transparent);
+    box-shadow: inset 0 0 0 1px currentColor;
+}
 .sb-photo-layout .sbl-controls {
     display: flex;
     align-items: center;

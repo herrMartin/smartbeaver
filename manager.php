@@ -34,7 +34,7 @@ function sb_audit($key){
           'mapped'=>$id&&role($id)===$key&&!in_array(get_post_status($id),['trash','auto-draft'],true)];
     sb_prime_photos($ids);
     foreach($ids as $photo){
-        if(!wp_attachment_is_image($photo)||get_post_status($photo)==='trash'||!sb_full($photo)){
+        if(!sb_full($photo)||!wp_attachment_is_image($photo)||get_post_status($photo)==='trash'){
             $out['missing'][]=$photo; continue;
         }
         if(sb_gallery_saved_alt($photo)==='')$out['alt'][]=$photo;
@@ -204,7 +204,7 @@ function sb_series_panel(){
             $photos=gallery_ids($key);
             $count=count($photos);
             $first_photo=$photos[0]??0;
-            $thumb=$first_photo&&current_user_can('read_post',$first_photo)&&get_post_status($first_photo)!=='trash'
+            $thumb=$first_photo&&current_user_can('read_post',$first_photo)&&sb_media_displayable($first_photo)&&get_post_status($first_photo)!=='trash'
                 ?wp_get_attachment_image($first_photo,'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'88px']):'';
             $status=match($page->post_status){
                 'publish'=>sb_i('Veröffentlicht','Published'),
@@ -347,7 +347,7 @@ function sb_history_panel(){
                 echo ' · '.esc_html(($data['backdrop']['color']??'#ffffff').' · '.($data['grid']['grid_layout']??'masonry').' · '.($data['type']['body']??'Theme'));
             }else{
                 echo ' · '.count($data).esc_html(sb_i(' Fotos',' photos')).'<div class="sb-strip">';
-                foreach($data as $id)echo wp_get_attachment_image($id,'thumbnail',false,['loading'=>'lazy','sizes'=>'48px'])?:'#'.(int)$id;
+                foreach($data as $id)echo sb_media_displayable($id)?(wp_get_attachment_image($id,'thumbnail',false,['loading'=>'lazy','sizes'=>'48px'])?:'#'.(int)$id):'#'.(int)$id;
                 echo '</div>';
             }
             sb_manage_form('restore',$key);
@@ -583,6 +583,7 @@ function sb_manager_panel(){
         <h2><?php echo esc_html(sb_i('Galerie-Check','Gallery check')); ?></h2>
         <p><?php echo esc_html(sb_i('Prüft die gespeicherte Fotoauswahl, Bilddateien und Alternativtexte. Ob die Fotos im Browser laden, siehst du in der Vorschau.','Checks saved photo selections, image files and alt text. Use the preview to see whether photos load in the browser.')); ?></p>
         <button type="button" class="button"><?php echo esc_html(sb_i('Erneut prüfen','Check again')); ?></button>
+        <?php sb_gc_panel(); ?>
         <div aria-live="polite" id="sb-report"></div>
     </div>
     <div class="hs-section" data-tab="history" data-action="ps_history" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_history')); ?>" aria-live="polite"></div>

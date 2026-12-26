@@ -22,7 +22,7 @@ function sb_atomic_local_move($from,$to){
     return rename($from,$to);
 }
 function sb_local_path($file,$root=''){
-    if(!$file||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
+    if(!is_string($file)||!$file||str_contains($file,"\0")||wp_is_stream($file)||is_link($file)||!is_file($file))return false;
     $root=realpath($root?:wp_get_upload_dir()['basedir']);
     $real=realpath($file);
     if(!$root||!$real||!str_starts_with(wp_normalize_path($real),trailingslashit(wp_normalize_path($root))))return false;
@@ -34,6 +34,7 @@ function sb_ratio_ok($meta,$w,$h){
 }
 // Only intermediate files. WordPress normally falls back to full when an alias is missing.
 function sb_sources($id,$allowed=null){
+    if(!sb_media_displayable($id))return [];
     $meta=wp_get_attachment_metadata($id);
     $main=get_attached_file($id,true);
     if(!$main||empty($meta['sizes']))return [];
@@ -148,6 +149,10 @@ function sb_source_image($id,$settings,$alt,$loading,$high){
     $base=substr($url,0,strrpos($url,'/')+1);
     $files=[];
     $preview_names=array_keys(sb_preview_sizes());
+    // Reuse already generated, proportional WordPress sizes at the same width.
+    foreach(wp_get_attachment_metadata($id)['sizes']??[] as $name=>$item){
+        if($name!=='thumbnail'&&in_array((int)($item['width']??0),SB_RESP_WIDTHS,true))$preview_names[]=$name;
+    }
     $available=sb_sources($id,array_merge($settings[0],$preview_names));
     $sources=array_intersect_key($available,array_flip($settings[0]));
     // Keep the selected delivery sizes as the upper limit. Add previews only
@@ -172,13 +177,20 @@ function sb_source_image($id,$settings,$alt,$loading,$high){
 function sb_webp_links($html){
     if(!is_string($html)||stripos($html,'.jp')===false)return $html;
     $map=get_option('ps_webp_urls',[]);
-    if(!$map)return $html;
+    if(!is_array($map)||!$map)return $html;
     $base=trailingslashit(wp_get_upload_dir()['baseurl']);
     $relative=wp_parse_url($base,PHP_URL_PATH);
-    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')([^"<>\s?#\']+?\.jpe?g)(?=["\'\s?,#)]|$)~iu';
+    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')((?:[^"<>\s?#\']+?|[^"<>\r\n,\']{1,1024}?)\.jpe?g)(?=["\'\s?,#)]|$)~iu';
     return preg_replace_callback($regex,static function($m)use($map){
-        $key=rawurldecode($m[1]);
-        return isset($map[$key])?preg_replace('/\.jpe?g$/iD','.webp',$m[0]):$m[0];
+        $raw=html_entity_decode($m[1],ENT_QUOTES|ENT_HTML5,'UTF-8');
+        $key=rawurldecode($raw);
+        if(!isset($map[$key]))$key=$raw;
+        $target=$map[$key]??null;
+        if(!is_string($target)||dirname($key)!==dirname($target)||!preg_match('/\.webp$/iD',$target)
+            ||!sb_media_filename(wp_basename($target)))return $m[0];
+        if($target===preg_replace('/\.jpe?g$/iD','.webp',$key))return preg_replace('/\.jpe?g$/iD','.webp',$m[0]);
+        $folder=strrpos($m[0],'/');
+        return substr($m[0],0,$folder+1).rawurlencode(wp_basename($target));
     },$html)??$html;
 }
 add_filter('the_content',__NAMESPACE__.'\\sb_webp_links',9);
@@ -204,6 +216,8 @@ function sb_source_controls($global,$scope,$prefix='',$custom=[],&$previews=[]){
     $keys=$scope==='*'?series_keys():[$scope];
     $ids=[];
     foreach($keys as $k)foreach(gallery_ids($k) as $id)$ids[$id]=$id;
+    sb_prime_photos($ids);
+    $ids=array_filter($ids,__NAMESPACE__.'\\sb_media_displayable');
     $catalog=[];
     foreach(array_values($ids) as $index=>$id){
         foreach(sb_admin_variants($id) as $slug)$catalog[$slug][]=$index;
@@ -274,7 +288,7 @@ function sb_rebuild_panel(){
     <button class="button" type="button" data-pick-image hidden><?php echo esc_html(sb_i('Bild wählen','Select image')); ?></button>
     </div>
     <div class="sb-tools">
-    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo esc_html(sb_i('320/480/640-px-Vorschauen ergänzen','Generate missing 320/480/640 px previews')); ?></button>
+    <button class="button" type="button" data-create="missing" data-preview-sizes="<?php echo esc_attr(implode(',',array_keys(sb_preview_sizes()))); ?>"><?php echo esc_html(sb_i('Vorschauen von 320 bis 1024 px ergänzen','Generate missing previews from 320 to 1024 px')); ?></button>
     <button class="button" type="button" data-create="missing"><?php echo esc_html(sb_i('Nur fehlende ergänzen','Generate missing only')); ?></button>
     <button class="button" type="button" data-create="all"><?php echo esc_html(sb_i('Auswahl neu erzeugen','Regenerate selected sizes')); ?></button>
     <button class="button" type="button" data-break hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
@@ -282,6 +296,7 @@ function sb_rebuild_panel(){
     <?php
 }
 function sb_rebuild($id,$keys,$force){
+    if(!sb_media_writable_source($id))return false;
     if(!current_user_can('edit_post',$id)||!wp_attachment_is_image($id)||!in_array(get_post_mime_type($id),['image/jpeg','image/webp','image/avif','image/png'],true))return false;
     $main=sb_local_path(get_attached_file($id,true));
     $meta=wp_get_attachment_metadata($id,true);
@@ -335,7 +350,7 @@ function sb_rebuild($id,$keys,$force){
                 if($prior)sb_atomic_local_move($backup,$target);
                 return false;
             }
-            if($next!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),wp_slash($meta))){
+            if($next!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),$meta)){
                 wp_delete_file($target);
                 if($prior)sb_atomic_local_move($backup,$target);
                 return false;

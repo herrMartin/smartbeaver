@@ -15,6 +15,8 @@ function sb_mcp_fields_map(){
         'menu_labels'=>['ps_links','menu_wrap',['type'=>'string','enum'=>['plain','brackets']]],
         'menu_alignment'=>['ps_links','menu_align',['type'=>'string','enum'=>['center','right']]],
         'mobile_menu_size'=>['ps_mobile','tap_size',['type'=>'integer','enum'=>[44,48,56]]],
+        'mobile_viewer_size'=>['ps_mobile','viewer_size',['type'=>'integer','enum'=>[48,56]]],
+        'mobile_preview_width'=>['ps_mobile','preview_width',['type'=>'integer','enum'=>[0,640,768,1024]]],
         'homepage_photo_link'=>['ps_mobile','photo_link',['type'=>'string','enum'=>['image','story']]],
     ];
 }
@@ -33,6 +35,7 @@ function sb_mcp_tools(){
         'get-gallery'=>['Read a SmartBeaver gallery','Read the assigned photo IDs in display order. Get a fresh revision before editing this gallery.',
             $object(['gallery'=>$key],['gallery']),__NAMESPACE__.'\\sb_mcp_get_gallery',false],
     ];
+    $tools+=sb_mcp_optimization_tools();
     if(sb_mcp_mode()!=='write')return $tools;
     return $tools+[
         'update-settings'=>['Update selected SmartBeaver settings','Change selected design, mobile, site identity or discussion settings. Include only fields the user approved.',

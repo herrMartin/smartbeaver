@@ -12,7 +12,7 @@ function sb_pair_image_available(int $id): bool {
     if($id<1)return false;
     $image=get_post($id);
     if(!$image||$image->post_type!=='attachment'||$image->post_password!==''
-        ||!in_array($image->post_status,['inherit','publish'],true)||!wp_attachment_is_image($id))return false;
+        ||!in_array($image->post_status,['inherit','publish'],true)||!sb_media_displayable($id)||!wp_attachment_is_image($id))return false;
 
     // WordPress can resolve an inherited status to publish even for missing or trashed parents.
     $preview=false;
@@ -35,7 +35,7 @@ function sb_pair_heading(string $title): string {
     return esc_html(substr($title,0,$space)).' <em>'.esc_html(substr($title,$space+1)).'</em>';
 }
 
-function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $visible=true): string {
+function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $visible=true,?string $files=null, string $background=''): string {
     $items=$ids=[];
     foreach($pairs as $pair){
         if(!is_array($pair))continue;
@@ -59,6 +59,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
     $de=sb_de();
     $label=$series&&count($ids)===1?($de?'Fotografie':'Photograph'):($de?'Bildpaar':'Photo pair');
     $settings=sb_source_settings($home?'home':'series',$sizes,null,count($ids));
+    if($files!==null)$settings=$files==='auto'?null:[explode(',',$files),'100vw'];
     $valid=$slides=[];
     foreach($items as [$left,$right,$title]){
         if(!($valid[$left]??=sb_pair_image_available($left))||($right&&!($valid[$right]??=sb_pair_image_available($right))))continue;
@@ -74,6 +75,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
             // Slot zero sets fetchpriority=high. Reserve that hint for the homepage hero.
             $slot=$i*2+$side+($home?0:1);
             $img=sb_gallery_image($id,$settings,$sizes,$alt,$slot,$home&&$visible?2:0);
+            if(!$img&&$files!==null)$img=sb_gallery_image($id,null,$sizes,$alt,$slot,0);
             if(!$img)continue 2;
             $focus=get_post_meta($id,'_ps_focus',true);
             $style='';
@@ -94,10 +96,11 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
     $count=count($slides);
     $heading=$home?'h1':'h2';
     $back=$de?'Zum Bildpaar':'Back to pair';
+    if($background!=='')$background=sb_block_background($background);
     ob_start();
     ?>
     <section class="sb-pair-view" lang="<?php echo $de?'de':'en'; ?>" aria-label="<?php echo $de?'Bilderpaare':'Photo pairs'; ?>">
-        <div class="bp-stage">
+        <div class="bp-stage"<?php if($background!==''): ?> style="background:<?php echo esc_attr($background); ?>"<?php endif; ?>>
             <?php
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped attachment markup from the gallery renderer above.
             echo implode('',$slides);

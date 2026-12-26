@@ -132,6 +132,25 @@
         }
     }
 
+    // Like a Studio series, balance columns in reading order, or crop a square grid.
+    // The block's available width stands in for the viewport in device previews.
+    function series(track, shots, ratios, width, device, options) {
+        const mobile = device === 'phone', stem = mobile ? 'phone_' : 'wide_';
+        const key = mobile ? 'mobile' : device === 'tablet' ? 'tablet' : 'desktop';
+        const count = Math.max(1, Math.min(8, Math.floor(Number(options['cols_' + key]) || 1)));
+        const size = side => Math.max(0, Number(options[stem + side]) || 0)
+            * (options[stem + 'unit'] === 'vw' ? width / 100 : 1);
+        const left = Math.min(width * .34, size('left')), right = Math.min(width * .34, size('right'));
+        const gap = Math.min(width * .12, (width - left - right) / count, size('x'));
+        track.style.setProperty('--sbl-inset', [size('top'), right, size('bottom'), left].map(px).join(' '));
+        track.style.setProperty('--sbl-columns', String(count));
+        track.style.setProperty('--sbl-x-gap', px(gap));
+        track.style.setProperty('--sbl-y-gap', px(size('y')));
+        shots.forEach((shot, i) => {
+            shot.style.aspectRatio = options.series_layout === 'grid' ? '1' : String(ratios[i]);
+        });
+    }
+
     // Keyboard and gesture handlers belong to the open dialog only. Native
     // anchors remain usable without scripting and for opening a separate tab.
     function lightbox(root, shots) {
@@ -139,6 +158,7 @@
         if (!dialog?.showModal) return;
         const image = dialog.querySelector('img'), label = dialog.querySelector('output');
         let current = 0, start;
+        const series = window.sbInlineSeries?.(root, dialog, shots, show);
         function show(index) {
             current = (index + shots.length) % shots.length;
             const shot = shots[current], thumbnail = shot.querySelector('img');
@@ -158,7 +178,8 @@
                 if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 dialog.showModal();
                 event.preventDefault();
-                show(i);
+                if (series) series.open(i);
+                else show(i);
             });
         });
         dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
@@ -166,7 +187,7 @@
             if (event.target === dialog) dialog.close();
         });
         dialog.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click',
-            () => show(current + Number(button.dataset.step))));
+            () => series ? series.move(Number(button.dataset.step)) : show(current + Number(button.dataset.step))));
         dialog.addEventListener('close', () => {
             if (dialog.open) return;
             start = null;
@@ -180,7 +201,8 @@
             if (!Object.hasOwn(positions, event.key)) return;
             event.preventDefault();
             event.stopPropagation();
-            show(positions[event.key]);
+            if (series) series.move(event.key);
+            else show(positions[event.key]);
         });
         dialog.addEventListener('wheel', event => {
             if (!event.ctrlKey && event.target !== label) event.preventDefault();
@@ -194,27 +216,69 @@
             start = null;
             if (!from || !end || end.identifier !== from.identifier || event.touches.length || window.visualViewport?.scale > 1) return;
             const dx = end.clientX - from.clientX, dy = end.clientY - from.clientY;
-            if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current - Math.sign(dx));
+            if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                if (series) series.move(-Math.sign(dx));
+                else show(current - Math.sign(dx));
+            }
         }, { passive: true });
     }
 
     function mount(root) {
+        if (!root.dataset.options || root.classList.contains('mpactive')) return;
         const track = root.querySelector('.sbl-track'), controls = root.querySelector('.sbl-controls');
         const shots = [...track.querySelectorAll('.sbl-photo')];
         if (!shots.length) return;
         lightbox(root, shots);
         const frames = window.smartBeaverFrames;
         if (!frames) return;
-        const layout = root.dataset.sblLayout, options = JSON.parse(root.dataset.options);
-        const horizontal = layout !== 'clean' || options.clean_scroll === 'right';
+        const primary = root.dataset.sblLayout, options = JSON.parse(root.dataset.options);
+        const switcher = root.querySelector('.sbl-switch');
+        const selectable = switcher && primary !== options.secondary &&
+            ['clean','table','line','offset','exhibition'].includes(options.secondary);
+        const buttons = selectable ? [...switcher.querySelectorAll('[data-sbl-view]')] : [];
+        const formats = shots.map(shot => shot.dataset.ratio);
+        let layout = primary, horizontal, isSeries;
+        let initialPosition = track.scrollLeft / Math.max(1, track.scrollWidth - track.clientWidth);
         const prev = controls.querySelector('[data-pan="-1"]'), next = controls.querySelector('[data-pan="1"]');
         let lastWidth = 0, lastHeight = 0, pending = 0, limit = 0;
         const stops = [];
-        root.dataset.sblAxis = horizontal ? 'horizontal' : 'vertical';
-        if (layout === 'line') root.dataset.sblClip = options.clip;
-        if (layout === 'exhibition') {
-            root.dataset.sblWall = options.wall;
-            root.dataset.sblEdge = options.edge;
+        function choose(name) {
+            layout = name;
+            isSeries = layout === 'clean' && options.mode === 'series';
+            horizontal = !isSeries && (layout !== 'clean' || options.clean_scroll === 'right');
+            root.dataset.sblLayout = layout;
+            root.dataset.sblAxis = horizontal ? 'horizontal' : 'vertical';
+            delete root.dataset.sblClip;
+            delete root.dataset.sblWall;
+            delete root.dataset.sblEdge;
+            delete root.dataset.sblSeries;
+            if (isSeries) root.dataset.sblSeries = options.series_layout === 'grid' ? 'grid' : 'masonry';
+            if (layout === 'line') root.dataset.sblClip = options.clip;
+            if (layout === 'exhibition') {
+                root.dataset.sblWall = options.wall;
+                root.dataset.sblEdge = options.edge;
+            }
+            track.querySelector('.hs-string')?.remove();
+            track.style.removeProperty('height');
+            track.scrollLeft = 0;
+            lastWidth = lastHeight = limit = 0;
+            shots.forEach((shot, i) => {
+                shot.querySelector('.sbl-plate')?.remove();
+                for (const prop of ['width','height','transform','left','top','aspect-ratio']) shot.style.removeProperty(prop);
+                if (layout === 'clean' && options.clean_photo_format === 'original') delete shot.dataset.ratio;
+                else if (formats[i]) shot.dataset.ratio = formats[i];
+            });
+            buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sblView === layout)));
+        }
+        choose(primary);
+        if (selectable) {
+            switcher.hidden = false;
+            buttons.forEach(button => button.addEventListener('click', () => {
+                const name = button.dataset.sblView;
+                if (name === layout || ![primary,options.secondary].includes(name)) return;
+                choose(name);
+                arrange();
+            }));
         }
         function position() {
             const left = track.scrollLeft;
@@ -233,14 +297,22 @@
             if (!width || (horizontal && !height) || (width === lastWidth && (!horizontal || height === lastHeight))) return;
             lastWidth = width;
             lastHeight = height;
-            const fraction = limit ? track.scrollLeft / limit : 0;
+            const fraction = limit ? track.scrollLeft / limit : initialPosition;
+            initialPosition = 0;
             const ratios = shots.map(frames.photoRatio);
             stops.length = 0;
             let end = width;
-            if (layout === 'clean') clean(frames, track, shots, ratios, width, height, horizontal, options);
-            else if (layout === 'table') end = table(frames, shots, ratios, width, height, options);
-            else if (layout === 'exhibition') end = exhibition(track, shots, ratios, width, height, options, stops);
-            else end = spread(frames, track, shots, layout, width, height, options);
+            const device = width <= 700 ? 'phone' : width <= 1024 ? 'tablet' : '';
+            const adaptive = device && ['table','offset'].includes(layout) && ['table','offset'].includes(options[device]);
+            const view = adaptive ? options[device] : layout;
+            const local = adaptive ? { ...options, scale: Number(device==='phone'?options.mobile:options.tabletwidth) * 3 / Number(device==='phone'?options.density:options.tabletdensity),
+                gap: Number(options[device+'gap']), tilt: Number(options[device+'tilt']) } : options;
+            root.dataset.sblLayout = view;
+            if (isSeries) series(track, shots, ratios, width, device, local);
+            else if (view === 'clean') clean(frames, track, shots, ratios, width, height, horizontal, local);
+            else if (view === 'table') end = table(frames, shots, ratios, width, height, local);
+            else if (view === 'exhibition') end = exhibition(track, shots, ratios, width, height, local, stops);
+            else end = spread(frames, track, shots, view, width, height, local);
             track.style.setProperty('--sbl-end', px(Math.max(0, Math.ceil(end) - 1)));
             limit = horizontal ? track.scrollWidth - track.clientWidth : 0;
             controls.hidden = limit < 2;

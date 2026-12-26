@@ -2,12 +2,15 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 function sb_core(){
-    $saved=get_option('ps_last_sizes',[]);
+    $saved=(array)get_option('ps_last_sizes',[]);
     $out=[];
     foreach(['thumbnail'=>sb_i('Vorschaubild','Thumbnail'),'medium'=>sb_i('Mittel','Medium'),'large'=>sb_i('Groß','Large')] as $key=>$label){
         $w=(int)get_option($key.'_size_w');$h=(int)get_option($key.'_size_h');
         $out[$key]=['name'=>$label,'active'=>($w||$h),'w'=>$w,'h'=>$h];
-        if(!$w&&!$h&&isset($saved[$key]))$out[$key]=array_merge($out[$key],$saved[$key]);
+        if(!$w&&!$h&&is_array($saved[$key]??null))foreach(['w','h'] as $axis){
+            $v=$saved[$key][$axis]??null;
+            if(is_numeric($v)&&$v>=0&&$v<=32768)$out[$key][$axis]=(int)$v;
+        }
     }
     return $out;
 }
@@ -112,8 +115,8 @@ add_action('admin_post_ps_core',__NAMESPACE__.'\\sb_save_core');
 function sb_disabled(){
     $out=[];
     foreach(sb_core() as $key=>$cfg)if(!$cfg['active'])$out[$key]=$cfg['name'];
-    $all=sb_heights()+get_option('ps_retired',[]);
-    foreach($all as $height=>$active)if(!$active)$out['sb-height-'.$height]='SmartBeaver · '.(int)$height.' px';
+    $all=sb_heights()+(array)get_option('ps_retired',[]);
+    foreach($all as $height=>$active)if(!$active&&is_int($height)&&$height>=64&&$height<=8192)$out['sb-height-'.$height]='SmartBeaver · '.$height.' px';
     return $out;
 }
 function sb_opt_panel(){
@@ -123,8 +126,10 @@ function sb_opt_panel(){
     <?php sb_page_cache_panel(); ?>
     <h3><?php echo esc_html(sb_i('Mediathek','Media library')); ?></h3>
     <p><?php echo esc_html(sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.')); ?></p>
-    <button class="button button-primary" data-mode="storage"><?php echo esc_html(sb_i('Speicher berechnen','Calculate storage')); ?></button>
+    <button type="button" class="button button-primary" data-mode="storage"><?php echo esc_html(sb_i('Speicher berechnen','Calculate storage')); ?></button>
+    <span id="sb-storage-progress" role="status"></span>
     <div id="sb-totals"></div>
+    <div id="sb-insights"></div>
     <?php sb_webp_panel(); ?>
     <h3><?php echo esc_html(sb_i('Verwendung prüfen','Check usage')); ?></h3>
     <p><?php echo esc_html(sb_i('Geprüft werden unter anderem Seiten, Beiträge, Metadaten, Einstellungen und Galerien. Direkte Links von außen, individueller Code und eigene Plugin-Tabellen können fehlen. Prüfe jeden Treffer und erstelle vor dem Löschen ein Backup.','Checks include pages, posts, metadata, settings and galleries. External links, custom code and plugin tables may be missed. Review each result and make a backup before deleting.')); ?></p>
@@ -136,7 +141,7 @@ function sb_opt_panel(){
     <p><?php echo esc_html(sb_i('Andere Bildformate zeigt alle Bilder außer JPG/JPEG, WebP und AVIF. Die Löschoption erscheint nur bei fehlendem Verwendungsnachweis. Bei Schriften bleiben aktive Familien sowie Theme- und Plugin-Dateien geschützt.','Other image formats lists images except JPG/JPEG, WebP and AVIF. Only items with no detected use can be deleted. Active font families and theme and plugin files are protected.')); ?></p>
     <h3><?php echo esc_html(sb_i('Deaktivierte Größen bereinigen','Clean up disabled sizes')); ?></h3>
     <?php if(sb_disabled()): ?>
-    <select aria-label="<?php echo esc_attr(sb_i('Deaktivierte Größe','Disabled size')); ?>"><?php foreach(sb_disabled() as $k=>$label)echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>'; ?></select>
+    <select id="sb-disabled-size" aria-label="<?php echo esc_attr(sb_i('Deaktivierte Größe','Disabled size')); ?>"><?php foreach(sb_disabled() as $k=>$label)echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>'; ?></select>
     <button class="button" data-mode="size"><?php echo esc_html(sb_i('Kopien prüfen','Review copies')); ?></button>
     <?php else: ?><p><?php echo esc_html(sb_i('Keine deaktivierten Größen. Ändere die Auswahl unter Bildgrößen.','No disabled sizes. Change your selection under Image sizes.')); ?></p><?php endif; ?>
     <p id="sb-opt-info" role="status" hidden></p>
@@ -150,17 +155,46 @@ function sb_opt_panel(){
     <?php
 }
 function sb_files($id){
-    $main=get_attached_file($id,true);
-    if(!$main)return [];
-    $meta=wp_get_attachment_metadata($id,true)?:[];
-    $files=[$main=>'main'];
-    $add=static function($name,$kind)use(&$files,$main){
-        if($name&&wp_basename($name)===$name)$files[dirname($main).'/'.$name]??=$kind;
-    };
-    $add($meta['original_image']??'','original');
-    foreach($meta['sizes']??[] as $size)$add($size['file']??'','variants');
-    foreach((array)get_post_meta($id,'_wp_attachment_backup_sizes',true) as $size)$add($size['file']??'','backup');
-    return $files;
+    return sb_media_record($id)['files'];
+}
+// Label physical files, not aliases. Do not query post contents or issue
+// deletion tickets during the automatic storage scan.
+function sb_storage_rules(){
+    $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $delivery=[$grid['grid_home_files'],$grid['grid_files']];
+    foreach(sb_grid_pages() as $id=>$title)$delivery[]=sb_page_config($id)['grid_files']??'';
+    return [sb_disabled(),wp_get_registered_image_subsizes()+sb_preview_sizes()+sb_variants(),array_fill_keys(explode(',',implode(',',$delivery)),true)];
+}
+function sb_storage_item($id,$rules,&$totals){
+    [$disabled,$registered,$selected]=$rules;
+    ['main'=>$main,'files'=>$paths,'aliases'=>$aliases,'backups'=>$backups,'issues'=>$issues,'image'=>$image,'meta'=>$meta]=sb_media_record($id);
+    $files=[];
+    if(!$paths)$totals['missing']++;
+    foreach($paths as $path=>$kind){
+        $real=sb_local_path($path);
+        $bytes=$real&&sb_media_readable($real)?@filesize($real):false;
+        if(!$bytes){$issues[$bytes===0?'empty':$kind]=true;$totals['missing']++;continue;}
+        if($image&&$kind==='main'&&!isset($issues['metadata'])&&!sb_media_matches($real,$meta))$issues['dimensions']=true;
+        $totals[$kind]+=$bytes;
+        $name=wp_basename($path);
+        $entry=['id'=>wp_hash(wp_normalize_path($real)),'kind'=>$kind,'bytes'=>$bytes,
+            'format'=>strtolower(pathinfo($name,PATHINFO_EXTENSION))];
+        if($kind==='variants'){
+            $keys=$aliases[$name]??[];
+            $key=$keys[0]??'';
+            $entry['key']=$key;
+            $entry['state']=match(true){
+                count($keys)!==1,isset($backups[$name])=>'shared',
+                isset($selected[$key])=>'delivery',
+                isset($disabled[$key])=>'disabled',
+                $key==='smartbeaver-2880',isset($registered[$key])=>'active',
+                default=>'legacy'
+            };
+        }
+        $files[]=$entry;
+    }
+    return ['files'=>$files,'name'=>$main?wp_basename($main):'#'.$id,'id'=>$id,'issues'=>array_keys($issues),
+        'edit'=>current_user_can('edit_post',$id)?get_edit_post_link($id,'raw'):null];
 }
 function sb_used($term,$id=0,$number=false,$font=false){
     global $wpdb;
@@ -204,13 +238,14 @@ function sb_opt_item($mode,$id,$key=''){
     $mime=$post->post_mime_type;
     if($mode==='pdf'&&$mime!=='application/pdf')return null;
     if($mode==='formats'&&(!str_starts_with($mime,'image/')||in_array($mime,['image/jpeg','image/jpg','image/webp','image/avif'],true)))return null;
+    if(!sb_media_complete($id))return null;
     $main=sb_local_path(get_attached_file($id,true));
     if(!$main)return null;
     $meta=wp_get_attachment_metadata($id,true)?:[];
     $info=sb_info($id);
     $allowed=current_user_can('delete_post',$id);
     if($mode==='size'){
-        if(!isset(sb_disabled()[$key]))return null;
+        if(!isset(sb_disabled()[$key])||isset(sb_storage_rules()[2][$key]))return null;
         $file=$meta['sizes'][$key]['file']??'';
         if(!$file||wp_basename($file)!==$file||!preg_match('/-\d+x\d+\.(?:jpe?g|png|gif|webp|avif)$/iD',$file))return null;
         $copy=sb_local_path(dirname($main).'/'.$file);
@@ -221,7 +256,7 @@ function sb_opt_item($mode,$id,$key=''){
         if(($meta['original_image']??'')===$file)return null;
         foreach($meta['sizes'] as $k=>$s)if($k!==$key&&($s['file']??'')===$file)$allowed=false;
         foreach((array)get_post_meta($id,'_wp_attachment_backup_sizes',true) as $s)if(($s['file']??'')===$file)$allowed=false;
-        if(sb_used($file,$id))$allowed=false;
+        if(sb_used($file,$id)||sb_shared($copy,$id))$allowed=false;
         $paths=[$copy];$info['file']=$file;
     }else{
         $paths=[];
@@ -230,7 +265,7 @@ function sb_opt_item($mode,$id,$key=''){
         foreach(sb_files($id) as $file=>$kind){
             $path=sb_local_path($file);
             if(!$path){$allowed=false;continue;}
-            if($allowed&&sb_used(wp_basename($path),$id))$allowed=false;
+            if($allowed&&(sb_used(wp_basename($path),$id)||sb_shared($path,$id)))$allowed=false;
             $paths[]=$path;
         }
         if(!$allowed&&$mode==='unused')return null;
@@ -323,9 +358,9 @@ function sb_opt_remove($mode,$id,$key,$ticket){
     if(!$main||($meta['sizes'][$key]['file']??'')!==$item['file'])return false;
     $new=$meta;
     unset($new['sizes'][$key]);
-    if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),wp_slash($meta)))return false;
+    if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),$meta))return false;
     if(wp_delete_file_from_directory(dirname($main).'/'.$item['file'],dirname($main)))return true;
-    update_post_meta($id,'_wp_attachment_metadata',wp_slash($meta),wp_slash($new));
+    update_post_meta($id,'_wp_attachment_metadata',wp_slash($meta),$new);
     return false;
 }
 add_action('wp_ajax_ps_opt',static function(){
@@ -352,25 +387,28 @@ add_action('wp_ajax_ps_opt',static function(){
     if($mode==='formats')$args['post_mime_type']='image';
     $q=new \WP_Query($args);
     $list=[];$totals=['main'=>0,'original'=>0,'variants'=>0,'backup'=>0,'missing'=>0];
-    if($q->posts)update_meta_cache('post',$q->posts);
+    $inventory=[];
+    if($mode==='storage')$rules=sb_storage_rules();
+    if($q->posts)_prime_post_caches($q->posts,false,true);
     foreach($q->posts as $id){
-        if($mode==='storage'){
-            foreach(sb_files($id) as $path=>$kind){
-                $real=sb_local_path($path);
-                if(!$real){$totals['missing']++;continue;}
-                $totals[$kind]+=filesize($real);
+        try{
+            if($mode==='storage'){
+                $inventory[]=sb_storage_item($id,$rules,$totals);
+            }else{
+                $info=sb_opt_item($mode,$id,$key);
+                if($info)$list[]=$info;
             }
-        }else{
-            $info=sb_opt_item($mode,$id,$key);
-            if($info)$list[]=$info;
+        }catch(\Throwable $error){
+            if($mode==='storage')$inventory[]=['id'=>$id,'name'=>'#'.$id,'issues'=>['error'],'files'=>[]];
         }
     }
-    wp_send_json_success(['totals'=>$totals,'list'=>$list,'total'=>(int)$q->found_posts,'done'=>min((int)$q->found_posts,$page*$limit)]);
+    wp_send_json_success(['totals'=>$totals,'inventory'=>$inventory,'list'=>$list,'total'=>(int)$q->found_posts,'done'=>min((int)$q->found_posts,$page*$limit)]);
 });
 
 
 function sb_large_sources($id){
     if(!current_user_can('delete_post',$id)||!current_user_can('edit_post',$id)||get_post_type($id)!=='attachment')return [];
+    if(!sb_media_complete($id))return [];
     $main=sb_local_path(get_attached_file($id,true));
     if(!$main)return [];
     $files=['main'=>$main];
@@ -426,7 +464,7 @@ function sb_replace_large($id,$ticket){
             if(!rename($pending[$kind],$file))return false;
             unset($pending[$kind]);
         }
-        if($new!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),wp_slash($meta)))return false;
+        if($new!==$meta&&!update_post_meta($id,'_wp_attachment_metadata',wp_slash($new),$meta))return false;
         $ok=true;
         if(isset($files['main']))delete_post_meta($id,'_ps_2880');
         return true;

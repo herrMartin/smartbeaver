@@ -1,0 +1,51 @@
+<?php
+namespace PortfolioStudio;
+defined('ABSPATH')||exit;
+function sb_health_panel(){
+    if(!current_user_can('manage_options'))return;
+    $series=sb_grid_pages();
+    $pages=get_posts(['post_type'=>['page','post'],'post_status'=>['publish','draft','private','future','pending'],'numberposts'=>-1,'orderby'=>'title','order'=>'ASC','fields'=>'ids']);
+    $choices=[];
+    foreach($pages as $id)if(current_user_can('edit_post',$id))$choices[$id]=get_the_title($id)?:'#'.$id;
+    ?>
+    <div class="hs-section" data-tab="health" id="sb-health" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_health')); ?>"
+         data-store="<?php echo esc_attr(get_current_blog_id().'-'.get_current_user_id().'-'.substr(md5(home_url('/')),0,10)); ?>">
+        <div class="sb-h-head">
+            <h2><?php echo esc_html(sb_i('Gesundheitscheck','Health check')); ?></h2>
+            <div class="sb-h-switch" role="group" aria-label="<?php echo esc_attr(sb_i('Ansicht','View')); ?>">
+                <button type="button" aria-pressed="true" data-view="simple"><?php echo esc_html(sb_i('Einfach','Simple')); ?></button>
+                <button type="button" aria-pressed="false" data-view="expert"><?php echo esc_html(sb_i('Erweitert','Advanced')); ?></button>
+            </div>
+        </div>
+        <p><?php echo esc_html(sb_i('Prüfe deine Bilder, mobile Vorschauen und den Seitenaufbau. Vor jeder Änderung siehst du, was SmartBeaver vorhat.','Check your images, mobile previews and page rendering. Review the proposed work before anything changes.')); ?></p>
+        <div class="sb-h-head">
+            <label><?php echo esc_html(sb_i('Bereich','Scope')); ?>
+                <select data-h-scope>
+                    <option value="library"><?php echo esc_html(sb_i('Gesamte Mediathek','Entire media library')); ?></option>
+                    <option value="home"><?php echo esc_html(sb_i('Startseite','Homepage')); ?></option>
+                    <?php foreach([sb_i('Serien','Series')=>array_intersect_key($choices,$series),sb_i('Seiten und Beiträge','Pages and posts')=>array_diff_key($choices,$series)] as $group=>$entries){
+                        if(!$entries)continue;
+                        echo '<optgroup label="'.esc_attr($group).'">';
+                        foreach($entries as $id=>$title)echo '<option value="page-'.(int)$id.'">'.esc_html($title.' · #'.$id).'</option>';
+                        echo '</optgroup>';
+                    } ?>
+                </select>
+            </label>
+            <button type="button" class="button button-primary" data-h-start><?php echo esc_html(sb_i('Gesundheitscheck starten','Start health check')); ?></button>
+        </div>
+        <p class="sb-h-note"><?php echo esc_html(sb_i('Eine Seitenauswahl erfasst erkennbare Bilder im Inhalt, das Beitragsbild und zugeordnete Galeriefotos. Änderungen am Medium gelten überall, wo es eingebunden ist.','Page scope includes identifiable content images, the featured image and assigned gallery photos. Media changes apply wherever those images are used.')); ?></p>
+        <label><input type="checkbox" checked data-measure> <?php echo esc_html(sb_i('Mobile Ladezeit im Browser messen. Für die gesamte Mediathek wird die Startseite geöffnet.','Measure mobile load time in this browser. The library check uses the homepage.')); ?></label>
+        <div role="status" aria-live="polite" data-h-status></div>
+        <div data-h-recovery role="alert"></div>
+        <progress max="1" value="0" data-h-meter hidden aria-label="<?php echo esc_attr(sb_i('Fortschritt','Progress')); ?>"></progress>
+        <div class="sb-h-head">
+            <button type="button" class="button" hidden data-h-pause><?php echo esc_html(sb_i('Anhalten','Pause')); ?></button>
+            <button type="button" class="button button-primary" hidden data-h-resume><?php echo esc_html(sb_i('Fortsetzen','Resume')); ?></button>
+        </div>
+        <div data-h-results></div>
+        <div data-h-report></div>
+        <div data-h-history></div>
+        <div data-h-frame aria-hidden="true" inert></div>
+    </div>
+    <?php
+}

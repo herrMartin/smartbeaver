@@ -2,12 +2,16 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 require_once __DIR__.'/webp-color.php';
+require_once __DIR__.'/webp-repair.php';
+require_once __DIR__.'/recovery.php';
+require_once __DIR__.'/health.php';
 
 function sb_webp_root(){
     // Do not sanitize a filesystem path as text. Removing characters could change the directory.
     // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate the server path against the filesystem with realpath and is_dir.
     $path=wp_unslash($_SERVER['DOCUMENT_ROOT']??'');
-    if(!is_string($path)||$path===''||str_contains($path,"\0")||!path_is_absolute($path))return false;
+    if(!is_string($path)||$path===''||str_contains($path,"\0"))return false;
+    if(!path_is_absolute($path)&&!(PHP_OS_FAMILY==='Windows'&&preg_match('~^[A-Za-z]:/~',$path)))return false;
     $doc=realpath($path);
     if(!$doc||!is_dir($doc)||dirname($doc)===$doc)return false;
     $parent=realpath(defined('SMARTBEAVER_PRIVATE_DIR')?SMARTBEAVER_PRIVATE_DIR:dirname($doc));
@@ -68,7 +72,10 @@ function sb_webp_delete_backup($batch){
         foreach($folders as $folder){
             // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Only remove empty, verified private directories, never a file or recursive subtree.
             if(is_link($folder)||!@rmdir($folder))throw new \RuntimeException('delete');
+            if($folder!==$dir)delete_option(sb_restore_key($batch,(int)wp_basename($folder)));
         }
+        delete_option('sb_restore_batch_'.$batch);
+        sb_health_recent($batch);
     }finally{sb_webp_close($guard);}
 }
 function sb_webp_backup_row($batch){
@@ -79,6 +86,7 @@ function sb_webp_backup_row($batch){
     $label=wp_date('d.m.Y H:i',filemtime($dir)).' · '.substr($batch,-6);
     return '<p class="sb-backup" data-batch="'.esc_attr($batch).'"><a href="'.esc_url(sb_webp_download($batch)).'">'.
         sb_i('JPEG-Sicherung herunterladen','Download JPEG backup').' · '.esc_html($label).' · ZIP</a>'.
+        (get_option('sb_restore_batch_'.$batch,false)?'<button type="button" class="button" data-restore-batch="'.esc_attr($batch).'">'.esc_html(sb_i('Wiederherstellen','Restore')).'</button>':'').
         '<button type="button" class="button-link-delete" data-delete-backup="'.esc_attr(wp_create_nonce('ps_delete_backup_'.$batch)).
         '" aria-label="'.esc_attr(sb_i('Sicherung löschen','Delete backup').' · '.$label).'">'.sb_i('Löschen','Delete').'</button></p>';
 }
@@ -87,7 +95,7 @@ function sb_webp_archive($tmp,$dir,$files){
         $zip=new \ZipArchive();
         if($zip->open($tmp,\ZipArchive::OVERWRITE|\ZipArchive::CREATE)!==true)return false;
         foreach($files as $file){
-            if(!$zip->addFile($file,basename(dirname($file)).'/'.basename($file))){
+            if(!$zip->addFile($file,wp_basename(dirname($file)).'/'.wp_basename($file))){
                 $zip->close();
                 return false;
             }
@@ -154,11 +162,21 @@ function sb_webp_panel(){
         <h4><?php echo esc_html(sb_i('1. JPEGs suchen','1. Find JPEGs')); ?></h4>
         <p><?php echo esc_html(sb_i('Die Suche prüft deine Mediathek und ändert keine Dateien.','The scan checks your media library without changing files.')); ?></p>
         <button type="button" class="button button-primary" data-scan><?php echo esc_html(sb_i('Mediathek nach JPEGs durchsuchen','Scan media library for JPEGs')); ?></button>
+        <button type="button" class="button" data-webp-resume="<?php echo esc_attr(get_current_blog_id().'-'.get_current_user_id().'-'.substr(md5(home_url('/')),0,10)); ?>" hidden></button>
     </div>
     <p role="status" aria-live="polite" data-progress></p>
+    <div data-review hidden>
+        <div class="sb-review-filter" role="group" aria-label="<?php echo esc_attr(sb_i('Hinweise filtern','Filter issues')); ?>">
+            <button type="button" class="button" data-filter="all" aria-pressed="true"></button>
+            <button type="button" class="button" data-filter="repair" aria-pressed="false"></button>
+            <button type="button" class="button" data-filter="manual" aria-pressed="false"></button>
+        </div>
+        <details data-scan-issues hidden><summary></summary><ul></ul></details>
+        <details data-errors hidden><summary></summary><ul></ul></details>
+    </div>
     <div class="sb-webp-step" data-results hidden>
-    <h4><?php echo esc_html(sb_i('2. Ein Bild vergleichen','2. Compare an image')); ?></h4>
-    <div class="sb-tools">
+    <h4><?php echo esc_html(sb_i('2. Bildqualität und Vergleich','2. Image quality and comparison')); ?></h4>
+    <div class="sb-tools" data-compare>
         <label><?php echo esc_html(sb_i('Bild auswählen','Choose an image')); ?> <select data-photo disabled></select></label>
         <button type="button" class="button" data-sample disabled><?php echo esc_html(sb_i('JPEG und WebP vergleichen','Compare JPEG and WebP')); ?></button>
     </div>
@@ -175,6 +193,7 @@ function sb_webp_panel(){
     <div data-preview></div>
     </div>
     <div class="sb-webp-step" data-conversion hidden>
+        <p><label><input type="checkbox" data-smaller checked> <?php echo esc_html(sb_i('Nur umwandeln, wenn die WebP-Dateien des Bildes zusammen kleiner sind','Convert only when the combined WebP files are smaller')); ?></label></p>
         <h4><?php echo esc_html(sb_i('3. In WebP umwandeln','3. Convert to WebP')); ?></h4>
         <p><?php echo esc_html(sb_i('Die Umwandlung ersetzt Dateien und ändert ihre Adressen auf .webp. Bildabmessungen und Mediathek-Zuordnung bleiben erhalten. Externe Dateilinks und Bildmetadaten können betroffen sein.','Conversion replaces files and changes their URLs to .webp. Dimensions and media library assignments stay the same. External file links and image metadata may be affected.')); ?></p>
         <p><label><input type="checkbox" data-backup checked> <?php echo esc_html(sb_i('Original-JPEGs sichern','Keep a backup of the original JPEGs')); ?></label>
@@ -183,20 +202,24 @@ function sb_webp_panel(){
         <div class="sb-tools">
             <button type="button" class="button button-primary" data-single disabled><?php echo esc_html(sb_i('Ausgewähltes Bild ersetzen','Replace selected image')); ?></button>
             <button type="button" class="button" data-run disabled><?php echo esc_html(sb_i('Alle gefundenen Bilder ersetzen','Replace all found images')); ?></button>
-            <button type="button" class="button" data-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
+        </div>
+        <div class="sb-repair-offer" data-repair-offer hidden>
+            <strong><?php echo esc_html(sb_i('Übersprungene JPEGs reparieren','Repair skipped JPEGs')); ?></strong>
+            <p><?php echo esc_html(sb_i('Die Liste zeigt den Vorschlag für jedes Bild. Du kannst einzeln starten oder alle vorgeschlagenen Reparaturen bestätigen. SmartBeaver prüft jedes Bild erneut und versucht die Umwandlung einmal. Die oben gewählte Sicherung gilt auch dafür.','Review each proposal in the list. Start one repair or confirm all proposed repairs. SmartBeaver rechecks each image and attempts conversion once using your backup choice above.')); ?></p>
+            <button type="button" class="button" data-repair-all disabled></button>
         </div>
     </div>
     <div class="sb-webp-progress" data-conversion-progress hidden>
         <progress value="0" max="1" aria-label="<?php echo esc_attr(sb_i('Fortschritt der WebP-Umwandlung','WebP conversion progress')); ?>"></progress>
         <p data-conversion-count></p>
         <p role="status" data-conversion-status></p>
+        <button type="button" class="button" data-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
     </div>
-    <details data-errors hidden><summary><?php echo esc_html(sb_i('Übersprungene Bilder','Skipped images')); ?></summary><ul></ul></details>
     <?php else: ?><p><?php echo esc_html(sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.')); ?></p><?php endif; ?>
     <div data-downloads>
     <?php if($root)foreach(glob($root.'/*',GLOB_ONLYDIR)?:[] as $dir)echo wp_kses(sb_webp_backup_row(basename($dir)),[
         'p'=>['class'=>true,'data-batch'=>true], 'a'=>['href'=>true],
-        'button'=>['type'=>true,'class'=>true,'data-delete-backup'=>true,'aria-label'=>true],
+        'button'=>['type'=>true,'class'=>true,'data-delete-backup'=>true,'data-restore-batch'=>true,'aria-label'=>true],
     ]); ?>
     </div><div role="status" data-backup-status></div></section>
     <?php
@@ -296,29 +319,89 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
     }catch(\Throwable $e){if(is_file($tmp))wp_delete_file($tmp);throw $e;}
     finally{remove_filter('wp_editor_set_quality',$filter,999);}
 }
+function sb_webp_target($path,$id){
+    $stem=preg_replace('/\.jpe?g$/iD','',wp_basename($path));
+    // Leave room for generated thumbnails. Avoid ambiguous URL and query characters.
+    // Keep the WordPress size suffix separate so responsive lookups can
+    // still recover an attachment from the URL of a resized copy.
+    $base=preg_replace('/(?:-scaled)?(?:-\d{1,6}x\d{1,6})?$/D','',$stem);
+    if(strlen($base)>180||$base===''||$base[0]==='.'||preg_match('/[^\p{L}\p{M}\p{N}_.-]/u',$base)!==0){
+        $stem='sb-'.(int)$id.'-'.substr(hash('sha256',$base),0,20).substr($stem,strlen($base));
+    }
+    return wp_normalize_path(dirname($path)).'/'.$stem.'.webp';
+}
 function sb_webp_check_paths($paths,$id){
     global $wpdb;
-    // Test the same source and destination names as sb_shared in one pass per attachment.
+    // LIKE also matches substrings and unrelated months. Verify actual paths,
+    // including references to targets that have not yet been created.
+    $key=static fn($path)=>strtolower(wp_normalize_path(realpath($path)?:$path));
+    $wanted=array_fill_keys(array_map($key,$paths),true);
     foreach(array_chunk(array_unique(array_map('wp_basename',$paths)),32) as $names){
         $patterns=array_map(static fn($name)=>'%'.$wpdb->esc_like($name).'%',$names);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fresh reference check across serialized attachment metadata before changing files.
-        $hit=$wpdb->get_var($wpdb->prepare(
-            "SELECT meta_id FROM %i WHERE post_id<>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND (".
-            implode(' OR ',array_fill(0,count($patterns),'meta_value LIKE %s')).") LIMIT 1",
-            $wpdb->postmeta,$id,...$patterns
-        ));
-        if($wpdb->last_error!==''||$hit!==null)throw new \RuntimeException('conflict');
+        $cursor=0;
+        do{
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fresh reference check before changing files.
+            $hits=$wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT post_id FROM %i WHERE post_id<>%d AND post_id>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND (".
+                implode(' OR ',array_fill(0,count($patterns),'meta_value LIKE %s')).") ORDER BY post_id LIMIT 100",
+                $wpdb->postmeta,$id,$cursor,...$patterns
+            ));
+            if($wpdb->last_error!=='')throw new \RuntimeException('ambiguous');
+            if(!$hits)break;
+            update_meta_cache('post',$hits);
+            foreach($hits as $other){
+                $cursor=(int)$other;
+                $record=sb_media_record($cursor);
+                foreach($record['files'] as $path=>$kind){
+                    if(isset($wanted[$key($path)]))throw new \RuntimeException('shared');
+                }
+                if($record['unknownPaths']||!sb_webp_unique_meta($cursor))throw new \RuntimeException('ambiguous');
+            }
+        }while(count($hits)===100);
     }
 }
-function sb_webp_convert($id,$q,$batch){
+function sb_webp_unique_meta($id){
+    foreach(['_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes'] as $field){
+        if(count(get_post_meta($id,$field,false))>1)return false;
+    }
+    return true;
+}
+// Use the same read-only preflight for inventory, preview and conversion.
+function sb_webp_problem($id,$record,&$file=null){
+    if(!sb_webp_unique_meta($id))return 'ambiguous';
+    if($record['issues'])return 'metadata';
+    if(!preg_match('/\.jpe?g$/iD',$record['main']))return 'invalid_jpeg';
+    foreach($record['files'] as $path=>$kind){
+        $file=wp_basename($path);
+        $local=sb_local_path($path);
+        if(!$local||!sb_media_readable($local)||!@filesize($local))return $kind==='main'?'missing':'variant';
+        if(!preg_match('/\.jpe?g$/iD',$path))continue;
+        $size=wp_getimagesize($local);
+        if(($size['mime']??'')!=='image/jpeg')return 'invalid_jpeg';
+        $entries=$kind==='main'?[$record['meta']]:[];
+        foreach($record['aliases'][wp_basename($path)]??[] as $alias)$entries[]=$record['meta']['sizes'][$alias];
+        foreach($entries as $entry){
+            if((int)$entry['width']!==$size[0]||(int)$entry['height']!==$size[1])return 'dimensions';
+        }
+    }
+    $file='';
+    return '';
+}
+function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
     global $wpdb;
     if(!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id)||get_post_type($id)!=='attachment'||get_post_mime_type($id)!=='image/jpeg'||get_post_status($id)==='trash')throw new \RuntimeException('protected');
-    $main=get_attached_file($id,true);
-    $meta=wp_get_attachment_metadata($id,true);
+    if($ticket!==''&&get_post_field('post_status',$id,'raw')!=='inherit')throw new \RuntimeException('protected');
+    $record=sb_media_record($id);
+    if($ticket===''){
+        $problem=sb_webp_problem($id,$record);
+        if($problem)throw new \RuntimeException($problem);
+    }elseif(!$record['main'])throw new \RuntimeException('changed');
+    $main=$record['main'];
+    $meta=$record['meta'];
     $history=get_post_meta($id,'_wp_attachment_backup_sizes',true);
     $relative=get_post_meta($id,'_wp_attached_file',true);
     if(!$meta||!$main||!$relative||$relative!==($meta['file']??'')||!sb_local_path($main)||!preg_match('/\.jpe?g$/iD',$main))throw new \RuntimeException('metadata');
-    $sources=sb_files($id);
+    $sources=$record['files'];
     $pending=$created=$renames=$map=$copies=[];
     $bytes=$after=0;
     $lock=dirname($main).'/.sb-'.md5($main).'.lock';
@@ -329,14 +412,22 @@ function sb_webp_convert($id,$q,$batch){
     $guard=null;
     try{
         // Find conflicts before spending time encoding any of the image sizes.
-        $paths=[];
-        foreach($sources as $path=>$role){
-            if(!preg_match('/\.jpe?g$/iD',$path))continue;
-            $target=preg_replace('/\.jpe?g$/iD','.webp',$path);
-            if(!sb_local_path($path)||file_exists($target)||is_link($target)||isset($paths[$target])||(wp_getimagesize($path)['mime']??'')!=='image/jpeg')throw new \RuntimeException('conflict');
-            $paths[$target]=$path;
+        $paths=$missing=[];
+        if($ticket!==''){
+            $plan=sb_webp_repair_plan($id,$record);
+            if(!$plan||!hash_equals($plan['ticket'],$ticket))throw new \RuntimeException('changed');
+            $paths=$plan['targets'];
+            $missing=$plan['missing'];
+        }else{
+            foreach($sources as $path=>$role){
+                if(!preg_match('/\.jpe?g$/iD',$path))continue;
+                $target=sb_webp_target($path,$id);
+                if(!sb_local_path($path)||(wp_getimagesize($path)['mime']??'')!=='image/jpeg')throw new \RuntimeException('invalid_jpeg');
+                if(file_exists($target)||is_link($target)||isset($paths[$target]))throw new \RuntimeException('conflict');
+                $paths[$target]=$path;
+            }
+            sb_webp_check_paths(array_merge(array_keys($paths),array_values($paths)),$id);
         }
-        sb_webp_check_paths(array_merge(array_keys($paths),array_values($paths)),$id);
         if($batch!==''){
             $root=sb_webp_root();
             if(!$root||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))throw new \RuntimeException('backup');
@@ -349,26 +440,34 @@ function sb_webp_convert($id,$q,$batch){
             }
         }
         foreach($paths as $target=>$path){
-            $before=hash_file('sha256',$path);
-            $result=sb_webp_encode($path,$q);
+            // Create a missing preview directly as WebP. No temporary JPEG or
+            // intermediate metadata update can outlive a failed conversion.
+            $rebuild=$missing[$path]??null;
+            $before=$rebuild?null:($plan['hashes'][$path]??hash_file('sha256',$path));
+            $result=$rebuild?sb_webp_encode($main,$q,$rebuild[1]):sb_webp_encode($path,$q);
             $pending[$target]=$result['path'];
+            if($rebuild&&[$result['width'],$result['height']]!==$rebuild)throw new \RuntimeException('resize');
             unset($result['path']);
             $result['file']=wp_basename($target);
             $map[wp_basename($path)]=$result;
-            $bytes+=filesize($path);$after+=$result['filesize'];
+            $after+=$result['filesize'];
+            if($rebuild)continue;
+            $bytes+=filesize($path);
             if($batch!==''){
-                $copy=$folder.'/'.basename($path);
+                $copy=$folder.'/'.wp_basename($path);
                 if(file_exists($copy)||is_link($copy)||!copy($path,$copy))throw new \RuntimeException('backup');
                 $copies[]=$copy;
                 if(!$before||hash_file('sha256',$copy)!==$before)throw new \RuntimeException('backup');
             }
             $renames[$path]=[$target,$before];
         }
+        if($smaller&&$after>=$bytes)return ['kept'=>true,'before'=>$bytes,'after'=>$bytes,'candidate'=>$after,'left'=>0];
         $next=$meta;
         $first=$map[wp_basename($main)];
-        $next['file']=preg_replace('/\.jpe?g$/iD','.webp',$relative);
+        $folder=dirname($relative)==='.'?'':dirname($relative).'/';
+        $next['file']=$folder.$first['file'];
         foreach(['width','height','filesize'] as $k)$next[$k]=$first[$k];
-        if(isset($next['image_meta']))$next['image_meta']['orientation']=1;
+        if(is_array($next['image_meta']??null))$next['image_meta']['orientation']=1;
         if(isset($map[$next['original_image']??'']))$next['original_image']=$map[$next['original_image']]['file'];
         $rewrite=static function($sizes)use($map){
             foreach($sizes as $key=>$size)if(isset($map[$size['file']??'']))$sizes[$key]=$map[$size['file']]+$size;
@@ -384,37 +483,53 @@ function sb_webp_convert($id,$q,$batch){
             }
             // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- An exclusive binary create prevents overwriting an upload that appeared during encoding.
             $out=@fopen($target,'xb');
-            if(!$out)throw new \RuntimeException('conflict');
+            if(!$out)throw new \RuntimeException(file_exists($target)?'conflict':'write');
             $created[]=$target;
             try{if(!readfile_to_stream_sb($tmp,$out))throw new \RuntimeException('write');}finally{sb_webp_close($out);}
             if(hash_file('sha256',$tmp)!==hash_file('sha256',$target))throw new \RuntimeException('write');
         }
         foreach($renames as $path=>[$target,$before])if(!$before||hash_file('sha256',$path)!==$before)throw new \RuntimeException('changed');
+        if($ticket!==''){
+            clearstatcache();
+            foreach($missing as $path=>$dims)if(file_exists($path)||is_link($path))throw new \RuntimeException('changed');
+            if(!sb_webp_unique_meta($id)||$history!==get_post_meta($id,'_wp_attachment_backup_sizes',true))throw new \RuntimeException('changed');
+            sb_webp_check_paths(array_merge(array_keys($paths),array_values($paths)),$id);
+        }
         // Prepare the old links before committing changes to the attachment.
         $urls=get_option('ps_webp_urls',[]);
-        $folder=dirname($relative)==='.'?'':dirname($relative).'/';
+        if(!is_array($urls))throw new \RuntimeException('links');
+        $oldUrls=$urls;
         foreach($map as $old=>$item)$urls[$folder.$old]=$folder.$item['file'];
-        if(!update_post_meta($id,'_wp_attached_file',wp_slash($next['file']),wp_slash($relative)))throw new \RuntimeException('changed');
-        $mimeChanged=false;
+        // Core unslashes the new value only. The previous value is compared
+        // as stored, including quotes in filenames, captions and EXIF fields.
+        if(!update_post_meta($id,'_wp_attached_file',wp_slash($next['file']),$relative))throw new \RuntimeException('changed');
+        $mimeChanged=false;$recorded=false;
         try{
-            if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),wp_slash($meta)))throw new \RuntimeException('metadata');
-            if($history!==$oldSizes&&!update_post_meta($id,'_wp_attachment_backup_sizes',wp_slash($oldSizes),wp_slash($history)))throw new \RuntimeException('history');
+            if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),$meta))throw new \RuntimeException('metadata');
+            if($history!==$oldSizes&&!update_post_meta($id,'_wp_attachment_backup_sizes',wp_slash($oldSizes),$history))throw new \RuntimeException('history');
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Conditional update by ID and prior MIME type. wp_update_post lacks compare-and-swap. Cache cleared below.
             if(1!==$wpdb->update($wpdb->posts,['post_mime_type'=>'image/webp'],['ID'=>$id,'post_mime_type'=>'image/jpeg']))throw new \RuntimeException('mime');
             $mimeChanged=true;
+            if($batch!==''){
+                sb_restore_record($batch,$id,['path'=>$relative,'meta'=>$meta,'history'=>$history,'mime'=>'image/jpeg'],
+                    ['path'=>$next['file'],'meta'=>$next,'history'=>$oldSizes,'mime'=>'image/webp'],$renames,$created,$map,$oldUrls);
+                $recorded=true;
+                update_option('sb_restore_batch_'.$batch,1,false);
+            }
             if(!update_option('ps_webp_urls',$urls,false)&&get_option('ps_webp_urls',[])!==$urls)throw new \RuntimeException('links');
             $keepFiles=true;
         }catch(\Throwable $e){
             // Preserve both file sets until all restored references have been verified.
+            if($recorded)delete_option(sb_restore_key($batch,$id));
             $keepFiles=true;
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Roll back only our own conditional MIME change before invalidating the post cache.
             if($mimeChanged&&1!==$wpdb->update($wpdb->posts,['post_mime_type'=>'image/jpeg'],['ID'=>$id,'post_mime_type'=>'image/webp'])){
                 clean_post_cache($id);
                 throw $e;
             }
-            update_post_meta($id,'_wp_attached_file',wp_slash($relative),wp_slash($next['file']));
-            update_post_meta($id,'_wp_attachment_metadata',wp_slash($meta),wp_slash($next));
-            if($oldSizes!==$history)update_post_meta($id,'_wp_attachment_backup_sizes',wp_slash($history),wp_slash($oldSizes));
+            update_post_meta($id,'_wp_attached_file',wp_slash($relative),$next['file']);
+            update_post_meta($id,'_wp_attachment_metadata',wp_slash($meta),$next);
+            if($oldSizes!==$history)update_post_meta($id,'_wp_attachment_backup_sizes',wp_slash($history),$oldSizes);
             clean_post_cache($id);
             if(get_post_meta($id,'_wp_attached_file',true)===$relative
                 &&wp_get_attachment_metadata($id,true)===$meta
@@ -422,12 +537,12 @@ function sb_webp_convert($id,$q,$batch){
             throw $e;
         }
         clean_post_cache($id);
-        $left=0;
+        $left=$leftBytes=0;
         foreach($renames as $path=>[$target,$before]){
             if(hash_file('sha256',$path)===$before)wp_delete_file_from_directory($path,dirname($path));
-            if(is_file($path))$left++;
+            if(is_file($path)){$left++;$leftBytes+=(int)@filesize($path);}
         }
-        return ['before'=>$bytes,'after'=>$after,'left'=>$left,'zip'=>$batch?sb_webp_download($batch):''];
+        return ['before'=>$bytes,'after'=>$after,'left'=>$left,'leftBytes'=>$leftBytes,'zip'=>$batch?sb_webp_download($batch):'','repaired'=>$ticket!==''];
     }finally{
         foreach($pending as $tmp)if(is_file($tmp))wp_delete_file($tmp);
         if(!$keepFiles)foreach(array_merge($created,$copies) as $file)wp_delete_file($file);
@@ -443,14 +558,20 @@ function readfile_to_stream_sb($tmp,$out){
 }
 
 // Keep each request short on slower hosts and retain per-photo rollback and error reporting.
-function sb_webp_chunk($ids,$quality,$batch){
+function sb_webp_chunk($ids,$quality,$batch,$ticket='',$smaller=false){
     $start=microtime(true);
     $results=[];
     foreach($ids as $id){
         try{
-            $results[]=['id'=>$id]+sb_webp_convert($id,$quality,$batch);
+            $results[]=['id'=>$id]+sb_webp_convert($id,$quality,$batch,$ticket,$smaller);
         }catch(\Throwable $error){
-            $results[]=['id'=>$id,'error'=>$error instanceof \RuntimeException?$error->getMessage():'error'];
+            $reason=$error instanceof \RuntimeException?$error->getMessage():'error';
+            $offer=[];
+            if($ticket===''&&in_array($reason,['dimensions','variant','metadata','conflict'],true)){
+                try{$offer=sb_webp_repair_offer($id,sb_media_record($id),$reason);}
+                catch(\Throwable $ignored){$offer=[];}
+            }
+            $results[]=['id'=>$id]+$offer+['error'=>$reason];
         }
         if(microtime(true)-$start>=1.0)break;
     }
@@ -471,23 +592,52 @@ add_action('wp_ajax_ps_webp',static function(){
         catch(\Throwable $e){wp_send_json_error($e->getMessage()==='busy'?'busy':'delete',409);}
         wp_send_json_success();
     }
+    if($mode==='check'){
+        $id=absint($_POST['id']??0);
+        if(!$id||get_post_type($id)!=='attachment'||get_post_field('post_status',$id,'raw')!=='inherit'
+            ||!in_array(get_post_mime_type($id),['image/jpeg','image/webp'],true)
+            ||!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id))wp_send_json_error('protected',403);
+        wp_send_json_success(['item'=>sb_webp_inspect($id,true)]);
+    }
     if($mode==='list'){
-        $ids=get_posts(['post_type'=>'attachment','post_mime_type'=>'image/jpeg','post_status'=>'inherit','numberposts'=>-1,'fields'=>'ids','orderby'=>'ID','order'=>'ASC']);
-        $items=[];
-        // Batch lookups and only load file metadata for permitted attachments.
-        foreach(array_chunk($ids,100) as $batch){
-            _prime_post_caches($batch,false,false);
-            $visible=array_filter($batch,static fn($id)=>current_user_can('edit_post',$id)&&current_user_can('delete_post',$id));
-            if(!$visible)continue;
+        global $wpdb;
+        $after=absint($_POST['after']??0);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seek by ID to keep checks bounded on large libraries.
+        $ids=$wpdb->get_col($wpdb->prepare("SELECT ID FROM %i WHERE post_type='attachment' AND post_mime_type='image/jpeg' AND post_status='inherit' AND ID>%d ORDER BY ID LIMIT 51",$wpdb->posts,$after));
+        if($wpdb->last_error!=='')wp_send_json_error('read',500);
+        $more=count($ids)>50;
+        if($more)array_pop($ids);
+        $items=$skipped=[];
+        _prime_post_caches($ids,false,false);
+        $visible=array_filter($ids,static fn($id)=>current_user_can('edit_post',$id)&&current_user_can('delete_post',$id));
+        if($visible){
             update_meta_cache('post',$visible);
-            foreach($visible as $id)$items[]=['id'=>$id,'name'=>wp_basename((string)get_attached_file($id,true))];
+            foreach($visible as $id){
+                $item=sb_webp_inspect($id);
+                if(isset($item['error']))$skipped[]=$item;
+                else $items[]=$item;
+            }
         }
-        wp_send_json_success(['items'=>$items,'batch'=>wp_generate_password(20,false),'private'=>(bool)sb_webp_root()]);
+        wp_send_json_success(['items'=>$items,'skipped'=>$skipped,'after'=>$more?(int)end($ids):0,'batch'=>wp_generate_password(20,false),'private'=>(bool)sb_webp_root()]);
     }
     if($mode==='refresh'){
-        if($valid)delete_transient('ps_webp_active_'.$token);
+        if($valid){
+            delete_transient('ps_webp_active_'.$token);
+            sb_health_recent($token);
+        }
         sb_clear_cache();
         wp_send_json_success(['batch'=>wp_generate_password(20,false)]);
+    }
+    if($mode==='repair'){
+        $id=absint($_POST['id']??0);
+        $ticket=sanitize_text_field(wp_unslash($_POST['ticket']??''));
+        if(!$id||$confirm!=='repair'||!is_string($ticket)||$ticket===''||!in_array($backup,['yes','no'],true)
+            ||($backup==='yes'&&!$valid))wp_send_json_error('invalid',400);
+        $q=sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??'')));
+        $batch=$backup==='yes'?$token:'';
+        if($batch)set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
+        $results=sb_webp_chunk([$id],$q,$batch,$ticket,!empty($_POST['smaller']));
+        wp_send_json_success(['items'=>$results,'row'=>$batch&&!empty($_POST['needRow'])?sb_webp_backup_row($batch):'']);
     }
     if($mode==='chunk'){
         $ids=sanitize_text_field(wp_unslash($_POST['ids']??''));
@@ -496,7 +646,7 @@ add_action('wp_ajax_ps_webp',static function(){
         $q=sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??'')));
         $batch=$backup==='yes'?$token:'';
         if($batch)set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
-        $results=sb_webp_chunk(array_map('intval',explode(',',$ids)),$q,$batch);
+        $results=sb_webp_chunk(array_map('intval',explode(',',$ids)),$q,$batch,'',!empty($_POST['smaller']));
         wp_send_json_success(['items'=>$results,'row'=>$batch&&!empty($_POST['needRow'])?sb_webp_backup_row($batch):'']);
     }
     $id=absint($_POST['id']??0);
@@ -505,6 +655,8 @@ add_action('wp_ajax_ps_webp',static function(){
     try{
         if($mode==='preview'){
             nocache_headers();
+            $problem=sb_webp_problem($id,sb_media_record($id));
+            if($problem)throw new \RuntimeException($problem);
             $file=sb_local_path(get_attached_file($id,true));
             if(!$file)throw new \RuntimeException('missing');
             $sample=sb_webp_encode($file,$q);

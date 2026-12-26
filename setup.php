@@ -3,7 +3,11 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/header-logo.php';
 function configuration(){
-    return get_option('ps_configuration',[])+['pages'=>[],'form'=>0,'email'=>'','logo'=>0,'logo_width'=>96,'logo_show_name'=>false,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
+    $cfg=get_option('ps_configuration',[]);
+    if(!is_array($cfg))$cfg=[];
+    $cfg['pages']=is_array($cfg['pages']??null)?array_filter($cfg['pages'],static fn($id,$key)=>
+        is_string($key)&&(is_string($id)||is_int($id))&&ctype_digit((string)$id)&&(int)$id>0,ARRAY_FILTER_USE_BOTH):[];
+    return $cfg+['form'=>0,'email'=>'','logo'=>0,'logo_width'=>96,'logo_show_name'=>false,'invert'=>false,'imprint'=>0,'imprint_label'=>'','shop_position'=>'menu'];
 }
 function sb_shop_position($position){
     return in_array($position,['menu','bottom','left','right'],true)?$position:'menu';
@@ -42,7 +46,7 @@ function sb_setup_ready(){
     $photos=gallery_ids('home');
     sb_prime_photos($photos);
     foreach($photos as $photo){
-        if(wp_attachment_is_image($photo)&&get_post_status($photo)!=='trash')return true;
+        if(sb_media_displayable($photo)&&wp_attachment_is_image($photo)&&get_post_status($photo)!=='trash')return true;
     }
     return false;
 }

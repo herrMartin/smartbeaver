@@ -90,6 +90,14 @@ function sb_wordpress_panel(){
     ?>
     <h2><?php echo esc_html(sb_i('WordPress-Einstellungen','WordPress settings')); ?></h2>
     <?php if(sb_admin_query_flag('wp_saved')): ?><p role="status"><?php echo esc_html(sb_i('Einstellungen gespeichert.','Settings saved.')); ?></p><?php endif; ?>
+    <section><h3><?php echo esc_html(sb_i('Beitrags- und Seitenbilder im Layout','Featured images in single views')); ?></h3>
+    <?php sb_settings_form('featured_layout'); $visible=sb_featured_defaults(); ?>
+    <p><?php echo esc_html(sb_i('Gilt für die Einzelansicht. Einzelne Inhalte können in der Editor-Seitenleiste abweichen. Galerien und Vorschaubilder bleiben erhalten.','Single views only. Override in the editor sidebar. Galleries and thumbnails are preserved.')); ?></p>
+    <?php foreach(['post'=>sb_i('Beitragsbilder anzeigen','Show post images'),'page'=>sb_i('Seitenbilder anzeigen','Show page images')] as $type=>$label): ?>
+        <p><label><input type="checkbox" name="show_<?php echo esc_attr($type); ?>" value="1" <?php checked($visible[$type]); ?>> <?php echo esc_html($label); ?></label></p>
+    <?php endforeach; ?>
+    <button class="button button-primary" type="submit"><?php echo esc_html(sb_i('Bildanzeige speichern','Save image visibility')); ?></button>
+    </form></section>
     <section aria-labelledby="sb-user-profile-title">
         <h3 id="sb-user-profile-title"><?php echo esc_html(sb_i('Benutzerprofil','User profile')); ?></h3>
         <p><?php echo esc_html(sb_i('Im WordPress-Profil änderst du deinen Anzeigenamen, deine E-Mail-Adresse, dein Passwort und weitere persönliche Einstellungen.','Use your WordPress profile to edit your display name, email address, password, and other personal settings.')); ?></p>
@@ -273,6 +281,12 @@ add_action('admin_post_ps_wordpress',static function(){
     $section=sanitize_key($input['section']??'');
     check_admin_referer('ps_wordpress_'.$section);
     switch($section){
+        case 'featured_layout':
+            $values=['post'=>isset($input['show_post']),'page'=>isset($input['show_page'])];
+            update_option('ps_featured_layout',$values);
+            if(sb_featured_defaults()!==$values)wp_die('Layout',['response'=>500,'back_link'=>true]);
+            sb_settings_saved($section);
+            break;
         case 'identity':
             $icon=absint($input['site_icon']??0);
             if($icon&&$icon!==(int)get_option('site_icon')){

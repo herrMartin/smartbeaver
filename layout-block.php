@@ -55,38 +55,59 @@ function sb_layout_block_id($value): int {
     return max(0,(int)filter_var($value,FILTER_VALIDATE_INT));
 }
 
-function sb_render_layout_block(array $attributes): string {
+function sb_render_layout_block(array $attributes,$content='', $block=null): string {
     $layout=$attributes['photoLayout']??'';
+    if($layout===''&&($attributes['galleryOptions']['mode']??'')==='series')$layout='clean';
     if(!is_string($layout)||!isset(sb_home_layout_names('de')[$layout]))return '';
     $paired=$layout==='pairs';
     $items=($attributes['source']??'local')==='home'
         ?sb_layout_block_home($paired)
         :($attributes[$paired?'pairs':'ids']??[]);
+    if(($attributes['source']??'')==='attached'){
+        if($paired)return '';
+        $items=sb_gc_dynamic((int)($block->context['postId']??get_the_ID()),[
+            'source'=>'core/attached-media',
+            'args'=>['orderBy'=>$attributes['attachedOrderBy']??'date','order'=>$attributes['attachedOrder']??'desc']
+        ]);
+    }
     if(!is_array($items)||!$items)return '';
+    $custom=sb_block_options($attributes);
+    $grid=$custom+get_option('ps_grid',[])+sb_grid_defaults();
+    $wrapper=[];
     if($paired){
-        $html=sb_pair_view($items,false);
+        $wrapper['style']='--sb-pairgap:'.(int)$grid['grid_home_pairgap'].';--sb-pairsplit:'.(int)$grid['grid_home_pairsplit'].';width:'.(int)$grid['grid_home_pairwidth'].'%;margin-inline:auto';
+        $html=sb_pair_view($items,false,false,true,$grid['grid_home_files'],$custom['grid_home_background']??'');
     }else{
         $ids=array_values(array_unique(array_filter(array_map(__NAMESPACE__.'\\sb_layout_block_id',$items))));
-        $html=$ids?sb_embedded_layout($layout,$ids):'';
+        $texts=($attributes['source']??'local')==='local'&&is_array($attributes['galleryText']??null)?$attributes['galleryText']:[];
+        $post_id=(int)($block->context['postId']??get_the_ID());
+        $html=$ids?sb_embedded_layout($layout,$ids,$texts,$custom,$post_id):'';
     }
-    return $html===''?'':'<div '.get_block_wrapper_attributes().'>'.$html.'</div>';
+    return $html===''?'':'<div '.get_block_wrapper_attributes($wrapper).'>'.$html.'</div>';
 }
 
 add_action('init',static function(){
     $handle=BASE.'-layout-block';
+    wp_register_script(BASE.'-editor-frames',plugins_url('editor-frames.js',__FILE__),[],sb_version(),true);
+    wp_register_script(BASE.'-editor-view',plugins_url('editor-view.js',__FILE__),[BASE.'-editor-frames'],sb_version(),true);
     wp_register_script($handle,plugins_url('layout-block.js',__FILE__),[
         'wp-blocks','wp-block-editor','wp-components','wp-core-data','wp-data','wp-element','wp-api-fetch',
-        'smartbeaver-layout-icons','smartbeaver-pair-editor',
+        'smartbeaver-layout-icons','smartbeaver-pair-editor',BASE.'-editor-view',
     ],sb_version(),true);
     // editor_style_handles and its dependencies are also loaded inside the canvas iframe.
-    wp_register_style($handle,plugins_url('layout-block.css',__FILE__),['smartbeaver-pair-editor'],sb_version());
+    wp_register_style(BASE.'-editor-layout-view',plugins_url('layout-view.css',__FILE__),[],sb_version());
+    wp_register_style($handle,plugins_url('layout-block.css',__FILE__),['smartbeaver-pair-editor',BASE.'-editor-layout-view'],sb_version());
     $language=sb_languages()['admin'];
     $layouts=sb_home_layout_names($language);
     $title=sb_i('SmartBeaver · Vollbildlayout','SmartBeaver · Fullscreen layout');
     $attributes=[
         // "layout" is reserved for WordPress container and child layout settings.
         'photoLayout'=>['type'=>'string','enum'=>array_merge([''],array_keys($layouts)),'default'=>''],
-        'source'=>['type'=>'string','enum'=>['local','home'],'default'=>'local'],
+        'source'=>['type'=>'string','enum'=>['local','home','attached'],'default'=>'local'],
+        'attachedOrderBy'=>['type'=>'string','enum'=>['date','title'],'default'=>'date'],
+        'attachedOrder'=>['type'=>'string','enum'=>['asc','desc'],'default'=>'desc'],
+        'galleryText'=>['type'=>'object'],
+        'galleryOptions'=>['type'=>'object'],
         'ids'=>['type'=>'array','items'=>['type'=>'integer','minimum'=>1],'default'=>[]],
         // An empty slot is a valid draft. The renderer only shows complete pairs.
         'pairs'=>['type'=>'array','items'=>['type'=>'object','properties'=>[
@@ -98,16 +119,20 @@ add_action('init',static function(){
     $supports=['html'=>false,'align'=>['wide','full']];
     register_block_type(SB_LAYOUT_BLOCK,[
         'api_version'=>3,'title'=>$title,'category'=>'media','icon'=>'format-gallery',
-        'attributes'=>$attributes,'supports'=>$supports,'editor_script_handles'=>[$handle],
+        'attributes'=>$attributes,'uses_context'=>['postId'],'supports'=>$supports,'editor_script_handles'=>[$handle],
         'editor_style_handles'=>[$handle],'render_callback'=>__NAMESPACE__.'\\sb_render_layout_block',
     ]);
     wp_add_inline_script($handle,'window.smartBeaverLayoutBlock='.wp_json_encode(
-        compact('language','layouts','title','attributes','supports'),JSON_HEX_TAG|JSON_HEX_AMP
+        compact('language','layouts','title','attributes','supports')+['settings'=>sb_block_config()],JSON_HEX_TAG|JSON_HEX_AMP
     ).';','before');
 });
 
 add_action('enqueue_block_editor_assets',static function(){
     wp_enqueue_media();
+    wp_enqueue_style(BASE.'-layout-inspector',plugins_url('layout-inspector.css',__FILE__),[],sb_version());
+    if((get_option('ps_grid',[])['grid_series_loop']??'1')==='1'&&sb_public_viewer_series()){
+        wp_add_inline_script(BASE.'-layout-block','window.smartBeaverLayoutBlock.settings.loopAvailable=true;','before');
+    }
     wp_enqueue_script(BASE.'-layout-block');
 });
 

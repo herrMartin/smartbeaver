@@ -100,6 +100,17 @@ function sb_home_layout_names($language){
         'line'=>$de?'Wäscheleine':'Clothesline','exhibition'=>$de?'Ausstellung':'Exhibition',
         'pairs'=>$de?'Bilderpaare':'Picture pairs'];
 }
+// Ignore malformed historical values on read. Do not repair options in place.
+function sb_grid_readable($value){
+    if(!is_array($value))return [];
+    foreach($value as $key=>$v){
+        if(!is_scalar($v)){unset($value[$key]);continue;}
+        if(in_array($key,['grid_home_files','grid_files'],true)&&
+            (!is_string($v)||!preg_match('/^[a-zA-Z0-9_-]+(?:,[a-zA-Z0-9_-]+)*$/D',$v)))unset($value[$key]);
+    }
+    return $value;
+}
+add_filter('option_ps_grid',__NAMESPACE__.'\\sb_grid_readable');
 function sb_grid_defaults(){
     $result=['grid_layout'=>'masonry','grid_series_loop'=>'1','grid_files'=>'auto','grid_home_files'=>'auto','grid_home_style'=>'table','grid_home_phone'=>'auto'];
     $result+=['grid_home_clip'=>'graphite','grid_home_cord'=>'#817d75','grid_home_density'=>'3'];
@@ -685,7 +696,7 @@ function sb_layout_preview_config($id){
     return apply_filters('ps_layout_preview',sb_page_config($id),$id);
 }
 function sb_page_config($id){
-    $custom=(array)get_post_meta($id,'_ps_grid_space',true);
+    $custom=sb_grid_readable(get_post_meta($id,'_ps_grid_space',true));
     $custom=array_intersect_key($custom,sb_grid_defaults());
     $layout=get_post_meta($id,'_ps_grid_layout',true);
     if(in_array($layout,['grid','masonry'],true))$custom['grid_layout']=$layout;

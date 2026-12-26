@@ -56,6 +56,14 @@ jQuery(function($){
    label.querySelector('small').textContent=!h?t('Entfernen','Remove'):!enabled?t('Aus','Off'):duplicate?t('Doppelt','Duplicate'):t('Aktiv','Active');
   }
   root.querySelector('[data-height-count]').textContent=t('Aktive Höhen · ','Active heights · ')+active.size;
+  const sorted=[...active].sort((a,b)=>a-b),close=[];
+  sorted.forEach((h,i)=>{
+   if(i&&h<=sorted[i-1]*1.05)close.push(sorted[i-1]+' / '+h+' px');
+  });
+  const advice=root.querySelector('[data-height-advice]');
+  advice.hidden=!close.length;
+  advice.textContent=close.length?close.join(' · ')+t(' liegen höchstens 5 % auseinander. Prüfe unter „Neue Uploads“, ob du beide Höhen im Vollbild brauchst. Beim Deaktivieren bleiben vorhandene Dateien erhalten.',
+   ' differ by at most 5%. Under New uploads, check whether you need both heights for full screen. Disabling a size keeps existing files.'):'';
  }
  heightSummary();
  root.addEventListener('invalid',e=>{const panel=e.target.closest('details');if(panel)panel.open=true},true);
@@ -238,15 +246,17 @@ jQuery(function($){
   output.replaceChildren();
   status.textContent=t('Prüfung läuft …','Checking …');
   $(root).find('[data-scope]').prop('disabled',true);
-  let page=1,found=0;
+  let page=1,found=0,skipped=0;
   try{
    while(true){
     const data=await request({scope,page});
+    skipped+=data.skipped||0;
     for(const item of data.list){
      if(Math.max(item.height,item.original)>2880)found++;
      describe(item,$('<div class="sb-result">').appendTo(output));
     }
     status.textContent=data.done+' / '+data.total+t(' geprüft · ',' checked · ')+found+t(' über 2.880 px',' over 2,880 px');
+    if(skipped)status.textContent+=t(' · Übersprungen wegen Bilddaten · ',' · Skipped due to metadata · ')+skipped;
     if(data.done>=data.total)break;
     page++;
    }

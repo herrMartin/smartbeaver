@@ -228,7 +228,8 @@ jQuery(function($){
    const option=Array.from(box.querySelectorAll('[data-hits]')).find(el=>el.value===key);
    return option?.dataset.label||key;
   }).join(', ');
-  const count=(pictures.length-missing.length)+(english?' of ':' von ')+pictures.length+(english?' photos available':' Fotos verfügbar');
+  const count=pictures.length?(pictures.length-missing.length)+(english?' of ':' von ')+pictures.length+(english?' photos available':' Fotos verfügbar'):
+   (english?'No photos assigned':'Keine Fotos zugeordnet');
   const message=(field.value?'':(english?'Inherited · ':'Geerbt · '))+label+' · '+count;
   text.textContent=message;summary.textContent=title+' · '+message;
   summary.classList.toggle('sb-missing',!!missing.length);
@@ -291,6 +292,7 @@ jQuery(function($){
    note.classList.toggle('sb-missing',!!missing);
    note.textContent=(field.value?'':(english?'Inherited · ':'Geerbt · '))+(selection==='auto'?(english?'Automatic':'Automatisch'):
     covered.size+' / '+total+(english?' photos available':' Fotos verfügbar')+(missing?(english?' · Hidden without matching size: ':' · Ohne passende Größe ausgeblendet: ')+missing:''));
+   if(!total)note.textContent=english?'No photos assigned. Availability will appear after you add photos.':'Keine Fotos zugeordnet. Die Verfügbarkeit erscheint, sobald du Fotos hinzufügst.';
   }
  }
  for(const box of sources){

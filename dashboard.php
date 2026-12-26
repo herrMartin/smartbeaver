@@ -61,6 +61,7 @@ function sb_dashboard_widget(){
         [$studio('pairs'),count($complete),sb_i('Bilderpaare','Picture pairs')]
     ];
     $links=[
+        'health'=>['heart',sb_i('Gesundheitscheck','Health check')],
         'import'=>['upload',sb_i('Bilder importieren','Import images')],
         'grid'=>['screenoptions',sb_i('Layouts','Layouts')],
         'navigation'=>['menu',sb_i('Navigation','Navigation')],
@@ -86,7 +87,7 @@ function sb_dashboard_widget(){
             <div class="sb-dash-photos" aria-hidden="true">
             <?php foreach($thumbs as $photo){
                 if(current_user_can('read_post',$photo)&&get_post_status($photo)!=='trash')
-                    echo wp_get_attachment_image($photo,'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'140px']);
+                    if(sb_media_displayable($photo))echo wp_get_attachment_image($photo,'thumbnail',false,['loading'=>'lazy','alt'=>'','sizes'=>'140px']);
             } ?>
             </div>
         <?php endif; ?>

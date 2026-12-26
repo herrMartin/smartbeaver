@@ -142,28 +142,51 @@ function sb_enqueue_embedded_layout(): void {
     wp_enqueue_style(BASE.'-layout-view',plugins_url('layout-view.css',__FILE__),[],sb_version());
     // studio.js publishes its geometry helpers but mounts its page controls only on #hs-site.
     if(!wp_script_is(BASE,'registered'))wp_register_script(BASE,sb_frontend_script('studio'),[],sb_portfolio_asset_version(),true);
-    wp_enqueue_script(BASE.'-layout-view',sb_frontend_script('layout-view'),[BASE],sb_version(),true);
+    wp_enqueue_script(BASE.'-series-inline',plugins_url('series-inline.js',__FILE__),[],sb_version(),true);
+    wp_enqueue_script(BASE.'-layout-view',sb_frontend_script('layout-view'),[BASE,BASE.'-series-inline'],sb_version(),true);
 }
 
-function sb_embedded_layout(string $layout,array $ids): string {
+function sb_embedded_layout(string $layout,array $ids,array $texts=[],array $custom=[],int $post_id=0): string {
     if(!in_array($layout,['clean','table','offset','line','exhibition'],true))return '';
     $ids=array_values(array_filter(wp_parse_id_list($ids)));
     sb_prime_photos($ids);
     $photos='';
     $de=sb_de();
-    $grid=get_option('ps_grid',[])+sb_grid_defaults();
-    $name=sb_home_layout_names(sb_languages()['site'])[$layout];
+    $grid=$custom+get_option('ps_grid',[])+sb_grid_defaults();
+    $background=sb_block_background($custom['grid_home_background']??'');
+    $layouts=sb_home_layout_names(sb_languages()['site']);
+    $series=($custom['grid_home_mode']??'home')==='series';
+    if($series){
+        $layout='clean';
+        $grid['grid_home_files']=$custom['grid_home_files']??$grid['grid_files'];
+        $grid['grid_home_clean_photo_format']='original';
+    }
+    $secondary=$custom['grid_home_secondary']??'none';
+    if($series||$secondary===$layout||$secondary==='pairs'||!isset($layouts[$secondary]))$secondary='none';
+    $name=$series?($de?'Fotoserie':'Photo series'):$layouts[$layout];
     $formats=sb_clean_formats($grid['grid_home_clean_formats']);
-    $format=$layout==='clean'&&$grid['grid_home_clean_photo_format']==='original'
+    $format=$layout==='clean'&&$secondary==='none'&&$grid['grid_home_clean_photo_format']==='original'
         ?'original':sb_home_default_format($grid['grid_home_default_format'],$formats);
-    $sizes='(max-width: 600px) 96vw, '.(['clean'=>40,'table'=>42,'offset'=>48,'line'=>60,'exhibition'=>80][$layout]).'vw';
+    $widths=['clean'=>40,'table'=>42,'offset'=>48,'line'=>60,'exhibition'=>80];
+    $sizes='(max-width: 600px) 96vw, '.max($widths[$layout],$widths[$secondary]??0).'vw';
+    $props=$series?sb_inline_series_options($grid,$custom,$post_id):['mode'=>'home','secondary'=>$secondary];
+    if($series){
+        $size=static fn($device)=>ceil(100/max(1,$props['cols_'.$device])).'vw';
+        $sizes='(max-width: 700px) '.$size('mobile').', (max-width: 1024px) '.$size('tablet').', '.$size('desktop');
+    }
     $count=0;
+    $phone_limit=(int)sb_mobile_settings()['preview_width'];
     foreach($ids as $id){
         if(!sb_pair_image_available($id))continue;
         $title=trim(wp_strip_all_tags((string)wp_get_attachment_caption($id),true));
+        if(is_string($texts[$id]['caption']??null))$title=wp_strip_all_tags($texts[$id]['caption'],true);
         $alt=sb_gallery_photo_alt($id,$title?:($de?'Foto ':'Photo ').($count+1));
-        $image=sb_grid_image($id,['alt'=>$alt,'sizes'=>$sizes,'loading'=>'lazy','decoding'=>'async']);
+        if(is_string($texts[$id]['alt']??null))$alt=$texts[$id]['alt'];
+        $files=$grid['grid_home_files'];
+        $image=$files!=='auto'?sb_source_image($id,[explode(',',$files),'auto, '.$sizes],$alt,'lazy',false):'';
+        if(!$image)$image=sb_grid_image($id,['alt'=>$alt,'sizes'=>$sizes,'loading'=>'lazy','decoding'=>'async']);
         if(!$image)continue;
+        $image=sb_mobile_preview($image,$phone_limit);
         $focus=get_post_meta($id,'_ps_focus',true);
         $style='';
         if(is_array($focus)&&is_numeric($focus[0]??null)&&is_numeric($focus[1]??null)){
@@ -177,14 +200,21 @@ function sb_embedded_layout(string $layout,array $ids): string {
     }
     if(!$count)return '';
     sb_enqueue_embedded_layout();
-    $props=[];
+    foreach(['phone','tablet','density','tabletdensity','tabletwidth','tabletgap','tablettilt','mobile','phonegap','phonetilt'] as $setting)$props[$setting]=$grid['grid_home_'.$setting];
     foreach(['scale','gap','tilt','sag','rows','print','space','mat','clean_max_rows'] as $setting)$props[$setting]=(int)$grid['grid_home_'.$setting];
-    foreach(['clean_scroll','clean_down_layout','clean_right_layout','wall','edge','legend','clip'] as $setting)$props[$setting]=(string)$grid['grid_home_'.$setting];
+    foreach(['clean_scroll','clean_down_layout','clean_right_layout','clean_photo_format','wall','edge','legend','clip'] as $setting)$props[$setting]=(string)$grid['grid_home_'.$setting];
     $prev=$de?'Zurück':'Previous';
     $next=$de?'Weiter':'Next';
     ob_start(); ?>
     <section class="sb-photo-layout" aria-label="<?php echo esc_attr($name); ?>" data-sbl-layout="<?php echo esc_attr($layout); ?>" data-options="<?php echo esc_attr(wp_json_encode($props)); ?>" style="--sb-cord:<?php echo esc_attr(sanitize_hex_color($grid['grid_home_cord'])?:'#817d75'); ?>">
-        <div class="sbl-track"><?php echo $photos; // Escaped WordPress images and links. ?></div>
+        <?php if($secondary!=='none'): ?>
+            <div class="sbl-switch" hidden role="group" aria-label="<?php echo esc_attr($de?'Ansicht wechseln':'Switch view'); ?>">
+                <?php foreach([$layout,$secondary] as $view): ?>
+                    <button type="button" data-sbl-view="<?php echo esc_attr($view); ?>" aria-pressed="<?php echo $view===$layout?'true':'false'; ?>"><?php echo esc_html($layouts[$view]); ?></button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <div class="sbl-track"<?php if($background!==''): ?> style="background:<?php echo esc_attr($background); ?>"<?php endif; ?>><?php echo $photos; // Escaped WordPress images and links. ?></div>
         <div class="sbl-controls" hidden>
             <button type="button" aria-label="<?php echo esc_attr($prev); ?>" data-pan="-1">←</button>
             <button type="button" aria-label="<?php echo esc_attr($next); ?>" data-pan="1">→</button>
@@ -192,7 +222,7 @@ function sb_embedded_layout(string $layout,array $ids): string {
         <dialog class="sbl-lightbox" aria-label="<?php echo esc_attr($de?'Foto im Vollbild':'Full-screen photo'); ?>">
             <img alt="">
             <button type="button" data-dismiss aria-label="<?php echo esc_attr($de?'Schließen':'Close'); ?>" autofocus>×</button>
-            <?php if($count>1): ?>
+            <?php if($count>1||!empty($props['viewer_series'])): ?>
                 <button type="button" data-step="-1" aria-label="<?php echo esc_attr($prev); ?>">←</button>
                 <button type="button" data-step="1" aria-label="<?php echo esc_attr($next); ?>">→</button>
             <?php endif; ?>

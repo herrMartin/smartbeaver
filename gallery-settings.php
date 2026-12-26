@@ -16,6 +16,7 @@ function sb_gallery_changes($photos,$reset,$revision){
         return new \WP_Error('stale',sb_i('Die Galerien haben sich geändert. Bitte neu laden.','The galleries changed. Please reload.'));
     }
     $selected=get_option('ps_photos',[]);
+    if(!is_array($selected))$selected=[];
     if(!is_array($photos)||!is_array($reset))return new \WP_Error('invalid','Invalid galleries');
     foreach($current as $key=>$ids){
         if(!array_key_exists($key,$photos))continue;
@@ -31,7 +32,8 @@ function sb_gallery_changes($photos,$reset,$revision){
         $list=$input===''?[]:array_values(wp_parse_id_list($input));
         sb_prime_photos($list);
         foreach($list as $id){
-            if(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)){
+            if(in_array($id,$ids,true)&&!sb_media_displayable($id))continue;
+            if(!sb_media_displayable($id)||!wp_attachment_is_image($id)||!current_user_can('read_post',$id)){
                 return new \WP_Error('missing',sb_i('Bild nicht verfügbar. Bitte Auswahl prüfen.','Photo unavailable. Check your selection.'));
             }
         }
@@ -51,7 +53,7 @@ function sb_unassigned_photos($page){
     ]);
     $photos=[];
     foreach($query->posts as $post){
-        if(!current_user_can('read_post',$post->ID)||!wp_attachment_is_image($post->ID))continue;
+        if(!current_user_can('read_post',$post->ID)||!sb_media_displayable($post->ID)||!wp_attachment_is_image($post->ID))continue;
         $url=wp_get_attachment_image_url($post->ID,'thumbnail');
         if(!$url)continue;
         $photos[]=[

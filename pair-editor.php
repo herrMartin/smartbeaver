@@ -39,7 +39,7 @@ function sb_pairs_revision(array $pairs): string {
 }
 
 function sb_pair_photo_available(int $id): bool {
-    return $id>0&&wp_attachment_is_image($id)&&get_post_status($id)!=='trash'&&current_user_can('read_post',$id);
+    return $id>0&&sb_media_displayable($id)&&wp_attachment_is_image($id)&&get_post_status($id)!=='trash'&&current_user_can('read_post',$id);
 }
 
 function sb_pairs_decode(string $json){

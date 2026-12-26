@@ -1,0 +1,2 @@
+enshrined/svg-sanitize 1.1.1 (GPL-2.0-or-later) https://github.com/darylldoyle/svg-sanitizer/tree/1976ff93c8d8a234cdd3ff99626bd43ecf11bf49
+Namespace prefixed for SmartBeaver. CLI excluded.

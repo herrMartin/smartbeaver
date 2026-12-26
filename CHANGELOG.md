@@ -1,5 +1,26 @@
 # SmartBeaver · Portable
 
+## 2.2.0
+
+- Add a health check for the media library, homepage, series, pages and posts with a reviewable optimization plan and simple and advanced views.
+- Check gallery references, file integrity, mobile preview gaps, historical sizes, alternative text and local cache indicators. Measure mobile rendering in the browser and report file sizes and backup storage separately.
+- Correct unambiguous pixel dimensions without altering JPEG bytes. Only replace JPEGs with smaller WebP sets by default.
+- Resume interrupted health checks and JPEG batches in the same browser. Recheck uncertain writes and protect later edits when restoring new backed-up conversions, preview additions and metadata corrections.
+- Localize the health check and rendering controls in German and English.
+
+### JPEG repairs
+
+- Explain skipped JPEGs with per-image instructions, repair and manual review filters, and a read-only recheck of one attachment.
+- Offer confirmed single or bulk repair and conversion for incorrect dimensions, missing proportional previews and occupied WebP names. Revalidate each proposal before writing and preserve existing targets.
+
+### Media, mobile and rendering
+
+- Check JPEG ownership by path, handle long and URL-sensitive names, and preserve quoted filenames and image metadata on conversion and rollback.
+- Scan JPEGs in pages, link skipped items to the media editor and isolate uncertain server responses to individual images.
+- Break down local storage by size, format and attachment. Flag overlapping heights, legacy variants and inconsistent media records.
+- Check five mobile preview widths, generate selected missing previews and offer optional smaller gallery downloads and larger viewer controls.
+- Suggest local stylesheets and independent scripts in the rendering preview. Leave Forminator off by default and respect existing choices.
+
 ## 2.1.12
 
 - Limit the initial Masonry preview candidates to the sizes the display can use. Keep the full WordPress source set for wider layouts and higher pixel densities.
