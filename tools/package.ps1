@@ -23,8 +23,8 @@ foreach($name in $paths){
         $entries.Add($plain,$source)
         $aliases++
         # Older cached pages still use these paths. The viewer accepts the original gallery markup.
-        foreach($old in '2.3.3','2.3.2','2.3.1'){
-            if($old -ne '2.3.3' -and $plain -in @('folder-lightbox.css','folder-lightbox.js','folder-photoswipe.js')){continue}
+        foreach($old in '2.3.4','2.3.3','2.3.2','2.3.1'){
+            if($old -in @('2.3.2','2.3.1') -and $plain -in @('folder-lightbox.css','folder-lightbox.js','folder-photoswipe.js')){continue}
             if($old -eq '2.3.1' -and $plain -in @('folder-gallery.css','filebird-migration.js')){continue}
             $entries.Add($name.Replace(".$version.",".$old."),$source)
             $aliases++

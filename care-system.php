@@ -88,7 +88,7 @@ function sb_care_system(){
         'private'=>(bool)sb_webp_root(),'webp'=>wp_image_editor_supports(['mime_type'=>'image/webp']),
         'engines'=>array_values(array_filter([extension_loaded('gd')?'GD':'',class_exists('Imagick')?'Imagick':''])),
         'formats'=>array_values(array_filter(['jpeg','webp','avif','png'],static fn($ext)=>wp_image_editor_supports(['mime_type'=>'image/'.$ext]))),
-        'plugins'=>$plugins,'counts'=>$counts,'large'=>$large,'links'=>array_slice($siteLinks,0,50),
+        'plugins'=>$plugins,'lightbox'=>sb_care_lightbox(),'counts'=>$counts,'large'=>$large,'links'=>array_slice($siteLinks,0,50),
         'cron'=>!defined('DISABLE_WP_CRON')||!DISABLE_WP_CRON,
         'quality'=>max(1,min(100,(int)get_option('ps_webp_quality',82))),
         'cacheSteps'=>$steps,'cacheReview'=>$chain&&($chain['manual']||in_array($chain['redis'],['cluster','disconnected'],true)||in_array($chain['bunny']['state'],['manual','setup'],true)),

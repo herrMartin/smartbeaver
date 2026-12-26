@@ -258,5 +258,6 @@ require_once __DIR__.'/care-media.php';
 require_once __DIR__.'/care-refs.php';
 require_once __DIR__.'/care-repair.php';
 require_once __DIR__.'/care-system.php';
+require_once __DIR__.'/care-lightbox.php';
 require_once __DIR__.'/care-queue.php';
 require_once __DIR__.'/care-admin.php';

@@ -59,6 +59,12 @@ function sb_care_start(){
             'max'=>(int)$wpdb->get_var("SELECT MAX(ID) FROM {$wpdb->posts}"),'inflight'=>0];
         sb_care_guard(!$wpdb->last_error,'read');
         sb_care_save($job);sb_care_schedule($job,15);
+        $ticket=$system['lightbox']['ticket']??'';
+        if($ticket!==''&&empty($system['lightbox']['backupError'])&&sb_care_lightbox_auto()){
+            try{$job['system']['lightbox']=sb_care_lightbox_change('fix',$ticket);}
+            catch(\Throwable $error){$job['system']['lightbox']=sb_care_lightbox()+['autoError'=>true];}
+            sb_care_save($job);
+        }
         if($last){
             wp_clear_scheduled_hook('sb_care_worker',[get_current_user_id(),$last['run']]);
             // Only temporary report pages. Separate rollback journals survive subsequent checks.

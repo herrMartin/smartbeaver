@@ -73,7 +73,7 @@ function sb_care_new_copy($rel,$hash){
 }
 function sb_care_status(){
     $job=sb_care_state();
-    return ['view'=>sb_care_view(),'job'=>$job,'history'=>sb_care_history()];
+    return ['view'=>sb_care_view(),'job'=>$job,'history'=>sb_care_history(),'lightboxAuto'=>sb_care_lightbox_auto()];
 }
 add_action('wp_ajax_sb_care',static function(){
     check_ajax_referer('sb_health','nonce');
@@ -81,7 +81,7 @@ add_action('wp_ajax_sb_care',static function(){
     $mode=sb_post_text('mode');$run=sb_post_text('run');$id=(int)sb_post_text('id');
     $ticket=sb_post_text('ticket');$kind=sb_post_text('kind');
     try{
-        if(in_array($mode,['one','undo','apply','import','recover','stop','relink','purge','duplicate'],true))sb_care_guard(sb_post_text('confirm')===$mode,'confirm');
+        if(in_array($mode,['one','undo','apply','import','recover','stop','relink','purge','duplicate','lightbox'],true))sb_care_guard(sb_post_text('confirm')===$mode,'confirm');
         if($mode==='view'){
             $view=sb_post_text('view');
             sb_care_guard(in_array($view,['simple','expert'],true));
@@ -93,9 +93,13 @@ add_action('wp_ajax_sb_care',static function(){
             update_option('sb_auto_link_names',$enabled,false);
             sb_care_guard(sb_link_auto()===($enabled==='1'),'write');
             sb_clear_cache();$out=['enabled'=>sb_link_auto()];
+        }elseif($mode==='lightbox_auto'){
+            sb_care_guard(sb_post_text('confirm')===$mode,'confirm');
+            $out=sb_care_lightbox_auto_set(sb_post_text('enabled'));
         }elseif($mode==='status')$out=sb_care_status();
         elseif($mode==='history')$out=['history'=>sb_care_history(max(0,(int)sb_post_text('offset')))];
         elseif($mode==='start')$out=sb_care_start();
+        elseif($mode==='lightbox')$out=sb_care_lightbox_job($kind,$run,$ticket);
         elseif($mode==='tick')$out=sb_care_tick(get_current_user_id(),$run);
         elseif(in_array($mode,['pause','resume','apply','stop'],true))$out=sb_care_control($mode,$run,explode(',',sb_post_text('kinds')));
         elseif($mode==='rows'){

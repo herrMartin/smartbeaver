@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.3.5
+
+- Check published folder lightboxes for missing delay and combination exclusions. Supply runtime filters for Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP Rocket.
+- Save missing rules for Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP-Optimize on request or automatically on future checks after opt-in. Preserve custom entries and skip unsafe or unsupported settings.
+- Back up the last changed lists and refuse to overwrite later edits on rollback. Request targeted page invalidation for affected Powered Cache URLs. Keep older asset URLs available for cached pages.
+
 ## 2.3.4
 
 - Accept arrow keys and Escape during the opening animation of migrated FileBird lightboxes. Opening with Enter makes controls available immediately.

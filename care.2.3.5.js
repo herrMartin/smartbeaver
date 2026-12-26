@@ -157,6 +157,72 @@ function historyView(){
   try{const data=await api('history',{offset:log.length});if(!data.history.length){e.target.disabled=true;return}log.push(...data.history);historyView();history.firstChild.open=true}catch{status.textContent=why('read')}
  });
 }
+const autoLabel=el('label','','sb-h-toggle'),autoField=add(autoLabel,'input');
+autoField.type='checkbox';autoField.dataset.lightboxAuto='';
+add(autoLabel,'span',t('Bei jeder meiner Website-Prüfungen fehlende Cache-Ausnahmen für die Lightbox speichern','Save missing lightbox cache exclusions on each website check I run'));
+autoLabel.hidden=true;
+get('[data-care-note]').after(autoLabel);
+autoField.onchange=async()=>{
+ const on=autoField.checked;
+ if(busy||active()||(on&&!confirm(t('Bei künftigen Prüfungen fehlende Ausnahmen für beide Lightbox-Skripte in unterstützten Plugins speichern? SmartBeaver sichert die zuletzt geänderten Listen und kann betroffene Seiten in Powered Cache leeren.','Save missing exclusions for both lightbox scripts in supported plugins on future checks? SmartBeaver backs up the last changed lists and may clear affected pages in Powered Cache.')))){
+  autoField.checked=!on;return;
+ }
+ busy=true;controls();
+ try{
+  const res=await api('lightbox_auto',{enabled:on?'1':'0',confirm:'lightbox_auto'});
+  autoField.checked=res.enabled;
+  status.textContent=res.enabled?t('Ab der nächsten Prüfung aktiv.','Enabled from the next check.'):t('Automatisches Speichern ausgeschaltet. Bestehende Regeln bleiben erhalten.','Automatic saving disabled. Existing rules stay in place.');
+ }catch{
+  autoField.checked=!on;
+  status.textContent=t('Speicherstatus unklar. Seite neu laden und Einstellung prüfen.','Save status unclear. Reload and verify this setting.');
+ }finally{busy=false;controls()}
+};
+function lightboxView(report){
+ if(!report||(!report.error&&!report.plugins?.length&&!report.undo))return;
+ const box=add(plan,'section','','sb-h-plan');box.dataset.lightboxCache='';
+ add(box,'h3',t('Lightbox und Cache','Lightbox and cache'));
+ if(report.error){
+  add(box,'p',t('Die Cache-Regeln konnten nicht geprüft werden. Der übrige Bericht ist verfügbar.','Cache rules could not be checked. The rest of the report is available.'));
+  return;
+ }
+ add(box,'p',t('Veröffentlichte Seiten mit Lightbox','Published pages with a lightbox')+' · '+fmt(report.pages)+(report.more?'+':''));
+ const states={
+  covered:t('Ausnahmen vorhanden','Exclusions saved'),
+  off:t('Keine relevante Optimierung aktiv','No relevant optimization enabled'),
+  filter:t('SmartBeaver ergänzt die Ausnahmen beim Laden','SmartBeaver supplies exclusions at runtime'),
+  review:t('Einstellungen von Hand prüfen','Review settings manually'),
+  missing:t('Fehlende Einträge','Missing entries')
+ };
+ for(const row of report.plugins){
+  const methods=row.methods.map(m=>m==='delay'?t('Verzögerung','Delay'):t('Zusammenfassen','Combine'));
+  add(box,'p',[row.name,...new Set(methods),states[row.state]+(row.missing?' · '+row.missing:'')].join(' · '));
+ }
+ if(report.more)add(box,'small',t('Die Prüfung umfasst die ersten 50 Treffer. Weitere Galerien als Gast testen.','The check covers the first 50 matches. Test further galleries as a visitor.'));
+ if(report.saved?.length){
+  add(box,'p',(report.operation==='undo'?t('Zurückgenommen','Undone'):t('Gespeichert','Saved'))+' · '+report.saved.join(', '));
+  if(report.saved.includes('Powered Cache'))add(box,'small',t('Einzelne Cache-Seiten entfernt','Individual cached pages cleared')+' · '+fmt(report.refreshed));
+  add(box,'p',t('Prüfe als Gast den ersten Klick und Tab mit Enter. Bei einem alten Stand nur die betroffenen Seiten im Cache erneuern.','As a visitor, test the first click and Tab followed by Enter. Refresh affected cached pages if they still show the old version.'));
+ }
+ if(report.failed?.length)add(box,'p',t('Nicht bestätigt. Bitte prüfen','Unconfirmed. Please review')+' · '+report.failed.join(', '),'sb-h-attention');
+ if(report.autoError)add(box,'p',t('Automatische Änderung nicht bestätigt. Bitte erneut prüfen.','Automatic change unconfirmed. Run a fresh check.'),'sb-h-attention');
+ if(report.backupError)add(box,'p',t('Letzte Sicherung nicht überprüfbar. Automatik und Rücknahme pausieren. Manuelles Speichern ersetzt diese Sicherung.','The last backup could not be verified. Automatic saving and rollback are paused. Saving manually replaces that backup.'),'sb-h-attention');
+ if(report.ticket||report.plugins.some(p=>p.state==='review')){
+  add(box,'p',t('Wartet der Bildbetrachter auf eine Eingabe, kann sich beim ersten Klick die Bilddatei öffnen. SmartBeaver ergänzt nur fehlende Regeln für die beiden Skripte.','If the viewer waits for interaction, the first click may open the image file. SmartBeaver adds only missing rules for the two scripts.'));
+ }
+ const act=(kind,ticket)=>{
+  const undo=kind==='undo';
+  const msg=undo?t('Letzte Einträge entfernen? Später bearbeitete Listen bleiben erhalten.','Remove the last additions? Lists edited since then will be left alone.'):
+    t('Fehlende Ausnahmen in den angezeigten Cache-Plugins speichern? Die letzte Sicherung der Listen wird ersetzt.','Save missing exclusions in the listed cache plugins? This replaces the last backup of these lists.');
+  const refresh=report.plugins.some(p=>p.name==='Powered Cache')?t(' Powered Cache kann dafür einzelne Galerieseiten neu aufbauen.',' Powered Cache may rebuild individual gallery pages.'):'';
+  const again=undo&&autoField.checked?t(' Bei der nächsten Prüfung werden fehlende Regeln erneut ergänzt.',' Missing rules will be added again during the next check.'):'';
+  if(!busy&&!active()&&confirm(msg+refresh+again))control('lightbox',{kind,ticket,confirm:'lightbox'});
+ };
+ if(report.ticket)btn(box,t('Ausnahmen automatisch eintragen','Add missing exclusions'),()=>act('fix',report.ticket),true);
+ if(report.undo)btn(box,t('Letzte Einträge zurücknehmen','Undo last additions'),()=>act('undo',report.undo));
+ const d=fold(box,t('Welche Skripte betrifft das?','Which scripts are affected?'));
+ for(const path of report.paths)add(d,'code',path).style.cssText='display:block;overflow-wrap:anywhere;white-space:normal';
+ add(d,'small',t('Die Pfade gelten auch nach einem Update. Powered Cache, LiteSpeed Cache, SiteGround und WP Rocket erhalten zusätzlich Ausnahmen zur Laufzeit. Diese gelten, solange SmartBeaver aktiv ist.','The paths also cover updates. Powered Cache, LiteSpeed Cache, SiteGround and WP Rocket also receive runtime exclusions while SmartBeaver is active.'));
+}
 function systemView(s){
  const d=fold(plan,t('Server, Cache und WordPress-Daten','Server, cache and WordPress data'));
  line(d,t('Freier Speicher','Free disk space'),size(s.free)+' · PHP '+s.memory+' · '+s.seconds+' s');
@@ -213,6 +279,7 @@ function dashboard(){
   paged(end,t('Offene Fälle nach dem Lauf','Remaining issues'),worked.filter(r=>r.result?.problem||r.result?.review),entry);
   if(results.some(r=>r.fixed))add(end,'p',t('Unter „Reparaturen und Quarantäne“ kannst du einzelne Korrekturen zurücknehmen. Falls du JPEGs umgewandelt hast, nimm zuerst die Umwandlung zurück.','Restore individual corrections under “Undo repairs”. If you converted JPEGs, undo those conversions first.'));
   add(end,'p',t('Prüfe erneut, um die verbleibenden Aufgaben zu sehen.','Check again to see the remaining tasks.'));
+  lightboxView(s.lightbox);
   return;
  }else{
   metric(t('Bilder geprüft','Images checked'),media.length);
@@ -226,7 +293,8 @@ function dashboard(){
    add(bar,'span',fmt(media.length-problems.length)+t(' von ',' of ')+fmt(media.length)+t(' Bildern ohne erkennbare Dateifehler',' images without detected file issues')+' · '+fmt(rate)+' %');
    const progress=add(bar,'progress');progress.max=100;progress.value=rate;progress.setAttribute('aria-label',bar.textContent);
   }
-  const actions=add(plan,'section','','sb-h-plan');add(actions,'h3',t('Empfohlene Schritte','Recommended steps'));
+  lightboxView(s.lightbox);
+  const actions=add(plan,'section','','sb-h-plan');add(actions,'h3',t('Empfohlene Schritte für Bilder','Recommended image actions'));
   const options=[];
   function choice(key,n,checked){
    if(!n)return;
@@ -258,7 +326,7 @@ function dashboard(){
     b.disabled=!options.some(i=>i.checked);
    };
    options.forEach(i=>i.onchange=changed);changed();
-  }else add(actions,'p',t('Keine automatischen Änderungen empfohlen.','No automatic changes recommended.'));
+  }else add(actions,'p',t('Keine automatischen Bildkorrekturen empfohlen.','No automatic image changes recommended.'));
  }
  const gallery=s.gallery||{};
  if(failed.length||partial||gallery.partial)add(plan,'p',t('Einige Einträge ließen sich nur teilweise prüfen. Öffne die Hinweise zu diesen Einträgen.','Some items could only be partially checked. Open their details below.'),'sb-care-warning');
@@ -318,7 +386,9 @@ function controls(){
  pause.hidden=!live;stop.hidden=job?.stage!=='apply';
  pause.textContent=paused?t('Fortsetzen','Resume'):t('Anhalten','Pause');
  meter.hidden=!live;
- get('[data-care-note]').hidden=!!job?.stage;
+ autoField.disabled=busy||live||!ready;
+ autoLabel.hidden=!autoField.checked&&(!job?.system?.lightbox?.canAuto||live);
+ get('[data-care-note]').hidden=!!job?.stage||autoField.checked;
  if(!live)return;
  const counts=job.stage==='disk'?fmt(job.files)+t(' Dateien geprüft',' files checked'):job.stage==='scan'?fmt(job.count)+t(' Einträge geprüft',' records checked'):fmt(job.worked)+t(' Einträge verarbeitet',' records processed');
  status.textContent=(paused?t('Pausiert','Paused')+' · ':'')+counts+' · '+(job.system.cron?t('Fortschritt auf dem Server gespeichert.','Progress saved on server.'):t('WordPress-Cron ist deaktiviert. Zum Weiterarbeiten geöffnet lassen.','WordPress cron is disabled. Keep this page open to continue.'));
@@ -328,6 +398,7 @@ function controls(){
 let requested='',delay=400;
 async function sync(){
  const data=await api('status');job=data.job?.stage?data.job:null;log=data.history;items=[];partial=false;
+ autoField.checked=!!data.lightboxAuto;
  if(active()){plan.replaceChildren();history.replaceChildren();return}
  if(job?.chunks){
   for(let i=0;i<job.chunks;){

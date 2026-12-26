@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.4**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.5**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -260,12 +260,22 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 
 #### Ganze Website
 
-1. Öffne **Website verbessern → Ganze Website → Website prüfen**. In der vollständigen Navigation findest du dieselbe Prüfung unter **Optimierung → Gesundheitscheck**. Beim Prüfen speichert SmartBeaver nur Bericht und Fortschritt.
+1. Öffne **Website verbessern → Ganze Website → Website prüfen**. In der vollständigen Navigation findest du dieselbe Prüfung unter **Optimierung → Gesundheitscheck**. Standardmäßig speichert die Prüfung nur Bericht und Fortschritt. Für die Lightbox kannst du das automatische Speichern von Cache-Ausnahmen einschalten.
 2. Lies zuerst die **empfohlenen Schritte**. Die Prozentangabe beschreibt den Anteil geprüfter Medieneinträge ohne Dateibefund. Die Speicherangaben können sich überschneiden. Prüfe unklare Bilder über die verlinkte Medien-ID.
 3. Sichere Datenbank und Uploads. Mit **Auswahl durchführen** bestätigst du die angehakten Maßnahmen. Dazu können die Rekonstruktion von Bilddaten, das Neuerstellen proportionaler JPEG- oder PNG-Vorschauen und die Ergänzung mobiler Vorschauen gehören. Unbekannte Zuschnitte werden übersprungen.
 4. Wähle WebP nur dann zusätzlich aus, wenn sich die Bildadressen ändern dürfen. SmartBeaver prüft die reparierten JPEGs erneut, sichert die Dateien in einem privaten Ordner und ersetzt nur kleinere Bildsätze. Nach unklaren Serverantworten wird ein begonnener Schreibvorgang zur Kontrolle vorgemerkt.
 5. Du kannst die Prüfung und bestätigte Sammelaufträge pausieren und mit demselben Konto in einem anderen Browser fortsetzen. WordPress-Cron kann bei Seitenaufrufen im Hintergrund weiterarbeiten. Ist Cron deaktiviert oder fehlen Aufrufe, öffne den Gesundheitscheck wieder. Mit **Lauf beenden** stoppst du die weiteren Schritte. Abgeschlossene Änderungen bleiben erhalten.
 6. Starte zur Kontrolle eine neue Prüfung. Unter **Reparaturen und Quarantäne rückgängig machen** findest du die zuvor gesicherten Korrekturen. Nimm bei kombinierten Änderungen zuerst die Umwandlung oder mobile Vorschau zurück, anschließend die Reparatur. Spätere Änderungen und Dateikonflikte können die Wiederherstellung blockieren.
+
+#### Lightbox und Cache
+
+Öffnet der erste Klick die Bilddatei oder reagiert die Lightbox zu spät auf die Tastatur? Die Website-Prüfung sucht in den ersten 50 passenden veröffentlichten Inhalten nach übernommenen SmartBeaver-Galerien. Sie prüft, ob Cache-Plugins die beiden Skripte verzögern oder zusammenfassen können. Ein Hinweis bedeutet, dass ein Konflikt möglich ist. Den ersten Klick prüfst du selbst im privaten Browserfenster.
+
+1. Wähle **Ausnahmen automatisch eintragen**, um fehlende Regeln einmalig zu speichern. SmartBeaver kennt die Listen von Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer und WP-Optimize. Die Regeln gelten auch nach einem Versionswechsel. Andere Einträge bleiben erhalten.
+2. Soll SmartBeaver fehlende Regeln künftig selbst speichern, aktiviere den Schalter bei **Erneut prüfen**. Er gilt für die nächsten Website-Prüfungen mit deinem Konto auf dieser Website. Zum dauerhaften Rückgängigmachen schalte die Automatik aus und wähle **Letzte Einträge zurücknehmen**. Später bearbeitete Listen bleiben erhalten.
+3. Öffne einen betroffenen Beitrag als Gast. Teste den ersten Klick und nach einem neuen Seitenaufruf Tab und Enter, dann Pfeiltasten und Esc. Bei Änderungen an Powered Cache versucht SmartBeaver, gezielt die erkannten Galerieseiten aus dem Cache zu entfernen. Wenn eine Seite noch veraltet ist, erneuere ihren Cache.
+
+Solange SmartBeaver aktiv ist, übergibt es passende Ausnahmen auch direkt an Powered Cache, LiteSpeed Cache, SiteGround und WP Rocket. Diese gelten unabhängig von gespeicherten Regeln. Bei WordPress Multisite und unklaren Einstellungen erfolgt keine automatische Änderung an fremden Plugin-Optionen. Die Pfade unter **Welche Skripte betrifft das?** helfen bei der manuellen Prüfung.
 
 **Einzelfälle prüfen**
 
