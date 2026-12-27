@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.5**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.6**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -269,11 +269,17 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 
 #### Lightbox und Cache
 
-Öffnet der erste Klick die Bilddatei oder reagiert die Lightbox zu spät auf die Tastatur? Die Website-Prüfung sucht in den ersten 50 passenden veröffentlichten Inhalten nach übernommenen SmartBeaver-Galerien. Sie prüft, ob Cache-Plugins die beiden Skripte verzögern oder zusammenfassen können. Ein Hinweis bedeutet, dass ein Konflikt möglich ist. Den ersten Klick prüfst du selbst im privaten Browserfenster.
+Nach einem Versionswechsel sucht SmartBeaver beim nächsten WordPress-Aufruf nach veröffentlichten Ordnergalerien, SmartBeaver-Blöcken und zugewiesenen Portfolioseiten. Bei der ersten Aktualisierung von einer älteren Ausgabe läuft diese Suche einmalig auch ohne gespeicherte Vergleichsversion. Größere Mengen verarbeitet SmartBeaver in Gruppen von bis zu 20 Treffern über WordPress-Cron oder weitere Aufrufe. Unter **Seiten-Cache nach dem Update** siehst du den Fortschritt und unbestätigte Aufträge. Ein leerer Cache kann ebenfalls zu einer fehlenden Bestätigung führen.
+
+Auf Einzelinstallationen unterstützt SmartBeaver die verfügbaren URL-Funktionen von Powered Cache, WP Super Cache, WP-Optimize, WP Rocket, LiteSpeed Cache und Cache Enabler. Die zugewiesene Startseite wird nur über Powered Cache geleert. Bei unklaren Adressen, dynamischen Einbettungen oder anderen Cache-Diensten kann eine manuelle Prüfung nötig sein. SmartBeaver lässt Redis und die CDN-Zone bei diesem Vorgang unangetastet.
+
+**Lightboxen als Gast prüfen** ist in unterstützten Browsern beim Start der gesamten Website-Prüfung vorausgewählt. Lass den Tab geöffnet. SmartBeaver lädt pro gefundener Lightbox zweimal die normale öffentliche Seite mit eingebetteten Diensten. Der Browser trennt diese Aufrufe von deiner WordPress-Anmeldung. Der Test simuliert den ersten Klick und das Öffnen per Tastatur, prüft die Skriptversionen, das erste und zweite Bild, die Pfeiltasten, Tab, Esc und die Rückkehr des Fokus. Bei einem Einzelbild entfällt der Bildwechsel. Du kannst den Gasttest stoppen und über **Als Gast prüfen** wiederholen. Die Ergebnisse sind im laufenden Tab sichtbar. Beim bloßen Öffnen eines gespeicherten Berichts starten keine Aufrufe.
+
+Für den Gasttest brauchst du HTTPS und einen Browser mit Unterstützung für [anmeldefreie Frames](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/IFrame_credentialless). Bei einer Einbettungssperre oder einem anderen Ursprung der Website prüfst du den betroffenen Link in einem privaten Browserfenster. Der Gasttest berücksichtigt alle im Bericht gefundenen Lightboxen. Die separate Prüfung der Cache-Regeln wertet die ersten 50 passenden Inhalte aus.
 
 1. Wähle **Ausnahmen automatisch eintragen**, um fehlende Regeln einmalig zu speichern. SmartBeaver kennt die Listen von Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer und WP-Optimize. Die Regeln gelten auch nach einem Versionswechsel. Andere Einträge bleiben erhalten.
 2. Soll SmartBeaver fehlende Regeln künftig selbst speichern, aktiviere den Schalter bei **Erneut prüfen**. Er gilt für die nächsten Website-Prüfungen mit deinem Konto auf dieser Website. Zum dauerhaften Rückgängigmachen schalte die Automatik aus und wähle **Letzte Einträge zurücknehmen**. Später bearbeitete Listen bleiben erhalten.
-3. Öffne einen betroffenen Beitrag als Gast. Teste den ersten Klick und nach einem neuen Seitenaufruf Tab und Enter, dann Pfeiltasten und Esc. Bei Änderungen an Powered Cache versucht SmartBeaver, gezielt die erkannten Galerieseiten aus dem Cache zu entfernen. Wenn eine Seite noch veraltet ist, erneuere ihren Cache.
+3. Starte nach Änderungen **Als Gast prüfen**. Wenn der Bericht eine ältere Skriptversion meldet, erneuere gezielt den Cache der genannten Seite und wiederhole den Test.
 
 Solange SmartBeaver aktiv ist, übergibt es passende Ausnahmen auch direkt an Powered Cache, LiteSpeed Cache, SiteGround und WP Rocket. Diese gelten unabhängig von gespeicherten Regeln. Bei WordPress Multisite und unklaren Einstellungen erfolgt keine automatische Änderung an fremden Plugin-Optionen. Die Pfade unter **Welche Skripte betrifft das?** helfen bei der manuellen Prüfung.
 

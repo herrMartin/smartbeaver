@@ -1,24 +1,73 @@
 [![SmartBeaver · Photography portfolios for WordPress. Six photos switch between a clean grid and a light table.](assets/smartbeaver-intro.webp)](https://mpp-service.de/smartbeaver/#english)
 
-**A WordPress portfolio plugin for photographers.** Start with a blank page in Twenty Twenty-Five or keep your current theme. Arrange photos from your Media Library on a light table, group them into series and choose how visitors explore them on a phone, tablet or desktop.
+# SmartBeaver for WordPress
 
-**New in 2.3.5** · If the first click opens a photo file instead of the lightbox, run **Improve website → Entire site → Check website**. Under **Lightbox and cache** you can add missing exclusions for both scripts, undo the last additions or enable automatic saving on future checks.
+Build a portfolio from a folder of photographs, add a gallery to a story or find out why images are missing from older posts. SmartBeaver works with your WordPress Media Library and your current theme. You can use its health check even if you never build a portfolio.
 
-SmartBeaver supplies runtime exclusions to Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP Rocket. It can save rules in Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP-Optimize on single sites. The check looks for settings that may interfere with published SmartBeaver folder lightboxes. Test the first click and keyboard controls as a signed-out visitor after changes. Previously cached pages may need a refresh.
+**[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
-**Migrating FileBird galleries** · SmartBeaver includes PhotoSwipe for lightbox galleries that link to media files. Keep FileBird active and open **Tools → SmartBeaver · Migration → Check galleries**. Review the results, then confirm a single post or all ready posts. The update itself changes no posts. Each gallery becomes a fixed image list in a WordPress HTML block. Later folder edits do not sync. SmartBeaver backs up original content and leaves uncertain cases for review. Check remaining dependencies and the public site before disabling FileBird.
+## New in 2.3.6
 
-Choose **Improve website → Entire site → Check website** in Simple view. The scan records progress on the server. Review media repairs, duplicate files, image links, storage use and server conditions before making changes. Switch to **All settings** for detailed controls.
+**Check what a visitor actually sees.** A lightbox can work while you’re signed in and fail on the cached page your readers get. The health check now opens each detected folder lightbox without your WordPress login. It tests the first click and keyboard navigation and gives you a result for each page.
 
-Empty internal links, linked images and buttons with explicit local destinations can use the public page title as their accessible name. This is enabled by default and can be turned off in **Names for links and buttons**. Existing labels and saved content remain intact.
+**Refresh affected pages after updates.** On the next WordPress request, SmartBeaver asks supported cache plugins to clear the public gallery and portfolio pages it finds. It works through larger sites in batches. Redis and CDN zones stay untouched. [How to run the guest test](#test-lightboxes-as-a-guest)
 
-Back up the database and uploads before applying fixes. Website runs can continue via WordPress cron. Focused checks still resume in the same browser. Quarantine requires explicit approval and a private directory. It only covers eligible older derivatives. Original files, unknown plugin data and ambiguous references are never deleted by the website scan.
+## What would you like to do?
 
-**[Download the latest release](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
+| Who you are | A good first project |
+| --- | --- |
+| Photographer or studio | [Import a shoot](#import-and-review-a-shoot), arrange the selects on a light table and publish a series. Let visitors switch between two layouts on a phone. |
+| Artist, illustrator or designer | Hang a virtual exhibition or pair a sketch with the finished piece. [Set a focal point](#one-focal-point-seven-crops) to keep the subject in view across seven crops. |
+| Editor, blogger or publisher | Drop a gallery into a WordPress post. [Migrate existing FileBird galleries](#move-galleries-out-of-filebird) while preserving the order, captions and links in each story. |
+| Site owner with years of uploads | [Check your library](#check-an-existing-site) for missing files, duplicate images and oversized previews. Start with one page or scan the entire site. |
+| Agency or WordPress maintainer | Review storage use, image delivery and cache conflicts. Test gallery navigation without signing out of the dashboard. |
 
-[What SmartBeaver can replace](#what-smartbeaver-can-replace) · [Settings screenshots](SETTINGS-SCREENSHOTS.md) · [120 photos · JPEG vs WebP](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five)
+## Choose your Studio view
 
-[Explore six layouts](https://mpp-service.de/smartbeaver/#english) · [Try the focal point](https://mpp-service.de/smartbeaver/#focus) · [Watch the video](#set-a-focal-point-for-cropping) · [Version 2.3.5](CHANGELOG.md)
+Setting up a site for the first time? **Basic setup** walks you through the homepage, photos, contact links and preview. **Advanced setup** covers design, image sizes, services and optional [MCP connections](#mcp-connections).
+
+For day-to-day work, switch views at any time.
+
+- **Simple** gives you shortcuts to common tasks. Start with the [sample portfolio](#start-with-a-sample-portfolio), arrange photos, choose a layout or open **Improve website**.
+- **All settings** lets you fine-tune mobile layouts, image sizes, WebP conversion, lazy loading, fonts and cache rules. Each user can choose a view independently.
+
+[Explore the live demo](https://mpp-service.de/smartbeaver/#english) · [Browse Studio screenshots](SETTINGS-SCREENSHOTS.md) · [Compare JPEG and WebP on 120 photos](PERFORMANCE.md#jpeg-vs-webp-on-twenty-twenty-five) · [Report a bug](https://github.com/herrMartin/smartbeaver/issues)
+
+## Check an existing site
+
+Open **Improve website** in Simple view and choose how much to check.
+
+| Scope | When to use it |
+| --- | --- |
+| **Images or individual pages** | Check a slow post, a series or selected photos. Review suggested mobile previews, image dimensions and WebP savings. Resume in the same browser. |
+| **Entire site** | Check media records, upload folders and references across posts. Review missing originals, damaged thumbnails, identical files and possible visual matches separately. WordPress saves progress so a long scan can continue between visits. |
+
+Back up your database and uploads before applying repairs. SmartBeaver can rebuild eligible previews, correct dimensions and retry some failed conversions with shorter filenames. It leaves uncertain matches for review. The scan does not delete originals. Moving eligible older copies into quarantine requires your approval and private storage.
+
+SmartBeaver can also give an empty internal link, linked image or button an accessible name from the public destination title. Existing labels and saved content stay intact. You can switch this off under **Names for links and buttons**.
+
+### Test lightboxes as a guest
+
+1. Choose **Improve website → Entire site**. Leave **Test lightboxes as a guest** selected and click **Check website** or **Check again**.
+2. Keep the tab open. SmartBeaver loads each public page twice per gallery, including embedded services. It simulates a click on one visit and keyboard activation on the other. It checks script versions, the first two photos when available, arrow keys, Tab, Escape and focus after closing.
+3. Review each result. A warning can identify an outdated script, a missing gallery, a photo that failed to load or a keyboard problem. Use **Check as guest** to repeat the test without running the site scan again.
+
+This test covers detected SmartBeaver folder lightboxes, including migrated FileBird galleries. It requires HTTPS, the same origin for the dashboard and public pages, and a browser that supports [credentialless frames](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/IFrame_credentialless). If a page blocks embedding, open it in a private window to check it manually.
+
+<details>
+<summary>Which cache plugins work with SmartBeaver?</summary>
+
+**Automatic refresh after a version change** targets saved folder galleries, SmartBeaver blocks and assigned portfolio pages on single sites. It uses individual URL controls in Powered Cache, WP Super Cache, WP-Optimize, WP Rocket, LiteSpeed Cache and Cache Enabler when available. Only Powered Cache supports the assigned front page in this workflow. The report lists skipped pages and unconfirmed requests.
+
+**Lightbox script exclusions** prevent optimizers from delaying or combining scripts needed on the first click. SmartBeaver supplies runtime exclusions to Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP Rocket. On single sites it can also save missing rules in Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP-Optimize. You can opt into automatic saving for future checks.
+
+</details>
+
+### Move galleries out of FileBird
+
+Keep FileBird active and open **Tools → SmartBeaver · Migration → Check galleries**. Preview the results and confirm one post or all ready posts. SmartBeaver backs up the original content, keeps each supported gallery in place and leaves uncertain cases for review. Galleries linked to media files can use the bundled PhotoSwipe lightbox.
+
+Each migrated gallery becomes a fixed image list in a WordPress HTML block. Later folder edits do not sync. Check remaining dependencies and review the public pages before disabling FileBird. Installing SmartBeaver alone leaves your posts unchanged.
 
 ## What SmartBeaver can replace
 
@@ -66,7 +115,7 @@ Move the circle onto the flower you want to keep in view. Watch the portrait and
 
 ## See SmartBeaver in action
 
-SmartBeaver is a WordPress portfolio plugin for photographers. Create a gallery homepage, organize photographs into series, and preview your portfolio on desktop, tablet and phone. [Explore the live demo](https://mpp-service.de/).
+See how the same photographs look on the homepage, in a series and on a phone. [Open the live portfolio](https://mpp-service.de/).
 
 ### Clean Up on the homepage
 
@@ -269,7 +318,7 @@ Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photosw
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.5.css` and `studio.2.3.5.min.js` correspond to version 2.3.5. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.5.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.6.css` and `studio.2.3.6.min.js` correspond to version 2.3.6. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.6.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

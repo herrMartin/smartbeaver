@@ -9,6 +9,7 @@ function sb_health_panel(){
     foreach($pages as $id)if(current_user_can('edit_post',$id))$choices[$id]=get_the_title($id)?:'#'.$id;
     ?>
     <div class="hs-section" data-tab="health" id="sb-health" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_health')); ?>"
+         data-version="<?php echo esc_attr(sb_version()); ?>"
          data-profile="<?php echo esc_attr(sb_care_view()); ?>" data-edit="<?php echo esc_url(admin_url('post.php')); ?>"
          data-store="<?php echo esc_attr(get_current_blog_id().'-'.get_current_user_id().'-'.substr(md5(home_url('/')),0,10)); ?>">
         <div class="sb-h-head">

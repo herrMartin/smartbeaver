@@ -73,7 +73,10 @@ function sb_care_new_copy($rel,$hash){
 }
 function sb_care_status(){
     $job=sb_care_state();
-    return ['view'=>sb_care_view(),'job'=>$job,'history'=>sb_care_history(),'lightboxAuto'=>sb_care_lightbox_auto()];
+    $release=get_option(SB_PAGE_RELEASE,[]);
+    if(!is_array($release)||($release['version']??'')!==sb_version())$release=[];
+    return ['view'=>sb_care_view(),'job'=>$job,'history'=>sb_care_history(),'lightboxAuto'=>sb_care_lightbox_auto(),
+        'release'=>array_intersect_key($release,array_flip(['version','done','pages','skipped','failed','unconfirmed','services']))];
 }
 add_action('wp_ajax_sb_care',static function(){
     check_ajax_referer('sb_health','nonce');

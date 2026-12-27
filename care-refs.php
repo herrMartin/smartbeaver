@@ -13,6 +13,11 @@ function sb_care_refs($id,&$plans=[]){
     $p=get_post($id);
     sb_care_guard($p&&$p->post_type!=='attachment'&&$p->post_type!=='revision','protected');
     $row=['id'=>$id,'name'=>wp_strip_all_tags($p->post_title)?:'#'.$id,'type'=>'post','links'=>[],'actions'=>[],'findings'=>[]];
+    if($n=sb_folder_gallery_count($p)){
+        try{$url=sb_public_page_url($p,true);}
+        catch(\Throwable $error){$url='';}
+        $row['guest']=['url'=>$url,'count'=>$n];
+    }
     $sections=['content'=>$p->post_content,'excerpt'=>$p->post_excerpt];
     sb_link_names($p->post_content,$names,false);
     if($names['fixed']||$names['manual'])$row['names']=$names;

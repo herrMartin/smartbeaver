@@ -177,7 +177,178 @@ autoField.onchange=async()=>{
   status.textContent=t('Speicherstatus unklar. Seite neu laden und Einstellung prüfen.','Save status unclear. Reload and verify this setting.');
  }finally{busy=false;controls()}
 };
+// Public-page checks stay in this tab. Never fall back to a logged-in frame.
+const guestSupported=window.isSecureContext&&'credentialless' in HTMLIFrameElement.prototype;
+const guestLabel=el('label','','sb-h-toggle'),guestAuto=add(guestLabel,'input');
+guestAuto.type='checkbox';guestAuto.dataset.guestAuto='';guestAuto.checked=guestSupported;guestAuto.disabled=!guestSupported;
+add(guestLabel,'span',guestSupported?
+ t('Lightboxen als Gast prüfen. Öffnet öffentliche Seiten mit eingebetteten Diensten in diesem Tab.','Test lightboxes as a guest. Loads public pages and embedded services in this tab.'):
+ t('Gasttest hier nicht verfügbar. Verwende einen Browser mit Unterstützung für anmeldefreie Frames über HTTPS.','Guest testing is unavailable. Use a browser that supports credentialless frames over HTTPS.'));
+autoLabel.after(guestLabel);
+let guestRequest=false,guestRun=null,releaseState={};
+const guestMessages={
+ ok:t('Bestanden','Passed'),
+ unsafe:t('Keine sichere lokale Adresse. Permalink prüfen.','No safe local address. Check the permalink.'),
+ blocked:t('Seite nicht erreichbar oder Einbettung gesperrt. Im privaten Fenster prüfen.','Page unavailable or embedding blocked. Check in a private window.'),
+ login:t('Angemeldete Ansicht erkannt. Gasttest abgebrochen.','Signed-in page detected. Guest test stopped.'),
+ stale:t('Ältere Skriptversion. Nur diese Seite im Cache erneuern.','Old script version. Refresh this page in the cache.'),
+ missing:t('Galerie fehlt oder Anzahl weicht ab. Inhalt und Seitencache prüfen.','Gallery missing or count changed. Check content and page cache.'),
+ scripts:t('Skriptversion unklar. Zusammenfassung und Ausnahmen prüfen.','Cannot verify script versions. Check combination and exclusions.'),
+ open:t('Lightbox öffnet nicht sofort. Verzögerung und Ausnahmen prüfen.','Lightbox did not open immediately. Check script delays and exclusions.'),
+ keys:t('Tastatur oder Fokus gestört. Weitere Lightbox-Plugins prüfen.','Keyboard or focus problem. Check other lightbox plugins.'),
+ image:t('Bild nicht angezeigt. Bildadresse und Datei prüfen.','Image did not appear. Check its address and file.')
+};
+function guestUrl(row){
+ try{
+  const url=new URL(row.guest.url);
+  if(url.origin!==location.origin||url.username||url.password||url.hash||!/^(http|https):$/.test(url.protocol)
+     ||/\/wp-(admin|login|json|content|includes)\b|\.php(?:\/|$)/i.test(decodeURIComponent(url.pathname))
+     ||(url.search&&!['?p='+row.id,'?page_id='+row.id].includes(url.search)))return '';
+  return url.href;
+ }catch{return ''}
+}
+function guestWait(test,signal,code,limit=3500){
+ const deadline=Date.now()+limit;
+ return new Promise((resolve,reject)=>{
+  function poll(){
+   if(signal.aborted)return reject(Error('stop'));
+   try{if(test())return resolve()}catch{return reject(Error('blocked'))}
+   if(Date.now()>=deadline)return reject(Error(code));
+   setTimeout(poll,45);
+  }
+  poll();
+ });
+}
+async function guestVisit(url,count,index,keyboard,signal){
+ const frame=el('iframe'),prior=document.activeElement;
+ frame.credentialless=true;
+ if(!frame.credentialless||!guestSupported)throw Error('blocked');
+ frame.tabIndex=-1;frame.title=t('Gasttest','Guest test');
+ frame.referrerPolicy='no-referrer';
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+ frame.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:0;pointer-events:none;z-index:-1;border:0';
+ let loaded=false;
+ frame.onload=()=>{loaded=true};
+ frame.src=url;
+ document.body.append(frame);
+ try{
+  await guestWait(()=>loaded,signal,'blocked',15000);
+  const win=frame.contentWindow,doc=frame.contentDocument;
+  if(!doc?.body||doc.URL!==url)throw Error('blocked');
+  if(doc.body.classList.contains('logged-in')||doc.getElementById('wpadminbar'))throw Error('login');
+  const groups=doc.querySelectorAll('ul.sb-folder-gallery.sb-folder-lightbox');
+  if(groups.length!==count)throw Error('missing');
+  const files=Array.from(doc.scripts,s=>s.src?.split('?')[0].split('/').pop()||'');
+  for(const name of ['folder-photoswipe','folder-lightbox']){
+   if(files.some(f=>f.startsWith(name+'.')&&f!==name+'.'+root.dataset.version+'.js'))throw Error('stale');
+  }
+  const anchors=Array.from(groups[index].querySelectorAll(':scope > li > figure > a[href]'));
+  const link=anchors[0];
+  if(!link||!link.querySelector('img')||!/^https?:$/.test(link.protocol)||!link.getClientRects().length)throw Error('missing');
+  // Dispatching a synthetic mouse event does not focus the browsing context.
+  frame.focus({preventScroll:true});
+  // Stop the default navigation only after the actual viewer has handled the click.
+  win.addEventListener('click',e=>e.preventDefault(),{once:true});
+  const press=key=>{
+   const target=doc.activeElement;
+   target.dispatchEvent(new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+   target.dispatchEvent(new win.KeyboardEvent('keyup',{key,bubbles:true,cancelable:true}));
+  };
+  if(keyboard){
+   link.focus({preventScroll:true});
+   if(doc.activeElement!==link)throw Error('keys');
+   // Synthetic Enter has no native activation. Send its zero-detail click explicitly.
+   const activate=link.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+   if(!doc.querySelector('.sb-swipe')){
+    if(!activate)throw Error('keys');
+    link.click();
+   }
+  }else link.dispatchEvent(new win.MouseEvent('click',{button:0,detail:1,bubbles:true,cancelable:true,view:win}));
+  const viewer=doc.querySelector('.sb-swipe.pswp--open');
+  if(!viewer)throw Error('open');
+  if(!viewer.contains(doc.activeElement))throw Error('keys');
+  const photo=async i=>{
+   if(anchors.length>1)await guestWait(()=>viewer.querySelector('.pswp__counter')?.textContent.trim()===(i+1)+' / '+anchors.length,signal,'keys');
+   await guestWait(()=>Array.from(viewer.querySelectorAll('img.pswp__img:not(.pswp__img--placeholder)')).some(img=>{
+    const r=img.getBoundingClientRect();
+    return img.src===anchors[i].href&&img.complete&&img.naturalWidth>0&&r.height>0&&r.left<=win.innerWidth/2&&r.right>=win.innerWidth/2;
+   }),signal,'image',5500);
+  };
+  if(anchors.length>1){
+   press('ArrowRight');await photo(1);
+   press('ArrowLeft');
+  }
+  await photo(0);
+  press('Tab');
+  if(!viewer.contains(doc.activeElement)||doc.activeElement===viewer)throw Error('keys');
+  press('Escape');
+  await guestWait(()=>!viewer.isConnected&&doc.activeElement===link,signal,'keys');
+  if(!['folder-photoswipe','folder-lightbox'].every(n=>files.includes(n+'.'+root.dataset.version+'.js')))throw Error('scripts');
+ }finally{
+  const focused=document.activeElement===frame;
+  frame.remove();
+  if(focused&&prior?.isConnected)prior.focus({preventScroll:true});
+ }
+}
+function guestView(){
+ const targets=items.filter(row=>row.type==='post'&&row.guest?.count>0);
+ const state=releaseState;
+ if(state?.version&&Array.isArray(state.services)&&state.services.length){
+  const summary=fold(plan,t('Seiten-Cache nach dem Update','Page cache after update')+' · '+state.version);
+  add(summary,'p',state.services.join(', '));
+  add(summary,'p',t('Seiten an den Cache gemeldet','Pages sent to cache providers')+' · '+fmt(state.pages)+
+   (state.done?'':t(' · läuft noch',' · in progress')));
+  add(summary,'small',t('Übersprungen','Skipped')+' · '+fmt(state.skipped)+t(' · Fehler',' · Errors')+' · '+fmt(state.failed)+
+   t(' · Ohne Bestätigung oder kein Cache-Eintrag',' · Unconfirmed or no cached entry')+' · '+fmt(state.unconfirmed));
+ }
+ if(!targets.length)return;
+ const box=add(plan,'section','','sb-h-plan');box.dataset.guestPanel='';
+ add(box,'h3',t('Lightboxen als Gast','Lightboxes as a guest')+' · '+fmt(targets.length)+' '+t('Seiten','pages'));
+ add(box,'p',t('Pro Galerie zwei Aufrufe ohne Anmeldung. Simuliert Klick und Tastatur, prüft Bildwechsel, Fokus und Esc. Lass den Tab geöffnet.','Two signed-out loads per gallery. Simulates click and keyboard activation and checks photo changes, focus and Escape. Keep this tab open.'));
+ if(!guestSupported){add(box,'p',guestLabel.textContent);return}
+ const note=add(box,'p');note.setAttribute('role','status');
+ const list=add(box,'div');
+ const run=btn(box,t('Als Gast prüfen','Check as guest'),begin);
+ const stop=btn(box,t('Gasttest stoppen','Stop guest test'),()=>guestRun?.abort());
+ run.dataset.guestRun='';stop.dataset.guestStop='';stop.hidden=true;
+ async function begin(){
+  if(guestRun||busy||active()||!box.isConnected)return;
+  const controller=guestRun=new AbortController(),signal=controller.signal;
+  run.hidden=true;stop.hidden=false;list.replaceChildren();
+  let passed=0,total=0;
+  try{
+   for(const row of targets){
+    if(signal.aborted||!box.isConnected)break;
+    const url=guestUrl(row);
+    let code='ok';
+    note.textContent=fmt(total+1)+' / '+fmt(targets.length)+' · '+row.name;
+    try{
+     if(!url)throw Error('unsafe');
+     for(let i=0;i<row.guest.count;i++){
+      await guestVisit(url,row.guest.count,i,false,signal);
+      await guestVisit(url,row.guest.count,i,true,signal);
+     }
+    }catch(error){code=Object.hasOwn(guestMessages,error.message)?error.message:'blocked'}
+    if(signal.aborted||!box.isConnected)break;
+    total++;
+    if(code==='ok')passed++;
+    const line=add(list,'p','',code==='ok'?'':'sb-h-attention');
+    line.dataset.guestResult=code;line.style.overflowWrap='anywhere';
+    if(url){const a=link(line,row.name,url);a.target='_blank';a.rel='noopener noreferrer'}
+    else add(line,'strong',row.name);
+    line.append(' · '+guestMessages[code]);
+   }
+   note.textContent=(signal.aborted?t('Gestoppt','Stopped'):t('Gasttest abgeschlossen','Guest test complete'))+
+    ' · '+fmt(passed)+' / '+fmt(total)+' '+t('Seiten bestanden','pages passed')+' · '+root.dataset.version;
+  }finally{run.hidden=false;stop.hidden=true;guestRun=null}
+ }
+ if(guestRequest===job.run&&job.stage==='done'){
+  guestRequest=false;
+  setTimeout(begin,0);
+ }
+}
 function lightboxView(report){
+ guestView();
  if(!report||(!report.error&&!report.plugins?.length&&!report.undo))return;
  const box=add(plan,'section','','sb-h-plan');box.dataset.lightboxCache='';
  add(box,'h3',t('Lightbox und Cache','Lightbox and cache'));
@@ -197,11 +368,11 @@ function lightboxView(report){
   const methods=row.methods.map(m=>m==='delay'?t('Verzögerung','Delay'):t('Zusammenfassen','Combine'));
   add(box,'p',[row.name,...new Set(methods),states[row.state]+(row.missing?' · '+row.missing:'')].join(' · '));
  }
- if(report.more)add(box,'small',t('Die Prüfung umfasst die ersten 50 Treffer. Weitere Galerien als Gast testen.','The check covers the first 50 matches. Test further galleries as a visitor.'));
+ if(report.more)add(box,'small',t('Die Regelprüfung umfasst die ersten 50 Treffer. Der Gasttest nutzt alle im Bericht gefundenen Lightboxen.','The rule check covers the first 50 matches. Guest testing uses all lightboxes in this report.'));
  if(report.saved?.length){
   add(box,'p',(report.operation==='undo'?t('Zurückgenommen','Undone'):t('Gespeichert','Saved'))+' · '+report.saved.join(', '));
   if(report.saved.includes('Powered Cache'))add(box,'small',t('Einzelne Cache-Seiten entfernt','Individual cached pages cleared')+' · '+fmt(report.refreshed));
-  add(box,'p',t('Prüfe als Gast den ersten Klick und Tab mit Enter. Bei einem alten Stand nur die betroffenen Seiten im Cache erneuern.','As a visitor, test the first click and Tab followed by Enter. Refresh affected cached pages if they still show the old version.'));
+  add(box,'p',t('Starte den Gasttest, um die Änderungen zu prüfen.','Run the guest test to check the changes.'));
  }
  if(report.failed?.length)add(box,'p',t('Nicht bestätigt. Bitte prüfen','Unconfirmed. Please review')+' · '+report.failed.join(', '),'sb-h-attention');
  if(report.autoError)add(box,'p',t('Automatische Änderung nicht bestätigt. Bitte erneut prüfen.','Automatic change unconfirmed. Run a fresh check.'),'sb-h-attention');
@@ -241,6 +412,7 @@ function systemView(s){
  add(d,'p',t('Diese Hinweise ändern keine fremden Plugin-Daten. Vor einer Bereinigung Zuständigkeit und Sicherung prüfen.','These checks leave other plugins’ data untouched. Check ownership and backups before cleanup.'));
 }
 function dashboard(){
+ guestRun?.abort();
  plan.replaceChildren();historyView();
  nameReport.replaceChildren();namesSummary.textContent=namesTitle;
  if(!job?.stage||active())return;
@@ -387,6 +559,7 @@ function controls(){
  pause.textContent=paused?t('Fortsetzen','Resume'):t('Anhalten','Pause');
  meter.hidden=!live;
  autoField.disabled=busy||live||!ready;
+ guestAuto.disabled=!guestSupported||busy||live||!ready;
  autoLabel.hidden=!autoField.checked&&(!job?.system?.lightbox?.canAuto||live);
  get('[data-care-note]').hidden=!!job?.stage||autoField.checked;
  if(!live)return;
@@ -399,6 +572,7 @@ let requested='',delay=400;
 async function sync(){
  const data=await api('status');job=data.job?.stage?data.job:null;log=data.history;items=[];partial=false;
  autoField.checked=!!data.lightboxAuto;
+ releaseState=data.release||{};
  if(active()){plan.replaceChildren();history.replaceChildren();return}
  if(job?.chunks){
   for(let i=0;i<job.chunks;){
@@ -411,12 +585,14 @@ async function sync(){
 }
 async function control(mode,values={}){
  if(busy){if(['pause','stop'].includes(mode))requested=mode;return}
+ guestRun?.abort();
  busy=true;clearTimeout(timer);controls();plan.inert=true;history.inert=true;
  try{
   status.textContent=mode==='tick'?status.textContent:t('Wird geladen …','Loading…');
   if(mode==='status')await sync();
   else{
    job=await api(mode,{run:job?.run||'',...values});
+   if(mode==='start')guestRequest=guestAuto.checked&&guestSupported?job.run:false;
    if(active()){plan.replaceChildren();history.replaceChildren();nameReport.replaceChildren();namesSummary.textContent=namesTitle}
    else await sync();
   }

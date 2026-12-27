@@ -186,7 +186,7 @@ function sb_care_tick($user,$run){
                             }
                         }else{
                             $row=sb_care_refs($id);
-                            if($row['links']||$row['findings']||isset($row['names']))$rows[]=$row;
+                            if($row['links']||$row['findings']||isset($row['names'])||isset($row['guest']))$rows[]=$row;
                         }
                     }
                 }catch(\Throwable $e){$rows[]=['type'=>'failed','id'=>$id,'name'=>'#'.$id,'findings'=>['partial']];}

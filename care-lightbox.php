@@ -35,11 +35,7 @@ function sb_lightbox_pages(): array {
     $pages=[];
     foreach(array_slice($ids,0,50) as $id){
         $p=get_post((int)$id);
-        if(!$p||!is_post_type_viewable($p->post_type)||!current_user_can('edit_post',$p->ID))continue;
-        $tags=new \WP_HTML_Tag_Processor($p->post_content);
-        while($tags->next_tag(['tag_name'=>'UL','class_name'=>'sb-folder-lightbox'])){
-            if($tags->has_class('sb-folder-gallery')){$pages[]=$p->ID;break;}
-        }
+        if($p&&current_user_can('edit_post',$p->ID)&&sb_folder_gallery_count($p))$pages[]=$p->ID;
     }
     return [$pages,count($ids)>50];
 }

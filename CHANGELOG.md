@@ -1,5 +1,11 @@
 # SmartBeaver · Portable
 
+## 2.3.6
+
+- Refresh eligible cached gallery and portfolio pages after a version change. Process bounded batches and continue past invalid permalinks or provider failures.
+- Check migrated lightboxes on signed-out public pages in supported browsers, including sites without a recognized cache plugin. Verify script versions, opening, photo changes, keyboard controls and focus restoration.
+- Show per-page results, a stop button and a manual retry. Keep cached asset paths from earlier versions available.
+
 ## 2.3.5
 
 - Check published folder lightboxes for missing delay and combination exclusions. Supply runtime filters for Powered Cache, LiteSpeed Cache, SiteGround Speed Optimizer and WP Rocket.
