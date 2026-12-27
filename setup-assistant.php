@@ -210,7 +210,7 @@ function sb_wizard_content($step){
         case 'contact':
             sb_wizard_page_field('contact');
             sb_wizard_links([
-                [sb_i('Impressum und Datenschutzerklärung','Legal notice and privacy policy'),sb_i('Ordne die Seiten für die direkten Links am unteren Seitenrand zu.','Assign the pages linked directly from the bottom of the site.'),'setup'],
+                [sb_i('Impressum und Datenschutzerklärung','Legal notice and privacy policy'),sb_i('Wähle die Seiten und lege fest, wo SmartBeaver den Datenschutzlink zeigen soll.','Choose the pages and where SmartBeaver should show its privacy link.'),'setup'],
                 [sb_i('Social-Media-Profile','Social media profiles'),sb_i('Füge Profil-Links hinzu und bestimme, wo ihre Icons erscheinen.','Add profile links and choose where their icons appear.'),'social'],
             ]);
             break;

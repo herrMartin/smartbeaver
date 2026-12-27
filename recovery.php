@@ -118,7 +118,7 @@ function sb_restore_apply($batch,$id){
             $folder=$root.'/'.$batch.'/'.$id;
             if(is_link($root.'/'.$batch)||is_link($folder))throw new \RuntimeException('backup');
             foreach($originals as $name=>$hash){
-                if(!sb_media_filename($name)||!preg_match('/\.jpe?g$/iD',$name))throw new \RuntimeException('invalid');
+                if(!sb_media_filename($name)||!preg_match('/\.(?:jpe?g|png)$/iD',$name))throw new \RuntimeException('invalid');
                 $file=$dir.'/'.$name;
                 $source=sb_local_path($folder.'/'.$name,$root);
                 if(!$source||hash_file('sha256',$source)!==$hash)throw new \RuntimeException('backup');

@@ -263,7 +263,13 @@ function setup_panel(){
     foreach(array_merge($pages,$seriesPosts) as $page): if(!current_user_can('edit_post',$page->ID))continue; ?><p><label><input type="checkbox" name="series_pages[]" value="<?php echo absint($page->ID); ?>" <?php checked(isset($series_roles[$page->ID])); ?>><?php echo esc_html($page->post_title.' (#'.$page->ID.') · '.sb_type_label($page->post_type)); ?></label></p><?php endforeach; ?>
     </div></details>
     <h3><?php echo esc_html(sb_i('Rechtliche Links','Legal links')); ?></h3>
-    <p><?php echo esc_html(sb_i('Impressum und Datenschutzerklärung erscheinen auf jeder Seite als direkte Links am unteren Rand, sobald die Zielseiten veröffentlicht und ohne Passwort erreichbar sind.','The legal notice and privacy policy appear as direct links at the bottom of every page once their pages are published and accessible without a password.')); ?></p>
+    <p><label for="sb-privacy-link-scope"><?php echo esc_html(sb_i('Fester Datenschutzlink am unteren Rand','Fixed privacy link at the bottom')); ?></label>
+    <select id="sb-privacy-link-scope" name="privacy_link_scope" aria-describedby="sb-privacy-link-help">
+    <?php foreach(sb_privacy_scopes() as $mode=>$text): ?>
+        <option value="<?php echo esc_attr($mode); ?>" <?php selected(sb_privacy_scope($config),$mode); ?>><?php echo esc_html($text); ?></option>
+    <?php endforeach; ?>
+    </select></p>
+    <p id="sb-privacy-link-help" class="description"><?php echo esc_html(sb_i('Ist deine Datenschutzerklärung bereits im Theme verlinkt, wähle „Aus“. Das betrifft nur den zusätzlichen SmartBeaver-Link. Datenschutzseite, Kontaktformular und Impressum bleiben unverändert.','If your theme already links to the privacy policy, choose “Off”. This controls only the extra SmartBeaver link. The policy page, contact form and legal notice stay unchanged.')); ?></p>
     <?php $imprintDraft=absint(sb_admin_query_text('imprint_draft'));
     if($imprintDraft&&current_user_can('edit_post',$imprintDraft)&&get_post_meta($imprintDraft,'_ps_imprint_assistant',true)): ?>
         <p role="status"><?php echo esc_html($imprintDraft===(int)$config['imprint']
@@ -340,6 +346,8 @@ add_action('admin_post_ps_setup',static function(){
     }
 
     $email=sanitize_email(wp_unslash($_POST['email']??''));
+    $scope=sb_post_text('privacy_link_scope');
+    if(isset(sb_privacy_scopes()[$scope]))$config['privacy_link_scope']=$scope;
     if(!empty($_POST['email'])&&!is_email($email))wp_die(esc_html(sb_text('E-Mail ungültig.')));
     if(isset($_POST['imprint'])){
         $id=absint($_POST['imprint']);

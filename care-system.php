@@ -4,18 +4,19 @@ defined('ABSPATH')||exit;
 
 // Retry only the local encoder. Never replay a committed conversion or weaken colour checks.
 function sb_care_encode($path,$quality,$maxHeight=0,$short=false){
+    $mime=sb_conversion_mime($path);
     if(!$short){
-        try{return sb_webp_encode($path,$quality,$maxHeight);}
+        try{return sb_webp_encode($path,$quality,$maxHeight,$mime);}
         catch(\Throwable $error){
             if(!in_array($error->getMessage(),['editor','encode','write','resize','rotation'],true))throw $error;
         }
     }
     $source=sb_local_path($path);
     sb_care_guard($source&&sb_care_fits(sb_care_picture($source)),'memory');
-    $temp=dirname($source).'/sb-retry-'.wp_generate_password(14,false).'.jpg';
+    $temp=dirname($source).'/sb-retry-'.wp_generate_password(14,false).($mime==='image/png'?'.png':'.jpg');
     $digest=hash_file('sha256',$source);
     sb_care_copy($source,$temp,$digest);
-    try{return sb_webp_encode($temp,$quality,$maxHeight);}
+    try{return sb_webp_encode($temp,$quality,$maxHeight,$mime);}
     finally{if(is_file($temp)&&!is_link($temp)&&hash_file('sha256',$temp)===$digest)wp_delete_file($temp);}
 }
 function sb_care_gallery_check(){

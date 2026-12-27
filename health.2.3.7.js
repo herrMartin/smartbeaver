@@ -19,7 +19,8 @@ const labels={
  ambiguous:t('Zuordnung unklar. Doppelte Medieneinträge prüfen.','Unclear ownership. Check for duplicate entries.'),
  variant:t('Original, Vorschau oder Sicherung fehlt. Dateipfad prüfen.','Original, preview or backup missing. Check the path.'),
  dimensions:t('Gespeicherte Maße und Bildinhalt vergleichen.','Compare the stored dimensions with the image.'),
- invalid_jpeg:t('JPEG-Inhalt und Dateiendung prüfen.','Check JPEG content and extension.'),
+ animated:t('Animierte PNGs bleiben unverändert.','Animated PNGs are kept unchanged.'),
+  invalid_jpeg:t('Bildinhalt und Dateiendung prüfen.','Check image data and file extension.'),
  changed:t('Seit der Prüfung geändert. Erneut prüfen.','Changed since the check. Scan again.'),
  protected:t('Zugriff oder veraltete Medien-ID prüfen.','Check permissions or a stale attachment ID.'),
  conflict:t('Dateiname belegt. Vorhandene Datei prüfen.','File name occupied. Review the existing file.'),
@@ -143,12 +144,12 @@ function renderPlan(){
  const plan=el('section','','sb-h-plan');results.append(plan);
  plan.append(el('h3',t('Empfohlene Optimierungen','Recommended optimizations')));
  const fixes=entries.filter(a=>a.fix);
- if(fixes.length)toggle(plan,t('Falsche Pixelmaße auch bei beibehaltenen JPEGs korrigieren','Correct invalid dimensions even when keeping JPEGs')+' ('+fixes.length+')',job.fix,v=>job.fix=v);
+ if(fixes.length)toggle(plan,t('Falsche Pixelmaße auch bei beibehaltenen Bildern korrigieren','Correct invalid dimensions even when keeping images')+' ('+fixes.length+')',job.fix,v=>job.fix=v);
  if(mobile.length)toggle(plan,t('Fehlende mobile Vorschauen ergänzen','Add missing mobile previews')+' ('+mobile.length+') · '+t('höchstens eine je Bild, 480 oder 768 px','one per image at most, 480 or 768 px'),job.preview,v=>job.preview=v);
  if(jpg.length&&job.private&&job.encoder){
-  toggle(plan,t('JPEGs sichern und nur bei kleinerem WebP ersetzen','Back up JPEGs and replace only with smaller WebP files')+' ('+jpg.length+') · '+t('Qualität ','Quality ')+job.quality,job.webp,v=>job.webp=v);
+  toggle(plan,t('JPEG und PNG sichern und nur bei kleinerem WebP ersetzen','Back up JPEG and PNG files and replace only with smaller WebP files')+' ('+jpg.length+') · '+t('Qualität ','Quality ')+job.quality,job.webp,v=>job.webp=v);
   if(repairs.length)list(details(plan,t('Enthaltene Reparaturen','Included repairs')+' ('+repairs.length+')',repairs.length<4),repairs);
- }else if(jpg.length)line(plan,t('JPEGs bleiben erhalten','JPEGs will be kept'),!job.private?why('backup'):t('WebP-Unterstützung fehlt.','WebP support is missing.'),'#optimize',t('Prüfen','Review'));
+ }else if(jpg.length)line(plan,t('JPEG und PNG bleiben erhalten','JPEG and PNG files will be kept'),!job.private?why('backup'):t('WebP-Unterstützung fehlt.','WebP support is missing.'),'#optimize',t('Prüfen','Review'));
  if(!jpg.length&&!mobile.length)plan.append(el('p',t('Keine automatischen Änderungen empfohlen.','No automatic changes recommended.')));
  if(mobile.length||jpg.length){
   plan.append(el('p',t('Vorschauen und private Sicherungen belegen zusätzlichen Platz. Die Auswahl verändert keine CSS-Regeln und entfernt keine alten Bildgrößen.','Previews and private backups use additional space. CSS rules and old image sizes stay in place.'),'sb-h-note'));
@@ -197,7 +198,7 @@ function renderReport(){
  const sum=k=>out.reduce((s,r)=>s+(Number(r[k])||0),0);
  const issues=completed.filter(r=>r.result.problem);
  report.append(el('h3',t('Ergebnis des Laufs','Run results')));
- metrics(report,[['WebP',count('converted')],[t('Repariert','Repaired'),count('repair')],[t('Vorschauen erstellt','Previews added'),count('preview')],[t('JPEG behalten','JPEG kept'),count('kept')]]);
+ metrics(report,[['WebP',count('converted')],[t('Repariert','Repaired'),count('repair')],[t('Vorschauen erstellt','Previews added'),count('preview')],[t('Original behalten','Original kept'),count('kept')]]);
  const change=sum('before')-sum('after');
  line(report,t('Dateien der bearbeiteten Bilder','Processed image files'),size(sum('before'))+' → '+size(sum('after'))+' · '+(change>=0?t('Ersparnis ','Saved '):t('Mehrbedarf ','Increase '))+size(Math.abs(change)));
  line(report,t('Private Sicherungen','Private backups'),size(sum('backup'))+' · '+t('Platzänderung inklusive Sicherungen','Disk change including backups')+' '+(sum('backup')-change>0?'+':'')+size(sum('backup')-change),'#optimize',t('Sicherungen','Backups'));
@@ -350,7 +351,7 @@ async function apply(){
  const message=[job.label+' · '+subset.length+t(' Bilder',' images')];
  const fixes=subset.filter(r=>r.fix&&job.fix).length;
  if(fixes)message.push(fixes+t(' Einträge mit falschen Pixelmaßen korrigieren.',' entries with incorrect dimensions to correct.'));
- if(n)message.push(n+t(' JPEGs einschließlich Varianten sichern und nur bei kleinerem WebP ersetzen. Bildlinks ändern sich.',' JPEGs including sizes will be backed up and replaced only if smaller. Links will change.'));
+ if(n)message.push(n+t(' Bilder einschließlich Varianten sichern und nur bei kleinerem WebP ersetzen. Bildlinks ändern sich.',' images including sizes will be backed up and replaced only if smaller. Links will change.'));
  if(m)message.push(m+t(' mobile Vorschauen ergänzen.',' mobile previews will be added.'));
  message.push(t('Änderungen gelten auf der gesamten Website. Jetzt starten?','Changes affect the entire site. Start now?'));
  if(!confirm(message.join('\n')))return;

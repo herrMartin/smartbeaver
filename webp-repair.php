@@ -11,7 +11,7 @@ function sb_webp_alternate_target($path,$id,$attempt){
 }
 function sb_webp_collision($record,$id,&$file){
     foreach($record['files'] as $path=>$kind){
-        if(!preg_match('/\.jpe?g$/iD',$path))continue;
+        if(!preg_match('/\.(?:jpe?g|png)$/iD',$path))continue;
         $target=sb_webp_target($path,$id);
         if(file_exists($target)||is_link($target)){
             $file=wp_basename($target);
@@ -24,8 +24,8 @@ function sb_webp_collision($record,$id,&$file){
 // Never invent a crop, an edit history entry, an original, or an unknown path.
 function sb_webp_missing_size($record,$file,$mainSize){
     if(isset($record['backups'][$file])||empty($record['aliases'][$file]))return false;
-    $name=preg_replace('/\.jpe?g$/iD','',wp_basename($record['main']));
-    if(!preg_match('/^(.+)-([1-9]\d{0,5})x([1-9]\d{0,5})\.jpe?g$/iD',$file,$match)
+    $name=preg_replace('/\.(?:jpe?g|png)$/iD','',wp_basename($record['main']));
+    if(!preg_match('/^(.+)-([1-9]\d{0,5})x([1-9]\d{0,5})\.(?:jpe?g|png)$/iD',$file,$match)
         ||!in_array($match[1],[$name,preg_replace('/-scaled$/D','',$name)],true))return false;
     $w=(int)$match[2];$h=(int)$match[3];
     if($w>=$mainSize[0]||$h>=$mainSize[1]||(int)round($mainSize[0]*$h/$mainSize[1])!==$w)return false;
@@ -33,7 +33,7 @@ function sb_webp_missing_size($record,$file,$mainSize){
     foreach($record['aliases'][$file] as $alias){
         $size=$record['meta']['sizes'][$alias];
         if(!is_numeric($size['width']??null)||!is_numeric($size['height']??null))return false;
-        if(!empty($registered[$alias]['crop'])||!empty($size['crop'])||($size['mime-type']??'image/jpeg')!=='image/jpeg'
+        if(!empty($registered[$alias]['crop'])||!empty($size['crop'])||sb_conversion_mime($file)!==$mainSize['mime']||($size['mime-type']??$mainSize['mime'])!==$mainSize['mime']
             ||(string)($size['width']??'')!==$match[2]||(string)($size['height']??'')!==$match[3])return false;
     }
     return [$w,$h];
@@ -45,14 +45,14 @@ function sb_webp_repair_plan($id,$record){
     $meta=$record['meta'];
     $relative=get_post_meta($id,'_wp_attached_file',true);
     if(!$main||$record['unknownPaths']||isset($record['issues']['overlap'])||!sb_webp_unique_meta($id)
-        ||!is_string($relative)||$relative!==($meta['file']??'')||!preg_match('/\.jpe?g$/iD',$main)
+        ||!is_string($relative)||$relative!==($meta['file']??'')||!preg_match('/\.(?:jpe?g|png)$/iD',$main)
         ||!sb_local_path($main)||!sb_media_readable($main)||!@filesize($main))return null;
     $mainSize=wp_getimagesize($main);
-    if(($mainSize['mime']??'')!=='image/jpeg')return null;
+    if(($mainSize['mime']??'')!==sb_conversion_mime($main)||get_post_mime_type($id)!==$mainSize['mime'])return null;
     $actions=$missing=$hashes=$sources=[];
     foreach($record['files'] as $path=>$kind){
         $file=wp_basename($path);
-        $jpeg=preg_match('/\.jpe?g$/iD',$path);
+        $jpeg=preg_match('/\.(?:jpe?g|png)$/iD',$path);
         $local=sb_local_path($path);
         if(!$local){
             if(!$jpeg||$kind!=='variants'||file_exists($path)||is_link($path))return null;
@@ -64,7 +64,7 @@ function sb_webp_repair_plan($id,$record){
             if(!sb_media_readable($local)||!@filesize($local))return null;
             if(!$jpeg)continue;
             $actual=wp_getimagesize($local);
-            if(($actual['mime']??'')!=='image/jpeg')return null;
+            if(($actual['mime']??'')!==sb_conversion_mime($path)||($actual['mime']==='image/png'&&sb_png_animated($local)))return null;
             $entries=$kind==='main'?[$meta]:[];
             foreach($record['aliases'][$file]??[] as $alias)$entries[]=$meta['sizes'][$alias];
             foreach($entries as $entry){
@@ -128,7 +128,7 @@ function sb_webp_inspect($id,$recheck=false){
         if($recheck&&!$problem){
             $paths=[];
             foreach($record['files'] as $path=>$kind){
-                if(!preg_match('/\.jpe?g$/iD',$path))continue;
+                if(!preg_match('/\.(?:jpe?g|png)$/iD',$path))continue;
                 $target=sb_webp_target($path,$id);
                 if(isset($paths[$target]))return $item+['error'=>'conflict'];
                 $paths[$target]=$path;

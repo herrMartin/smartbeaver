@@ -56,12 +56,14 @@ jQuery(function($){
  const size=b=>new Intl.NumberFormat(t('de-DE','en-US'),{maximumFractionDigits:2}).format(b>=1048576?b/1048576:b/1024)+(b>=1048576?' MiB':' KiB');
  const colorError=()=>t('Das Farbprofil konnte auf diesem Server nicht sicher verarbeitet werden.','The color profile could not be processed safely on this server.');
  const reasons={
+  alpha:t('Die Transparenz konnte nicht erhalten werden.','Transparency could not be preserved.'),
   converted:t('Der Eintrag ist bereits als WebP gespeichert.','This attachment is already stored as WebP.'),
   metadata:t('Dateipfad oder Bilddaten sind unvollständig oder widersprüchlich.','File path or metadata is incomplete or inconsistent.'),
   missing:t('Hauptdatei fehlt lokal, ist leer oder nicht lesbar.','Main file is missing locally, empty or unreadable.'),
   variant:t('Eine Bildgröße, das Original oder eine Sicherung fehlt lokal oder ist nicht lesbar.','A size, original or backup is missing locally or unreadable.'),
   dimensions:t('Pixelmaße stimmen nicht mit der Mediathek überein.','Pixel dimensions differ from the media library.'),
-  invalid_jpeg:t('Dateiendung oder Bildinhalt passt nicht zu JPEG.','File extension or image data does not match JPEG.'),
+  animated:t('Animierte PNGs bleiben unverändert.','Animated PNGs are kept unchanged.'),
+  invalid_jpeg:t('Bildinhalt und Dateiendung prüfen.','Check image data and file extension.'),
   conflict:t('WebP-Ziel existiert bereits oder wäre doppelt belegt.','WebP destination already exists or would be used twice.'),
   shared:t('Ein anderer Medieneintrag verweist auf dieselbe Datei.','Another attachment references the same file.'),
   ambiguous:t('Dateizuordnung nicht eindeutig. Bitte die Medieneinträge prüfen.','File ownership is unclear. Check attachment records.'),
@@ -72,7 +74,7 @@ jQuery(function($){
   backup:t('Private Sicherung fehlgeschlagen. Pfad, Speicherplatz und Rechte prüfen.','Private backup failed. Check path, space and permissions.'),
   links:t('Alte Bildlinks konnten nicht gespeichert werden.','Could not save legacy image links.'),
   color_profile:colorError(),
-  unknown:t('Keine eindeutige Serverantwort. Vor erneutem Ersetzen JPEGs neu suchen.','Server response unclear. Scan JPEGs again before retrying.')
+  unknown:t('Keine eindeutige Serverantwort. Vor erneutem Ersetzen Bilder neu suchen.','Server response unclear. Scan images again before retrying.')
  };
  const advice={
   converted:t('Prüfe das Bild in der Mediathek und die Verlinkung. Ein weiterer Versuch entfällt.','Check the image and its links in the library. No further attempt is needed.'),
@@ -83,16 +85,16 @@ jQuery(function($){
   shared:t('Den zweiten Medieneintrag ermitteln und die Verwendungen prüfen. Für getrennte Bilder eine eigene Kopie importieren.','Find the other attachment and check its uses. Import a separate copy if both entries are needed.'),
   ambiguous:t('Doppelte Einträge und abweichende Dateipfade zuerst anhand einer Sicherung klären.','Check duplicates and inconsistent file paths against a backup first.'),
   conflict:t('Beide Dateien in der Mediathek prüfen. Gleichnamige Dateien erhalten und bei Bedarf eine eigene Kopie importieren.','Check both files in the library. Keep existing files and import a separate copy if needed.'),
-  invalid_jpeg:t('Die Datei lokal öffnen. Bei einem Fehler eine intakte JPEG-Fassung aus der Sicherung einspielen.','Open the file locally. If it fails, restore a valid JPEG from backup.'),
+  invalid_jpeg:t('Die Datei lokal öffnen. Bei einem Fehler eine intakte Bilddatei aus der Sicherung einspielen.','Open the file locally. If it fails, restore a valid image from backup.'),
   color_profile:t('Eine Kopie mit eingebettetem sRGB-Profil exportieren oder Imagick mit Farbverwaltung verwenden.','Export a copy with an embedded sRGB profile or use color-managed Imagick.'),
-  changed:t('Die Vorschläge sind möglicherweise veraltet. JPEGs neu suchen und den aktuellen Stand prüfen.','Proposals may be outdated. Rescan JPEGs and review the current state.'),
+  changed:t('Die Vorschläge sind möglicherweise veraltet. Bilder neu suchen und den aktuellen Stand prüfen.','Proposals may be outdated. Rescan images and review the current state.'),
   busy:t('Laufende Bildbearbeitung abwarten, dann die Schreibrechte des Upload-Ordners prüfen.','Wait for active edits to finish, then check upload folder permissions.'),
   backup:t('Einen beschreibbaren privaten Ordner außerhalb des Webroots prüfen lassen. Danach erneut versuchen.','Check that a writable private folder exists outside the web root, then retry.'),
   protected:t('Bearbeitungsrechte, Papierkorb und aktuellen Dateityp im Medieneintrag prüfen.','Check edit permissions, trash and the current file type.'),
   write:t('Speicher freigeben und dem Webserver Schreibzugriff auf den betroffenen Upload-Ordner geben.','Free disk space and check that the web server can write to the affected upload folder.'),
   unknown:t('Im Medieneintrag zuerst kontrollieren, ob bereits ein WebP gespeichert wurde.','Check the media entry first to see whether a WebP already exists.'),
   links:t('Die WordPress-Datenbank und den Eintrag für frühere Bildlinks prüfen lassen.','Have the WordPress database and legacy image link data checked.'),
-  resize:t('Die gewünschte Vorschau aus einer Sicherung wiederherstellen und JPEGs neu suchen.','Restore the required preview from backup and rescan JPEGs.')
+  resize:t('Die gewünschte Vorschau aus einer Sicherung wiederherstellen und Bilder neu suchen.','Restore the required preview from backup and rescan images.')
  };
  function proposal(action){
   const dims=action.width+' × '+action.height+' px';
@@ -125,7 +127,7 @@ jQuery(function($){
    li.append(button);repairs.set(item.id,{...item,repair:plan,button});
   }else{
    const hint=document.createElement('small');
-   hint.textContent=Object.hasOwn(advice,reason)?advice[reason]:t('Bilddatei, WebP-Unterstützung und Serverprotokoll prüfen. Danach JPEGs neu suchen.','Check the image, WebP support and server log. Then rescan JPEGs.');
+   hint.textContent=Object.hasOwn(advice,reason)?advice[reason]:t('Bilddatei, WebP-Unterstützung und Serverprotokoll prüfen. Danach Bilder neu suchen.','Check the image, WebP support and server log. Then rescan images.');
    li.append(hint);
    if(reason!=='converted'){
     const check=document.createElement('button');
@@ -154,7 +156,7 @@ jQuery(function($){
   scan.disabled=qty.disabled=backup.disabled=find('[data-smaller]').disabled=working;
   sample.disabled=photo.disabled=working||!items.length;
   one.disabled=all.disabled=working||!items.length||(backup.checked&&!privateDir);
-  all.textContent=t('JPEGs ohne Reparatur umwandeln','Convert JPEGs without repairs')+' ('+items.length+')';
+  all.textContent=t('JPEG und PNG ohne Reparatur umwandeln','Convert JPEG and PNG images without repairs')+' ('+items.length+')';
   find('form button[type=submit]').disabled=working;
  }
  async function request(mode,args={}){
@@ -172,14 +174,14 @@ jQuery(function($){
   if(!button||working)return;
   const row=button.closest('[data-batch]');
   if(!confirm(button.getAttribute('aria-label')+'?\n'+t(
-   'Die privaten JPEG-Kopien dieser Sicherung werden dauerhaft vom Server gelöscht. Lade das ZIP vorher herunter, wenn du die Originale behalten möchtest. Deine WebP-Bilder bleiben erhalten.',
-   'This permanently deletes the private JPEG copies in this backup from the server. Download the ZIP first if you want to keep the originals. Your WebP images stay in place.'
+   'Die privaten Originaldateien dieser Sicherung werden dauerhaft vom Server gelöscht. Lade das ZIP vorher herunter, wenn du die Originale behalten möchtest. Deine WebP-Bilder bleiben erhalten.',
+   'This permanently deletes the private original files in this backup from the server. Download the ZIP first if you want to keep the originals. Your WebP images stay in place.'
   )))return;
   working=true;buttons();status.textContent=t('Lösche Sicherung …','Deleting backup…');
   try{
    await request('delete_backup',{batch:row.dataset.batch,deleteNonce:button.dataset.deleteBackup,confirm:'delete'});
    row.remove();
-   status.textContent=t('JPEG-Sicherung gelöscht.','JPEG backup deleted.');
+   status.textContent=t('Bildsicherung gelöscht.','image backup deleted.');
   }catch(error){
    status.textContent=error.message==='busy'?t('Sicherung in Benutzung. Bitte später erneut versuchen.','Backup in use. Please try again later.'):
     t('Sicherung konnte nicht vollständig gelöscht werden. Bitte neu laden und prüfen.','Could not fully delete this backup. Reload and check it.');
@@ -241,7 +243,7 @@ jQuery(function($){
     after=result.after||0;
     items.push(...result.items);batch=result.batch;privateDir=result.private;
     for(const entry of result.skipped||[]){issue(issues,entry,entry.error,entry.repair);skipped++}
-    msg.textContent=(items.length+skipped)+t(' JPEGs geprüft …',' JPEGs checked …');
+    msg.textContent=(items.length+skipped)+t(' Bilder geprüft …',' images checked …');
    }while(after);
    selectItems();
    msg.textContent=items.length+t(' direkt umwandelbar',' ready to convert')+' · '+repairs.size+t(' reparierbar',' repairable')+' · '+(skipped-repairs.size)+t(' manuell prüfen',' to review manually');
@@ -279,11 +281,11 @@ jQuery(function($){
  let split=50,large=false;
  function render(data){
   const box=$('<div class="sb-proof">'),stage=$('<div>').appendTo(box);
-  $('<img alt="JPEG">').attr('src',data.original).appendTo(stage);
+  $('<img alt="Original">').attr('src',data.original).appendTo(stage);
   const web=$('<img alt="WebP">').attr('src',data.webp).appendTo(stage);
   const line=$('<i aria-hidden="true">').appendTo(stage);
   const fitted='min(100%, '+(55*data.width/data.height)+'vh)';
-  stage.css('width',fitted).attr({role:'slider',tabindex:0,'aria-label':t('JPEG links, WebP rechts. Mit Pfeiltasten vergleichen.','JPEG left, WebP right. Compare with arrow keys.'),'aria-valuemin':0,'aria-valuemax':100});
+  stage.css('width',fitted).attr({role:'slider',tabindex:0,'aria-label':t('Original links, WebP rechts. Mit Pfeiltasten vergleichen.','Original left, WebP right. Compare with arrow keys.'),'aria-valuemin':0,'aria-valuemax':100});
   function position(n){
    split=Math.min(100,Math.max(0,n));
    web.css('clip-path','inset(0 0 0 '+split+'%)');
@@ -307,8 +309,8 @@ jQuery(function($){
   }
   fit();
   const stat=$('<p>').text(t('Hauptdatei','Main file')+' · '+data.width+' × '+data.height+' px · '+diff(data.before,data.after));
-  const total=$('<strong>').text(t('Gesamt inkl. aller JPEG-Größen','Total including all JPEG sizes')+' ('+data.files+') · '+diff(data.sumBefore,data.sumAfter));
-  const legend=$('<div class="sb-split">').append($('<b>').text(t('Links · JPEG','Left · JPEG')),zoom,$('<b>').text(t('Rechts · WebP ','Right · WebP ')+data.quality));
+  const total=$('<strong>').text(t('Gesamt inkl. aller Bildgrößen','Total including all image sizes')+' ('+data.files+') · '+diff(data.sumBefore,data.sumAfter));
+  const legend=$('<div class="sb-split">').append($('<b>').text(t('Links · Original','Left · Original')),zoom,$('<b>').text(t('Rechts · WebP ','Right · WebP ')+data.quality));
   const color={
    srgb:t('Farbprofil der Hauptdatei · Nach sRGB konvertiert','Main file color profile · Converted to sRGB'),
    preserved:t('Farbprofil der Hauptdatei · Originalprofil übernommen','Main file color profile · Source profile preserved')
@@ -351,8 +353,8 @@ jQuery(function($){
   const repairing=repairItems!==null;
   const subset=resuming||repairItems||(many?items:items.filter(i=>String(i.id)===photo.value));
   if(!subset.length)return;
-  const warning=backup.checked?t('Private JPEG-Sicherung anlegen.','Keep a private JPEG backup.'):t('OHNE SICHERUNG · Die JPEGs werden unwiderruflich gelöscht.','NO BACKUP · JPEGs will be permanently deleted.');
-  const action=repairing?t('Vorgeschlagene Reparaturen anwenden und die JPEGs einschließlich ihrer Größen durch WebP ersetzen?','Apply proposed repairs and replace JPEGs and their sizes with WebP?'):t('Originale und alle registrierten JPEG-Größen ersetzen?','Replace originals and all registered JPEG sizes?');
+  const warning=backup.checked?t('Private Bildsicherung anlegen.','Keep a private image backup.'):t('OHNE SICHERUNG · Die Originale werden unwiderruflich gelöscht.','NO BACKUP · Originals will be permanently deleted.');
+  const action=repairing?t('Vorgeschlagene Reparaturen anwenden und die Bilder einschließlich ihrer Größen durch WebP ersetzen?','Apply proposed repairs and replace originals and their sizes with WebP?'):t('Originale und alle registrierten Bildgrößen ersetzen?','Replace originals and all registered image sizes?');
   const replacing=many&&saved&&!resuming?t('Der neue Lauf ersetzt den gespeicherten Fortschritt.\n','The new run replaces saved progress.\n'):'';
   if(!confirm(replacing+(many?subset.length+' '+t('Bilder','images'):subset[0].name)+' · WebP '+qty.value+'\n'+action+' '+t('URLs ändern sich.','URLs will change.')+'\n'+warning))return;
   working=true;paused=false;showing=false;revision++;buttons();stop.hidden=!many;stop.disabled=false;
@@ -406,13 +408,13 @@ jQuery(function($){
    const stopped=paused&&done.size+failed+uncertain.size+kept<subset.length;
    if(many&&!stopped)forgetQueue();
    const completed=repairing?t(' repariert und umgewandelt · ',' repaired and converted · '):t(' ersetzt · ',' replaced · ');
-   conversionStatus.textContent=t(stopped?'Angehalten · ':'Fertig · ',stopped?'Stopped · ':'Finished · ')+done.size+completed+failed+t(' übersprungen',' skipped')+(before?' · '+diff(before,after):'')+(remaining?' · '+remaining+t(' JPEGs noch vorhanden',' JPEGs still present'):'')+(backup.checked&&before?t(' · Sicherung zusätzlich auf dem Server',' · backups use additional disk space'):'');
-   if(kept)conversionStatus.textContent+=' · '+kept+t(' JPEGs behalten, da WebP nicht kleiner war.',' JPEGs kept because WebP was no smaller.');
-   if(uncertain.size)conversionStatus.textContent+=' · '+uncertain.size+t(' unklar. JPEGs neu suchen.',' uncertain. Scan JPEGs again.');
+   conversionStatus.textContent=t(stopped?'Angehalten · ':'Fertig · ',stopped?'Stopped · ':'Finished · ')+done.size+completed+failed+t(' übersprungen',' skipped')+(before?' · '+diff(before,after):'')+(remaining?' · '+remaining+t(' alte Dateien noch vorhanden',' old files still present'):'')+(backup.checked&&before?t(' · Sicherung zusätzlich auf dem Server',' · backups use additional disk space'):'');
+   if(kept)conversionStatus.textContent+=' · '+kept+t(' Bilder behalten, da WebP nicht kleiner war.',' images kept because WebP was no smaller.');
+   if(uncertain.size)conversionStatus.textContent+=' · '+uncertain.size+t(' unklar. Bilder neu suchen.',' uncertain. Scan images again.');
    if(failed||uncertain.size){reviewFilter='all';errors.open=true}
   }catch{
    items=[];selectItems();repairs.clear();for(const b of root.querySelectorAll('[data-repair]'))b.remove();
-   conversionStatus.textContent=t('Vorgang unterbrochen. Bitte neu laden und JPEGs erneut prüfen.','Conversion interrupted. Reload and scan JPEGs again.');
+   conversionStatus.textContent=t('Vorgang unterbrochen. Bitte neu laden und Bilder erneut prüfen.','Conversion interrupted. Reload and scan images again.');
   }
   finally{working=false;buttons();stop.hidden=true}
  }

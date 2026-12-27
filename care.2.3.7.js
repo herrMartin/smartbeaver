@@ -20,10 +20,11 @@ const start=get('[data-care-start]'),pause=get('[data-care-pause]'),stop=get('[d
 const guide=studio.querySelector('[data-guide]'),views=[...root.querySelectorAll('[data-view]')];
 const kinds={
  duplicate:t('Gemeinsame Bildadresse','Shared image URL'),
+ sizes:t('Bildgrößen zuordnen und fehlende Vorschauen ergänzen','Reconnect image sizes and fill missing previews'),
  metadata:t('Bilddaten aus der Datei ergänzen oder korrigieren','Rebuild or correct image details from the file'),
  rebuild:t('Beschädigte oder fehlende Vorschauen neu anlegen','Rebuild damaged or missing previews'),
  preview:t('Fehlende mobile Vorschauen ergänzen','Add missing mobile previews'),
- webp:t('JPEGs sichern und nur durch kleinere WebP-Sätze ersetzen','Back up JPEGs and replace only with smaller WebP sets'),
+ webp:t('JPEG und PNG sichern und nur durch kleinere WebP-Sätze ersetzen','Back up JPEG and PNG files and replace only with smaller WebP sets'),
  links:t('Bildadressen bei der Anzeige ersetzen','Replace image addresses when displayed'),
  path:t('Dateipfad berichtigen','Correct file path'),mime:t('Dateityp berichtigen','Correct media type'),
  quarantine:t('Alte Größen in Quarantäne verschieben','Quarantine old sizes')
@@ -35,6 +36,9 @@ const reasons={
  zero:t('Leere Datei. Original aus Sicherung holen.','Empty file. Restore a backup.'),
  damaged:t('Bild nicht lesbar. Sicherung prüfen.','Unreadable image. Check backups.'),
  metadataConflict:t('Widersprüchliche Bilddaten. Original und Zuordnung prüfen.','Conflicting image data. Check original and ownership.'),
+ sizes:kinds.sizes,
+ sizeConflict:t('Bildinhalt, Zuschnitt oder Dateizuordnung ist nicht eindeutig. Vorhandene Dateien bleiben erhalten.','Photo, crop or file ownership is uncertain. Existing files are kept.'),
+ sizeDecode:t('Für den Bildvergleich werden eine lesbare, statische Datei, GD mit Formatunterstützung und genügend Speicher benötigt.','Image comparison requires a readable still image, GD format support and enough memory.'),
  metadata:kinds.metadata,broken:kinds.rebuild,path:kinds.path,
  protected:t('Berechtigung oder Verknüpfung prüfen.','Check access or assignment.'),
  shared:t('Mehrere Medieneinträge nutzen dieselbe Datei. Zuordnung prüfen.','Multiple attachments share this file. Check ownership.'),
@@ -52,7 +56,8 @@ const reasons={
  editor:t('Bildbibliothek und Format prüfen.','Check image editor and format.'),
  conflict:t('Zieldatei bereits vorhanden.','Destination already exists.'),
  variant:t('Abweichende Bildvariante prüfen.','Inspect this image variant.'),
- invalid_jpeg:t('JPEG-Inhalt und Dateiendung prüfen.','Inspect JPEG data and extension.'),
+ animated:t('Animierte PNGs bleiben unverändert.','Animated PNGs are kept unchanged.'),
+  invalid_jpeg:t('Bildinhalt und Dateiendung prüfen.','Check image data and file extension.'),
  read:t('Gespeicherten Stand erneut abrufen.','Reload saved progress.')
 };
 const why=k=>Object.hasOwn(reasons,k)?reasons[k]:reasons.review;
@@ -118,9 +123,19 @@ function line(box,name,detail=''){
  add(body,'strong',name);if(detail)add(body,'small',detail);
  return section;
 }
+function sizeDetails(repair){
+ const n=repair.linked.length,m=repair.created.length;
+ return t(n+' vorhandene Dateien · '+m+' neu zu erstellen',n+' existing files · '+m+' to create');
+}
 function entry(box,row){
  const note=[...(row.findings||[]).map(why),row.format, row.target, row.sizes?.join(', '),row.archive?size(row.archive):'',row.used?t('Verweis gefunden','Reference found'):''].filter(Boolean).join(' · ');
  const section=line(box,row.name,note);edit(section,row.id);
+ if(row.sizeRepair){
+  add(section.firstChild,'small',sizeDetails(row.sizeRepair));
+  if(row.sizeRepair.linked.length)add(section.firstChild,'small',t('Zuordnen · ','Reconnect · ')+row.sizeRepair.linked.join(', '));
+  for(const name of row.sizeRepair.files||[])add(section.firstChild,'small',name).style.overflowWrap='anywhere';
+  if(row.sizeRepair.created.length)add(section.firstChild,'small',t('Erstellen · ','Create · ')+row.sizeRepair.created.join(', '));
+ }
  if(row.missingToken){
   for(const candidate of fileIndex.get(row.name)||[]){
    if(candidate.pixels.join('x')!==row.pixels.join('x'))continue;
@@ -150,6 +165,7 @@ function historyView(){
  const d=fold(history,t('Reparaturen und Quarantäne rückgängig machen','Undo repairs and restore quarantined sizes'));
  for(const r of log){
   const box=line(d,r.name+' · #'+r.id,(kinds[r.kind]||r.kind)+' · '+r.date);
+  if(r.kind==='sizes')add(box.firstChild,'small',t('Stellt die bisherigen Zuordnungen wieder her. Alle Bilddateien bleiben erhalten.','Restores the previous size map. All image files are kept.'));
   btn(box,t('Wiederherstellen','Restore'),e=>one(e.currentTarget,'undo',{ticket:r.key},t('Früheren Stand übernehmen? Spätere Änderungen verhindern die Wiederherstellung.','Restore the earlier state? Subsequent edits block restoration.'),r)).dataset.careUndo='';
   if(expert&&r.canPurge)btn(box,t('Sicherung löschen','Delete backup'),e=>one(e.currentTarget,'purge',{ticket:r.key},t('Die gesicherten alten Größen endgültig löschen? Die Wiederherstellung entfällt.','Permanently delete these quarantined sizes? Restoration will be unavailable.'),r));
  }
@@ -185,6 +201,10 @@ add(guestLabel,'span',guestSupported?
  t('Lightboxen als Gast prüfen. Öffnet öffentliche Seiten mit eingebetteten Diensten in diesem Tab.','Test lightboxes as a guest. Loads public pages and embedded services in this tab.'):
  t('Gasttest hier nicht verfügbar. Verwende einen Browser mit Unterstützung für anmeldefreie Frames über HTTPS.','Guest testing is unavailable. Use a browser that supports credentialless frames over HTTPS.'));
 autoLabel.after(guestLabel);
+const sizesLabel=el('label','','sb-h-toggle'),sizesAuto=add(sizesLabel,'input');
+sizesAuto.type='checkbox';sizesAuto.dataset.restoreSizes='';sizesAuto.checked=false;
+add(sizesLabel,'span',t('Bei dieser Prüfung eindeutige Bildgrößen automatisch zuordnen und fehlende Vorschauen ergänzen. SmartBeaver sichert die Zuordnungen und behält alle Dateien.','On this check, automatically reconnect verified image sizes and fill missing previews. SmartBeaver backs up the size map and keeps all files.'));
+guestLabel.after(sizesLabel);
 let guestRequest=false,guestRun=null,releaseState={};
 const guestMessages={
  ok:t('Bestanden','Passed'),
@@ -417,7 +437,8 @@ function dashboard(){
  nameReport.replaceChildren();namesSummary.textContent=namesTitle;
  if(!job?.stage||active())return;
  const s=job.system,done=job.stage==='finished',media=items.filter(r=>r.type==='media');
- const posts=items.filter(r=>r.type==='post'&&r.links?.length),disk=items.filter(r=>r.type==='disk');
+ const proposed=new Set(media.flatMap(r=>r.sizeRepair?.files||[]));
+ const posts=items.filter(r=>r.type==='post'&&r.links?.length),disk=items.filter(r=>r.type==='disk'&&!proposed.has(r.name));
  const labels=items.filter(r=>r.names),nameStats=labels.map(r=>r.names);
  fileIndex.clear();
  for(const r of disk.filter(v=>v.import)){
@@ -428,8 +449,19 @@ function dashboard(){
  partial=items.some(r=>r.findings?.includes('partial'));
  const shared=group(media,'path'),identical=group(media,'hash').map(g=>[...new Map(g.map(r=>[r.path,r])).values()]).filter(g=>g.length>1);
  const similar=group(media,'visual').filter(g=>new Set(g.map(r=>r.hash)).size>1);
- const problems=media.filter(r=>r.findings?.length),manual=problems.filter(r=>!r.actions?.metadata&&!r.actions?.rebuild);
- const repair=problems.filter(r=>r.actions?.metadata||r.actions?.rebuild);
+ const problems=media.filter(r=>r.findings?.length),canRepair=r=>r.actions?.metadata||r.actions?.rebuild||r.actions?.sizes;
+ const manual=problems.filter(r=>!canRepair(r)),repair=problems.filter(canRepair);
+ const restored=media.filter(r=>r.restoredSizes);
+ if(restored.length){
+  const summary=add(plan,'section','','sb-h-plan');summary.dataset.sizesSaved='';
+  add(summary,'h3',t('Bildgrößen automatisch repariert','Image sizes repaired automatically')+' · '+fmt(restored.length));
+  const n=restored.reduce((a,r)=>a+r.restoredSizes.linked.length,0),m=restored.reduce((a,r)=>a+r.restoredSizes.created.length,0);
+  add(summary,'p',t(n+' zugeordnet · '+m+' neu erstellt. Rücknahme unter „Reparaturen und Quarantäne“.',n+' reconnected · '+m+' created. You can undo these changes under “Undo repairs”.'));
+  paged(summary,t('Reparierte Bilder','Repaired images'),restored,(box,row)=>{
+   const lineBox=line(box,row.name,[...row.restoredSizes.linked,...row.restoredSizes.created].join(', '));
+   edit(lineBox,row.id);
+  });
+ }
  const extra=media.filter(r=>r.legacy),backup=media.filter(r=>r.archive);
  const sizes=media.filter(r=>r.widths?.length);
  const webp=media.filter(r=>r.webp),mobile=media.filter(r=>r.width);
@@ -439,7 +471,7 @@ function dashboard(){
   metric(t('Abgeschlossen','Completed'),job.ok);
   metric(t('Nachprüfen','Recheck'),job.skipped,job.skipped>0);
   metric(t('Umgewandelt','Converted'),media.filter(r=>r.result?.converted).length);
-  metric(t('JPEG behalten','JPEG kept'),media.filter(r=>r.result?.kept).length);
+  metric(t('Original behalten','Original kept'),media.filter(r=>r.result?.kept).length);
   const end=add(plan,'section','','sb-h-plan');end.dataset.careFinished='';
   add(end,'h3',t('Ergebnis des Laufs','Run results'));
   const worked=media.filter(r=>r.result),results=worked.map(r=>r.result);
@@ -449,7 +481,7 @@ function dashboard(){
    const undo=btn(end,t('WebP und mobile Vorschauen zurücknehmen','Undo WebP and mobile previews'),()=>{});undo.dataset.restoreBatch=job.batch;
   }
   paged(end,t('Offene Fälle nach dem Lauf','Remaining issues'),worked.filter(r=>r.result?.problem||r.result?.review),entry);
-  if(results.some(r=>r.fixed))add(end,'p',t('Unter „Reparaturen und Quarantäne“ kannst du einzelne Korrekturen zurücknehmen. Falls du JPEGs umgewandelt hast, nimm zuerst die Umwandlung zurück.','Restore individual corrections under “Undo repairs”. If you converted JPEGs, undo those conversions first.'));
+  if(results.some(r=>r.fixed))add(end,'p',t('Unter „Reparaturen und Quarantäne“ kannst du einzelne Korrekturen zurücknehmen. Falls du Bilder umgewandelt hast, nimm zuerst die Umwandlung zurück.','Restore individual corrections under “Undo repairs”. If you converted images, undo those conversions first.'));
   add(end,'p',t('Prüfe erneut, um die verbleibenden Aufgaben zu sehen.','Check again to see the remaining tasks.'));
   lightboxView(s.lightbox);
   return;
@@ -473,14 +505,15 @@ function dashboard(){
    const label=add(actions,'label','','sb-h-toggle'),input=add(label,'input');input.type='checkbox';input.checked=checked;input.value=key;
    add(label,'span',kinds[key]+' · '+fmt(n));options.push(input);
   }
+  choice('sizes',media.filter(r=>r.actions?.sizes).length,true);
   choice('metadata',media.filter(r=>r.actions?.metadata).length,true);
   choice('rebuild',media.filter(r=>r.actions?.rebuild).length,true);
   choice('preview',mobile.length,true);
-  if(s.private&&s.webp)choice('webp',webp.length+repair.filter(r=>r.jpeg).length,false);
+  if(s.private&&s.webp)choice('webp',webp.length+repair.filter(r=>r.convertible&&!r.actions?.sizes).length,false);
   else if(webp.length)add(actions,'p',s.private?t('WebP wird vom Server nicht unterstützt.','The server does not support WebP.'):why('backup'));
   if(options.length){
    add(actions,'p',t('Änderungen gelten überall, wo du die Bilder verwendest. SmartBeaver prüft die Auswahl erneut und sichert den bisherigen Stand.','Changes apply wherever you use the images. SmartBeaver rechecks the selection and saves the previous state.'));
-   if(options.some(o=>o.value==='webp'))add(actions,'small',t('WebP ändert Bildadressen. Reparierte JPEGs werden ebenfalls auf Eignung geprüft. Qualität ','WebP changes image addresses. Repaired JPEGs are also checked for eligibility. Quality ')+s.quality+'.');
+   if(options.some(o=>o.value==='webp'))add(actions,'small',t('WebP ändert Bildadressen. Reparierte Bilder werden ebenfalls auf Eignung geprüft. Qualität ','WebP changes image addresses. Repaired images are also checked for eligibility. Quality ')+s.quality+'.');
    const b=btn(actions,t('Auswahl durchführen','Apply selection'),()=>{
     const choices=options.filter(i=>i.checked).map(i=>i.value);
     const msg=choices.map(k=>kinds[k]).join('\n')+'\n\n'+t('Hast du eine aktuelle Sicherung von Datenbank und Uploads? Auswahl jetzt starten?','Do you have a current backup of the database and uploads? Start now?');
@@ -490,7 +523,7 @@ function dashboard(){
    const changed=()=>{
     const web=options.find(o=>o.value==='webp');
     if(web){
-     const count=webp.length+repair.filter(r=>r.jpeg&&options.some(o=>o.checked&&r.actions?.[o.value])).length;
+     const count=webp.length+repair.filter(r=>r.convertible&&!r.actions?.sizes&&options.some(o=>o.checked&&r.actions?.[o.value])).length;
      web.disabled=!count;
      if(!count)web.checked=false;
      web.nextElementSibling.textContent=kinds.webp+' · '+fmt(count);
@@ -559,9 +592,11 @@ function controls(){
  pause.textContent=paused?t('Fortsetzen','Resume'):t('Anhalten','Pause');
  meter.hidden=!live;
  autoField.disabled=busy||live||!ready;
+ sizesAuto.disabled=busy||live||!ready;
+ if(live)sizesAuto.checked=!!job.restoreSizes;
  guestAuto.disabled=!guestSupported||busy||live||!ready;
  autoLabel.hidden=!autoField.checked&&(!job?.system?.lightbox?.canAuto||live);
- get('[data-care-note]').hidden=!!job?.stage||autoField.checked;
+ get('[data-care-note]').hidden=!!job?.stage||autoField.checked||sizesAuto.checked;
  if(!live)return;
  const counts=job.stage==='disk'?fmt(job.files)+t(' Dateien geprüft',' files checked'):job.stage==='scan'?fmt(job.count)+t(' Einträge geprüft',' records checked'):fmt(job.worked)+t(' Einträge verarbeitet',' records processed');
  status.textContent=(paused?t('Pausiert','Paused')+' · ':'')+counts+' · '+(job.system.cron?t('Fortschritt auf dem Server gespeichert.','Progress saved on server.'):t('WordPress-Cron ist deaktiviert. Zum Weiterarbeiten geöffnet lassen.','WordPress cron is disabled. Keep this page open to continue.'));
@@ -574,6 +609,7 @@ async function sync(){
  autoField.checked=!!data.lightboxAuto;
  releaseState=data.release||{};
  if(active()){plan.replaceChildren();history.replaceChildren();return}
+ sizesAuto.checked=false;
  if(job?.chunks){
   for(let i=0;i<job.chunks;){
    const data=await api('rows',{run:job.run,index:i});
@@ -646,7 +682,8 @@ get('[data-care-names]').onchange=async e=>{
  }catch{field.checked=!field.checked;msg.textContent=t('Speicherstatus unklar. Seite neu laden und Einstellung prüfen.','Save status unclear. Reload and verify this setting.')}
  finally{field.disabled=false}
 };
-start.onclick=()=>control('start');
+sizesAuto.onchange=controls;
+start.onclick=()=>control('start',sizesAuto.checked?{restore_sizes:'1',confirm:'restore_sizes'}:{});
 pause.onclick=()=>control(job.paused?'resume':'pause');
 stop.onclick=()=>{if(confirm(t('Nach dem aktuellen Schritt beenden? Abgeschlossene Änderungen bleiben erhalten.','End after the current step? Completed changes are kept.')))control('stop',{confirm:'stop'})};
 get('[data-care-devices]').onclick=async e=>{

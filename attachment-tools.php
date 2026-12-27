@@ -13,9 +13,23 @@ add_action('edit_form_after_title',static function($post){
     $id=(int)$post->ID;
     if($post->post_type!=='attachment'||!wp_attachment_is_image($id)||!current_user_can('edit_post',$id))return;
     $can_optimize=current_user_can('manage_options')&&current_user_can('upload_files')&&in_array($post->post_mime_type,['image/jpeg','image/webp','image/avif','image/png'],true);
+    $formats=$can_optimize&&current_user_can('delete_post',$id)?sb_photo_formats($post->post_mime_type):[];
+    $stamp=$formats?sb_photo_stamp($id):'';
+    $meta=$stamp?wp_get_attachment_metadata($id,true):[];
     ?>
     <section id="sb-attachment-tools" lang="<?php echo esc_attr(sb_languages()['admin']); ?>" aria-labelledby="sb-attachment-heading">
         <h2 id="sb-attachment-heading">SmartBeaver</h2>
+        <?php if($stamp&&!empty($meta['width'])&&!empty($meta['height'])): ?>
+        <p><button class="button button-primary" type="button" data-edit-photo="<?php echo (int)$id; ?>"
+            data-url="<?php echo esc_url(wp_get_attachment_url($id)); ?>"
+            data-width="<?php echo (int)$meta['width']; ?>" data-height="<?php echo (int)$meta['height']; ?>"
+            data-format="<?php echo esc_attr(substr($post->post_mime_type,6)); ?>"
+            data-types="<?php echo esc_attr(implode(',',$formats)); ?>"
+            data-filesize="<?php echo esc_attr(size_format(wp_filesize(get_attached_file($id,true)),1)); ?>"
+            data-quality="<?php echo (int)get_option('ps_webp_quality',82); ?>"
+            data-nonce="<?php echo esc_attr(wp_create_nonce('sb_replace_photo_'.$id)); ?>"
+            data-stamp="<?php echo esc_attr($stamp); ?>"><?php echo esc_html(sb_i('Zuschneiden & umwandeln','Crop & convert')); ?></button></p>
+        <?php endif; ?>
         <div class="sb-attachment-fields" data-hide-model="<?php echo get_post_meta($id,'_ps_model_display',true)==='hide'?'1':'0'; ?>">
             <?php foreach(['model'=>sb_i('Modellname','Model name'),'series'=>sb_i('Serienname','Series name')] as $name=>$label): ?>
                 <label><?php echo esc_html($label); ?>

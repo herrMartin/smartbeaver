@@ -2,6 +2,17 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
+function sb_privacy_scopes(){
+    return [
+        'portfolio'=>sb_i('Nur auf SmartBeaver-Portfolioseiten','Only on SmartBeaver portfolio pages'),
+        'off'=>sb_i('Aus – das Theme zeigt den Link','Off – my theme handles the link'),
+        'site'=>sb_i('Auf der ganzen Website','Across the entire website'),
+    ];
+}
+function sb_privacy_scope($config){
+    $scope=$config['privacy_link_scope']??null;
+    return in_array($scope,['off','site','portfolio'],true)?$scope:'portfolio';
+}
 function sb_legal_links(){
     $links=[];
     $config=configuration();
@@ -10,7 +21,11 @@ function sb_legal_links(){
         $href=get_permalink($imprint);
         if($href)$links[]=['url'=>$href,'label'=>$config['imprint_label']?: (sb_de()?'Impressum':'Legal notice')];
     }
-    if($privacy=contact_privacy_url()){
+    // A WordPress policy assignment alone does not request another fixed link in the theme.
+    $scope=sb_privacy_scope($config);
+    $show=$scope==='site'||($scope==='portfolio'&&is_singular(['page','post'])
+        &&!post_password_required()&&sb_portfolio_role(get_queried_object_id()));
+    if($show&&($privacy=contact_privacy_url())){
         $links[]=['url'=>$privacy,'label'=>sb_de()?'Datenschutz':'Privacy'];
     }
     return $links;

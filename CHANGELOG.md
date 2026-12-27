@@ -1,5 +1,16 @@
 # SmartBeaver · Portable
 
+## 2.3.7
+
+- Add a crop and conversion editor to Edit Media with presets, keyboard movement, numeric controls and undo. Replace the attachment with WebP or AVIF and generate the configured sizes before retiring the previous files.
+- Include static PNGs in WebP scans, comparisons, health checks, repair and backup recovery. Check opacity before replacing a PNG.
+
+- Limit the fixed privacy link to SmartBeaver portfolio pages by default. Choose Off or site-wide display in Setup. WordPress policy assignments, contact forms and legal notices remain independent.
+
+- Detect local JPEG, PNG and WebP previews missing from WordPress metadata. Check filenames, registered dimensions, crops, pixel content and ownership before reconnecting them.
+- Offer individual and batch recovery or opt into automatic size repair for a single website check. Report reused files and newly generated sizes separately.
+- Store the previous attachment metadata, verify saved sizes, protect subsequent edits and keep existing images intact on repair and undo.
+
 ## 2.3.6
 
 - Refresh eligible cached gallery and portfolio pages after a version change. Process bounded batches and continue past invalid permalinks or provider failures.

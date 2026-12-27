@@ -92,8 +92,8 @@ function sb_image_import_panel(){
                 'Imagick converts supported embedded color profiles in JPEG and PNG to sRGB and embeds the resulting profile in the WebP file. This includes CMYK JPEGs with a usable profile.'
             )); ?></p>
             <p><?php echo esc_html(sb_i(
-                'GD kann bei JPEGs das ursprüngliche RGB-Profil in der WebP-Datei erhalten. Wenn eine sichere Umwandlung scheitert, bleibt das Quellformat erhalten.',
-                'GD can preserve the original RGB profile of a JPEG in the WebP file. If safe conversion fails, the image stays in its source format.'
+                'GD kann bei JPEG und PNG das ursprüngliche RGB-Profil in der WebP-Datei erhalten. Wenn eine sichere Umwandlung scheitert, bleibt das Quellformat erhalten.',
+                'GD can preserve the original RGB profile of a JPEG or PNG in the WebP file. If safe conversion fails, the image stays in its source format.'
             )); ?></p>
             <p><strong><?php echo esc_html($imagick?sb_i('Auf diesem Server verfügbar: Imagick mit WebP.','Available on this server: Imagick with WebP.'):
                 (function_exists('imagewebp')?sb_i('Auf diesem Server verfügbar: GD mit WebP.','Available on this server: GD with WebP.'):

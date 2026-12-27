@@ -159,6 +159,11 @@ function sb_care_apply($id,$kind,$token){
     try{
         sb_webp_check_paths([$main],$id);
         sb_care_guard(hash_file('sha256',$main)===$plan['hash']);
+        if($kind==='sizes'){
+            sb_care_sizes_commit($key,$entry,$plan,$main);
+            sb_clear_cache();
+            return $key;
+        }
         if($kind==='rebuild')sb_care_build($id,$plan,$main);
         if($kind==='quarantine'){
             $folder=sb_care_folder($key);
@@ -199,6 +204,7 @@ function sb_care_undo($key){
         $main=sb_care_local($plan['source']);
         sb_care_guard($main&&get_post_type($id)==='attachment'&&current_user_can('delete_post',$id)&&hash_file('sha256',$main)===$plan['hash']);
         sb_care_guard(sb_care_snapshot($id)===$plan['next']);
+        if($entry['kind']==='sizes')sb_care_sizes_verify($id,$plan);
         foreach($plan['generated']??[] as $file=>$hash){
             $made=sb_local_path(dirname($main).'/'.$file);
             sb_care_guard($made&&hash_file('sha256',$made)===$hash);

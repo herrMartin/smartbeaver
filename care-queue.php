@@ -48,14 +48,15 @@ function sb_care_locked($callback){
         wp_cache_delete($key,'options');
     }
 }
-function sb_care_start(){
-    return sb_care_locked(static function(){
+function sb_care_start($restoreSizes=false){
+    return sb_care_locked(static function()use($restoreSizes){
         global $wpdb;
         $last=sb_care_state();
         sb_care_guard(($last['stage']??'')!=='apply','busy');
         $system=sb_care_system();
         $job=['run'=>wp_generate_password(20,false),'stage'=>'scan','chunks'=>0,'cursor'=>0,'count'=>0,'files'=>0,
             'limit'=>12,'offset'=>0,'folders'=>[''],'paused'=>false,'system'=>$system,'ok'=>0,'skipped'=>0,'worked'=>0,
+            'restoreSizes'=>$restoreSizes===true,
             'max'=>(int)$wpdb->get_var("SELECT MAX(ID) FROM {$wpdb->posts}"),'inflight'=>0];
         sb_care_guard(!$wpdb->last_error,'read');
         sb_care_save($job);sb_care_schedule($job,15);
@@ -79,7 +80,7 @@ function sb_care_control($mode,$run,$kinds=[]){
         $job=sb_care_state();sb_care_guard($job&&$run===$job['run']);
         if($mode==='apply'){
             sb_care_guard($job['stage']==='done');
-            $job['kinds']=array_values(array_intersect(['metadata','rebuild','preview','webp'],$kinds));
+            $job['kinds']=array_values(array_intersect(['sizes','metadata','rebuild','preview','webp'],$kinds));
             if(in_array('webp',$job['kinds'],true))sb_care_guard($job['system']['private']&&$job['system']['webp'],'backup');
             sb_care_guard($job['kinds']);
             $job['stage']='apply';$job['index']=$job['position']=0;
@@ -96,12 +97,13 @@ function sb_care_control($mode,$run,$kinds=[]){
 }
 function sb_care_do_row($row,$job){
     $id=$row['id'];$kinds=$job['kinds'];$result=[];
-    foreach(['metadata','rebuild'] as $kind){
+    foreach(['sizes','metadata','rebuild'] as $kind){
         if(!empty($row['actions'][$kind])&&in_array($kind,$kinds,true)){
             $result['undo']=sb_care_apply($id,$kind,$row['actions'][$kind]);
             $result['fixed']=$kind;
             $row=sb_care_media($id);
             if(!empty($row['findings']))$result['review']=true;
+            if($kind==='sizes')return $result;
             break;
         }
     }
@@ -182,7 +184,11 @@ function sb_care_tick($user,$run){
                             $mime=(string)get_post_mime_type($id);
                             $rel=get_post_meta($id,'_wp_attached_file',true);
                             if(in_array($mime,['image/png','image/jpeg','image/webp','image/gif','image/avif'],true)||sb_care_relative($rel)){
-                                $plans=[];$rows[]=sb_care_media($id,$plans,$rules);
+                                $plans=[];$row=sb_care_media($id,$plans,$rules);
+                                if(($job['restoreSizes']??false)===true&&!empty($row['actions']['sizes'])){
+                                    $row=sb_care_sizes_auto($row,$rules);
+                                }
+                                $rows[]=$row;
                             }
                         }else{
                             $row=sb_care_refs($id);

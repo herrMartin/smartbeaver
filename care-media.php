@@ -154,7 +154,7 @@ function sb_care_media($id,&$plans=[],$rules=null){
     $info=sb_care_picture($local);
     if(!$info){$issues[]='damaged';return $row;}
     $mime=$info['mime'];
-    $row['jpeg']=$mime==='image/jpeg';
+    $row['convertible']=in_array($mime,['image/jpeg','image/png'],true);
     $hash=hash_file('sha256',$local);
     $row+=['hash'=>$hash,'path'=>wp_hash($local),'bytes'=>filesize($local),'pixels'=>[$info[0],$info[1]]];
     $row['visual']=sb_care_visual($local,$info);
@@ -187,6 +187,7 @@ function sb_care_media($id,&$plans=[],$rules=null){
         return $row;
     }
     $record=sb_media_record($id);
+    if(!$issues&&sb_care_sizes_offer($row,$plans,$base,$record,$info,$rules))return $row;
     if(($has&&!is_array($meta))||!is_array($m['sizes']??[])||isset($record['issues']['overlap'])
         ||(isset($m['file'])&&$m['file']!==$rel)){
         $issues[]='metadataConflict';return $row;

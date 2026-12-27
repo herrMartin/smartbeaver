@@ -23,8 +23,8 @@ function sb_media_settings_section(){
     $frame=add_query_arg('sb_media_embed','1',$studio);
     ?>
     <p><?php echo esc_html(sb_i(
-        'Passe Bildhöhen und Galeriegrößen an, ergänze fehlende Kopien oder vergleiche JPEG und WebP. Die WordPress-Größen oben werden auch im Studio verwendet.',
-        'Set image heights and gallery sizes, generate missing copies, or compare JPEG and WebP. The WordPress sizes above are shared with SmartBeaver Studio.'
+        'Passe Bildhöhen und Galeriegrößen an, ergänze fehlende Kopien oder vergleiche JPEG oder PNG mit WebP. Die WordPress-Größen oben werden auch im Studio verwendet.',
+        'Set image heights and gallery sizes, generate missing copies, or compare JPEG or PNG with WebP. The WordPress sizes above are shared with SmartBeaver Studio.'
     )); ?></p>
     <details class="sb-media-tools">
         <summary><?php echo esc_html(sb_i('Medienwerkzeuge anzeigen','Show media tools')); ?></summary>

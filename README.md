@@ -6,7 +6,19 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
-## New in 2.3.6
+## New in 2.3.7
+
+**Crop and convert directly in Edit Media.** In the WordPress Media Library open an image, choose **Edit more details → Crop & convert**, then drag a free selection, pick a ratio or enter exact pixels. Move with arrow keys, use Shift for ten-pixel steps and check the preview. Keep the current format to crop with WordPress restore history. Choose WebP or AVIF on supported servers to replace the saved file, with or without a crop.
+
+WordPress keeps the attachment ID, caption and alt text. SmartBeaver generates the applicable WordPress and SmartBeaver sizes and checks them before switching the attachment. **Confirming a format change permanently removes the replaced local files**, including the previous PNG and its registered copies. Keep an offline copy if you need one. Local content links are remapped while SmartBeaver is active. Check static links and CDN caches separately.
+
+The WebP converter and health check also support static PNGs. Animated PNGs are skipped. The editor checks transparency on a sample grid before replacement. The health check keeps its backup and file-size safeguards.
+
+**Keep your theme’s privacy link.** SmartBeaver now adds its fixed Privacy link only to portfolio pages by default. In **Setup → Legal links**, choose **Off** to hide it everywhere or **Across the entire website** to show it on theme pages too. The WordPress privacy page and form links stay in place.
+
+**Reconnect orphaned image sizes.** A post may still show the full photo while its thumbnail files have lost their WordPress links. Open **Improve website → Entire site** to see how many existing files SmartBeaver can reuse and how many previews it can create. Enable automatic repair for this check or review the suggestions first. [How image recovery works](#recover-image-sizes)
+
+## Lightboxes and page caches
 
 **Check what a visitor actually sees.** A lightbox can work while you’re signed in and fail on the cached page your readers get. The health check now opens each detected folder lightbox without your WordPress login. It tests the first click and keyboard navigation and gives you a result for each page.
 
@@ -45,6 +57,14 @@ Open **Improve website** in Simple view and choose how much to check.
 Back up your database and uploads before applying repairs. SmartBeaver can rebuild eligible previews, correct dimensions and retry some failed conversions with shorter filenames. It leaves uncertain matches for review. The scan does not delete originals. Moving eligible older copies into quarantine requires your approval and private storage.
 
 SmartBeaver can also give an empty internal link, linked image or button an accessible name from the public destination title. Existing labels and saved content stay intact. You can switch this off under **Names for links and buttons**.
+
+### Recover image sizes
+
+1. Back up your database and uploads. Choose **Improve website → Entire site**. For automatic repair, select **On this check, automatically reconnect verified image sizes and fill missing previews** before starting. This choice applies to one run, including any background work.
+2. Leave the option off to review **Suggested repairs** first. Apply one repair or choose **Apply selection**. Check the counts for existing and new previews. Errors on one attachment do not stop the rest of the scan.
+3. Use **Undo repairs and restore quarantined sizes** to restore the previous metadata. A later edit or changed file can block undo. Newly created files remain on disk and can be reused on the next scan.
+
+SmartBeaver checks local JPEG, static PNG and WebP files against WordPress sizes, expected crops, file ownership and the actual image content. It needs GD support for the format and sufficient memory. A visual match alone is insufficient. Conflicting matches, unsupported edits and ambiguous records stay available for manual review. New previews use separate filenames. The previous size map is saved in the database and checked again before and after the change.
 
 ### Test lightboxes as a guest
 
@@ -243,7 +263,7 @@ To line up a series with your navigation, select its gallery block, enable **Ali
 
 ## Footer and contact
 
-Under **Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign your privacy policy under **WordPress → Privacy**. Once published and accessible without a password, the two pages are linked in the portfolio footer and can use the same style as the main menu. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
+Under **Setup → Legal links**, select a page for your legal notice (*Impressum*) or create a draft. Assign the privacy policy under **WordPress → Privacy**. Use **Fixed privacy link at the bottom** to choose where SmartBeaver displays its own link. Only published pages without a password are eligible. After an update, check any pages where you relied on the extra link. For a contact page, use the WordPress editor and optionally add a public email link in **Setup**.
 
 ## Edit the navigation
 
@@ -268,7 +288,7 @@ Keep a descriptive label even for an icon-only item. Use **Upload your own icon*
 - **Default navigation.** Review the linked page and menu items before saving a rename. SmartBeaver can also update a matching heading. The permalink stays the same.
 - **Media.** Removing a photo from a gallery keeps it in the Media Library. The tools under **Optimization → Cache & media library** can replace or delete files. Back up your uploads and database before using them.
 
-- **JPEG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original JPEGs. Confirming deletion removes only that set of private JPEG copies from the server.
+- **JPEG and PNG backups.** WebP conversion processes up to three photos per request. Stop takes effect after the current batch. Download the ZIP before deleting a backup if you want to keep the original files. Confirming deletion removes only that set of private copies from the server.
 - **Color-managed WebP.** SmartBeaver converts tagged RGB and CMYK JPEGs to sRGB when the server supports ICC conversion through Imagick. With GD, it carries compatible RGB profiles into the WebP. CMYK files without a usable source profile or available color conversion remain JPEGs.
 - **Trash.** Pages and posts in the WordPress Trash are hidden from Studio and the gallery check. Restoring a series brings back its photo selection.
 
@@ -318,7 +338,7 @@ Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photosw
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.6.css` and `studio.2.3.6.min.js` correspond to version 2.3.6. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.6.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.7.css` and `studio.2.3.7.min.js` correspond to version 2.3.7. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.7.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

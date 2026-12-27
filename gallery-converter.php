@@ -5,6 +5,7 @@ defined('ABSPATH') || exit;
 // Compare only same-site upload paths. A basename match alone is insufficient.
 function sb_gc_path($url): string {
     if(!is_string($url)||$url==='')return '';
+    $url=sb_webp_links($url);
     $base=wp_get_upload_dir()['baseurl'];
     $host=wp_parse_url($url,PHP_URL_HOST);
     if($host&&$host!==wp_parse_url($base,PHP_URL_HOST))return '';

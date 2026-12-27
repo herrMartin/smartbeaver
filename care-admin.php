@@ -101,7 +101,11 @@ add_action('wp_ajax_sb_care',static function(){
             $out=sb_care_lightbox_auto_set(sb_post_text('enabled'));
         }elseif($mode==='status')$out=sb_care_status();
         elseif($mode==='history')$out=['history'=>sb_care_history(max(0,(int)sb_post_text('offset')))];
-        elseif($mode==='start')$out=sb_care_start();
+        elseif($mode==='start'){
+            $restore=sb_post_text('restore_sizes')==='1';
+            if($restore)sb_care_guard(sb_post_text('confirm')==='restore_sizes','confirm');
+            $out=sb_care_start($restore);
+        }
         elseif($mode==='lightbox')$out=sb_care_lightbox_job($kind,$run,$ticket);
         elseif($mode==='tick')$out=sb_care_tick(get_current_user_id(),$run);
         elseif(in_array($mode,['pause','resume','apply','stop'],true))$out=sb_care_control($mode,$run,explode(',',sb_post_text('kinds')));
@@ -130,7 +134,7 @@ add_action('wp_ajax_sb_care',static function(){
         });
     }catch(\Throwable $error){
         $code=$error->getMessage();
-        wp_send_json_error(in_array($code,['changed','invalid','busy','protected','backup','confirm','write','read','space','conflict','shared','editor'],true)?$code:'review',409);
+        wp_send_json_error(in_array($code,['changed','invalid','busy','protected','backup','confirm','write','read','space','conflict','shared','editor','sizeConflict','sizeDecode'],true)?$code:'review',409);
     }
     wp_send_json_success($out);
 });

@@ -175,19 +175,25 @@ function sb_source_image($id,$settings,$alt,$loading,$high){
     return '<img alt="'.esc_attr($alt).'" width="'.$width.'" height="'.$height.'" decoding="async" loading="'.esc_attr($loading).'"'.($high?' fetchpriority="high"':'').' sizes="'.esc_attr($settings[1]).'" srcset="'.implode(', ',$set).'" src="'.$src.'">';
 }
 function sb_webp_links($html){
-    if(!is_string($html)||stripos($html,'.jp')===false)return $html;
+    if(!is_string($html)||!preg_match('/\.(?:jpe?g|png|webp|avif)\b/i',$html))return $html;
     $map=get_option('ps_webp_urls',[]);
     if(!is_array($map)||!$map)return $html;
     $base=trailingslashit(wp_get_upload_dir()['baseurl']);
     $relative=wp_parse_url($base,PHP_URL_PATH);
-    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')((?:[^"<>\s?#\']+?|[^"<>\r\n,\']{1,1024}?)\.jpe?g)(?=["\'\s?,#)]|$)~iu';
+    $regex='~(?:'.preg_quote($base,'~').'|(?<![a-zA-Z0-9._/-])'.preg_quote($relative,'~').')((?:[^"<>\s?#\']+?|[^"<>\r\n,\']{1,1024}?)\.(?:jpe?g|png|webp|avif))(?=["\'\s?,#)]|$)~iu';
     return preg_replace_callback($regex,static function($m)use($map){
         $raw=html_entity_decode($m[1],ENT_QUOTES|ENT_HTML5,'UTF-8');
         $key=rawurldecode($raw);
         if(!isset($map[$key]))$key=$raw;
-        $target=$map[$key]??null;
-        if(!is_string($target)||dirname($key)!==dirname($target)||!preg_match('/\.webp$/iD',$target)
-            ||!sb_media_filename(wp_basename($target)))return $m[0];
+        $target=$key;$seen=[];
+        while(isset($map[$target])){
+            if(isset($seen[$target]))return $m[0];
+            $seen[$target]=true;
+            $target=$map[$target];
+            if(!is_string($target)||dirname($key)!==dirname($target)||!preg_match('/\.(?:webp|avif|png|jpe?g)$/iD',$target)
+                ||!sb_media_filename(wp_basename($target)))return $m[0];
+        }
+        if($target===$key)return $m[0];
         if($target===preg_replace('/\.jpe?g$/iD','.webp',$key))return preg_replace('/\.jpe?g$/iD','.webp',$m[0]);
         $folder=strrpos($m[0],'/');
         return substr($m[0],0,$folder+1).rawurlencode(wp_basename($target));
@@ -195,6 +201,25 @@ function sb_webp_links($html){
 }
 add_filter('the_content',__NAMESPACE__.'\\sb_webp_links',9);
 add_filter('render_block',__NAMESPACE__.'\\sb_webp_links',99);
+// WordPress restores the original filename and size entries when the user
+// chooses Restore Original Image. Don't redirect those paths back to the crop.
+add_action('updated_post_meta',static function($metaId,$id,$key,$meta){
+    if($key!=='_wp_attachment_metadata'||!is_array($meta)||!is_string($meta['file']??null))return;
+    $history=get_post_meta($id,'_wp_attachment_backup_sizes',true);
+    if(($history['full-orig']['file']??null)!==wp_basename($meta['file']))return;
+    $map=get_option('ps_webp_urls',[]);
+    if(!is_array($map)||!isset($map[$meta['file']]))return;
+    $prefix=dirname($meta['file'])==='.'?'':dirname($meta['file']).'/';
+    $paths=[$meta['file']];
+    foreach(is_array($meta['sizes']??null)?$meta['sizes']:[] as $item){
+        if(sb_media_filename($item['file']??null))$paths[]=$prefix.$item['file'];
+    }
+    $old=$map;
+    foreach($paths as $path){
+        if(is_string($map[$path]??null)&&str_contains(wp_basename($map[$path]),'-sb-'))unset($map[$path]);
+    }
+    if($map!==$old)update_option('ps_webp_urls',$map,false);
+},10,4);
 add_action('template_redirect',static function(){
     if(!is_404())return;
     $url=wp_parse_url(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']??'')),PHP_URL_PATH);

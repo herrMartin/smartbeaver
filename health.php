@@ -106,7 +106,7 @@ function sb_health_row($id,$rules=null){
             }
         }
         if(!current_user_can('delete_post',$id)){$row['problem']='protected';return $row;}
-        if($mime==='image/jpeg'){
+        if(in_array($mime,['image/jpeg','image/png'],true)){
             $check=sb_webp_inspect($id);
             if(isset($check['repair'])){
                 $row['webp']='repair';$row['actions']=$check['repair']['actions'];
@@ -255,6 +255,7 @@ add_action('wp_ajax_sb_health',static function(){
 });
 require_once __DIR__.'/health-panel.php';
 require_once __DIR__.'/care-media.php';
+require_once __DIR__.'/care-sizes.php';
 require_once __DIR__.'/care-refs.php';
 require_once __DIR__.'/care-repair.php';
 require_once __DIR__.'/care-system.php';

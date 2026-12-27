@@ -125,7 +125,7 @@ function sb_dashboard_widget(){
             <a href="<?php echo esc_url($studio('background')); ?>"><?php echo esc_html(sb_i('Hintergrund & Übergänge','Background & transitions')); ?></a>
             <a href="<?php echo esc_url($studio('history')); ?>"><?php echo esc_html(sb_i('Verlauf öffnen','View history')); ?></a>
             <?php if(current_user_can('upload_files')&&wp_image_editor_supports(['mime_type'=>'image/webp'])): ?>
-            <a href="<?php echo esc_url(admin_url('admin.php?page=ps-studio&jpeg_scan=1#optimize')); ?>"><?php echo esc_html(sb_i('JPEGs auf WebP-Optimierung prüfen','Check JPEGs for WebP optimization')); ?></a>
+            <a href="<?php echo esc_url(admin_url('admin.php?page=ps-studio&jpeg_scan=1#optimize')); ?>"><?php echo esc_html(sb_i('JPEG und PNG auf WebP-Optimierung prüfen','Check JPEG and PNG images for WebP optimization')); ?></a>
             <?php endif; ?>
             <a href="<?php echo esc_url(sb_wizard_url()); ?>"><?php echo esc_html(sb_i('Einrichtung öffnen','Open setup')); ?></a>
         </details>
