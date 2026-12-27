@@ -168,7 +168,7 @@ In **Tracking & Anti-Spam → Analytics**, choose **Umami**. Open the settings f
 
 **Leave the server URL blank** when the script URL already points to the right base for data collection. Umami defaults from `https://stats.example.com/statistik/script.js` to `https://stats.example.com/statistik/api/send`. This also works when WordPress runs on a different domain. When a CDN serves the script and your Umami instance receives the data, enter the Umami instance’s base URL in the optional field. [Umami documentation for `data-host-url`](https://docs.umami.is/docs/tracker-configuration#data-host-url)
 
-The provider script starts after a visitor opts in. Visitors can withdraw that choice from the footer. For Matomo, SmartBeaver enables cookie-free tracking. For GA4, it requests denied ad storage and ad personalization and disables Google signals. The selected provider supplies the reports. [Analytics loader](tracking.2.3.8.js) · [Matomo JavaScript tracker](https://developer.matomo.org/guides/tracking-javascript) · [Google consent settings](https://developers.google.com/tag-platform/security/guides/consent)
+The provider script starts after a visitor opts in. Visitors can withdraw that choice from the footer. For Matomo, SmartBeaver enables cookie-free tracking. For GA4, it requests denied ad storage and ad personalization and disables Google signals. The selected provider supplies the reports. [Analytics loader](tracking.2.3.9.js) · [Matomo JavaScript tracker](https://developer.matomo.org/guides/tracking-javascript) · [Google consent settings](https://developers.google.com/tag-platform/security/guides/consent)
 
 ### Spam protection
 

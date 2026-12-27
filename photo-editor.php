@@ -3,8 +3,9 @@ namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
 // Bind the selection to the pixels and attachment the administrator actually opened.
-function sb_photo_stamp($id){
+function sb_photo_stamp($id,$expectedType=null){
     $snapshot=sb_restore_state($id);
+    if($expectedType!==null)$snapshot['mime']=$expectedType;
     $path=sb_care_local($snapshot['path']);
     if(!$path||!($hash=@hash_file('sha256',$path)))return '';
     $original=$snapshot['meta']['original_image']??'';
@@ -33,12 +34,12 @@ function sb_photo_info($id){
         'width'=>(int)$m['width'],'height'=>(int)$m['height'],'sizes'=>count($m['sizes']??[]),'original'=>$original,
         'stamp'=>sb_photo_stamp($id),'types'=>sb_photo_formats($mime)];
 }
-// Only correct a stale JPEG/PNG label on an unambiguous, decodable modern image.
+// Only correct a stale label on an unambiguous, decodable main image.
 // The health check supplies its normal compare-and-swap, journal and undo path.
 function sb_photo_fix_type($id,$row,$stamp){
     sb_photo_permission($id);
     $mime=sb_photo_type($id);
-    sb_care_guard(in_array(get_post_mime_type($id),['image/jpeg','image/png'],true)&&in_array($mime,['image/avif','image/webp'],true)
+    sb_care_guard(sb_care_type_conflict(get_post_mime_type($id),$mime)
         &&!empty($row['actions']['mime'])&&$stamp!==''&&sb_media_complete($id),'metadata');
     $m=wp_get_attachment_metadata($id,true);
     $path=sb_care_local($m['file']);
@@ -58,6 +59,7 @@ function sb_photo_identity($id){
     $m=$snapshot['meta'];
     $rel=$snapshot['path'];
     $source=empty($m['original_image'])?$rel:(dirname($rel)==='.'?'':dirname($rel).'/').$m['original_image'];
+    if(!empty($m['original_image']))$m['original_image']=pathinfo($m['original_image'],PATHINFO_FILENAME);
     unset($m['sizes'],$m['file'],$m['filesize']);
     return ['source'=>$source,'shape'=>wp_hash(serialize([dirname($rel),pathinfo($rel,PATHINFO_FILENAME),$m,$snapshot['history']]))];
 }
@@ -74,10 +76,16 @@ function sb_photo_remember($id,$info){
     set_transient(sb_photo_session_key($id,$info['stamp']),$identity+compact('digest','previous','mainHash')+['mime'=>$info['mime']],15*MINUTE_IN_SECONDS);
 }
 function sb_photo_resume($id,$prior,$current){
+    // A worker can finish by updating only post_mime_type. Reconstruct the
+    // original signed stamp using the verified on-disk MIME. All paths, metadata,
+    // history and both source hashes must still match exactly.
+    if(sb_care_type_conflict(get_post_mime_type($id),$current)&&hash_equals($prior,sb_photo_stamp($id,$current))){
+        return ['mime'=>$current];
+    }
     $saved=get_transient(sb_photo_session_key($id,$prior));
+    $identity=sb_photo_identity($id);
     sb_care_guard(is_array($saved)&&isset($saved['source'],$saved['shape'],$saved['digest'],$saved['mime'],$saved['previous'],$saved['mainHash'])
-        &&in_array($current,['image/webp','image/avif'],true)&&in_array(get_post_mime_type($id),[$saved['mime'],$current],true)
-        &&sb_photo_identity($id)['shape']===$saved['shape']);
+        &&$identity['shape']===$saved['shape']);
     // A similar name or dimensions alone never authorize a retry. Require the exact
     // previous source on disk AND a matching visual sample including transparency.
     $source=sb_care_local($saved['source']);
@@ -86,13 +94,20 @@ function sb_photo_resume($id,$prior,$current){
     // Prefer the actual image shown by the editor. A scaled copy may have been
     // removed by the optimizer, in which case the unscaled original is still required.
     $previous=sb_care_local($saved['previous']);
-    if($previous){
-        sb_care_guard(hash_equals($saved['mainHash'],sb_care_size_hash($previous)));
-        $source=$previous;
-    }
+    if($previous)sb_care_guard(hash_equals($saved['mainHash'],sb_care_size_hash($previous)));
+    $newOriginal=$saved['source']!==$saved['previous']&&$saved['source']!==$identity['source'];
+    if($newOriginal){
+        // Full-size file changed underneath an unchanged scaled main. Verify both
+        // full-size copies, including pixels and alpha, before reusing the crop.
+        sb_care_guard($previous===$target&&$saved['mime']===$current);
+        $target=sb_care_local($identity['source']);
+        $current=sb_care_picture($target)['mime']??'';
+    }elseif($previous)$source=$previous;
+    sb_care_guard(in_array($current,['image/webp','image/avif'],true)&&in_array(get_post_mime_type($id),[$saved['mime'],$current],true));
     $info=sb_care_picture($source);
     $other=sb_care_picture($target);
     sb_care_guard($info&&$other&&$info['mime']===$saved['mime']&&sb_care_fits($info,16)&&sb_care_fits($other,16)
+        &&(!$newOriginal||($info[0]===$other[0]&&$info[1]===$other[1]))
         &&abs($info[0]*$other[1]-$info[1]*$other[0])<=max($info[0],$info[1]));
     sb_photo_static($source,$info['mime']);
     sb_photo_static($target,$current);
@@ -253,10 +268,10 @@ function sb_photo_replace($id,$quality,$edit){
         $file=$stage.'/'.$stem.'.'.$ext;
         add_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX,3);
         $input=$main;
-        if(!empty($edit['resumed'])){
+        if(isset($edit['resumed']['previous'])){
             $saved=$edit['resumed'];
             $previous=sb_care_local($saved['previous']);
-            if($previous&&$convert){
+            if($previous&&$convert&&wp_normalize_path($previous)!==$main){
                 // Avoid a second lossy encode from the optimizer's compressed copy.
                 sb_care_guard(hash_equals($saved['mainHash'],sb_care_size_hash($previous)));
                 $input=$previous;
@@ -303,7 +318,7 @@ function sb_photo_replace($id,$quality,$edit){
         }
         foreach($outputs as $entry)$pending[$dir.'/'.$entry['file']]=$stage.'/'.$entry['file'];
         foreach($pending as $path)$after+=filesize($path);
-        if(!empty($edit['resumed']))$map[wp_basename($edit['resumed']['previous'])]=$first;
+        if(isset($edit['resumed']['previous']))$map[wp_basename($edit['resumed']['previous'])]=$first;
         clean_post_cache($id);
         sb_care_guard(hash_equals(sb_photo_stamp($id),$edit['stamp']),'source_moved');
         remove_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX);

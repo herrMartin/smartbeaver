@@ -42,6 +42,14 @@ function sb_care_picture($path){
     $info=@wp_getimagesize($path);
     return $info&&in_array($info['mime']??'',['image/jpeg','image/webp','image/avif','image/gif','image/png'],true)?$info:false;
 }
+// An optimizer may have converted only the unscaled original. The attachment's
+// type must describe its current main file, whichever direction the mismatch goes.
+function sb_care_type_conflict($stored,$actual){
+    $modern=['image/webp','image/avif'];
+    $allowed=[...$modern,'image/png','image/jpeg'];
+    return $stored!==$actual&&in_array($stored,$allowed,true)&&in_array($actual,$allowed,true)
+        &&(in_array($stored,$modern,true)||in_array($actual,$modern,true));
+}
 function sb_care_visual($file,$info){
     // A small difference hash suggests visually similar images. Never use it to authorize writes.
     if(!function_exists('imagecreatefromstring')||!sb_care_fits($info)||$info[0]*$info[1]>4000000||filesize($file)>8388608)return '';
@@ -173,7 +181,7 @@ function sb_care_media($id,&$plans=[],$rules=null){
         if(sb_care_fits($info))$row['recover'][]=['rel'=>$rel,'hash'=>$hash,'token'=>sb_care_proof($id,'recover',[$rel,$hash])];
         if($mime===wp_check_filetype($rel)['type']&&$raw===$rel&&$old['mime']!==$mime&&($m['file']??'')===$rel){
             sb_care_offer($row,$plans,'mime',$base+['next'=>array_replace($old,['mime'=>$mime])]);
-            if(in_array($old['mime'],['image/png','image/jpeg'],true)&&in_array($mime,['image/avif','image/webp'],true)
+            if(sb_care_type_conflict($old['mime'],$mime)
                 &&sb_care_fits($info)&&sb_media_complete($id))$row['optimizerType']=$old['mime'];
         }
         return $row;

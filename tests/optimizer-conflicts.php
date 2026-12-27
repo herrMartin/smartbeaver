@@ -83,3 +83,52 @@ check_photo(!has_filter('image_editor_output_format','PortfolioStudio\sb_optimiz
 remove_filter('option_active_plugins',$fake);
 delete_transient('sb_image_hold_'.$a);
 check_photo(apply_filters('flying_press_optimization_image_ids',[$a,$b])===[$a,$b],'expired lease no longer affects queues');
+// An optimizer changed only the full-size original and the post's type.
+// The scaled PNG remains the file WordPress actually displays.
+function optimizer_mixed($name){
+    global $folder;
+    $id=photo_fixture($name.'-scaled','png',['original_image'=>$name.'.avif']);
+    $image=imagecreatefrompng($folder.$name.'-scaled.png');
+    imageavif($image,$folder.$name.'.avif',82);
+    return $id;
+}
+$mixed=optimizer_mixed('reverse');
+wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
+$row=S\sb_care_media($mixed);
+check_photo(($row['optimizerType']??'')==='image/avif'&&$row['format']==='image/png','health detects stale AVIF type on scaled PNG');
+$open=optimizer_request($mixed);
+$wait=photo_ajax($open);
+$info=photo_ajax($open+['stable'=>$wait['data']['retry']])['data'];
+check_photo($info['corrected']&&$info['mime']==='image/png'&&$info['original']['name']==='reverse.avif'&&get_post_mime_type($mixed)==='image/png','restore type of scaled image when full-size original has a different format');
+$next=photo_edit($mixed,'webp');
+check_photo(str_ends_with($next['original']['name'],'.webp')&&is_file(wp_get_original_image_path($mixed)),'convert mixed source family and refresh original link');
+$mixed=optimizer_mixed('type-only');
+$opened=photo_ajax(optimizer_request($mixed))['data'];
+wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
+$save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'[5,5,630,420]','confirm'=>'replace'];
+$wait=photo_ajax($save);
+$result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
+check_photo($result['success']&&$result['data']['resumed']&&$result['data']['width']===630&&is_file($folder.'type-only-scaled.png')&&is_file($folder.'type-only.avif'),'resume exact image if only the post type changed');
+$mixed=optimizer_mixed('reject-edit');
+$opened=photo_ajax(optimizer_request($mixed))['data'];
+wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
+imagepng(imagecreatetruecolor(800,600),$folder.'reject-edit-scaled.png');
+$save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
+$wait=photo_ajax($save);
+$result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
+check_photo(!$result['success']&&get_post_mime_type($mixed)==='image/avif','never treat changed pixels as a type-only change');
+foreach(['same-source','other-source'] as $name){
+    $mixed=photo_fixture($name.'-scaled','png',['original_image'=>$name.'.png']);
+    copy($folder.$name.'-scaled.png',$folder.$name.'.png');
+    $opened=photo_ajax(optimizer_request($mixed))['data'];
+    $full=$name==='same-source'?imagecreatefrompng($folder.$name.'.png'):imagecreatetruecolor(800,600);
+    imageavif($full,$folder.$name.'.avif',85);
+    $meta=wp_get_attachment_metadata($mixed,true);
+    $meta['original_image']=$name.'.avif';
+    update_post_meta($mixed,'_wp_attachment_metadata',$meta);
+    wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
+    $save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
+    $wait=photo_ajax($save);
+    $result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
+    check_photo($result['success']===($name==='same-source')&&is_file($folder.$name.'.png')&&is_file($folder.$name.'.avif')&&is_file($folder.$name.'-scaled.png'),'verify changed full-size source before resuming '.$name);
+}

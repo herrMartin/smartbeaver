@@ -1,5 +1,10 @@
 # SmartBeaver · Portable
 
+## 2.3.9
+
+- Detect and correct the reverse mismatch when an optimizer converts only the full-size original and leaves the main image and thumbnails in the previous format.
+- Resume edits after a type-only change using the original signed snapshot. If the full-size file also changed format, verify its content and the unchanged scaled image before continuing.
+
 ## 2.3.8
 
 - Request temporary per-image exclusions in FlyingPress, Imagify, Smush, ShortPixel and EWWW. Keep explicit output formats during conversion.

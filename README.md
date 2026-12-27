@@ -6,7 +6,9 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
-## New in 2.3.8
+## New in 2.3.9
+
+**Mixed image formats.** If FlyingPress converts the full-size original to AVIF while WordPress still uses a scaled PNG, SmartBeaver now identifies the main file correctly and keeps the separate original accessible. A change to the format label alone no longer interrupts a verified crop.
 
 **Keep editing while an image optimizer is active.** SmartBeaver requests a 15-minute exclusion for the individual image in FlyingPress queues, Imagify uploads and bulk optimization, EWWW file processing, and automatic uploads in Smush and ShortPixel. Site-wide plugin settings stay intact. Other optimizers still benefit from file checks. Exclusions cannot cancel jobs already running.
 
@@ -346,7 +348,7 @@ Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photosw
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.8.css` and `studio.2.3.8.min.js` correspond to version 2.3.8. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.8.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.9.css` and `studio.2.3.9.min.js` correspond to version 2.3.9. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.9.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

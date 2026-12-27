@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.8**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.9**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -273,7 +273,7 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 Wenn WordPress nur noch das große Bild kennt, können die kleineren Dateien trotzdem im Upload-Ordner liegen. Sichere zuerst Datenbank und Uploads. Öffne **Website verbessern → Ganze Website**.
 
 - **Erst prüfen** – Starte die Website-Prüfung ohne Häkchen für Bildgrößen. Unter **Vorgeschlagene Reparaturen** siehst du die gefundenen Dateien und welche Größen fehlen. Bestätige eine einzelne Reparatur oder nutze **Auswahl durchführen**.
-- **Automatisch reparieren** – Aktiviere die Option für Dateitypen, Bildgrößen und fehlende Vorschauen. Sie gilt für einen Prüflauf und bleibt beim Pausieren erhalten. SmartBeaver kann dabei veraltete JPEG- und PNG-Einträge auf WebP oder AVIF berichtigen. Im Bericht siehst du die Änderungen. Unter **Reparaturen und Quarantäne** kannst du sie einzeln zurücknehmen.
+- **Automatisch reparieren** – Aktiviere die Option für Dateitypen, Bildgrößen und fehlende Vorschauen. Sie gilt für einen Prüflauf und bleibt beim Pausieren erhalten. SmartBeaver erkennt auch den umgekehrten Fall, wenn zum Beispiel nur das große Original in AVIF umgewandelt wurde. Für den WordPress-Dateityp zählt die tatsächlich verwendete Hauptdatei. Im Bericht siehst du die Änderungen. Unter **Reparaturen und Quarantäne** kannst du sie einzeln zurücknehmen.
 - **Rückgängig machen** – Öffne **Reparaturen und Quarantäne rückgängig machen** und wähle beim betroffenen Bild **Wiederherstellen**. Spätere Änderungen an Dateien oder Metadaten können die Rücknahme verhindern. Die Bilddateien bleiben erhalten. Bei der nächsten Prüfung kann SmartBeaver sie erneut verwenden.
 
 SmartBeaver vergleicht Dateiname, Maße, Zuschnitt und Bildinhalt und prüft, ob eine andere Medien-ID die Datei beansprucht. Es kann vorhandene WordPress-Größen und eigene Vorschauen wieder zuordnen. Fehlende Standardgrößen und bei geeigneten Fotos eine mobile Vorschau entstehen unter eigenen Dateinamen. Vor dem Ändern der Mediathek sichert SmartBeaver die Zuordnung in der Datenbank. Es prüft das Ergebnis und nimmt eine fehlgeschlagene Änderung zurück, sofern zwischenzeitlich niemand die Daten bearbeitet hat.
