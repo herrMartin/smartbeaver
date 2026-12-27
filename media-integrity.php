@@ -2,6 +2,12 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
+// Used by REST and frontend URL filters as well as admin media operations.
+function sb_media_version($path,$id=0): bool {
+    return is_string($path)&&preg_match('~^smartbeaver/media/([1-9][0-9]*)-[a-f0-9]{24}/[^/]+$~D',$path,$matches)
+        &&(!$id||(int)$matches[1]===(int)$id)&&sb_media_filename(wp_basename($path));
+}
+
 // Read the unfiltered record before asking WordPress to derive a path. Old
 // imports can contain arrays, absolute URLs or metadata for a different file.
 function sb_media_filename($file){

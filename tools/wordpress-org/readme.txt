@@ -4,7 +4,7 @@ Tags: portfolio, photography, gallery, gutenberg, webp
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 2.3.10
+Stable tag: 2.3.11
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://www.paypal.biz/MPeterdamm
@@ -84,6 +84,9 @@ The core portfolio features are self-contained. Optional MCP connections require
 7. Test a separate phone layout in the live preview before saving changes.
 
 == Changelog ==
+
+= 2.3.11 =
+* Fix a fatal error when saving or rendering posts with remapped image URLs in the block editor, REST API and frontend.
 
 = 2.3.10 =
 * Preserve originals during media changes, load video controls only when needed and show local click-to-play cards.

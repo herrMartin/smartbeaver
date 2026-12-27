@@ -455,10 +455,6 @@ function sb_media_new_dir($id): array {
     if(file_exists($dir)||is_link($dir)||!wp_mkdir_p($dir)||is_link($dir))throw new \RuntimeException('write');
     return [$dir,'smartbeaver/media/'.$name.'/'];
 }
-function sb_media_version($path,$id=0): bool {
-    return is_string($path)&&preg_match('~^smartbeaver/media/([1-9][0-9]*)-[a-f0-9]{24}/[^/]+$~D',$path,$matches)
-        &&(!$id||(int)$matches[1]===(int)$id)&&sb_media_filename(wp_basename($path));
-}
 function sb_media_family($meta,$history): array {
     $files=[wp_basename($meta['file'])];
     if(!empty($meta['original_image']))$files[]=$meta['original_image'];

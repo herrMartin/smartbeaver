@@ -1,3 +1,7 @@
+## 2.3.11
+
+* Fix a fatal error when saving or rendering posts with remapped image URLs in the block editor, REST API and frontend.
+
 ## 2.3.10
 
 * Keep sources of existing media accessible, use isolated working directories and recover old backups without overwriting uploads.

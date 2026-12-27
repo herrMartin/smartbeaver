@@ -6,6 +6,10 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
+## New in 2.3.11
+
+Fix a fatal error when saving or rendering posts with remapped image URLs in the block editor, REST API and frontend.
+
 ## New in 2.3.10
 
 Gallery assignments and saved choices are copied without removing legacy records. If an earlier installation cannot be identified, confirm the import only for your own SmartBeaver settings. New installations start without SVG upload permission, extra sizes for regular uploads or global lazy-loading changes. Click-to-play uses a local title card.
