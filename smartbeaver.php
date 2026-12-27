@@ -3,7 +3,7 @@
  * Plugin Name: SmartBeaver
  * Plugin URI: https://github.com/herrMartin/smartbeaver
  * Description: Build a photography portfolio with responsive galleries, light tables and full-screen viewing in classic and block themes.
- * Version: 2.3.9
+ * Version: 2.3.10
  * Update URI: https://smartbeaver.invalid/smartbeaver/
  * Requires at least: 7.1
  * Requires PHP: 8.0
@@ -15,31 +15,65 @@
  */
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/sb-services.php';
+require_once __DIR__.'/sb-storage.php';
+require_once __DIR__.'/sb-integration.php';
+require_once __DIR__.'/compatibility.php';
+if(!sb_upgrade_keys())return;
+wp_prime_option_caches(['smartbeaver_ps_language','smartbeaver_ps_heights','smartbeaver_ps_discussion_closed','smartbeaver_ps_rendering','smartbeaver_ps_menu_locations_migrated','smartbeaver_ps_additional_menu','smartbeaver_ps_featured_layout','smartbeaver_ps_lazy_loading','smartbeaver_sb_auto_link_names','smartbeaver_ps_tracking','smartbeaver_ps_type','smartbeaver_ps_local_faces']);
+require_once __DIR__.'/sb-files.php';
+require_once __DIR__.'/sb-html.php';
+require_once __DIR__.'/sb-input.php';
 require_once __DIR__.'/setup.php';
 require_once __DIR__.'/imprint-assistant.php';
 require_once __DIR__.'/starter-contact.php';
 const BASE = 'smartbeaver';
 function sb_clear_cache(){
-    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public cache invalidation hook provided by Breeze.
-    do_action('breeze_clear_all_cache');
+    sb_signal_cache('breeze');
 }
+// Read-only navigation hints come directly from the SAPI. These values
+// have no WordPress-added slashes and are never proof of authorization.
 function sb_admin_query_flag($key): bool {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status feedback; does not change settings.
-    return isset($_GET[$key]);
+    return filter_has_var(INPUT_GET,$key);
 }
 function sb_admin_query_text($key): string {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation and status information.
-    $value=isset($_GET[$key])&&is_string($_GET[$key])?sanitize_text_field(wp_unslash($_GET[$key])):'';
-    return $value;
+    $text=filter_input(INPUT_GET,$key,FILTER_CALLBACK,['options'=>'sanitize_text_field']);
+    return is_string($text)?$text:'';
 }
-function sb_post_text($key,$default=''): string {
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Write handlers verify their own action-specific nonces; the redirect filter only reads a navigation flag.
-    return isset($_POST[$key])&&is_string($_POST[$key])?sanitize_text_field(wp_unslash($_POST[$key])):$default;
+
+// Callers supply the form explicitly. Slashed WordPress data is unescaped
+// once per requested field. Keep the missing-field default distinct from ''.
+function sb_form_fields(array $form,array $keys,array $nested=[]): array {
+    $out=[];
+    foreach($keys as $key){
+        if(!isset($form[$key]))continue;
+        if(in_array($key,$nested,true)){
+            $value=sb_post_array($form,$key,null);
+            if(!is_array($value))wp_die('Invalid data','',['response'=>400]);
+        }else{
+            if(!is_string($form[$key]))wp_die('Invalid data','',['response'=>400]);
+            $value=sb_transport_text(wp_unslash($form[$key]));
+            if($value===false)wp_die('Invalid data','',['response'=>400]);
+        }
+        $out[$key]=$value;
+    }
+    return $out;
 }
-function sb_post_array($key,?array $default=[]): ?array {
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The nonce-checked callers validate keys and nested values against their individual form schemas.
-    return isset($_POST[$key])&&is_array($_POST[$key])?wp_unslash($_POST[$key]):$default;
+function sb_post_text(array $form,string $key,$default=''): string {
+    if(!isset($form[$key])||!is_string($form[$key]))return (string)$default;
+    return sanitize_text_field(wp_unslash($form[$key]));
 }
+function sb_post_array(array $form,string $key,?array $default=[]): ?array {
+    if(!isset($form[$key])||!is_array($form[$key]))return $default;
+    $values=wp_unslash($form[$key]);
+    array_walk_recursive($values,static function(&$value){
+        if(is_int($value))$value=(string)$value;
+        if(sb_transport_text($value)===false)wp_die('Invalid data','',['response'=>400]);
+    });
+    return $values;
+}
+
+
 // Use the WordPress plugin header for the admin badge and all asset versions.
 function sb_version(){
     static $version;
@@ -101,7 +135,6 @@ require_once __DIR__.'/gallery-settings.php';
 require_once __DIR__.'/mcp.php';
 require_once __DIR__.'/mcp-tools.php';
 require_once __DIR__.'/mcp-optimization.php';
-register_activation_hook(__FILE__,__NAMESPACE__.'\\sb_activate_wordpress_defaults');
 require_once __DIR__.'/turnstile.php';
 require_once __DIR__.'/page-cache.php';
 require_once __DIR__.'/sharing.php';
@@ -118,11 +151,11 @@ require_once __DIR__.'/gallery-converter.php';
 add_filter('render_block_core/html',static function($html){
     if(str_contains($html,'class="sb-folder-gallery ')){
         wp_enqueue_style('wp-block-gallery');
-        wp_enqueue_style('sb-folder-gallery',sb_asset_url('folder-gallery.css'),[],sb_version());
+        wp_enqueue_style('smartbeaver-sb-folder-gallery',sb_asset_url('folder-gallery.css'),[],sb_version());
         if(str_contains($html,' sb-folder-lightbox"')){
-            wp_enqueue_style('sb-folder-lightbox',sb_asset_url('folder-lightbox.css'),[],sb_version());
-            wp_enqueue_script('sb-folder-photoswipe',sb_asset_url('folder-photoswipe.js'),[],sb_version(),true);
-            wp_enqueue_script('sb-folder-lightbox',sb_asset_url('folder-lightbox.js'),['sb-folder-photoswipe'],sb_version(),true);
+            wp_enqueue_style('smartbeaver-sb-folder-lightbox',sb_asset_url('folder-lightbox.css'),[],sb_version().'-r6');
+            wp_enqueue_script('smartbeaver-sb-folder-photoswipe',sb_asset_url('folder-photoswipe.js'),[],sb_version().'-r6',true);
+            wp_enqueue_script('smartbeaver-sb-folder-lightbox',sb_asset_url('folder-lightbox.js'),['smartbeaver-sb-folder-photoswipe'],sb_version().'-r6',true);
         }
     }
     return $html;
@@ -155,8 +188,8 @@ function panel_controls() {
     ];
 }
 function panel_values() {
-    $values=get_option('ps_background',[]);
-    $values['blur']??=get_option('ps_blur_px',13);
+    $values=get_option('smartbeaver_ps_background',[]);
+    $values['blur']??=get_option('smartbeaver_ps_blur_px',13);
     foreach(panel_controls() as $key=>[$label,$max,$default]) {
         $values[$key]=max(0,min($max,(int)($values[$key]??$default)));
     }
@@ -190,14 +223,14 @@ function link_to($key,$label='',$top=false,$menu_group='') {
     if(!$href)return;
     echo '<a href="'.esc_url($href).'"';
     if($menu_group!==''){
-        echo sb_menu_open_attributes(get_option('ps_menu_open_targets',[])[$menu_group][$key]??'_self');
+        echo (get_option('smartbeaver_ps_menu_open_targets',[])[$menu_group][$key]??'_self')==='_blank'?' target="_blank" rel="noopener noreferrer"':' target="_self"';
     }
     if(get_queried_object_id()===pages()[$key])echo ' aria-current="page"';
     if($top||$label!=='')echo ' data-label="'.esc_attr($label).'"';
     echo '>'.esc_html($label!==''?$label:get_the_title(pages()[$key])).'</a>';
 }
 function gallery_ids($key) {
-    $saved=get_option('ps_photos',[]);
+    $saved=get_option('smartbeaver_ps_photos',[]);
     $ids=is_array($saved)?($saved[$key]??[]):[];
     if(is_string($ids))$ids=explode(',',$ids);
     if(!is_array($ids))return [];
@@ -205,20 +238,20 @@ function gallery_ids($key) {
         (is_int($id)||is_string($id))&&ctype_digit((string)$id)&&(int)$id>0)));
 }
 function sb_remember($key,$data){
-    $log=get_option('ps_history',[]);
+    $log=get_option('smartbeaver_ps_history',[]);
     $log[$key]??=[];
     if($log[$key]&&reset($log[$key])['data']===$data)return true;
     $entry=['time'=>time(),'user'=>get_current_user_id(),'data'=>$data];
     $log[$key]=array_slice([wp_generate_uuid4()=>$entry]+$log[$key],0,10,true);
-    return update_option('ps_history',$log,false);
+    return update_option('smartbeaver_ps_history',$log,false);
 }
 function save_galleries($new){
-    $old=get_option('ps_photos',[]);
+    $old=get_option('smartbeaver_ps_photos',[]);
     if($old===$new)return true;
     foreach(array_merge(['home'],series_keys()) as $key){
         if(($old[$key]??null)!==($new[$key]??null)&&!sb_remember($key,$old[$key]??[]))return false;
     }
-    if(!update_option('ps_photos',$new,false))return get_option('ps_photos',[])===$new;
+    if(!update_option('smartbeaver_ps_photos',$new,false))return get_option('smartbeaver_ps_photos',[])===$new;
     if(isset(pages()['home']))clean_post_cache(pages()['home']);
     sb_clear_cache();
     return true;
@@ -227,7 +260,7 @@ function series_keys() {
     return array_filter(array_keys(pages()),static fn($k)=>str_starts_with($k,'series-'));
 }
 function navigation_items() {
-    $old=get_option('ps_series',series_keys());
+    $old=get_option('smartbeaver_ps_series',series_keys());
     $base=['series'=>'main'];
     foreach(['news','about','contact','shop'] as $slug)if(isset(pages()[$slug]))$base[$slug]='main';
     $series=array_fill_keys(series_keys(),true);
@@ -235,7 +268,7 @@ function navigation_items() {
     foreach($visible+$series as $key=>$_){
         if(isset($series[$key])) $base[$key]=isset($visible[$key])?'sub':'off';
     }
-    $saved=get_option('ps_navigation',[]);
+    $saved=get_option('smartbeaver_ps_navigation',[]);
     $items=[];
     foreach($saved+$base as $key=>$place){
         if(!isset($base[$key])) continue;
@@ -277,8 +310,8 @@ add_action('rest_api_init',static function(){
         'args'=>['series'=>['type'=>'integer','required'=>true,'minimum'=>1]],
         'callback'=>static function(\WP_REST_Request $request){
             $key=sb_public_viewer_series()[(int)$request['series']]??'';
-            $grid=get_option('ps_grid',[])+sb_grid_defaults();
-            if(!$key||$grid['grid_series_loop']!=='1')return new \WP_Error('sb_series_unavailable','Series unavailable.',['status'=>404]);
+            $grid=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
+            if(!$key||$grid['grid_series_loop']!=='1')return new \WP_Error('smartbeaver_sb_series_unavailable','Series unavailable.',['status'=>404]);
             $tags=new \WP_HTML_Tag_Processor(gallery($key,'',(int)$request['series']));
             $photos=[];
             while($tags->next_tag(['tag_name'=>'A','class_name'=>'hs-shot'])){
@@ -297,7 +330,7 @@ add_action('rest_api_init',static function(){
     ]);
 });
 function caption_settings() {
-    return get_option('ps_caption_fields',['series'=>true,'model'=>false]);
+    return get_option('smartbeaver_ps_caption_fields',['series'=>true,'model'=>false]);
 }
 function caption_series($key,&$seriesLinks=null) {
     $titles=[];
@@ -316,14 +349,14 @@ function caption_series($key,&$seriesLinks=null) {
 function photo_caption($id,$fields,$titles) {
     $parts=[];
     foreach (['series','model'] as $key) {
-        $mode=get_post_meta($id,'_ps_'.$key.'_display',true);
+        $mode=get_post_meta($id,'_smartbeaver_ps_'.$key.'_display',true);
         if (in_array($mode,['show','hide'],true)) $fields[$key]=$mode==='show';
     }
     if (!empty($fields['series'])) {
-        $series=get_post_meta($id,'_ps_series_label',true);
+        $series=get_post_meta($id,'_smartbeaver_ps_series_label',true);
         $parts[]=$series!=='' ? $series : ($titles[$id]??'');
     }
-    if (!empty($fields['model'])) $parts[]=get_post_meta($id,'_ps_model_label',true);
+    if (!empty($fields['model'])) $parts[]=get_post_meta($id,'_smartbeaver_ps_model_label',true);
     return implode(' · ',array_unique(array_filter($parts,'strlen')));
 }
 function sb_prime_photos($ids){
@@ -342,9 +375,9 @@ function sb_gallery_saved_alt($id){
 function sb_gallery_photo_alt($id,$gallery_name){
     $alt=sb_gallery_saved_alt($id);
     if($alt!=='')return $alt;
-    $model=trim((string)get_post_meta($id,'_ps_model_label',true));
-    $series=trim((string)get_post_meta($id,'_ps_series_label',true));
-    if(get_post_meta($id,'_ps_model_display',true)==='hide')$model='';
+    $model=trim((string)get_post_meta($id,'_smartbeaver_ps_model_label',true));
+    $series=trim((string)get_post_meta($id,'_smartbeaver_ps_series_label',true));
+    if(get_post_meta($id,'_smartbeaver_ps_model_display',true)==='hide')$model='';
     return implode(' – ',array_filter([$model,$series!==''?$series:$gallery_name],'strlen'));
 }
 function sb_gallery_image($id,$settings,$sizes,$alt,$shown,$eager,$table_scale=null){
@@ -381,7 +414,7 @@ function gallery($key,$fallback,$page=null) {
     sb_prime_photos($ids);
     $default_alt=sb_gallery_alt_default($key);
     $variants=sb_variants();
-    $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $grid=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $opening=$views[0]??($canvas?sb_home_views($grid)[0]:'');
     if($opening==='pairs')$opening=$views[1]??'clean';
     $table_scale=$opening==='table'?(int)$grid['grid_home_scale']/100:null;
@@ -427,7 +460,7 @@ function gallery($key,$fallback,$page=null) {
         elseif(!empty($stories[$id]))$hint.=' data-story="'.esc_url($stories[$id],['http','https']).'"';
         $caption=photo_caption($id,$fields,$titles);
         if ($caption!=='') $hint.=' data-caption="'.esc_attr($caption).'"';
-        $point=get_post_meta($id,'_ps_focus',true);
+        $point=get_post_meta($id,'_smartbeaver_ps_focus',true);
         if(is_array($point)&&isset($point[0],$point[1])){
             $hint.=' style="--sb-fx:'.min(100,absint($point[0])).'%;--sb-fy:'.min(100,absint($point[1])).'%"';
         }
@@ -442,7 +475,7 @@ function gallery($key,$fallback,$page=null) {
             $images.='<a class="hs-shot"'.$hint.' href="'.esc_url($href).'">'.$img.'</a>';
         }
     }
-    if (!$pairs && !$settings && !$images && !isset(get_option('ps_photos',[])[$key])) return $fallback;
+    if (!$pairs && !$settings && !$images && !isset(get_option('smartbeaver_ps_photos',[])[$key])) return $fallback;
     return $pairs.sb_mobile_priority_hint($cards,$grid).'<div class="hs-gallery"'.($pairs_open?' hidden':'').'>'.$images.'</div>';
 }
 function keys_ready() {
@@ -481,8 +514,10 @@ function sb_enqueue_portfolio_styles($home){
     // An inline-only handle must be registered before it is enqueued.
     wp_register_style(BASE,$home_css?false:sb_asset_url('studio.css'),[],sb_portfolio_asset_version());
     wp_enqueue_style(BASE);
+    $rgb=sscanf(backdrop()['color'],'#%02x%02x%02x');
+    if($rgb&&($rgb[0]*54+$rgb[1]*183+$rgb[2]*19)<32768)$css.='#hs-site{color:white}#hs-site .hs-top{color:black} @media(min-width:701px){#hs-site:not(.hs-ready) .hs-top{color:white}#hs-site:not(.hs-ready) .hs-logo img[data-logo-ink="black"]{filter:invert(1)}}#hs-site .hs-form :is(input,textarea){background:transparent;color:inherit;border-color:currentColor}';
     wp_add_inline_style(BASE,$home_css.$css);
-    if(get_option('ps_type',[])&&class_exists('WP_Font_Face_Resolver')&&remove_action('wp_head','wp_print_font_faces',50)){
+    if(get_option('smartbeaver_ps_type',[])&&class_exists('WP_Font_Face_Resolver')&&remove_action('wp_head','wp_print_font_faces',50)){
         add_action('wp_head',__NAMESPACE__.'\\sb_print_theme_fonts_with_swap',50);
     }
 }
@@ -491,8 +526,10 @@ function sb_studio_preview($active=false): bool {
     return $preview=$preview||$active;
 }
 add_action('template_redirect',static function(){
-    $nonce=sb_post_text('sb_nonce');
-    if($nonce===''||!is_singular(['page','post'])||!role(get_queried_object_id()))return;
+    if(!is_singular(['page','post'])||!role(get_queried_object_id()))return;
+    if(!isset($_POST['smartbeaver_sb_nonce']))return;
+    $nonce=sanitize_text_field(wp_unslash($_POST['smartbeaver_sb_nonce']));
+    if($nonce===''||!wp_verify_nonce($nonce,'smartbeaver_ps_preview'))return;
     require_once __DIR__.'/tools.php';
     sb_render_studio_preview($nonce);
 },1);
@@ -500,6 +537,7 @@ add_filter('template_include',static function($file) {
     if (!is_singular(['page','post']) || post_password_required()) return $file;
     $key=sb_portfolio_role(get_queried_object_id());
     if(!$key)return $file;
+    wp_prime_option_caches(['smartbeaver_ps_mobile','smartbeaver_ps_series','smartbeaver_ps_navigation','smartbeaver_ps_layout','smartbeaver_ps_background','smartbeaver_ps_blur_px','smartbeaver_ps_links','smartbeaver_ps_backdrop','smartbeaver_ps_sticky_nav','smartbeaver_ps_menu_names','smartbeaver_ps_menu_open_targets','smartbeaver_ps_caption_fields','smartbeaver_ps_buttons']);
     $views=sb_series_screens($key);
     sb_enqueue_portfolio_styles($key==='home'||$views);
     if(($key==='home'&&sb_home_uses_pairs())||in_array('pairs',$views,true))sb_enqueue_pair_view();
@@ -514,47 +552,47 @@ add_filter('template_include',static function($file) {
 function sb_studio_areas(){
     $areas=[
         'portfolio'=>['Portfolio',[
-            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order'),
-            'import'=>sb_i('Bilder importieren','Import images'),
-            'series'=>sb_i('Serien','Series')
+            'photos'=>sb_i('Galerien & Reihenfolge','Galleries & order',__('Galleries & order','smartbeaver')),
+            'import'=>sb_i('Bilder importieren','Import images',__('Import images','smartbeaver')),
+            'series'=>sb_i('Serien','Series',__('Series','smartbeaver'))
         ]],
-        'design'=>[sb_i('Gestaltung','Design'),[
-            'grid'=>sb_i('Galerielayouts','Gallery layouts'),
-            'background'=>sb_i('Hintergrund & Übergänge','Background & transitions'),
-            'fonts'=>sb_i('Schriften','Fonts'),
-            'design'=>sb_i('Designbibliothek','Design library')
+        'design'=>[sb_i('Gestaltung','Design',__('Design','smartbeaver')),[
+            'grid'=>sb_i('Galerielayouts','Gallery layouts',__('Gallery layouts','smartbeaver')),
+            'background'=>sb_i('Hintergrund & Übergänge','Background & transitions',__('Background & transitions','smartbeaver')),
+            'fonts'=>sb_i('Schriften','Fonts',__('Fonts','smartbeaver')),
+            'design'=>sb_i('Designbibliothek','Design library',__('Design library','smartbeaver'))
         ]],
         'website'=>['Website',[
             'navigation'=>'Navigation',
-            'pages'=>sb_i('Seiten','Pages'),
-            'social'=>sb_i('Social-Media-Profile','Social media profiles'),
-            'contact'=>sb_i('Kontaktformulare','Contact forms')
+            'pages'=>sb_i('Seiten','Pages',__('Pages','smartbeaver')),
+            'social'=>sb_i('Social-Media-Profile','Social media profiles',__('Social media profiles','smartbeaver')),
+            'contact'=>sb_i('Kontaktformulare','Contact forms',__('Contact forms','smartbeaver'))
         ]],
         'wordpress'=>['WordPress',[
-            'wordpress'=>sb_i('WordPress-Einstellungen','WordPress settings')
+            'wordpress'=>sb_i('WordPress-Einstellungen','WordPress settings',__('WordPress settings','smartbeaver'))
         ]],
         'privacy-security'=>['Tracking & Anti-Spam',[
-            'tracking'=>sb_i('Tracking','Analytics'),
+            'tracking'=>sb_i('Tracking','Analytics',__('Analytics','smartbeaver')),
             'turnstile'=>'Anti-Spam'
         ]],
-        'optimize'=>[sb_i('Optimierung','Optimization'),[
-            'health'=>sb_i('Gesundheitscheck','Health check'),
-            'optimize'=>sb_i('Cache & Mediathek','Cache & media library'),
+        'optimize'=>[sb_i('Optimierung','Optimization',__('Optimization','smartbeaver')),[
+            'health'=>sb_i('Gesundheitscheck','Health check',__('Health check','smartbeaver')),
+            'optimize'=>sb_i('Cache & Mediathek','Cache & media library',__('Cache & media library','smartbeaver')),
             'lazy'=>'Lazy Loading',
             'rendering'=>'Rendering',
-            'images'=>sb_i('Bildgrößen','Image sizes'),
-            'mobile'=>sb_i('Mobile Optimierung','Mobile optimization')
+            'images'=>sb_i('Bildgrößen','Image sizes',__('Image sizes','smartbeaver')),
+            'mobile'=>sb_i('Mobile Optimierung','Mobile optimization',__('Mobile optimization','smartbeaver'))
         ]],
         'system'=>['System',[
-            'check'=>sb_i('Galerieauswahl prüfen','Review gallery selection'),
-            'types'=>sb_i('Umwandeln','Convert'),
-            'history'=>sb_i('Verlauf','History'),
-            'mcp'=>sb_i('MCP-Anbindung','MCP connection'),
+            'check'=>sb_i('Galerieauswahl prüfen','Review gallery selection',__('Review gallery selection','smartbeaver')),
+            'types'=>sb_i('Umwandeln','Convert',__('Convert','smartbeaver')),
+            'history'=>sb_i('Verlauf','History',__('History','smartbeaver')),
+            'mcp'=>sb_i('MCP-Anbindung','MCP connection',__('MCP connection','smartbeaver')),
             'updates'=>'Updates',
-            'project'=>sb_i('SmartBeaver unterstützen','Support SmartBeaver')
+            'project'=>sb_i('SmartBeaver unterstützen','Support SmartBeaver',__('Support SmartBeaver','smartbeaver'))
         ]]
     ];
-    $setup=sb_i('Einrichtung','Setup');
+    $setup=sb_i('Einrichtung','Setup',__('Setup','smartbeaver'));
     if(sb_setup_ready())$areas['system'][1]=['setup'=>$setup]+$areas['system'][1];
     else $areas=['setup'=>[$setup,['setup'=>$setup]]]+$areas;
     if(!forms_available())unset($areas['website'][1]['contact']);
@@ -602,8 +640,8 @@ add_action('admin_bar_init',static function(){
     add_action('admin_bar_menu',static function($bar)use($areas){
         $settings_icon=add_query_arg('ver',sb_version(),plugins_url('smartbeaver-settings.png',__FILE__));
         $icon='<img src="'.esc_url($settings_icon).'" width="28" height="28" alt="">';
-        $label=sb_i('SmartBeaver-Einstellungen','SmartBeaver settings');
-        $url=admin_url('admin.php?page=ps-studio');
+        $label=sb_i('SmartBeaver-Einstellungen','SmartBeaver settings',__('SmartBeaver settings','smartbeaver'));
+        $url=admin_url('admin.php?page=smartbeaver-studio');
         $bar->add_node([
             'id'=>BASE,
             'href'=>$url,

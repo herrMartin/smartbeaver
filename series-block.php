@@ -5,8 +5,8 @@ defined('ABSPATH') || exit;
 const SB_SERIES_BLOCK = 'smartbeaver/series-gallery';
 const SB_HOME_BLOCK = 'smartbeaver/home-gallery';
 const SB_SERIES_FIELD = 'smartbeaver_series_gallery';
-const SB_SERIES_PLACED = '_ps_series_block_placed';
-const SB_HOME_PLACED = '_ps_home_block_placed';
+const SB_SERIES_PLACED = '_smartbeaver_ps_series_block_placed';
+const SB_HOME_PLACED = '_smartbeaver_ps_home_block_placed';
 
 function sb_series_block_markup(){
     return '<!-- wp:'.SB_SERIES_BLOCK.' /-->';
@@ -24,11 +24,11 @@ function sb_assign_series($id,$location='sub'){
     $config=configuration();
     $key='series-'.$id;
     $config['pages'][$key]=$id;
-    if(!update_option('ps_configuration',$config,false)&&configuration()!==$config)return '';
+    if(!update_option('smartbeaver_ps_configuration',$config,false)&&configuration()!==$config)return '';
     $nav=nav_layout();
     $nav['sub'][$key]=$location!=='main';
     if($location==='main')$nav['main'][$key]=true;
-    if(!update_option('ps_layout',$nav,false)&&get_option('ps_layout',[])!==$nav)return '';
+    if(!update_option('smartbeaver_ps_layout',$nav,false)&&get_option('smartbeaver_ps_layout',[])!==$nav)return '';
     return $key;
 }
 
@@ -45,7 +45,7 @@ function sb_series_state($id){
     $assigned=$target!==''&&$target!=='new';
     $home=$target==='home';
     $custom=sb_page_config($id);
-    $defaults=get_option('ps_grid',[])+sb_grid_defaults();
+    $defaults=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $columns=$standard=[];
     foreach(sb_series_devices() as $device){
         $name='grid_cols_'.$device;
@@ -56,7 +56,7 @@ function sb_series_state($id){
         'ids'=>$assigned?array_values(array_map('intval',gallery_ids($target))):[],
         'layout'=>$custom['grid_layout']??'',
         'columns'=>$columns,
-        'align'=>get_post_meta($id,'_ps_align_menu',true)==='1',
+        'align'=>get_post_meta($id,'_smartbeaver_ps_align_menu',true)==='1',
     ];
     if($home){
         [$primary,$secondary]=sb_home_views($defaults);
@@ -80,19 +80,19 @@ function sb_series_state($id){
 
 function sb_series_validate($value,$current){
     if(($value['revision']??null)!==$current['revision']){
-        return new \WP_Error('smartbeaver_gallery_changed',sb_i('Die Galerie wurde inzwischen geändert. Lade die Seite neu, bevor du die Galerie erneut bearbeitest.','The gallery has changed. Reload the page before editing it again.'),['status'=>409]);
+        return new \WP_Error('smartbeaver_gallery_changed',sb_i('Die Galerie wurde inzwischen geändert. Lade die Seite neu, bevor du die Galerie erneut bearbeitest.','The gallery has changed. Reload the page before editing it again.',__('The gallery has changed. Reload the page before editing it again.','smartbeaver')),['status'=>409]);
     }
     $layout=$value['homeLayout']??[];
     if($current['kind']==='home'&&(isset($layout['primary'])||isset($layout['secondary']))
         &&(!is_string($layout['primary']??null)||!is_string($layout['secondary']??null)||!sb_valid_series_views($layout['primary'],$layout['secondary']))){
-        return new \WP_Error('smartbeaver_invalid_layout',sb_i('Prüfe die beiden Vollbildlayouts.','Check both fullscreen layouts.'),['status'=>400]);
+        return new \WP_Error('smartbeaver_invalid_layout',sb_i('Prüfe die beiden Vollbildlayouts.','Check both fullscreen layouts.',__('Check both fullscreen layouts.','smartbeaver')),['status'=>400]);
     }
     $ids=array_values(wp_parse_id_list($value['ids']));
     $added=array_diff($ids,$current['ids']);
     sb_prime_photos($added);
     foreach($added as $id){
         if(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)){
-            return new \WP_Error('smartbeaver_invalid_photo',sb_i('Ein neues Foto ist nicht verfügbar.','A newly selected photo is unavailable.'),['status'=>400]);
+            return new \WP_Error('smartbeaver_invalid_photo',sb_i('Ein neues Foto ist nicht verfügbar.','A newly selected photo is unavailable.',__('A newly selected photo is unavailable.','smartbeaver')),['status'=>400]);
         }
     }
     return $ids;
@@ -115,7 +115,7 @@ function sb_series_rest_prepare($post,$request){
     if(($home?$has_series:$has_home)||!$state['eligible']){
         if(!$has_series&&!$has_home&&!$value)return $post;
         if(!$value&&!isset($post->post_content))return $post;
-        return new \WP_Error('smartbeaver_gallery_unavailable',sb_i('Der Galerieblock passt nicht zur SmartBeaver-Zuordnung dieser Seite.','The gallery block does not match this page’s SmartBeaver assignment.'),['status'=>403]);
+        return new \WP_Error('smartbeaver_gallery_unavailable',sb_i('Der Galerieblock passt nicht zur SmartBeaver-Zuordnung dieser Seite.','The gallery block does not match this page’s SmartBeaver assignment.',__('The gallery block does not match this page’s SmartBeaver assignment.','smartbeaver')),['status'=>403]);
     }
     if($value&&$has_block){
         $valid=sb_series_validate($value,$state);
@@ -131,7 +131,7 @@ function sb_series_rest_prepare($post,$request){
 function sb_series_rest_update($value,$post){
     $id=$post->ID;
     if(!current_user_can('edit_post',$id)||($target=sb_series_target($id))===''){
-        return new \WP_Error('smartbeaver_series_access',sb_i('Keine Berechtigung für diese Serie.','You cannot edit this series.'),['status'=>403]);
+        return new \WP_Error('smartbeaver_series_access',sb_i('Keine Berechtigung für diese Serie.','You cannot edit this series.',__('You cannot edit this series.','smartbeaver')),['status'=>403]);
     }
     $home=$target==='home';
     $placed=$home?SB_HOME_PLACED:SB_SERIES_PLACED;
@@ -145,14 +145,14 @@ function sb_series_rest_update($value,$post){
             if(!$target)return sb_series_save_error();
         }
         if($ids!==$current['ids']){
-            $photos=get_option('ps_photos',[]);
+            $photos=get_option('smartbeaver_ps_photos',[]);
             $photos[$target]=$ids;
             if(!save_galleries($photos))return sb_series_save_error();
         }
         if($home){
             $layout=$value['homeLayout']??$current['homeLayout'];
             if($layout!=$current['homeLayout']){
-                $grid=get_option('ps_grid',[]);
+                $grid=get_option('smartbeaver_ps_grid',[]);
                 $changedViews=isset($layout['primary'],$layout['secondary'])&&
                     [$layout['primary'],$layout['secondary']]!==sb_home_views($grid);
                 if($changedViews){
@@ -163,23 +163,23 @@ function sb_series_rest_update($value,$post){
                 }
                 $grid['grid_home_tablet']=$layout['tablet'];
                 $grid['grid_home_phone']=$layout['mobile'];
-                if(!update_option('ps_grid',$grid,false)&&get_option('ps_grid',[])!==$grid)return sb_series_save_error();
+                if(!update_option('smartbeaver_ps_grid',$grid,false)&&get_option('smartbeaver_ps_grid',[])!==$grid)return sb_series_save_error();
                 if($changedViews){
                     $start=$layout['primary']==='clean'?'clean':'shuffle';
-                    if($start!==sb_buttons()['start'])update_option('ps_buttons',['start'=>$start]+get_option('ps_buttons',[]),false);
+                    if($start!==sb_buttons()['start'])update_option('smartbeaver_ps_buttons',['start'=>$start]+get_option('smartbeaver_ps_buttons',[]),false);
                 }
             }
         }else{
-            $space=(array)get_post_meta($id,'_ps_grid_space',true);
+            $space=(array)get_post_meta($id,'_smartbeaver_ps_grid_space',true);
             $next_space=$space;
             foreach(sb_series_devices() as $device){
                 $name='grid_cols_'.$device;
                 if($value['columns'][$device])$next_space[$name]=(string)$value['columns'][$device];
                 else unset($next_space[$name]);
             }
-            if($next_space!==$space&&!sb_series_write_meta($id,'_ps_grid_space',$next_space))return sb_series_save_error();
-            if($value['layout']!==$current['layout']&&!sb_series_write_meta($id,'_ps_grid_layout',$value['layout']))return sb_series_save_error();
-            if($value['align']!==$current['align']&&!sb_series_write_meta($id,'_ps_align_menu',$value['align']?'1':''))return sb_series_save_error();
+            if($next_space!==$space&&!sb_series_write_meta($id,'_smartbeaver_ps_grid_space',$next_space))return sb_series_save_error();
+            if($value['layout']!==$current['layout']&&!sb_series_write_meta($id,'_smartbeaver_ps_grid_layout',$value['layout']))return sb_series_save_error();
+            if($value['align']!==$current['align']&&!sb_series_write_meta($id,'_smartbeaver_ps_align_menu',$value['align']?'1':''))return sb_series_save_error();
         }
     }
     if($value['mark']&&!get_post_meta($id,$placed,true)&&!update_post_meta($id,$placed,'1'))return sb_series_save_error();
@@ -188,7 +188,7 @@ function sb_series_rest_update($value,$post){
 }
 
 function sb_series_save_error(){
-    return new \WP_Error('smartbeaver_gallery_save',sb_i('Die Galerie konnte nicht vollständig gespeichert werden. Bitte lade die Seite neu und prüfe die Änderungen.','The gallery could not be saved completely. Reload the page and check the changes.'),['status'=>500]);
+    return new \WP_Error('smartbeaver_gallery_save',sb_i('Die Galerie konnte nicht vollständig gespeichert werden. Bitte lade die Seite neu und prüfe die Änderungen.','The gallery could not be saved completely. Reload the page and check the changes.',__('The gallery could not be saved completely. Reload the page and check the changes.','smartbeaver')),['status'=>500]);
 }
 
 function sb_series_write_meta($id,$name,$value){
@@ -232,8 +232,8 @@ add_action('init',static function(){
         'wp-blocks','wp-block-editor','wp-components','wp-core-data','wp-data','wp-editor','wp-element','wp-plugins',
     ],sb_version(),true);
     wp_register_style($handle,sb_asset_url('series-block.css'),[],sb_version());
-    $titles=[SB_SERIES_BLOCK=>sb_i('SmartBeaver-Seriengalerie','SmartBeaver Series Gallery'),
-        SB_HOME_BLOCK=>sb_i('SmartBeaver-Startgalerie','SmartBeaver Homepage Gallery')];
+    $titles=[SB_SERIES_BLOCK=>sb_i('SmartBeaver-Seriengalerie','SmartBeaver Series Gallery',__('SmartBeaver Series Gallery','smartbeaver')),
+        SB_HOME_BLOCK=>sb_i('SmartBeaver-Startgalerie','SmartBeaver Homepage Gallery',__('SmartBeaver Homepage Gallery','smartbeaver'))];
     foreach($titles as $name=>$title){
         register_block_type($name,[
             'api_version'=>3,'title'=>$title,
@@ -254,6 +254,6 @@ add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();
     if($screen->base!=='post'||!in_array($screen->post_type,['page','post'],true))return;
     $handle=BASE.'-series-block';
-    wp_localize_script($handle,'smartBeaverSeriesBlock',['language'=>sb_languages()['admin'],'pairsUrl'=>current_user_can('manage_options')?admin_url('admin.php?page=ps-studio#pairs'):'']);
+    wp_localize_script($handle,'smartBeaverSeriesBlock',['language'=>sb_languages()['admin'],'pairsUrl'=>current_user_can('manage_options')?admin_url('admin.php?page=smartbeaver-studio#pairs'):'']);
     wp_enqueue_script($handle);
 });

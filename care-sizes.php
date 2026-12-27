@@ -207,16 +207,11 @@ function sb_care_size_create($from,$dest,$dim,$mime){
     $out=imagecreatetruecolor($dim[4],$dim[5]);
     imagealphablending($out,false);imagesavealpha($out,true);
     sb_care_guard(imagecopyresampled($out,$im,...$dim),'editor');
-    $handle=@fopen($dest,'xb');
+    $handle=sb_exclusive_file($dest);
     sb_care_guard($handle,'conflict');
     try{
-        $ok=match($mime){
-            'image/webp'=>function_exists('imagewebp')&&imagewebp($out,$handle,82),
-            'image/jpeg'=>function_exists('imagejpeg')&&imagejpeg($out,$handle,85),
-            'image/png'=>function_exists('imagepng')&&imagepng($out,$handle)
-        };
-        sb_care_guard($ok,'write');
-    }finally{if(is_resource($handle))fclose($handle);}
+        sb_care_guard(sb_write_preview($out,$handle,$mime),'write');
+    }finally{sb_webp_close($handle);}
     unset($out);
     clearstatcache(true,$dest);
     $actual=sb_care_picture($dest);

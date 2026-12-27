@@ -4,8 +4,8 @@ defined('ABSPATH')||exit;
 
 // The upgrader can still be running the previous plugin. Compare versions only
 // once WordPress has loaded the installed code and all cache integrations.
-const SB_PAGE_RELEASE='sb_page_cache_release';
-const SB_PAGE_WORK='sb_refresh_update_pages';
+const SB_PAGE_RELEASE='smartbeaver_sb_page_cache_release';
+const SB_PAGE_WORK='smartbeaver_sb_refresh_update_pages';
 
 function sb_public_gallery_post($post): bool {
     return $post instanceof \WP_Post&&$post->post_status==='publish'&&$post->post_password===''
@@ -63,18 +63,13 @@ function sb_page_cache_services(): array {
 }
 
 function sb_update_page_batch(&$state,$services){
-    global $wpdb;
     $assigned=[];
     try{
         $assigned=array_values(pages());
         $assigned=array_merge($assigned,sb_linked_menu_ids(true,true));
     }catch(\Throwable $error){$state['skipped']++;}
-    $ids=implode(',',array_unique(array_map('absint',$assigned)))?:'0';
-    $rows=$wpdb->get_col($wpdb->prepare("SELECT ID FROM %i WHERE ID>%d AND post_status='publish'
-        AND post_password='' AND post_type NOT IN ('attachment','revision')
-        AND (post_content LIKE %s OR post_content LIKE %s OR ID IN ($ids)) ORDER BY ID LIMIT 21",
-        $wpdb->posts,$state['cursor'],'%sb-folder-gallery%','%wp:smartbeaver/%'));
-    if($wpdb->last_error||!is_array($rows))throw new \RuntimeException('read');
+    $rows=sb_storage()->publicGalleryBatch($state['cursor'],$assigned);
+    _prime_post_caches(array_map('intval',array_slice($rows,0,20)),false,false);
     $until=microtime(true)+2;
     foreach(array_slice($rows,0,20) as $id){
         $state['cursor']=(int)$id;
@@ -110,7 +105,7 @@ function sb_refresh_update_pages(){
     $state=get_option(SB_PAGE_RELEASE,[]);
     if(($state['version']??'')===$version&&(!empty($state['done'])||
         (current_action()!==SB_PAGE_WORK&&($state['next']??0)>time())))return;
-    $lock='sb_page_cache_refresh_lock';
+    $lock='smartbeaver_sb_page_cache_refresh_lock';
     $lease=get_option($lock);
     if(is_numeric($lease)&&(int)$lease<time()-300)delete_option($lock);
     if(!add_option($lock,time(),'',false))return;

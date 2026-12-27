@@ -79,12 +79,12 @@ function sb_media_displayable($id,$invalidate=false){
         return $cache[$key]=is_string($url)&&$url!==''&&!sb_render_local($url);
     }catch(\Throwable $error){return false;}
 }
-foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $sb_meta_event){
-    add_action($sb_meta_event,static function($meta_id,$id,$key){
+foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $smartbeaver_sb_meta_event){
+    add_action($smartbeaver_sb_meta_event,static function($meta_id,$id,$key){
         if(in_array($key,['_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes'],true))sb_media_displayable($id,true);
     },10,3);
 }
-unset($sb_meta_event);
+unset($smartbeaver_sb_meta_event);
 // Never offer destructive actions on a partial local copy or ambiguous source.
 function sb_media_complete($id){
     $record=sb_media_record($id);

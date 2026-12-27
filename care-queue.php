@@ -3,7 +3,7 @@ namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
 function sb_care_state(){
-    $job=get_option('sb_care_job_'.get_current_user_id(),[]);
+    $job=get_option('smartbeaver_sb_care_job_'.get_current_user_id(),[]);
     if(!is_array($job)||!is_string($job['run']??null)||!preg_match('/^[a-zA-Z0-9]{20}$/D',$job['run'])
         ||!in_array($job['stage']??'',['scan','disk','apply','done','finished'],true)
         ||!is_array($job['system']??null)||!is_array($job['folders']??null)||!is_array($job['pending']??[]))return [];
@@ -12,12 +12,12 @@ function sb_care_state(){
     return $job;
 }
 function sb_care_save(&$job){
-    $name='sb_care_job_'.get_current_user_id();
+    $name='smartbeaver_sb_care_job_'.get_current_user_id();
     $job['at']=time();
     if(!update_option($name,$job,false))sb_care_guard(get_option($name)===$job,'write');
 }
 function sb_care_prefix($job){
-    return 'sb_care_rows_'.get_current_user_id().'_'.$job['run'].'_';
+    return 'smartbeaver_sb_care_rows_'.get_current_user_id().'_'.$job['run'].'_';
 }
 function sb_care_chunk($job,$index){
     sb_care_permission();
@@ -28,37 +28,32 @@ function sb_care_chunk($job,$index){
 }
 function sb_care_schedule($job,$seconds=60){
     $args=[get_current_user_id(),$job['run']];
-    if(!$job['paused']&&in_array($job['stage'],['scan','disk','apply'],true)&&!wp_next_scheduled('sb_care_worker',$args))
-        wp_schedule_single_event(time()+$seconds,'sb_care_worker',$args);
+    if(!$job['paused']&&in_array($job['stage'],['scan','disk','apply'],true)&&!wp_next_scheduled('smartbeaver_sb_care_worker',$args))
+        wp_schedule_single_event(time()+$seconds,'smartbeaver_sb_care_worker',$args);
 }
 // The database lease serializes control operations with cron and polling across browsers.
 function sb_care_locked($callback){
-    global $wpdb;
     sb_care_permission();
-    $key='sb_care_lease';$stamp=time().'-'.wp_generate_password(14,false);
+    $key='smartbeaver_sb_care_lease';$stamp=time().'-'.wp_generate_password(14,false);
     $prior=get_option($key);
     if($prior&&is_string($prior)&&(int)$prior<time()-max(300,(int)ini_get('max_execution_time')+60)){
-        $wpdb->delete($wpdb->options,['option_name'=>$key,'option_value'=>$prior]);
-        wp_cache_delete($key,'options');
+        sb_release_lease($key,$prior);
     }
-    sb_care_guard(add_option($key,$stamp,'',false),'busy');
+    sb_care_guard(sb_claim_lease($key,$stamp),'busy');
     try{return $callback();}
     finally{
-        $wpdb->delete($wpdb->options,['option_name'=>$key,'option_value'=>$stamp]);
-        wp_cache_delete($key,'options');
+        sb_release_lease($key,$stamp);
     }
 }
 function sb_care_start($restoreSizes=false,$fixTypes=false){
     return sb_care_locked(static function()use($restoreSizes,$fixTypes){
-        global $wpdb;
         $last=sb_care_state();
         sb_care_guard(($last['stage']??'')!=='apply','busy');
         $system=sb_care_system();
         $job=['run'=>wp_generate_password(20,false),'stage'=>'scan','chunks'=>0,'cursor'=>0,'count'=>0,'files'=>0,
             'limit'=>12,'offset'=>0,'folders'=>[''],'paused'=>false,'system'=>$system,'ok'=>0,'skipped'=>0,'worked'=>0,
             'restoreSizes'=>$restoreSizes===true,'fixTypes'=>$fixTypes===true,
-            'max'=>(int)$wpdb->get_var("SELECT MAX(ID) FROM {$wpdb->posts}"),'inflight'=>0];
-        sb_care_guard(!$wpdb->last_error,'read');
+            'max'=>sb_storage()->scanLimit(),'inflight'=>0];
         sb_care_save($job);sb_care_schedule($job,15);
         $ticket=$system['lightbox']['ticket']??'';
         if($ticket!==''&&empty($system['lightbox']['backupError'])&&sb_care_lightbox_auto()){
@@ -67,10 +62,10 @@ function sb_care_start($restoreSizes=false,$fixTypes=false){
             sb_care_save($job);
         }
         if($last){
-            wp_clear_scheduled_hook('sb_care_worker',[get_current_user_id(),$last['run']]);
+            wp_clear_scheduled_hook('smartbeaver_sb_care_worker',[get_current_user_id(),$last['run']]);
             // Only temporary report pages. Separate rollback journals survive subsequent checks.
             $prefix=sb_care_prefix($last);
-            $wpdb->query($wpdb->prepare("DELETE FROM %i WHERE option_name LIKE %s",$wpdb->options,$wpdb->esc_like($prefix).'%'));
+            for($i=0;$i<$last['chunks'];$i++)delete_option($prefix.$i);
         }
         return $job;
     });
@@ -115,7 +110,7 @@ function sb_care_do_row($row,$job){
     if(($convert||$preview)&&!empty($row['ticket'])){
         try{
             $quality=$job['system']['quality'];
-            sb_care_guard(!$convert||$quality===(int)get_option('ps_webp_quality',82));
+            sb_care_guard(!$convert||$quality===(int)get_option('smartbeaver_ps_webp_quality',82));
             $free=function_exists('disk_free_space')?@disk_free_space(wp_get_upload_dir()['basedir']):false;
             sb_care_guard($free===false||$free>33554432+3*$row['bytes'],'space');
             $out=sb_health_apply($id,$job['batch'],$row['ticket'],$convert,$preview,$quality);
@@ -152,14 +147,13 @@ function sb_care_apply_tick(&$job,$until){
         sb_care_save($job);
     }
     if($job['index']>=$job['chunks']){
-        $job['stage']='finished';delete_transient('ps_webp_active_'.$job['batch']);
+        $job['stage']='finished';delete_transient('smartbeaver_ps_webp_active_'.$job['batch']);
         sb_health_recent($job['batch']);sb_clear_cache();
     }
 }
 function sb_care_tick($user,$run){
     sb_care_guard($user===get_current_user_id(),'protected');
     return sb_care_locked(static function()use($run){
-        global $wpdb;
         $job=sb_care_state();sb_care_guard($job&&$run===$job['run']);
         if($job['paused']||in_array($job['stage'],['done','finished'],true))return $job;
         sb_care_schedule($job);
@@ -173,9 +167,8 @@ function sb_care_tick($user,$run){
                 $rows[]=['id'=>$job['inflight'],'type'=>'failed','findings'=>['partial'],'name'=>'#'.$job['inflight']];
                 $job['cursor']=$job['inflight'];$job['inflight']=0;$job['limit']=1;
             }
-            $ids=$wpdb->get_col($wpdb->prepare("SELECT ID FROM %i WHERE ID>%d AND ID<=%d AND post_type NOT IN ('revision','customize_changeset','oembed_cache') AND post_status NOT IN ('auto-draft','trash') ORDER BY ID LIMIT %d",
-                $wpdb->posts,$job['cursor'],$job['max'],$job['limit']));
-            sb_care_guard(!$wpdb->last_error,'read');
+            $ids=sb_storage()->scanPosts($job['cursor'],$job['max'],$job['limit']);
+            _prime_post_caches(array_map('intval',$ids),false,true);
             $rules=sb_storage_rules();
             foreach($ids as $id){
                 $id=(int)$id;
@@ -225,7 +218,7 @@ function sb_care_tick($user,$run){
         sb_care_save($job);return $job;
     });
 }
-add_action('sb_care_worker',static function($user,$run){
+add_action('smartbeaver_sb_care_worker',static function($user,$run){
     $prior=get_current_user_id();
     try{
         wp_set_current_user((int)$user);
@@ -234,6 +227,6 @@ add_action('sb_care_worker',static function($user,$run){
         if(!$job||$job['run']!==$run||$job['paused'])return;
         sb_care_tick((int)$user,$run);
     }catch(\Throwable $e){
-        if($e->getMessage()==='busy')wp_schedule_single_event(time()+90,'sb_care_worker',[$user,$run]);
+        if($e->getMessage()==='busy')wp_schedule_single_event(time()+90,'smartbeaver_sb_care_worker',[$user,$run]);
     }finally{wp_set_current_user($prior);}
 },10,2);

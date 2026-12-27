@@ -24,7 +24,7 @@ foreach(['gallery','plain','draft','password','broken','other','external','trave
         default=>$markup
     },$props);
 }
-update_option('ps_configuration',['pages'=>['home'=>$ids['portfolio']]]);
+update_option('smartbeaver_ps_configuration',['pages'=>['home'=>$ids['portfolio']]]);
 $permalink=static function($url,$p)use($ids){
     if($p->ID===$ids['broken'])throw new RuntimeException('plugin error');
     if($p->ID===$ids['external'])return 'https://other.invalid/post/';
@@ -49,7 +49,7 @@ add_filter('page_link',static fn($url,$id)=>$id===$front?home_url('/'):$url,11,2
 $home=\PoweredCache\Utils\get_url_dir(home_url('/'));
 if(!str_starts_with($home,$sandbox))throw new RuntimeException('Cache outside test fixture');
 file_put_contents($home.'index.html','stale home');
-delete_option('sb_page_cache_release');
+delete_option('smartbeaver_sb_page_cache_release');
 $globalBefore=did_action('breeze_clear_all_cache');
 wp_set_current_user(0);
 do_action('wp_loaded');
@@ -61,18 +61,18 @@ up_ok(is_file(dirname($files['gallery']).'/child/index.html')&&did_action('breez
 file_put_contents($files['gallery'],'warm');
 do_action('wp_loaded');
 up_ok(is_file($files['gallery']),'A normal visit leaves a warm cache intact');
-$state=get_option('sb_page_cache_release');
+$state=get_option('smartbeaver_sb_page_cache_release');
 up_ok($state['done']&&$state['version']===S\sb_version()&&$state['skipped']>=3,'Unsafe and broken pages are counted, the update still completes');
 $tail=0;
 for($n=0;$n<53;$n++)$tail=$make($markup);
 $file=$cached($tail);
-update_option('sb_page_cache_release',['version'=>'2.3.4','done'=>true],false);
+update_option('smartbeaver_sb_page_cache_release',['version'=>'2.3.4','done'=>true],false);
 do_action('wp_loaded');
-up_ok(!is_file($files['gallery'])&&is_file($file)&&wp_next_scheduled('sb_refresh_update_pages'),'Version change starts a bounded batch with continuation');
-for($i=0;$i<10&&!get_option('sb_page_cache_release')['done'];$i++)do_action('sb_refresh_update_pages');
-up_ok(!is_file($file)&&get_option('sb_page_cache_release')['done'],'Cron reaches galleries beyond the first 50');
+up_ok(!is_file($files['gallery'])&&is_file($file)&&wp_next_scheduled('smartbeaver_sb_refresh_update_pages'),'Version change starts a bounded batch with continuation');
+for($i=0;$i<10&&!get_option('smartbeaver_sb_page_cache_release')['done'];$i++)do_action('smartbeaver_sb_refresh_update_pages');
+up_ok(!is_file($file)&&get_option('smartbeaver_sb_page_cache_release')['done'],'Cron reaches galleries beyond the first 50');
 file_put_contents($file,'warm');
-do_action('sb_refresh_update_pages');
+do_action('smartbeaver_sb_refresh_update_pages');
 up_ok(is_file($file),'Duplicate worker does not purge a finished version again');
 wp_set_current_user(1);
 update_option('active_plugins',[]);

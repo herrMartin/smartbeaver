@@ -19,7 +19,7 @@ function sb_tree_url(string $url): bool {
 }
 
 function sb_tree_invalid(){
-    return new \WP_Error('sb_tree_invalid',sb_i('Die Menüstruktur ist unvollständig oder ungültig. Bitte neu laden.','The menu structure is incomplete or invalid. Please reload.'));
+    return new \WP_Error('smartbeaver_sb_tree_invalid',sb_i('Die Menüstruktur ist unvollständig oder ungültig. Bitte neu laden.','The menu structure is incomplete or invalid. Please reload.',__('The menu structure is incomplete or invalid. Please reload.','smartbeaver')));
 }
 
 // A parent must be an ancestor of the previous row. This also excludes cycles
@@ -42,7 +42,7 @@ function sb_tree_validate(array $data){
             !in_array($item['kind'],['post','group','custom','other'],true)||
             !is_int($item['objectId']??null)||$item['objectId']<0||
             !is_bool($item['blank']??null)||!is_bool($item['hidden']??null))return sb_tree_invalid();
-        if($level>=32)return new \WP_Error('sb_tree_depth',sb_i('Bitte verwende höchstens 32 Ebenen.','Use up to 32 levels.'));
+        if($level>=32)return new \WP_Error('smartbeaver_sb_tree_depth',sb_i('Bitte verwende höchstens 32 Ebenen.','Use up to 32 levels.',__('Use up to 32 levels.','smartbeaver')));
         $path=array_slice($path,0,$level+1);
         $path[]=$key;
         $seen[$key]=true;
@@ -113,10 +113,10 @@ function sb_tree_search($term){
 function sb_tree_seed($state){
     if(is_wp_error($state))return $state;
     $rows=sb_default_menu_entries();
-    $state['seedRevision']=hash('sha256',serialize([$rows,nav_layout(),get_option('ps_menu_names',[])]));
-    $state['name']=sb_i('SmartBeaver Hauptmenü','SmartBeaver Main Menu');
+    $state['seedRevision']=hash('sha256',serialize([$rows,nav_layout(),get_option('smartbeaver_ps_menu_names',[])]));
+    $state['name']=sb_i('SmartBeaver Hauptmenü','SmartBeaver Main Menu',__('SmartBeaver Main Menu','smartbeaver'));
     $index=1;
-    for($i=2;wp_get_nav_menu_object($state['name']);$i++)$state['name']=sb_i('SmartBeaver Hauptmenü','SmartBeaver Main Menu').' '.$i;
+    for($i=2;wp_get_nav_menu_object($state['name']);$i++)$state['name']=sb_i('SmartBeaver Hauptmenü','SmartBeaver Main Menu',__('SmartBeaver Main Menu','smartbeaver')).' '.$i;
     $group='';
     foreach($rows as $args){
         $key='n'.$index++;
@@ -124,7 +124,7 @@ function sb_tree_seed($state){
         $post=$id?get_post($id):null;
         $state['items'][]=['key'=>$key,'parent'=>empty($args['menu-item-parent-id'])?'':$group,
             'kind'=>$id?'post':'group','objectId'=>$id,'label'=>($args['menu-item-title']??'')?:(($post->post_title??'')?:'#'.$id),
-            'typeLabel'=>$post?get_post_type_object($post->post_type)->labels->singular_name:sb_i('Gruppe','Group'),
+            'typeLabel'=>$post?get_post_type_object($post->post_type)->labels->singular_name:sb_i('Gruppe','Group',__('Group','smartbeaver')),
             'url'=>$post?(get_permalink($id)?:''):'#','blank'=>($args['menu-item-target']??'')==='_blank','hidden'=>false,'visual'=>''];
         if(!$id)$group=$key;
     }
@@ -143,12 +143,12 @@ function sb_tree_write($source,$id,$data){
     $state=sb_tree_read($source,$id);
     if(is_wp_error($state))return $state;
     if($data['revision']!==$state['revision']||($source==='starter'&&($data['seedRevision']??'')!==$state['seedRevision'])){
-        return new \WP_Error('sb_tree_conflict',sb_i('Dieses Menü wurde inzwischen geändert. Lade die aktuelle Fassung, bevor du speicherst.','This menu changed elsewhere. Load the latest version before saving.'));
+        return new \WP_Error('smartbeaver_sb_tree_conflict',sb_i('Dieses Menü wurde inzwischen geändert. Lade die aktuelle Fassung, bevor du speicherst.','This menu changed elsewhere. Load the latest version before saving.',__('This menu changed elsewhere. Load the latest version before saving.','smartbeaver')));
     }
     if(!$id){
         $name=trim($data['name']??'');
         if($name===''||$name!==sanitize_text_field($name)||strlen($name)>640||!$data['items']){
-            return new \WP_Error('sb_tree_name',sb_i('Gib dem Menü einen Namen und füge mindestens einen Eintrag hinzu.','Name the menu and add at least one entry.'));
+            return new \WP_Error('smartbeaver_sb_tree_name',sb_i('Gib dem Menü einen Namen und füge mindestens einen Eintrag hinzu.','Name the menu and add at least one entry.',__('Name the menu and add at least one entry.','smartbeaver')));
         }
     }
     $prior=array_column($state['items'],null,'key');
@@ -156,36 +156,35 @@ function sb_tree_write($source,$id,$data){
         $old=$prior[$item['key']]??null;
         $label=$item['label'];
         if((!$id||$label!==($old['label']??null))&&(trim($label)===''||$label!==wp_strip_all_tags($label,true)||strlen($label)>2048)){
-            return new \WP_Error('sb_tree_label',sb_i('Jeder Eintrag braucht einen Namen ohne HTML.','Give each item a plain text label.'));
+            return new \WP_Error('smartbeaver_sb_tree_label',sb_i('Jeder Eintrag braucht einen Namen ohne HTML.','Give each item a plain text label.',__('Give each item a plain text label.','smartbeaver')));
         }
         if($item['kind']==='custom'&&(!$id||$item['url']!==($old['url']??null))&&!sb_tree_url($item['url'])){
-            return new \WP_Error('sb_tree_link',sb_i('Prüfe die Linkadresse. Erlaubt sind Webadressen, /Pfade, #Anker, ?Parameter, mailto: und tel:.','Check the URL. Use a web address, /path, #anchor, ?query, mailto: or tel:.'));
+            return new \WP_Error('smartbeaver_sb_tree_link',sb_i('Prüfe die Linkadresse. Erlaubt sind Webadressen, /Pfade, #Anker, ?Parameter, mailto: und tel:.','Check the URL. Use a web address, /path, #anchor, ?query, mailto: or tel:.',__('Check the URL. Use a web address, /path, #anchor, ?query, mailto: or tel:.','smartbeaver')));
         }
     }
     if($source==='starter')$data['assignMain']=true;
     return $source==='block'?sb_block_save($id,$data):sb_classic_save($id,$data);
 }
 
-add_action('wp_ajax_sb_tree',static function(){
+add_action('wp_ajax_smartbeaver_sb_tree',static function(){
     if(!current_user_can('manage_options')||!current_user_can('edit_theme_options'))wp_send_json_error(null,403);
-    check_ajax_referer('sb_tree','nonce');
-    $op=sb_post_text('op');
-    if($op==='search')wp_send_json_success(sb_tree_search(sb_post_text('q')));
+    check_ajax_referer('smartbeaver_sb_tree','nonce');
+    $op=sb_post_text($_POST,'op');
+    if($op==='search')wp_send_json_success(sb_tree_search(sb_post_text($_POST,'q')));
     if($op==='catalog')wp_send_json_success(['menus'=>sb_tree_catalog(),'overview'=>sb_menu_overview()]);
-    $source=sb_post_text('source');
-    $raw=sb_post_text('id');
+    $source=sb_post_text($_POST,'source');
+    $raw=sb_post_text($_POST,'id');
     $id=(int)$raw;
     if(!in_array($source,['classic','block','starter'],true)||$id<0||(string)$id!==$raw||
         ($source==='starter'&&($id||sb_primary_menu_id())))wp_send_json_error(sb_tree_invalid()->get_error_message(),409);
     if($op==='load')$menu=sb_tree_read($source,$id);
     elseif($op==='save'){
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate typed JSON and check every target before saving through core.
-        $data=isset($_POST['tree'])&&is_string($_POST['tree'])?json_decode(wp_unslash($_POST['tree']),true):null;
+        $data=isset($_POST['tree'])&&is_string($_POST['tree'])?json_decode((filter_var(wp_unslash($_POST['tree']),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text'])?:''),true):null;
         if(!is_array($data))wp_send_json_error(sb_tree_invalid()->get_error_message(),400);
-        $lock='sb_navigation_write_lock';
+        $lock='smartbeaver_sb_navigation_write_lock';
         $expires=(int)get_option($lock,0);
         if($expires&&$expires<time())delete_option($lock);
-        if(!add_option($lock,time()+120,'',false))wp_send_json_error(sb_i('Ein Menü wird gerade gespeichert. Versuche es gleich erneut.','A menu is being saved. Try again shortly.'),409);
+        if(!add_option($lock,time()+120,'',false))wp_send_json_error(sb_i('Ein Menü wird gerade gespeichert. Versuche es gleich erneut.','A menu is being saved. Try again shortly.',__('A menu is being saved. Try again shortly.','smartbeaver')),409);
         try{
             $menu=sb_tree_write($source,$id,$data);
         }finally{

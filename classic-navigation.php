@@ -4,10 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/menu-visuals.php';
 
 function sb_classic_invalid(){
-    return new \WP_Error('invalid_menu',sb_i(
-        'Das Menü ist unvollständig oder ungültig. Lade es neu und prüfe die Einträge in WordPress.',
-        'The menu is incomplete or invalid. Reload it and check the entries in WordPress.'
-    ));
+    return new \WP_Error('invalid_menu',sb_i('Das Menü ist unvollständig oder ungültig. Lade es neu und prüfe die Einträge in WordPress.','The menu is incomplete or invalid. Reload it and check the entries in WordPress.',__('The menu is incomplete or invalid. Reload it and check the entries in WordPress.','smartbeaver')));
 }
 
 function sb_classic_label($text){
@@ -47,12 +44,12 @@ function sb_classic_read(int $id,&$source=null){
             $row=[
                 'key'=>$key,'parent'=>$parent,'kind'=>$kind,'objectId'=>$kind==='post'?(int)$item->object_id:0,
                 'label'=>sb_classic_label($item->title??$post->post_title),'url'=>$url,
-                'blank'=>$item->target==='_blank','hidden'=>get_post_meta($post->ID,'_sb_menu_hidden',true)==='1',
-                'typeLabel'=>$kind==='group'?sb_i('Gruppe','Group'):sb_classic_label($item->type_label??$item->type),
+                'blank'=>$item->target==='_blank','hidden'=>get_post_meta($post->ID,'_smartbeaver_sb_menu_hidden',true)==='1',
+                'typeLabel'=>$kind==='group'?sb_i('Gruppe','Group',__('Group','smartbeaver')):sb_classic_label($item->type_label??$item->type),
             ]+sb_menu_visual_read(get_post_meta($post->ID,SB_MENU_VISUAL_META,true));
             if(!empty($item->_invalid)||$post->post_status!=='publish'){
                 $row['locked']=true;
-                $row['typeLabel'].=' · '.($post->post_status==='draft'?sb_i('Entwurf','Draft'):sb_i('Ungültig','Invalid'));
+                $row['typeLabel'].=' · '.($post->post_status==='draft'?sb_i('Entwurf','Draft',__('Draft','smartbeaver')):sb_i('Ungültig','Invalid',__('Invalid','smartbeaver')));
             }
             $branches[$parent][]=$row;
             $meta=get_post_meta($post->ID);
@@ -177,7 +174,7 @@ function sb_classic_write($menu,$entry,$source,$parent,$position,&$created){
         $post=get_post($id);
         $fields=[];
     }
-    if($row['hidden']!==($prior['hidden']??false))$meta['_sb_menu_hidden']=$row['hidden']?'1':null;
+    if($row['hidden']!==($prior['hidden']??false))$meta['_smartbeaver_sb_menu_hidden']=$row['hidden']?'1':null;
     if($row['visual']!==($prior['visual']??''))$meta[SB_MENU_VISUAL_META]=$row['visual']===''?null:$row['visual'];
     sb_classic_change($post,$fields,$meta);
     return $post->ID;
@@ -195,7 +192,7 @@ function sb_classic_undo($menu,$created,$touched,$source,$new,$locations){
         $id=$post->ID;
         if(!is_nav_menu_item($id))continue;
         if(!is_object_in_term($id,'nav_menu',$menu))wp_set_object_terms($id,[$menu],'nav_menu',true);
-        foreach(['_menu_item_menu_item_parent','_menu_item_target','_menu_item_url','_sb_menu_hidden','_menu_item_orphaned',SB_MENU_VISUAL_META] as $field){
+        foreach(['_menu_item_menu_item_parent','_menu_item_target','_menu_item_url','_smartbeaver_sb_menu_hidden','_menu_item_orphaned',SB_MENU_VISUAL_META] as $field){
             if(isset($source[$key]['meta'][$field]))update_post_meta($id,$field,wp_slash($source[$key]['meta'][$field][0]));
             else delete_post_meta($id,$field);
         }
@@ -211,10 +208,7 @@ function sb_classic_save(int $id,array $data){
     if(is_wp_error($state))return $state;
     $assign=!empty($data['assignMain']);
     if(($data['revision']??null)!==$state['revision']||($assign&&($id||sb_primary_menu_id()))){
-        return new \WP_Error('stale',sb_i(
-            'Das Menü oder seine Zuweisung hat sich geändert. Bitte neu laden.',
-            'The menu or its assignment changed. Please reload.'
-        ));
+        return new \WP_Error('stale',sb_i('Das Menü oder seine Zuweisung hat sich geändert. Bitte neu laden.','The menu or its assignment changed. Please reload.',__('The menu or its assignment changed. Please reload.','smartbeaver')));
     }
     $plan=sb_classic_plan($state,$data);
     if(is_wp_error($plan))return $plan;
@@ -225,19 +219,13 @@ function sb_classic_save(int $id,array $data){
     $created=$touched=$removed=$keys=[];
     $sync=__NAMESPACE__.'\sb_sync_menu_drafts';
     $queued=has_action('shutdown',$sync);
-    $error=new \WP_Error('write',sb_i(
-        'Das Menü konnte nicht gespeichert werden. Lade es neu und prüfe die Einträge.',
-        'The menu could not be saved. Reload and check the entries.'
-    ));
+    $error=new \WP_Error('write',sb_i('Das Menü konnte nicht gespeichert werden. Lade es neu und prüfe die Einträge.','The menu could not be saved. Reload and check the entries.',__('The menu could not be saved. Reload and check the entries.','smartbeaver')));
     try{
         if($new){
             $name=sanitize_text_field($data['name']??'');
             if($name==='')return sb_classic_invalid();
             $result=wp_create_nav_menu(wp_slash($name));
-            if(is_wp_error($result)||!$result)return new \WP_Error('menu_name',sb_i(
-                'Das Menü konnte nicht erstellt werden. Prüfe den Namen oder wähle einen anderen.',
-                'Could not create the menu. Check the name or choose another.'
-            ));
+            if(is_wp_error($result)||!$result)return new \WP_Error('menu_name',sb_i('Das Menü konnte nicht erstellt werden. Prüfe den Namen oder wähle einen anderen.','Could not create the menu. Check the name or choose another.',__('Could not create the menu. Check the name or choose another.','smartbeaver')));
             $id=(int)$result;
         }
         foreach($plan as $key=>$entry){
@@ -261,7 +249,7 @@ function sb_classic_save(int $id,array $data){
         }
         // Same completion hook as wp_nav_menu_update_menu_items(). The menu's
         // own slug, description, term metadata and auto-add option stay intact.
-        do_action('wp_update_nav_menu',$id,[]);
+        do_action(SmartBeaver_Integrations::MENU_UPDATED,$id,[]);
         $saved=sb_classic_read($id,$actual);
         if(is_wp_error($saved)||count($saved['items'])!==count($plan))throw new \RuntimeException();
         $i=0;
@@ -275,10 +263,7 @@ function sb_classic_save(int $id,array $data){
                 ||(isset($entry['title'])&&$actual[$item['key']]['post']->post_title!==$entry['title']))throw new \RuntimeException();
         }
         if($protect&&array_diff(sb_menu_draft_candidates(nav_layout()),$before)){
-            $error=new \WP_Error('menu_drafts',sb_i(
-                'Die Entwurfsregel würde Inhalte auf Entwurf setzen. Lass die betroffenen Seiten und Beiträge im aktiven Menü sichtbar oder deaktiviere zuerst die Regel unter Navigation.',
-                'The draft rule would move content to draft. Keep the affected pages and posts visible in the active menu or first disable the rule under Navigation.'
-            ));
+            $error=new \WP_Error('menu_drafts',sb_i('Die Entwurfsregel würde Inhalte auf Entwurf setzen. Lass die betroffenen Seiten und Beiträge im aktiven Menü sichtbar oder deaktiviere zuerst die Regel unter Navigation.','The draft rule would move content to draft. Keep the affected pages and posts visible in the active menu or first disable the rule under Navigation.',__('The draft rule would move content to draft. Keep the affected pages and posts visible in the active menu or first disable the rule under Navigation.','smartbeaver')));
             throw new \RuntimeException();
         }
     }catch(\Throwable $failure){

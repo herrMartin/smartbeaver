@@ -34,13 +34,20 @@ function sb_care_gallery_check(){
         }
         global $wpdb;
         foreach(array_chunk(array_keys($ids),250) as $chunk){
-            $valid=$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE post_type='attachment' AND post_status='inherit' AND ID IN (".implode(',',array_fill(0,count($chunk),'%d')).")",$wpdb->posts,...$chunk));
-            if($wpdb->last_error)$out['partial']=true;else $out['missing']+=count($chunk)-(int)$valid;
+            $valid=get_posts(['post_type'=>'attachment','post_status'=>'inherit','post__in'=>$chunk,
+                'numberposts'=>count($chunk),'fields'=>'ids','orderby'=>'none','no_found_rows'=>true,
+                'update_post_meta_cache'=>false,'update_post_term_cache'=>false]);
+            if($wpdb->last_error)$out['partial']=true;
+            else $out['missing']+=count(array_diff($chunk,$valid));
         }
         $heights=array_keys(array_filter(sb_heights()));sort($heights,SORT_NUMERIC);
         for($i=1;$i<count($heights);$i++)if($heights[$i]<=$heights[$i-1]*1.05)$out['heights'][]=$heights[$i-1].' / '.$heights[$i].' px';
     }catch(\Throwable $error){$out['partial']=true;}
     return $out;
+}
+// Advisory site-health estimates only. Never use this snapshot to decide what to delete.
+function sb_care_database_counts(){
+    return sb_storage()->healthCounts();
 }
 function sb_care_system(){
     global $wpdb;
@@ -65,13 +72,18 @@ function sb_care_system(){
         if((int)$at<time()-DAY_IN_SECONDS)$late++;
         if(!has_action($hook))$unbound++;
     }
-    $large=$wpdb->get_results("SELECT option_name,LENGTH(option_value) AS bytes FROM {$wpdb->options} WHERE autoload IN ('yes','on','auto','auto-on') AND LENGTH(option_value)>100000 ORDER BY bytes DESC LIMIT 10",ARRAY_A);
-    $counts=[
-        'revisions'=>(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='revision'"),
-        'orphanMeta'=>(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} m LEFT JOIN {$wpdb->posts} p ON p.ID=m.post_id WHERE p.ID IS NULL"),
-        'expired'=>(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE option_name LIKE %s AND CAST(option_value AS SIGNED) BETWEEN 1 AND %d",$wpdb->options,$wpdb->esc_like('_transient_timeout_').'%',time())),
-        'autoload'=>(int)$wpdb->get_var("SELECT SUM(LENGTH(option_value)) FROM {$wpdb->options} WHERE autoload IN ('yes','on','auto','auto-on')"),
-        'late'=>$late,'unbound'=>$unbound
+    // Core already has the autoload set. Use its serialized bytes, not character counts.
+    $large=[];$bytes=0;
+    foreach(wp_load_alloptions() as $name=>$value){
+        $size=strlen(is_string($value)?$value:(string)maybe_serialize($value));
+        $bytes+=$size;
+        if($size>100000)$large[]=['option_name'=>$name,'bytes'=>$size];
+    }
+    usort($large,static fn($a,$b)=>$b['bytes']<=>$a['bytes']);
+    $large=array_slice($large,0,10);
+    $counts=sb_care_database_counts()+[
+        'revisions'=>array_sum((array)wp_count_posts('revision')),
+        'autoload'=>$bytes,'late'=>$late,'unbound'=>$unbound
     ];
     $siteLinks=[];
     foreach(['widget_media_image','widget_text','widget_custom_html','widget_block','theme_mods_'.get_stylesheet()] as $option){
@@ -91,7 +103,7 @@ function sb_care_system(){
         'formats'=>array_values(array_filter(['jpeg','webp','avif','png'],static fn($ext)=>wp_image_editor_supports(['mime_type'=>'image/'.$ext]))),
         'plugins'=>$plugins,'optimizers'=>sb_image_optimizers(),'lightbox'=>sb_care_lightbox(),'counts'=>$counts,'large'=>$large,'links'=>array_slice($siteLinks,0,50),
         'cron'=>!defined('DISABLE_WP_CRON')||!DISABLE_WP_CRON,
-        'quality'=>max(1,min(100,(int)get_option('ps_webp_quality',82))),
+        'quality'=>max(1,min(100,(int)get_option('smartbeaver_ps_webp_quality',82))),
         'cacheSteps'=>$steps,'cacheReview'=>$chain&&($chain['manual']||in_array($chain['redis'],['cluster','disconnected'],true)||in_array($chain['bunny']['state'],['manual','setup'],true)),
         'cache'=>defined('WP_CACHE')&&WP_CACHE&&is_file(WP_CONTENT_DIR.'/advanced-cache.php')];
 }
@@ -99,8 +111,9 @@ function sb_care_disk($rel){
     global $wpdb;
     if(!($path=sb_care_local($rel)))return [];
     $name=wp_basename($rel);
-    $ids=$wpdb->get_col($wpdb->prepare("SELECT DISTINCT post_id FROM %i WHERE meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND meta_value LIKE %s LIMIT 51",$wpdb->postmeta,'%'.$wpdb->esc_like($name).'%'));
-    if($wpdb->last_error||count($ids)>50)return ['type'=>'disk','name'=>$rel,'findings'=>['ambiguous']];
+    try{$ids=sb_storage()->mediaOwners([$name],0,0,51);}
+    catch(\RuntimeException $error){$ids=null;}
+    if($ids===null||count($ids)>50)return ['type'=>'disk','name'=>$rel,'findings'=>['ambiguous']];
     foreach($ids as $id){
         $record=sb_media_record($id);
         if(isset($record['files'][wp_normalize_path($path)]))return [];

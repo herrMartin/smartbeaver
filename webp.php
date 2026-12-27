@@ -7,41 +7,85 @@ require_once __DIR__.'/recovery.php';
 require_once __DIR__.'/health.php';
 require_once __DIR__.'/photo-editor.php';
 
+// Use a site-specific, unguessable subdirectory. Do not write to the legacy path.
 function sb_webp_root(){
+    $uploads=wp_upload_dir(null,false);
+    if(!empty($uploads['error'])||empty($uploads['basedir']))return false;
+    $base=realpath($uploads['basedir']);
+    if(!$base||!is_dir($base))return false;
+    $dir=$base.'/smartbeaver';
+    // The parent also holds publicly served 2880-pixel variants. Never
+    // require owner-only permissions there or change an existing directory.
+    if(is_link($dir)||!wp_mkdir_p($dir)||!is_dir($dir)||is_link($dir))return false;
+    $key=get_option('smartbeaver_vault_key','');
+    if($key===''){
+        add_option('smartbeaver_vault_key',bin2hex(random_bytes(24)),'',false);
+        $key=get_option('smartbeaver_vault_key','');
+    }
+    if(!is_string($key)||!preg_match('/^[a-f0-9]{48}$/D',$key))return false;
+    $vault=$dir.'/private-'.$key;
+    if(!sb_webp_private_dir($vault)||!wp_is_writable($vault))return false;
+    // Protect both the folder name and its contents from directory listings.
+    foreach([
+        $dir.'/index.html'=>'<!-- SmartBeaver -->',
+        $vault.'/index.html'=>'<!-- Private -->',
+        $vault.'/.htaccess'=>"<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
+        $vault.'/web.config'=>'<configuration><system.webServer><security><authorization><clear/><add accessType="Deny" users="*"/></authorization></security></system.webServer></configuration>'
+    ] as $target=>$contents){
+        if(is_link($target))return false;
+        if(!is_file($target)){
+            $stream=sb_exclusive_file($target);
+            if(!$stream)return false;
+            try{if(!sb_write_bytes($stream,$contents)||!$stream->fflush())return false;}
+            finally{sb_webp_close($stream);}
+        }
+        if(!is_file($target)||is_link($target)||hash_file('sha256',$target)!==hash('sha256',$contents))return false;
+    }
+    return $vault;
+}
+function sb_find_backup_root($batch){
+    if(!is_string($batch)||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))return false;
+    foreach([sb_webp_root(),sb_old_vault()] as $root){
+        if($root&&!is_link($root.'/'.$batch)&&is_dir($root.'/'.$batch))return $root;
+    }
+    return false;
+}
+
+
+function sb_old_vault(){
+    if(!get_option('smartbeaver_legacy_install'))return false;
     // Do not sanitize a filesystem path as text. Removing characters could change the directory.
-    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate the server path against the filesystem with realpath and is_dir.
-    $path=wp_unslash($_SERVER['DOCUMENT_ROOT']??'');
-    if(!is_string($path)||$path===''||str_contains($path,"\0"))return false;
-    if(!path_is_absolute($path)&&!(PHP_OS_FAMILY==='Windows'&&preg_match('~^[A-Za-z]:/~',$path)))return false;
-    $doc=realpath($path);
-    if(!$doc||!is_dir($doc)||dirname($doc)===$doc)return false;
+    $doc=filter_var(wp_unslash($_SERVER['DOCUMENT_ROOT']??''),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_document_root_path']);
+    if(!$doc)return false;
     $parent=realpath(defined('SMARTBEAVER_PRIVATE_DIR')?SMARTBEAVER_PRIVATE_DIR:dirname($doc));
-    if(!$parent||!wp_is_writable($parent))return false;
+    if(!$parent)return false;
     $dir=$parent.'/smartbeaver-'.substr(hash('sha256',ABSPATH.'|'.get_current_blog_id()),0,20);
     if(is_link($dir)||str_starts_with(strtolower(wp_normalize_path($dir)).'/',strtolower(trailingslashit(wp_normalize_path($doc)))))return false;
-    return $dir;
+    return is_dir($dir)?$dir:false;
 }
 function sb_webp_download($batch){
-    return add_query_arg(['action'=>'ps_webp_zip','batch'=>$batch,'_wpnonce'=>wp_create_nonce('ps_zip_'.$batch)],admin_url('admin-post.php'));
+    return add_query_arg(['action'=>'smartbeaver_ps_webp_zip','batch'=>$batch,'_wpnonce'=>wp_create_nonce('smartbeaver_ps_zip_'.$batch)],admin_url('admin-post.php'));
 }
-// Private JPEG copies stay outside the document root. Download archives are temporary.
+// Keep private copies in a protected uploads subdirectory. Download archives are temporary.
 function sb_webp_private_dir($dir){
     if(is_link($dir))return false;
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Private from creation. wp_mkdir_p inherits permissions, and WP_Filesystem chmods after creation.
-    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))return false;
-    return !is_link($dir)&&is_dir($dir);
-}
-function sb_webp_close($stream){
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Release a local stream and any advisory lock in finally.
-    fclose($stream);
+    if(!is_dir($dir)&&!sb_local_files()->mkdir($dir,0700)&&!is_dir($dir))return false;
+    if(is_link($dir)||!is_dir($dir))return false;
+    if(PHP_OS_FAMILY!=='Windows'){
+        clearstatcache(true,$dir);
+        $mode=fileperms($dir);
+        if($mode===false||($mode&0077)!==0)return false;
+    }
+    return true;
 }
 function sb_webp_backup_lock($root,$exclusive=false){
+    if($root===sb_old_vault())$root=sb_webp_root();
+    if(!$root)return false;
     $path=$root.'/.backups.lock';
     if(is_link($path))return false;
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- flock requires a non-truncating local handle.
-    $handle=@fopen($path,'c');
-    if(!$handle)return false;
-    if(flock($handle,($exclusive?LOCK_EX:LOCK_SH)|LOCK_NB))return $handle;
+    try{$handle=new \SplFileObject($path,'c');}
+    catch(\RuntimeException $error){return false;}
+    if($handle->flock(($exclusive?LOCK_EX:LOCK_SH)|LOCK_NB))return $handle;
     sb_webp_close($handle);
     return false;
 }
@@ -53,7 +97,7 @@ function sb_webp_delete_backup($batch){
     $guard=sb_webp_backup_lock($root,true);
     if(!$guard)throw new \RuntimeException('busy');
     try{
-        if(get_transient('ps_webp_active_'.$batch))throw new \RuntimeException('busy');
+        if(get_transient('smartbeaver_ps_webp_active_'.$batch))throw new \RuntimeException('busy');
         // Check the entire batch before removing anything. Never follow links or recurse.
         $files=$folders=[];
         foreach(new \FilesystemIterator($dir) as $folder){
@@ -71,25 +115,24 @@ function sb_webp_delete_backup($batch){
         }
         $folders[]=$dir;
         foreach($folders as $folder){
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Only remove empty, verified private directories, never a file or recursive subtree.
-            if(is_link($folder)||!@rmdir($folder))throw new \RuntimeException('delete');
+            if(!sb_remove_empty_dir($folder))throw new \RuntimeException('delete');
             if($folder!==$dir)delete_option(sb_restore_key($batch,(int)wp_basename($folder)));
         }
-        delete_option('sb_restore_batch_'.$batch);
+        delete_option('smartbeaver_sb_restore_batch_'.$batch);
         sb_health_recent($batch);
     }finally{sb_webp_close($guard);}
 }
 function sb_webp_backup_row($batch){
-    $root=sb_webp_root();
+    $root=sb_find_backup_root($batch);
     if(!$root||!is_string($batch)||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))return '';
     $dir=$root.'/'.$batch;
     if(is_link($dir)||!is_dir($dir)||!glob($dir.'/*/*'))return '';
     $label=wp_date('d.m.Y H:i',filemtime($dir)).' · '.substr($batch,-6);
     return '<p class="sb-backup" data-batch="'.esc_attr($batch).'"><a href="'.esc_url(sb_webp_download($batch)).'">'.
-        sb_i('Bildsicherung herunterladen','Download image backup').' · '.esc_html($label).' · ZIP</a>'.
-        (get_option('sb_restore_batch_'.$batch,false)?'<button type="button" class="button" data-restore-batch="'.esc_attr($batch).'">'.esc_html(sb_i('Wiederherstellen','Restore')).'</button>':'').
-        '<button type="button" class="button-link-delete" data-delete-backup="'.esc_attr(wp_create_nonce('ps_delete_backup_'.$batch)).
-        '" aria-label="'.esc_attr(sb_i('Sicherung löschen','Delete backup').' · '.$label).'">'.sb_i('Löschen','Delete').'</button></p>';
+        sb_i('Bildsicherung herunterladen','Download image backup',__('Download image backup','smartbeaver')).' · '.esc_html($label).' · ZIP</a>'.
+        (get_option('smartbeaver_sb_restore_batch_'.$batch,false)?'<button type="button" class="button" data-restore-batch="'.esc_attr($batch).'">'.esc_html(sb_i('Wiederherstellen','Restore',__('Restore','smartbeaver'))).'</button>':'').
+        ($root===sb_old_vault()?'':'<button type="button" class="button-link-delete" data-delete-backup="'.esc_attr(wp_create_nonce('smartbeaver_ps_delete_backup_'.$batch)).
+        '" aria-label="'.esc_attr(sb_i('Sicherung löschen','Delete backup',__('Delete backup','smartbeaver')).' · '.$label).'">'.sb_i('Löschen','Delete',__('Delete','smartbeaver')).'</button>').'</p>';
 }
 function sb_webp_archive($tmp,$dir,$files){
     if(class_exists('ZipArchive')){
@@ -108,20 +151,22 @@ function sb_webp_archive($tmp,$dir,$files){
     $entries=$zip->create($files,PCLZIP_OPT_REMOVE_PATH,$dir,PCLZIP_OPT_NO_COMPRESSION);
     return is_array($entries)&&count($entries)===count($files);
 }
-add_action('admin_post_ps_webp_zip',static function(){
+add_action('admin_post_smartbeaver_ps_webp_zip',static function(){
     $batch=sanitize_text_field(wp_unslash($_GET['batch']??''));
     if(!current_user_can('manage_options')||!preg_match('/^[a-zA-Z0-9]{20}$/D',$batch))wp_die('403');
-    check_admin_referer('ps_zip_'.$batch);
-    $root=sb_webp_root();
+    check_admin_referer('smartbeaver_ps_zip_'.$batch);
+    $root=sb_find_backup_root($batch);
     if(!$root||is_link($root.'/'.$batch)||!is_dir($root.'/'.$batch))wp_die('404');
     $guard=sb_webp_backup_lock($root);
-    if(!$guard)wp_die(esc_html(sb_i('Sicherung in Benutzung.','Backup in use.')));
+    if(!$guard)wp_die(esc_html(sb_i('Sicherung in Benutzung.','Backup in use.',__('Backup in use.','smartbeaver'))));
     $dir=$root.'/'.$batch;
     $files=[];
     foreach(glob($dir.'/*/*')?:[] as $file){
         if(!is_link(dirname($file))&&sb_local_path($file,$dir)&&preg_match('/\.(?:jpe?g|png)$/iD',$file))$files[]=$file;
     }
     if(!$files){sb_webp_close($guard);wp_die('404');}
+    $root=sb_webp_root();
+    if(!$root){sb_webp_close($guard);wp_die('ZIP');}
     $tmp=tempnam($root,'zip');
     if(!$tmp||!sb_local_path($tmp,$root)){
         if($tmp)wp_delete_file($tmp);
@@ -135,8 +180,9 @@ add_action('admin_post_ps_webp_zip',static function(){
             nocache_headers();
             header('Content-Type: application/zip');
             header('Content-Disposition: attachment; filename="SmartBeaver-'.$batch.'.zip"');
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Stream an authenticated local archive without buffering the entire ZIP in PHP memory.
-            readfile($tmp);
+            $archive=new \SplFileObject($tmp,'rb');
+            try{$ready=$archive->fpassthru()===$archive->getSize();}
+            finally{unset($archive);}
         }
     }catch(\Throwable $error){
         $ready=false;
@@ -151,23 +197,20 @@ function sb_webp_panel(){
     $root=sb_webp_root();
     $ready=wp_image_editor_supports(['mime_type'=>'image/webp']);
     ?>
-    <section id="sb-webp" data-action="ps_webp" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_webp')); ?>"<?php if(sb_admin_query_flag('jpeg_scan'))echo ' data-autoscan="1"'; ?>>
-    <h3><?php echo esc_html(sb_i('JPEG und PNG in WebP umwandeln','Convert JPEG and PNG to WebP')); ?></h3>
-    <p><?php echo esc_html(sb_i(
-        'Mit farbfähigem Imagick rechnet SmartBeaver eingebettete RGB- und CMYK-Farbprofile in sRGB um. Mit GD bleiben eingebettete RGB-Profile erhalten. CMYK-Dateien ohne nutzbares Profil bleiben als JPEG erhalten.',
-        'With color-managed Imagick, SmartBeaver converts embedded RGB and CMYK profiles to sRGB. With GD, embedded RGB profiles are preserved. CMYK files without a usable profile stay as JPEGs.'
-    )); ?></p>
-    <p><?php echo esc_html(sb_i('WebP kann die Dateigröße deiner Fotos verringern. Vergleiche zuerst ein Bild und entscheide dann, welche Bilder du ersetzen möchtest.','WebP can make your photo files smaller. Compare one image first, then choose which images to replace.')); ?></p>
+    <section id="sb-webp" data-action="smartbeaver_ps_webp" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_ps_webp')); ?>"<?php if(sb_admin_query_flag('jpeg_scan'))echo ' data-autoscan="1"'; ?>>
+    <h3><?php echo esc_html(sb_i('JPEG und PNG in WebP umwandeln','Convert JPEG and PNG to WebP',__('Convert JPEG and PNG to WebP','smartbeaver'))); ?></h3>
+    <p><?php echo esc_html(sb_i('Mit farbfähigem Imagick rechnet SmartBeaver eingebettete RGB- und CMYK-Farbprofile in sRGB um. Mit GD bleiben eingebettete RGB-Profile erhalten. CMYK-Dateien ohne nutzbares Profil bleiben als JPEG erhalten.','With color-managed Imagick, SmartBeaver converts embedded RGB and CMYK profiles to sRGB. With GD, embedded RGB profiles are preserved. CMYK files without a usable profile stay as JPEGs.',__('With color-managed Imagick, SmartBeaver converts embedded RGB and CMYK profiles to sRGB. With GD, embedded RGB profiles are preserved. CMYK files without a usable profile stay as JPEGs.','smartbeaver'))); ?></p>
+    <p><?php echo esc_html(sb_i('WebP kann die Dateigröße deiner Fotos verringern. Vergleiche zuerst ein Bild und entscheide dann, welche Bilder du ersetzen möchtest.','WebP can make your photo files smaller. Compare one image first, then choose which images to replace.',__('WebP can make your photo files smaller. Compare one image first, then choose which images to replace.','smartbeaver'))); ?></p>
     <?php if($ready): ?>
     <div class="sb-webp-step">
-        <h4><?php echo esc_html(sb_i('1. JPEG und PNG suchen','1. Find JPEG and PNG images')); ?></h4>
-        <p><?php echo esc_html(sb_i('Die Suche prüft deine Mediathek und ändert keine Dateien.','The scan checks your media library without changing files.')); ?></p>
-        <button type="button" class="button button-primary" data-scan><?php echo esc_html(sb_i('Mediathek nach JPEG und PNG durchsuchen','Scan media library for JPEG and PNG images')); ?></button>
+        <h4><?php echo esc_html(sb_i('1. JPEG und PNG suchen','1. Find JPEG and PNG images',__('1. Find JPEG and PNG images','smartbeaver'))); ?></h4>
+        <p><?php echo esc_html(sb_i('Die Suche prüft deine Mediathek und ändert keine Dateien.','The scan checks your media library without changing files.',__('The scan checks your media library without changing files.','smartbeaver'))); ?></p>
+        <button type="button" class="button button-primary" data-scan><?php echo esc_html(sb_i('Mediathek nach JPEG und PNG durchsuchen','Scan media library for JPEG and PNG images',__('Scan media library for JPEG and PNG images','smartbeaver'))); ?></button>
         <button type="button" class="button" data-webp-resume="<?php echo esc_attr(get_current_blog_id().'-'.get_current_user_id().'-'.substr(md5(home_url('/')),0,10)); ?>" hidden></button>
     </div>
     <p role="status" aria-live="polite" data-progress></p>
     <div data-review hidden>
-        <div class="sb-review-filter" role="group" aria-label="<?php echo esc_attr(sb_i('Hinweise filtern','Filter issues')); ?>">
+        <div class="sb-review-filter" role="group" aria-label="<?php echo esc_attr(sb_i('Hinweise filtern','Filter issues',__('Filter issues','smartbeaver'))); ?>">
             <button type="button" class="button" data-filter="all" aria-pressed="true"></button>
             <button type="button" class="button" data-filter="repair" aria-pressed="false"></button>
             <button type="button" class="button" data-filter="manual" aria-pressed="false"></button>
@@ -176,49 +219,50 @@ function sb_webp_panel(){
         <details data-errors hidden><summary></summary><ul></ul></details>
     </div>
     <div class="sb-webp-step" data-results hidden>
-    <h4><?php echo esc_html(sb_i('2. Bildqualität und Vergleich','2. Image quality and comparison')); ?></h4>
+    <h4><?php echo esc_html(sb_i('2. Bildqualität und Vergleich','2. Image quality and comparison',__('2. Image quality and comparison','smartbeaver'))); ?></h4>
     <div class="sb-tools" data-compare>
-        <label><?php echo esc_html(sb_i('Bild auswählen','Choose an image')); ?> <select data-photo disabled></select></label>
-        <button type="button" class="button" data-sample disabled><?php echo esc_html(sb_i('Original und WebP vergleichen','Compare original and WebP')); ?></button>
+        <label><?php echo esc_html(sb_i('Bild auswählen','Choose an image',__('Choose an image','smartbeaver'))); ?> <select data-photo disabled></select></label>
+        <button type="button" class="button" data-sample disabled><?php echo esc_html(sb_i('Original und WebP vergleichen','Compare original and WebP',__('Compare original and WebP','smartbeaver'))); ?></button>
     </div>
-    <details class="sb-webp-quality"><summary><?php echo esc_html(sb_i('Bildqualität anpassen','Adjust image quality')); ?></summary>
+    <details class="sb-webp-quality"><summary><?php echo esc_html(sb_i('Bildqualität anpassen','Adjust image quality',__('Adjust image quality','smartbeaver'))); ?></summary>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-    <?php wp_nonce_field('ps_webp_settings'); ?>
-    <input type="hidden" name="action" value="ps_webp_settings">
-    <label><strong><?php echo esc_html(sb_i('WebP-Qualität','WebP quality')); ?> <output></output></strong>
-    <input type="range" min="1" max="100" name="quality" value="<?php echo (int)get_option('ps_webp_quality',82); ?>"></label>
-    <small><?php echo esc_html(sb_i('82 ist ein guter Ausgangspunkt. Höhere Werte erhalten mehr Details und können größere Dateien ergeben.','82 is a good starting point. Higher values retain more detail and can produce larger files.')); ?></small>
-    <button class="button" type="submit"><?php echo esc_html(sb_i('Als Standard speichern','Save as default')); ?></button>
+    <?php wp_nonce_field('smartbeaver_ps_webp_settings'); ?>
+    <input type="hidden" name="action" value="smartbeaver_ps_webp_settings">
+    <label><strong><?php echo esc_html(sb_i('WebP-Qualität','WebP quality',__('WebP quality','smartbeaver'))); ?> <output></output></strong>
+    <input type="range" min="1" max="100" name="quality" value="<?php echo (int)get_option('smartbeaver_ps_webp_quality',82); ?>"></label>
+    <small><?php echo esc_html(sb_i('82 ist ein guter Ausgangspunkt. Höhere Werte erhalten mehr Details und können größere Dateien ergeben.','82 is a good starting point. Higher values retain more detail and can produce larger files.',__('82 is a good starting point. Higher values retain more detail and can produce larger files.','smartbeaver'))); ?></small>
+    <button class="button" type="submit"><?php echo esc_html(sb_i('Als Standard speichern','Save as default',__('Save as default','smartbeaver'))); ?></button>
     </form>
     </details>
     <div data-preview></div>
     </div>
     <div class="sb-webp-step" data-conversion hidden>
-        <p><label><input type="checkbox" data-smaller checked> <?php echo esc_html(sb_i('Nur umwandeln, wenn die WebP-Dateien des Bildes zusammen kleiner sind','Convert only when the combined WebP files are smaller')); ?></label></p>
-        <h4><?php echo esc_html(sb_i('3. In WebP umwandeln','3. Convert to WebP')); ?></h4>
-        <p><?php echo esc_html(sb_i('Die Umwandlung ersetzt Dateien und ändert ihre Adressen auf .webp. Bildabmessungen und Mediathek-Zuordnung bleiben erhalten. Externe Dateilinks und Bildmetadaten können betroffen sein.','Conversion replaces files and changes their URLs to .webp. Dimensions and media library assignments stay the same. External file links and image metadata may be affected.')); ?></p>
-        <p><label><input type="checkbox" data-backup checked> <?php echo esc_html(sb_i('Originale sichern','Back up original files')); ?></label>
-        <br><small><?php echo esc_html(sb_i('Die Sicherung steht danach hier als ZIP zum Download bereit.','The backup appears here as a downloadable ZIP.')); ?></small></p>
-        <?php if(!$root): ?><p><?php echo esc_html(sb_i('Der Server stellt keinen privaten Sicherungsordner bereit. Mit aktivierter Sicherung wird nichts ersetzt.','The server has no private backup folder. Conversion is unavailable while backup is enabled.')); ?></p><?php endif; ?>
+        <p><label><input type="checkbox" data-smaller checked> <?php echo esc_html(sb_i('Nur umwandeln, wenn die WebP-Dateien des Bildes zusammen kleiner sind','Convert only when the combined WebP files are smaller',__('Convert only when the combined WebP files are smaller','smartbeaver'))); ?></label></p>
+        <h4><?php echo esc_html(sb_i('3. In WebP umwandeln','3. Convert to WebP',__('3. Convert to WebP','smartbeaver'))); ?></h4>
+        <p><?php echo esc_html(sb_i('SmartBeaver erstellt WebP-Kopien mit neuen Adressen. Die Medien-ID bleibt erhalten. Frühere Dateien bleiben öffentlich erreichbar und benötigen zusätzlichen Speicherplatz. Die private Sicherung ermöglicht das automatische Zurücksetzen.','SmartBeaver creates WebP copies at new URLs and keeps the media ID. Earlier files stay public and use extra storage. A private backup enables automatic rollback.',__('SmartBeaver creates WebP copies at new URLs and keeps the media ID. Earlier files stay public and use extra storage. A private backup enables automatic rollback.','smartbeaver'))); ?></p>
+        <p class="description"><?php echo esc_html(sb_i('Bei Nginx oder einem CDN vor der Sicherung den direkten Webzugriff auf uploads/smartbeaver/private-* sperren und diese Ordner von der CDN-Synchronisierung ausschließen.','Before backing up on Nginx or with a CDN, block direct access to uploads/smartbeaver/private-* and exclude these directories from CDN synchronization.',__('Before backing up on Nginx or with a CDN, block direct access to uploads/smartbeaver/private-* and exclude these directories from CDN synchronization.','smartbeaver'))); ?></p>
+        <p><label><input type="checkbox" data-backup checked> <?php echo esc_html(sb_i('Originale sichern','Back up original files',__('Back up original files','smartbeaver'))); ?></label>
+        <br><small><?php echo esc_html(sb_i('Die Sicherung steht danach hier als ZIP zum Download bereit.','The backup appears here as a downloadable ZIP.',__('The backup appears here as a downloadable ZIP.','smartbeaver'))); ?></small></p>
+        <?php if(!$root): ?><p><?php echo esc_html(sb_i('Der Server stellt keinen privaten Sicherungsordner bereit. Mit aktivierter Sicherung wird nichts ersetzt.','The server has no private backup folder. Conversion is unavailable while backup is enabled.',__('The server has no private backup folder. Conversion is unavailable while backup is enabled.','smartbeaver'))); ?></p><?php endif; ?>
         <div class="sb-tools">
-            <button type="button" class="button button-primary" data-single disabled><?php echo esc_html(sb_i('Ausgewähltes Bild ersetzen','Replace selected image')); ?></button>
-            <button type="button" class="button" data-run disabled><?php echo esc_html(sb_i('Alle gefundenen Bilder ersetzen','Replace all found images')); ?></button>
+            <button type="button" class="button button-primary" data-single disabled><?php echo esc_html(sb_i('Ausgewähltes Bild ersetzen','Replace selected image',__('Replace selected image','smartbeaver'))); ?></button>
+            <button type="button" class="button" data-run disabled><?php echo esc_html(sb_i('Alle gefundenen Bilder ersetzen','Replace all found images',__('Replace all found images','smartbeaver'))); ?></button>
         </div>
         <div class="sb-repair-offer" data-repair-offer hidden>
-            <strong><?php echo esc_html(sb_i('Übersprungene Bilder reparieren','Repair skipped images')); ?></strong>
-            <p><?php echo esc_html(sb_i('Die Liste zeigt den Vorschlag für jedes Bild. Du kannst einzeln starten oder alle vorgeschlagenen Reparaturen bestätigen. SmartBeaver prüft jedes Bild erneut und versucht die Umwandlung einmal. Die oben gewählte Sicherung gilt auch dafür.','Review each proposal in the list. Start one repair or confirm all proposed repairs. SmartBeaver rechecks each image and attempts conversion once using your backup choice above.')); ?></p>
+            <strong><?php echo esc_html(sb_i('Übersprungene Bilder reparieren','Repair skipped images',__('Repair skipped images','smartbeaver'))); ?></strong>
+            <p><?php echo esc_html(sb_i('Die Liste zeigt den Vorschlag für jedes Bild. Du kannst einzeln starten oder alle vorgeschlagenen Reparaturen bestätigen. SmartBeaver prüft jedes Bild erneut und versucht die Umwandlung einmal. Die oben gewählte Sicherung gilt auch dafür.','Review each proposal in the list. Start one repair or confirm all proposed repairs. SmartBeaver rechecks each image and attempts conversion once using your backup choice above.',__('Review each proposal in the list. Start one repair or confirm all proposed repairs. SmartBeaver rechecks each image and attempts conversion once using your backup choice above.','smartbeaver'))); ?></p>
             <button type="button" class="button" data-repair-all disabled></button>
         </div>
     </div>
     <div class="sb-webp-progress" data-conversion-progress hidden>
-        <progress value="0" max="1" aria-label="<?php echo esc_attr(sb_i('Fortschritt der WebP-Umwandlung','WebP conversion progress')); ?>"></progress>
+        <progress value="0" max="1" aria-label="<?php echo esc_attr(sb_i('Fortschritt der WebP-Umwandlung','WebP conversion progress',__('WebP conversion progress','smartbeaver'))); ?>"></progress>
         <p data-conversion-count></p>
         <p role="status" data-conversion-status></p>
-        <button type="button" class="button" data-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
+        <button type="button" class="button" data-stop hidden><?php echo esc_html(sb_i('Anhalten','Stop',__('Stop','smartbeaver'))); ?></button>
     </div>
-    <?php else: ?><p><?php echo esc_html(sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.')); ?></p><?php endif; ?>
+    <?php else: ?><p><?php echo esc_html(sb_i('Auf diesem Server fehlt die WebP-Unterstützung.','This server lacks WebP support.',__('This server lacks WebP support.','smartbeaver'))); ?></p><?php endif; ?>
     <div data-downloads>
-    <?php if($root)foreach(glob($root.'/*',GLOB_ONLYDIR)?:[] as $dir)echo wp_kses(sb_webp_backup_row(basename($dir)),[
+    <?php foreach([$root,sb_old_vault()] as $location)if($location)foreach(glob($location.'/*',GLOB_ONLYDIR)?:[] as $dir)echo wp_kses(sb_webp_backup_row(basename($dir)),[
         'p'=>['class'=>true,'data-batch'=>true], 'a'=>['href'=>true],
         'button'=>['type'=>true,'class'=>true,'data-delete-backup'=>true,'data-restore-batch'=>true,'aria-label'=>true],
     ]); ?>
@@ -230,11 +274,11 @@ function sb_quality($value){
     if(!$q||$q<1||$q>100)wp_die('1–100');
     return $q;
 }
-add_action('admin_post_ps_webp_settings',static function(){
+add_action('admin_post_smartbeaver_ps_webp_settings',static function(){
     if(!current_user_can('manage_options'))wp_die('403');
-    check_admin_referer('ps_webp_settings');
-    update_option('ps_webp_quality',sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??''))),false);
-    sb_saved(admin_url('admin.php?page=ps-studio&quality_saved=1#optimize'));
+    check_admin_referer('smartbeaver_ps_webp_settings');
+    update_option('smartbeaver_ps_webp_quality',sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??''))),false);
+    sb_saved(admin_url('admin.php?page=smartbeaver-studio&quality_saved=1#optimize'));
 });
 function sb_imagick_webp(){
     return class_exists('Imagick')&&(method_exists('Imagick','autoOrient')||method_exists('Imagick','autoOrientImage'))
@@ -247,7 +291,7 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
     $cmyk=($jpeg['channels']??0)===4;
     if($cmyk&&$icc==='')throw new \RuntimeException('color_profile');
     if(sb_imagick_webp()){
-        $tmp=dirname($path).'/sb-'.wp_generate_password(24,false).'.webp';
+        $tmp=sb_media_base().'/smartbeaver-'.wp_generate_password(24,false).'.webp';
         $im=new \Imagick();
         try{
             $im->readImage($path);
@@ -307,7 +351,7 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
         &&is_wp_error($editor->resize(null,$max_height,false)))throw new \RuntimeException('resize');
     $dim=$editor->get_size();
     if(is_wp_error($editor->set_quality($q)))throw new \RuntimeException('quality');
-    $tmp=dirname($path).'/sb-'.wp_generate_password(24,false).'.webp';
+    $tmp=sb_media_base().'/smartbeaver-'.wp_generate_password(24,false).'.webp';
     $filter=static fn($quality,$mime)=>$mime==='image/webp'?$q:$quality;
     add_filter('wp_editor_set_quality',$filter,999,2);
     add_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX,3);
@@ -344,22 +388,14 @@ function sb_webp_target($path,$id){
     return wp_normalize_path(dirname($path)).'/'.$stem.'.webp';
 }
 function sb_webp_check_paths($paths,$id){
-    global $wpdb;
     // LIKE also matches substrings and unrelated months. Verify actual paths,
     // including references to targets that have not yet been created.
     $key=static fn($path)=>strtolower(wp_normalize_path(realpath($path)?:$path));
     $wanted=array_fill_keys(array_map($key,$paths),true);
     foreach(array_chunk(array_unique(array_map('wp_basename',$paths)),32) as $names){
-        $patterns=array_map(static fn($name)=>'%'.$wpdb->esc_like($name).'%',$names);
         $cursor=0;
         do{
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fresh reference check before changing files.
-            $hits=$wpdb->get_col($wpdb->prepare(
-                "SELECT DISTINCT post_id FROM %i WHERE post_id<>%d AND post_id>%d AND meta_key IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes') AND (".
-                implode(' OR ',array_fill(0,count($patterns),'meta_value LIKE %s')).") ORDER BY post_id LIMIT 100",
-                $wpdb->postmeta,$id,$cursor,...$patterns
-            ));
-            if($wpdb->last_error!=='')throw new \RuntimeException('ambiguous');
+            $hits=sb_storage()->mediaOwners($names,$id,$cursor);
             if(!$hits)break;
             update_meta_cache('post',$hits);
             foreach($hits as $other){
@@ -401,17 +437,69 @@ function sb_webp_problem($id,$record,&$file=null){
     $file='';
     return '';
 }
+// Public versions are complete attachment families. Never publish over
+// originals, private backup files or a different attachment's directory.
+function sb_media_base(): string {
+    $uploads=wp_get_upload_dir();
+    if(!empty($uploads['error'])||empty($uploads['basedir']))throw new \RuntimeException('write');
+    $dir=untrailingslashit(wp_normalize_path($uploads['basedir']));
+    foreach(['smartbeaver','media'] as $name){
+        $dir.='/'.$name;
+        if(is_link($dir)||(!is_dir($dir)&&!wp_mkdir_p($dir))||is_link($dir))throw new \RuntimeException('write');
+    }
+    return $dir;
+}
+function sb_media_new_dir($id): array {
+    $name=absint($id).'-'.bin2hex(random_bytes(12));
+    $dir=sb_media_base().'/'.$name;
+    if(file_exists($dir)||is_link($dir)||!wp_mkdir_p($dir)||is_link($dir))throw new \RuntimeException('write');
+    return [$dir,'smartbeaver/media/'.$name.'/'];
+}
+function sb_media_version($path,$id=0): bool {
+    return is_string($path)&&preg_match('~^smartbeaver/media/([1-9][0-9]*)-[a-f0-9]{24}/[^/]+$~D',$path,$matches)
+        &&(!$id||(int)$matches[1]===(int)$id)&&sb_media_filename(wp_basename($path));
+}
+function sb_media_family($meta,$history): array {
+    $files=[wp_basename($meta['file'])];
+    if(!empty($meta['original_image']))$files[]=$meta['original_image'];
+    foreach([$meta['sizes']??[],$history?:[]] as $set){
+        if(!is_array($set))throw new \RuntimeException('metadata');
+        foreach($set as $entry)$files[]=$entry['file']??'';
+    }
+    foreach($files as $name){
+        if(!sb_media_filename($name)||!preg_match('/\.(?:jpe?g|png|gif|webp|avif)$/iD',$name))throw new \RuntimeException('metadata');
+    }
+    return array_unique($files);
+}
+function sb_media_lock($id): string {
+    return sb_media_base().'/smartbeaver-'.absint($id).'.lock';
+}
+
+
 // Publish a fully staged attachment family. A null destination protects a retained WP edit backup.
 function sb_media_commit($id,$mime,$output,$relative,$meta,$history,$next,$oldSizes,$pending,$renames,$missing,$map,$batch,&$created,&$keepFiles){
-    global $wpdb;
+    [$directory,$prefix]=sb_media_new_dir($id);
+    $prior=dirname(get_attached_file($id,true));
+    $targets=[];
+    foreach($pending as $path=>$source){
+        $name=wp_basename($path);
+        if(!sb_media_filename($name)||!preg_match('/\.(?:jpe?g|png|webp|avif)$/iD',$name))throw new \RuntimeException('metadata');
+        $targets[$directory.'/'.$name]=$source;
+    }
+    // A native crop history and any unconverted sizes must stay usable
+    // relative to the new attachment. Do not hard-link editable originals.
+    foreach(sb_media_family($next,$oldSizes) as $name){
+        $target=$directory.'/'.$name;
+        if(isset($targets[$target]))continue;
+        $source=sb_local_path($prior.'/'.$name);
+        if(!$source)throw new \RuntimeException('changed');
+        $targets[$target]=$source;
+    }
+    $pending=$targets;
+    $next['file']=$prefix.wp_basename($next['file']);
     foreach($pending as $target=>$tmp){
-        // Same-directory hard links publish the verified bytes without a second copy.
-        if(function_exists('link')&&@link($tmp,$target)){
-            $created[]=$target;
-            continue;
-        }
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- An exclusive binary create prevents overwriting an upload that appeared during encoding.
-        $out=@fopen($target,'xb');
+
+        $out=sb_exclusive_file($target);
         if(!$out)throw new \RuntimeException(file_exists($target)?'conflict':'write');
         $created[]=$target;
         try{if(!readfile_to_stream_sb($tmp,$out))throw new \RuntimeException('write');}finally{sb_webp_close($out);}
@@ -426,11 +514,11 @@ function sb_media_commit($id,$mime,$output,$relative,$meta,$history,$next,$oldSi
     if(!sb_webp_unique_meta($id)||sb_restore_state($id)!==$old)throw new \RuntimeException('changed');
     sb_webp_check_paths(array_merge(array_keys($pending),array_keys($renames),array_keys($missing)),$id);
     // Prepare the old links before committing changes to the attachment.
-    $urls=get_option('ps_webp_urls',[]);
+    $urls=get_option('smartbeaver_ps_webp_urls',[]);
     if(!is_array($urls))throw new \RuntimeException('links');
     $oldUrls=$urls;
     $folder=dirname($relative)==='.'?'':dirname($relative).'/';
-    foreach($map as $name=>$item)$urls[$folder.$name]=$folder.$item['file'];
+    foreach($map as $name=>$item)$urls[$folder.$name]=$prefix.$item['file'];
     // Core unslashes the new value only. The previous value is compared
     // as stored, including quotes in filenames, captions and EXIF fields.
     if(!update_post_meta($id,'_wp_attached_file',wp_slash($next['file']),$relative))throw new \RuntimeException('changed');
@@ -438,24 +526,22 @@ function sb_media_commit($id,$mime,$output,$relative,$meta,$history,$next,$oldSi
     try{
         if(!update_post_meta($id,'_wp_attachment_metadata',wp_slash($next),$meta))throw new \RuntimeException('metadata');
         if($history!==$oldSizes&&!update_post_meta($id,'_wp_attachment_backup_sizes',wp_slash($oldSizes),$history))throw new \RuntimeException('history');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Conditional update by ID and prior MIME type. wp_update_post lacks compare-and-swap. Cache cleared below.
-        if($mime!==$output&&1!==$wpdb->update($wpdb->posts,['post_mime_type'=>$output],['ID'=>$id,'post_mime_type'=>$mime]))throw new \RuntimeException('mime');
+        if($mime!==$output&&!sb_change_media_mime($id,$mime,$output))throw new \RuntimeException('mime');
         $mimeChanged=$mime!==$output;
-        clean_post_cache($id);
+        if(!$mimeChanged)clean_post_cache($id);
         if(sb_restore_state($id)!==$expected||!sb_media_complete($id))throw new \RuntimeException('metadata');
         if($batch!==''){
             sb_restore_record($batch,$id,$old,$expected,$renames,$created,$map,$oldUrls);
             $recorded=true;
-            update_option('sb_restore_batch_'.$batch,1,false);
+            update_option('smartbeaver_sb_restore_batch_'.$batch,1,false);
         }
-        if(!update_option('ps_webp_urls',$urls,false)&&get_option('ps_webp_urls',[])!==$urls)throw new \RuntimeException('links');
+        if(!update_option('smartbeaver_ps_webp_urls',$urls,false)&&get_option('smartbeaver_ps_webp_urls',[])!==$urls)throw new \RuntimeException('links');
         $keepFiles=true;
     }catch(\Throwable $e){
         // Preserve both file sets until all restored references have been verified.
         if($recorded)delete_option(sb_restore_key($batch,$id));
         $keepFiles=true;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Roll back only our own conditional MIME change before invalidating the post cache.
-        if($mimeChanged&&1!==$wpdb->update($wpdb->posts,['post_mime_type'=>$mime],['ID'=>$id,'post_mime_type'=>$output])){
+        if($mimeChanged&&!sb_change_media_mime($id,$output,$mime)){
             clean_post_cache($id);
             throw $e;
         }
@@ -472,12 +558,8 @@ function sb_media_commit($id,$mime,$output,$relative,$meta,$history,$next,$oldSi
         throw $e;
     }
     clean_post_cache($id);
-    $left=$leftBytes=0;
-    foreach($renames as $path=>[$target,$before]){
-        if($target!==null&&sb_local_path($path)&&hash_file('sha256',$path)===$before)wp_delete_file_from_directory($path,dirname($path));
-        if($target!==null&&is_file($path)){$left++;$leftBytes+=(int)@filesize($path);}
-    }
-    return compact('left','leftBytes');
+    // Previous public URLs and original bytes remain valid.
+    return ['left'=>0,'leftBytes'=>0,'retained'=>true];
 }
 function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
     $mime=get_post_mime_type($id);
@@ -486,7 +568,7 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
     $record=sb_media_record($id);
     if($ticket===''){
         $problem=sb_webp_problem($id,$record);
-        if($problem)throw new \RuntimeException($problem);
+        if($problem)throw new \RuntimeException(esc_html($problem));
     }elseif(!$record['main'])throw new \RuntimeException('changed');
     $main=$record['main'];
     $meta=$record['meta'];
@@ -496,9 +578,8 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
     $sources=$record['files'];
     $pending=$created=$renames=$map=$copies=[];
     $bytes=$after=0;
-    $lock=dirname($main).'/.sb-'.md5($main).'.lock';
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Exclusive creation protects each validated attachment from concurrent conversions.
-    $handle=@fopen($lock,'x');
+    $lock=sb_media_lock($id);
+    $handle=sb_exclusive_file($lock);
     if(!$handle)throw new \RuntimeException('busy');
     $keepFiles=false;
     $guard=null;
@@ -548,7 +629,7 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
             $bytes+=filesize($path);
             if($batch!==''){
                 $copy=$folder.'/'.wp_basename($path);
-                if(file_exists($copy)||is_link($copy)||!copy($path,$copy))throw new \RuntimeException('backup');
+                sb_care_copy($path,$copy,$before);
                 $copies[]=$copy;
                 if(!$before||hash_file('sha256',$copy)!==$before)throw new \RuntimeException('backup');
             }
@@ -578,12 +659,6 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
         sb_webp_close($handle);wp_delete_file($lock);
     }
 }
-function readfile_to_stream_sb($tmp,$out){
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Stream the verified local encoding into the exclusive output without a second full-size memory copy.
-    $in=fopen($tmp,'rb');
-    if(!$in)return false;
-    try{return stream_copy_to_stream($in,$out)===filesize($tmp);}finally{sb_webp_close($in);}
-}
 
 // Keep each request short on slower hosts and retain per-photo rollback and error reporting.
 function sb_webp_chunk($ids,$quality,$batch,$ticket='',$smaller=false){
@@ -605,8 +680,8 @@ function sb_webp_chunk($ids,$quality,$batch,$ticket='',$smaller=false){
     }
     return $results;
 }
-add_action('wp_ajax_ps_webp',static function(){
-    check_ajax_referer('ps_webp','nonce');
+add_action('wp_ajax_smartbeaver_ps_webp',static function(){
+    check_ajax_referer('smartbeaver_ps_webp','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('403',403);
     $mode=sanitize_key(wp_unslash($_POST['mode']??''));
     $token=sanitize_text_field(wp_unslash($_POST['batch']??''));
@@ -615,7 +690,7 @@ add_action('wp_ajax_ps_webp',static function(){
     $valid=is_string($token)&&preg_match('/^[a-zA-Z0-9]{20}$/D',$token);
     if($mode==='delete_backup'){
         if(!$valid||$confirm!=='delete')wp_send_json_error('invalid',400);
-        check_ajax_referer('ps_delete_backup_'.$token,'deleteNonce');
+        check_ajax_referer('smartbeaver_ps_delete_backup_'.$token,'deleteNonce');
         try{sb_webp_delete_backup($token);}
         catch(\Throwable $e){wp_send_json_error($e->getMessage()==='busy'?'busy':'delete',409);}
         wp_send_json_success();
@@ -628,11 +703,9 @@ add_action('wp_ajax_ps_webp',static function(){
         wp_send_json_success(['item'=>sb_webp_inspect($id,true)]);
     }
     if($mode==='list'){
-        global $wpdb;
         $after=absint($_POST['after']??0);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seek by ID to keep checks bounded on large libraries.
-        $ids=$wpdb->get_col($wpdb->prepare("SELECT ID FROM %i WHERE post_type='attachment' AND post_mime_type IN ('image/jpeg','image/png') AND post_status='inherit' AND ID>%d ORDER BY ID LIMIT 51",$wpdb->posts,$after));
-        if($wpdb->last_error!=='')wp_send_json_error('read',500);
+        $ids=sb_storage()->conversionCandidates($after);
+        if($ids===null)wp_send_json_error('read',500);
         $more=count($ids)>50;
         if($more)array_pop($ids);
         $items=$skipped=[];
@@ -650,7 +723,7 @@ add_action('wp_ajax_ps_webp',static function(){
     }
     if($mode==='refresh'){
         if($valid){
-            delete_transient('ps_webp_active_'.$token);
+            delete_transient('smartbeaver_ps_webp_active_'.$token);
             sb_health_recent($token);
         }
         sb_clear_cache();
@@ -663,7 +736,7 @@ add_action('wp_ajax_ps_webp',static function(){
             ||($backup==='yes'&&!$valid))wp_send_json_error('invalid',400);
         $q=sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??'')));
         $batch=$backup==='yes'?$token:'';
-        if($batch)set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
+        if($batch)set_transient('smartbeaver_ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
         $results=sb_webp_chunk([$id],$q,$batch,$ticket,!empty($_POST['smaller']));
         wp_send_json_success(['items'=>$results,'row'=>$batch&&!empty($_POST['needRow'])?sb_webp_backup_row($batch):'']);
     }
@@ -673,7 +746,7 @@ add_action('wp_ajax_ps_webp',static function(){
             ||!is_string($ids)||!preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*){0,2}$/D',$ids))wp_send_json_error('invalid',400);
         $q=sb_quality(sanitize_text_field(wp_unslash($_POST['quality']??'')));
         $batch=$backup==='yes'?$token:'';
-        if($batch)set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
+        if($batch)set_transient('smartbeaver_ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
         $results=sb_webp_chunk(array_map('intval',explode(',',$ids)),$q,$batch,'',!empty($_POST['smaller']));
         wp_send_json_success(['items'=>$results,'row'=>$batch&&!empty($_POST['needRow'])?sb_webp_backup_row($batch):'']);
     }

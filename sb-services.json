@@ -1,0 +1,18 @@
+{
+    "turnstile": {
+        "provider": "Cloudflare Turnstile",
+        "widget": {
+            "src": "https://challenges.cloudflare.com/turnstile/v0/api.js",
+            "version": null
+        },
+        "verify": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        "dashboard": "https://dash.cloudflare.com/",
+        "privacy": "https://www.cloudflare.com/turnstile-privacy-policy/",
+        "terms": "https://www.cloudflare.com/terms/",
+        "apiHost": "challenges.cloudflare.com",
+        "informationHosts": [
+            "dash.cloudflare.com",
+            "www.cloudflare.com"
+        ]
+    }
+}

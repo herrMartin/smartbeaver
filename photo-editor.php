@@ -51,7 +51,7 @@ function sb_photo_fix_type($id,$row,$stamp){
     return sb_care_apply($id,'mime',$row['actions']['mime']);
 }
 function sb_photo_session_key($id,$stamp){
-    return 'sb_photo_'.wp_hash(serialize([get_current_blog_id(),get_current_user_id(),$id,$stamp]));
+    return 'smartbeaver_sb_photo_'.wp_hash(serialize([get_current_blog_id(),get_current_user_id(),$id,$stamp]));
 }
 // Preserve the identity of the source independently of the optimizer's extension and sizes.
 function sb_photo_identity($id){
@@ -184,8 +184,8 @@ function sb_photo_profile($path,$icc,$entry){
 // partial metadata after each size, which would expose an incomplete replacement.
 function sb_photo_sizes($id,$file,$meta,$mime,$icc){
     $specs=wp_get_registered_image_subsizes()+sb_variants()+sb_preview_sizes();
-    if(get_post_meta($id,'_ps_2880',true))$specs['smartbeaver-2880']=['width'=>0,'height'=>SB_HEIGHT,'crop'=>false];
-    $specs=apply_filters('intermediate_image_sizes_advanced',$specs,$meta,$id);
+    if(get_post_meta($id,'_smartbeaver_ps_2880',true))$specs['smartbeaver-2880']=['width'=>0,'height'=>SB_HEIGHT,'crop'=>false];
+    $specs=apply_filters(SmartBeaver_Integrations::IMAGE_SIZES,$specs,$meta,$id);
     sb_care_guard(is_array($specs),'resize');
     $editor=wp_get_image_editor($file);
     sb_care_guard(!is_wp_error($editor)&&is_callable([$editor,'make_subsize']),'editor');
@@ -232,8 +232,8 @@ function sb_photo_replace($id,$quality,$edit){
     }
     sb_care_guard($convert||($crop&&($crop[2]<$meta['width']||$crop[3]<$meta['height'])),'crop');
     $dir=dirname($main);
-    $lock=$dir.'/.sb-'.md5($main).'.lock';
-    $handle=@fopen($lock,'x');
+    $lock=sb_media_lock($id);
+    $handle=sb_exclusive_file($lock);
     sb_care_guard($handle,'busy');
     $stage='';$created=[];$keep=false;
     $qualityFilter=static fn()=>$quality;
@@ -258,8 +258,10 @@ function sb_photo_replace($id,$quality,$edit){
             $before+=filesize($path);
         }
         $token=strtolower(wp_generate_password(12,false));
-        $tmp=$dir.'/.sb-photo-'.$token;
-        sb_care_guard(@mkdir($tmp,0700),'write');
+        $root=sb_webp_root();
+        sb_care_guard($root,'write');
+        $tmp=$root.'/edit-'.$token;
+        sb_care_guard(!file_exists($tmp)&&sb_webp_private_dir($tmp),'write');
         $stage=$tmp;
         $stem=pathinfo(wp_basename($main),PATHINFO_FILENAME);
         if(strlen($stem)>105||!preg_match('/^[\p{L}\p{N}_.-]+$/uD',$stem)||str_starts_with($stem,'.'))$stem='photo-'.$id;
@@ -328,22 +330,22 @@ function sb_photo_replace($id,$quality,$edit){
     }finally{
         remove_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX);
         remove_filter('wp_editor_set_quality',$qualityFilter,999);
-        if(!$keep)foreach($created as $path)wp_delete_file_from_directory($path,$dir);
+        if(!$keep)foreach($created as $path)wp_delete_file_from_directory($path,dirname($path));
         if($stage!==''&&!is_link($stage)&&is_dir($stage)){
             foreach(new \FilesystemIterator($stage) as $file){
                 if(!$file->isLink()&&$file->isFile())wp_delete_file_from_directory($file->getPathname(),$stage);
             }
-            @rmdir($stage);
+            sb_remove_empty_dir($stage);
         }
         sb_webp_close($handle);wp_delete_file($lock);
     }
 }
-function sb_photo_request($id,$prepare){
+function sb_photo_request(array $form,$id,$prepare){
     sb_photo_permission($id);
     sb_optimizer_hold($id);
     $stamp=sb_photo_stamp($id);
     $mime=sb_photo_type($id);
-    $prior=sb_post_text('stamp');
+    $prior=sb_post_text($form,'stamp');
     $changed=!$prepare&&!hash_equals($stamp,$prior);
     $mismatch=$mime!==get_post_mime_type($id);
     if(!$prepare)sb_care_guard($prior!=='');
@@ -351,7 +353,7 @@ function sb_photo_request($id,$prepare){
     $complete=$stamp&&$mime&&sb_media_complete($id);
     if($changed||$mismatch||!$complete){
         $token=wp_hash(serialize(['stable',$id,$stamp,$prior,$prepare]));
-        if(!$complete||!hash_equals($token,sb_post_text('stable')))return ['retry'=>$token];
+        if(!$complete||!hash_equals($token,sb_post_text($form,'stable')))return ['retry'=>$token];
     }
     sb_care_guard(sb_webp_unique_meta($id),'metadata');
     if($prepare){
@@ -361,11 +363,11 @@ function sb_photo_request($id,$prepare){
         sb_photo_remember($id,$info);
         return $info+['corrected'=>$mismatch,'optimizers'=>sb_image_optimizers()];
     }
-    $format=sb_post_text('format');
-    $confirm=sb_post_text('confirm');
-    $crop=json_decode(sb_post_text('crop'),true);
-    sb_care_guard(is_array($crop)||sb_post_text('crop')==='null','crop');
-    $quality=filter_var(sb_post_text('quality'),FILTER_VALIDATE_INT);
+    $format=sb_post_text($form,'format');
+    $confirm=sb_post_text($form,'confirm');
+    $crop=json_decode(sb_post_text($form,'crop'),true);
+    sb_care_guard(is_array($crop)||sb_post_text($form,'crop')==='null','crop');
+    $quality=filter_var(sb_post_text($form,'quality'),FILTER_VALIDATE_INT);
     sb_care_guard($quality&&$quality>=1&&$quality<=100,'quality');
     $resumed=$changed?sb_photo_resume($id,$prior,$mime):null;
     $input=$resumed['mime']??$mime;
@@ -387,18 +389,18 @@ function sb_photo_request($id,$prepare){
     sb_clear_cache();
     return $result;
 }
-foreach(['sb_prepare_photo','sb_replace_photo'] as $sb_photo_action){
-    add_action('wp_ajax_'.$sb_photo_action,static function()use($sb_photo_action){
+foreach(['smartbeaver_sb_prepare_photo','smartbeaver_sb_replace_photo'] as $smartbeaver_sb_photo_action){
+    add_action('wp_ajax_'.$smartbeaver_sb_photo_action,static function()use($smartbeaver_sb_photo_action){
         $id=absint($_POST['id']??0);
-        check_ajax_referer('sb_replace_photo_'.$id,'nonce');
-        try{$result=sb_photo_request($id,$sb_photo_action==='sb_prepare_photo');}
+        check_ajax_referer('smartbeaver_sb_replace_photo_'.$id,'nonce');
+        try{$result=sb_photo_request($_POST,$id,$smartbeaver_sb_photo_action==='smartbeaver_sb_prepare_photo');}
         catch(\Throwable $error){
             $code=$error->getMessage();
             wp_send_json_error(in_array($code,['format','invalid','protected','metadata','shared','ambiguous','changed','crop','animated','memory','busy','write','editor','resize','encode','color_profile','rotation','links','history','alpha','quality','sizeDecode'],true)?$code:'error',409);
         }
         if(isset($result['retry']))wp_send_json_error($result,409);
-        if($sb_photo_action==='sb_replace_photo')delete_transient(sb_photo_session_key($id,sb_post_text('stamp')));
+        if($smartbeaver_sb_photo_action==='smartbeaver_sb_replace_photo')delete_transient(sb_photo_session_key($id,sb_post_text($_POST,'stamp')));
         wp_send_json_success($result);
     });
 }
-unset($sb_photo_action);
+unset($smartbeaver_sb_photo_action);

@@ -5,7 +5,7 @@ defined('ABSPATH') || exit;
 add_action('customize_register',static function($customizer){
     if(!current_user_can('manage_options'))return;
     $customizer->add_section('smartbeaver_design',[
-        'title'=>sb_i('SmartBeaver · Gestaltung','SmartBeaver · Design'),
+        'title'=>sb_i('SmartBeaver · Gestaltung','SmartBeaver · Design',__('SmartBeaver · Design','smartbeaver')),
         'capability'=>'manage_options',
         'priority'=>35,
     ]);
@@ -13,11 +13,11 @@ add_action('customize_register',static function($customizer){
         'section'=>'smartbeaver_design','settings'=>[],'capability'=>'manage_options',
     ]) extends \WP_Customize_Control{
         public function render_content(){
-            $studio=admin_url('admin.php?page=ps-studio&sb_customizer=1#grid');
+            $studio=admin_url('admin.php?page=smartbeaver-studio&smartbeaver_sb_customizer=1#grid');
             ?>
-            <p><?php echo esc_html(sb_i('Gestalte Galerien, Hintergrund, Übergänge und Schriften oder öffne die Designbibliothek. Die Einstellungen speichern wie im SmartBeaver-Studio.','Edit galleries, background, transitions and fonts, or open the design library. Settings save just as they do in SmartBeaver Studio.')); ?></p>
-            <button type="button" class="button sb-customizer-width" aria-pressed="false"><?php echo esc_html(sb_i('Breitere Ansicht','Wider controls')); ?></button>
-            <iframe id="sb-customizer-studio" loading="lazy" src="<?php echo esc_url($studio); ?>" title="<?php echo esc_attr(sb_i('SmartBeaver-Gestaltung','SmartBeaver Design')); ?>"></iframe>
+            <p><?php echo esc_html(sb_i('Gestalte Galerien, Hintergrund, Übergänge und Schriften oder öffne die Designbibliothek. Die Einstellungen speichern wie im SmartBeaver-Studio.','Edit galleries, background, transitions and fonts, or open the design library. Settings save just as they do in SmartBeaver Studio.',__('Edit galleries, background, transitions and fonts, or open the design library. Settings save just as they do in SmartBeaver Studio.','smartbeaver'))); ?></p>
+            <button type="button" class="button sb-customizer-width" aria-pressed="false"><?php echo esc_html(sb_i('Breitere Ansicht','Wider controls',__('Wider controls','smartbeaver'))); ?></button>
+            <iframe id="sb-customizer-studio" loading="lazy" src="<?php echo esc_url($studio); ?>" title="<?php echo esc_attr(sb_i('SmartBeaver-Gestaltung','SmartBeaver Design',__('SmartBeaver Design','smartbeaver'))); ?>"></iframe>
             <?php
         }
     });
@@ -30,15 +30,15 @@ add_action('customize_controls_enqueue_scripts',static function(){
 });
 
 function sb_in_customizer(){
-    return sb_admin_query_text('sb_customizer')==='1'&&current_user_can('manage_options');
+    return sb_admin_query_text('smartbeaver_sb_customizer')==='1'&&current_user_can('manage_options');
 }
 
 add_filter('wp_redirect',static function($location){
-    if(sb_post_text('sb_customizer')!=='1'||!current_user_can('manage_options'))return $location;
+    if(filter_input(INPUT_POST,'smartbeaver_sb_customizer',FILTER_VALIDATE_REGEXP,['options'=>['regexp'=>'/^1$/D']])!=='1'||!current_user_can('manage_options'))return $location;
     $target=wp_parse_url($location);
     $admin=wp_parse_url(admin_url('admin.php'));
     if(($target['path']??null)!==$admin['path']||($target['host']??null)!==$admin['host'])return $location;
     wp_parse_str($target['query']??'',$query);
-    if(($query['page']??'')!=='ps-studio')return $location;
-    return add_query_arg(['sb_customizer'=>'1','sb_customizer_saved'=>'1'],$location);
+    if(($query['page']??'')!=='smartbeaver-studio')return $location;
+    return add_query_arg(['smartbeaver_sb_customizer'=>'1','smartbeaver_sb_customizer_saved'=>'1'],$location);
 });

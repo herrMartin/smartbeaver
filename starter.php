@@ -11,15 +11,12 @@ function sb_starter_allowed(){
 
 // The original WordPress welcome post, sample page and privacy draft can stay.
 function sb_starter_empty(){
-    global $wpdb;
     $config=configuration();
-    if($config['pages']||$config['imprint']||get_option('ps_photos')||get_option('page_on_front')
+    if($config['pages']||$config['imprint']||get_option('smartbeaver_ps_photos')||get_option('page_on_front')
         ||get_option('page_for_posts')||get_option('show_on_front')!=='posts')return false;
     // Check unpublished and unregistered statuses immediately before publishing.
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WP_Query can skip hidden statuses and a stale result could permit unwanted demo content.
-    $rows=$wpdb->get_results("SELECT ID,post_type,post_status,post_title,post_name FROM $wpdb->posts
-        WHERE post_type IN ('page','post') AND post_status NOT IN ('trash','auto-draft') LIMIT 4");
-    if($wpdb->last_error||!is_array($rows))return false;
+    $rows=sb_storage()->starterCandidates();
+    if($rows===null)return false;
     // Compare against WordPress's own translated install fixtures, never our UI strings.
     $core=get_translations_for_domain('default');
     foreach($rows as $item){
@@ -39,26 +36,26 @@ function sb_starter_empty(){
 function sb_starter_panel(){
     if(!sb_starter_allowed())return;
     if(!sb_starter_empty()){
-        echo '<p>'.esc_html(sb_i('Das Beispielportfolio ist nur für leere Websites ohne eigene Seiten oder Beiträge verfügbar.','The sample portfolio is available only on an empty website without your own pages or posts.')).'</p>';
+        echo '<p>'.esc_html(sb_i('Das Beispielportfolio ist nur für leere Websites ohne eigene Seiten oder Beiträge verfügbar.','The sample portfolio is available only on an empty website without your own pages or posts.',__('The sample portfolio is available only on an empty website without your own pages or posts.','smartbeaver'))).'</p>';
         return;
     }
     ?>
     <form method="post" class="sb-starter" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <input type="hidden" name="action" value="ps_starter">
-        <?php wp_nonce_field('ps_starter'); ?>
+        <input type="hidden" name="action" value="smartbeaver_ps_starter">
+        <?php wp_nonce_field('smartbeaver_ps_starter'); ?>
         <div class="sb-starter-pics" aria-hidden="true">
             <?php foreach(range(1,12) as $n): ?>
                 <img loading="lazy" alt="" src="<?php echo esc_url(plugins_url(sprintf('sample-%02d.webp',$n),__FILE__)); ?>">
             <?php endforeach; ?>
         </div>
         <div>
-            <h3><?php echo esc_html(sb_i('Mit einem Beispielportfolio starten','Start with a sample portfolio')); ?></h3>
-            <p><?php echo esc_html(sb_i('Die neue Startseite zeigt 12 austauschbare Bilder. Im Menü findest du post1, post2 und post3 unter „Series“, außerdem About, News mit großen Bildern untereinander und Contact mit einem Formular.','Your new homepage shows 12 replaceable images. The menu includes post1, post2 and post3 under Series, plus About, a single-column News gallery and Contact with a form.')); ?></p>
-            <p><?php echo esc_html(sb_i('Nachrichten gehen an die WordPress-Administrationsadresse. Ersetze den Blindtext im verlinkten Impressum vor der Nutzung.','Messages go to the WordPress administration email address. Replace the placeholder text in the linked legal notice before use.')); ?></p>
+            <h3><?php echo esc_html(sb_i('Mit einem Beispielportfolio starten','Start with a sample portfolio',__('Start with a sample portfolio','smartbeaver'))); ?></h3>
+            <p><?php echo esc_html(sb_i('Die neue Startseite zeigt 12 austauschbare Bilder. Im Menü findest du post1, post2 und post3 unter „Series“, außerdem About, News mit großen Bildern untereinander und Contact mit einem Formular.','Your new homepage shows 12 replaceable images. The menu includes post1, post2 and post3 under Series, plus About, a single-column News gallery and Contact with a form.',__('Your new homepage shows 12 replaceable images. The menu includes post1, post2 and post3 under Series, plus About, a single-column News gallery and Contact with a form.','smartbeaver'))); ?></p>
+            <p><?php echo esc_html(sb_i('Nachrichten gehen an die WordPress-Administrationsadresse. Ersetze den Blindtext im verlinkten Impressum vor der Nutzung.','Messages go to the WordPress administration email address. Replace the placeholder text in the linked legal notice before use.',__('Messages go to the WordPress administration email address. Replace the placeholder text in the linked legal notice before use.','smartbeaver'))); ?></p>
             <label><input required type="checkbox" name="publish" value="yes" autocomplete="off">
-                <?php echo esc_html(sb_i('5 Seiten und 3 Beiträge jetzt veröffentlichen und die Startseite festlegen.','Publish 5 pages and 3 posts now and set the homepage.')); ?>
+                <?php echo esc_html(sb_i('5 Seiten und 3 Beiträge jetzt veröffentlichen und die Startseite festlegen.','Publish 5 pages and 3 posts now and set the homepage.',__('Publish 5 pages and 3 posts now and set the homepage.','smartbeaver'))); ?>
             </label>
-            <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Beispielportfolio veröffentlichen','Publish sample portfolio')); ?></button>
+            <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Beispielportfolio veröffentlichen','Publish sample portfolio',__('Publish sample portfolio','smartbeaver'))); ?></button>
         </div>
     </form>
     <?php
@@ -99,12 +96,12 @@ function sb_starter_import(&$media){
         // Samples already have web dimensions. Avoid generating an entire theme's size set during setup.
         $sizes=static fn($all,$meta,$attachment)=>$attachment===$id?array_intersect_key($all,['thumbnail'=>1,'medium'=>1]):$all;
         $threshold=static fn($limit,$dimensions,$source,$attachment)=>$attachment===$id?false:$limit;
-        add_filter('intermediate_image_sizes_advanced',$sizes,PHP_INT_MAX,3);
+        add_filter(SmartBeaver_Integrations::IMAGE_SIZES,$sizes,PHP_INT_MAX,3);
         add_filter('big_image_size_threshold',$threshold,PHP_INT_MAX,4);
         try{
             $metadata=wp_generate_attachment_metadata($id,$file);
         }finally{
-            remove_filter('intermediate_image_sizes_advanced',$sizes,PHP_INT_MAX);
+            remove_filter(SmartBeaver_Integrations::IMAGE_SIZES,$sizes,PHP_INT_MAX);
             remove_filter('big_image_size_threshold',$threshold,PHP_INT_MAX);
         }
         if(empty($metadata['width'])||empty($metadata['height']))throw new \RuntimeException('media');
@@ -151,12 +148,12 @@ function sb_starter_rollback_image($id){
 function sb_starter_create(){
     if(!sb_starter_allowed())return new \WP_Error('access',sb_text('Keine Berechtigung.'));
     require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
-    if(!\WP_Upgrader::create_lock('ps_starter',15*MINUTE_IN_SECONDS)){
-        return new \WP_Error('busy',sb_i('Die Einrichtung läuft bereits.','Setup is already running.'));
+    if(!\WP_Upgrader::create_lock('smartbeaver_ps_starter',15*MINUTE_IN_SECONDS)){
+        return new \WP_Error('busy',sb_i('Die Einrichtung läuft bereits.','Setup is already running.',__('Setup is already running.','smartbeaver')));
     }
     $media=$ids=$changed=[];
     try{
-        $blocked=new \WP_Error('existing',sb_i('Diese Website ist nicht mehr leer. Bitte lade die Einrichtung neu.','This site is no longer empty. Reload Setup.'));
+        $blocked=new \WP_Error('existing',sb_i('Diese Website ist nicht mehr leer. Bitte lade die Einrichtung neu.','This site is no longer empty. Reload Setup.',__('This site is no longer empty. Reload Setup.','smartbeaver')));
         if(!sb_starter_empty())return $blocked;
         $config=configuration();
         sb_starter_import($media);
@@ -169,11 +166,11 @@ function sb_starter_create(){
                 'post_status'=>'draft','post_title'=>$title,
                 'post_content'=>$home?sb_home_block_markup():($series?sb_series_block_markup():$body),
                 'comment_status'=>'closed','ping_status'=>'closed',
-                'meta_input'=>['_ps_starter'=>$key]+($home?[SB_HOME_PLACED=>'1']:($series?[SB_SERIES_PLACED=>'1']:[])),
+                'meta_input'=>['_smartbeaver_ps_starter'=>$key]+($home?[SB_HOME_PLACED=>'1']:($series?[SB_SERIES_PLACED=>'1']:[])),
             ]),true);
             if(!$id||is_wp_error($id))throw new \RuntimeException('content');
             $ids[$key]=$id;
-            if(!current_user_can('publish_post',$id)||get_post_meta($id,'_ps_starter',true)!==$key)throw new \RuntimeException('content');
+            if(!current_user_can('publish_post',$id)||get_post_meta($id,'_smartbeaver_ps_starter',true)!==$key)throw new \RuntimeException('content');
         }
         // News uses the normal series editor and single-column controls, but has its own main menu link.
         $news='series-'.$ids['news'];
@@ -196,7 +193,7 @@ function sb_starter_create(){
         $config['imprint']=$ids['imprint'];
         $config['imprint_label']='Impressum';
         $columns=['grid_cols_desktop'=>1,'grid_cols_tablet'=>1,'grid_cols_mobile'=>1];
-        foreach(['_ps_grid_space'=>$columns,'_ps_grid_layout'=>'masonry','_ps_align_menu'=>'1'] as $name=>$value){
+        foreach(['_smartbeaver_ps_grid_space'=>$columns,'_smartbeaver_ps_grid_layout'=>'masonry','_smartbeaver_ps_align_menu'=>'1'] as $name=>$value){
             if(!update_post_meta($ids['news'],$name,$value))throw new \RuntimeException('content');
         }
         $set=static function($key,$value)use(&$changed){
@@ -205,9 +202,9 @@ function sb_starter_create(){
             if(!update_option($key,$value))throw new \RuntimeException('options');
             $changed[$key]=$old;
         };
-        $set('ps_photos',$photos);
-        $set('ps_layout',compact('main','sub'));
-        $set('ps_configuration',$config);
+        $set('smartbeaver_ps_photos',$photos);
+        $set('smartbeaver_ps_layout',compact('main','sub'));
+        $set('smartbeaver_ps_configuration',$config);
         foreach($ids as $id){
             $result=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
             if(!$result||is_wp_error($result)||get_post_status($id)!=='publish')throw new \RuntimeException('content');
@@ -224,19 +221,19 @@ function sb_starter_create(){
         foreach(array_reverse($ids) as $id)wp_delete_post($id,true);
         foreach($media as $id)sb_starter_rollback_image($id);
         if($error->getMessage()==='existing')return $blocked;
-        return new \WP_Error('setup',sb_i('Einrichtung fehlgeschlagen. Prüfe Schreibrechte, WebP-Unterstützung und freien Speicher.','Setup failed. Check write permissions, WebP support and available space.'));
+        return new \WP_Error('setup',sb_i('Einrichtung fehlgeschlagen. Prüfe Schreibrechte, WebP-Unterstützung und freien Speicher.','Setup failed. Check write permissions, WebP support and available space.',__('Setup failed. Check write permissions, WebP support and available space.','smartbeaver')));
     }finally{
-        \WP_Upgrader::release_lock('ps_starter');
+        \WP_Upgrader::release_lock('smartbeaver_ps_starter');
     }
 }
 
-add_action('admin_post_ps_starter',static function(){
-    check_admin_referer('ps_starter');
+add_action('admin_post_smartbeaver_ps_starter',static function(){
+    check_admin_referer('smartbeaver_ps_starter');
     if(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']??''))!=='POST'||sanitize_text_field(wp_unslash($_POST['publish']??''))!=='yes'){
-        wp_die(esc_html(sb_i('Bitte bestätige die Veröffentlichung.','Please confirm publication.')));
+        wp_die(esc_html(sb_i('Bitte bestätige die Veröffentlichung.','Please confirm publication.',__('Please confirm publication.','smartbeaver'))));
     }
     $result=sb_starter_create();
     if(is_wp_error($result))wp_die(esc_html($result->get_error_message()));
     sb_clear_cache();
-    sb_saved(admin_url('admin.php?page=ps-studio&configured=1#setup'));
+    sb_saved(admin_url('admin.php?page=smartbeaver-studio&configured=1#setup'));
 });

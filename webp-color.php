@@ -2,26 +2,24 @@
 namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
-// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Binary header reads operate on open local streams. The WP filesystem API reads whole files.
 function sb_jpeg_icc($path){
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Stream the headers of the validated local JPEG without reading its pixels.
-    $stream=fopen($path,'rb');
-    if(!$stream)throw new \RuntimeException('color_profile');
+    try{$stream=new \SplFileObject($path,'rb');}
+    catch(\RuntimeException $error){throw new \RuntimeException('color_profile');}
     $parts=[];
     $total=0;
     try{
-        if(fread($stream,2)!=="\xff\xd8")throw new \RuntimeException('color_profile');
-        while(fread($stream,1)==="\xff"){
-            do{$marker=fread($stream,1);}while($marker==="\xff");
+        if($stream->fread(2)!=="\xff\xd8")throw new \RuntimeException('color_profile');
+        while($stream->fread(1)==="\xff"){
+            do{$marker=$stream->fread(1);}while($marker==="\xff");
             if($marker===''||$marker==="\xda"||$marker==="\xd9")break;
-            $length=fread($stream,2);
+            $length=$stream->fread(2);
             $length=strlen($length)===2?unpack('n',$length)[1]-2:-1;
             if($length<0)throw new \RuntimeException('color_profile');
             if($marker!=="\xe2"||$length<14){
-                if(fseek($stream,$length,SEEK_CUR)!==0)throw new \RuntimeException('color_profile');
+                if($stream->fseek($length,SEEK_CUR)!==0)throw new \RuntimeException('color_profile');
                 continue;
             }
-            $segment=fread($stream,$length);
+            $segment=$stream->fread($length);
             if(strlen($segment)!==$length)throw new \RuntimeException('color_profile');
             if(!str_starts_with($segment,"ICC_PROFILE\0"))continue;
             $index=ord($segment[12]);
@@ -61,26 +59,25 @@ function sb_png_profile($path){
     return $profile;
 }
 function sb_png_header($path,$readProfile){
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Inspect PNG chunk headers without decoding the image.
-    $stream=fopen($path,'rb');
-    if(!$stream)throw new \RuntimeException('image');
+    try{$stream=new \SplFileObject($path,'rb');}
+    catch(\RuntimeException $error){throw new \RuntimeException('image');}
     try{
-        if(fread($stream,8)!=="\x89PNG\r\n\x1a\n")throw new \RuntimeException('image');
+        if($stream->fread(8)!=="\x89PNG\r\n\x1a\n")throw new \RuntimeException('image');
         $profile='';
-        while(strlen($header=fread($stream,8))===8){
+        while(strlen($header=$stream->fread(8))===8){
             $type=substr($header,4);
             if($type==='acTL')return true;
             if($type==='IDAT')return $profile;
             if($type==='iCCP'&&$readProfile){
                 $length=unpack('N',$header)[1];
                 if($length<4||$length>4194304||!function_exists('gzuncompress'))throw new \RuntimeException('color_profile');
-                $chunk=fread($stream,$length);
+                $chunk=$stream->fread($length);
                 $offset=strpos($chunk,"\0");
                 if(!$offset||($chunk[$offset+1]??'')!=="\0"||!($profile=@gzuncompress(substr($chunk,$offset+2),4194304))
-                    ||substr($profile,36,4)!=='acsp'||fseek($stream,4,SEEK_CUR)!==0)throw new \RuntimeException('color_profile');
+                    ||substr($profile,36,4)!=='acsp'||$stream->fseek(4,SEEK_CUR)!==0)throw new \RuntimeException('color_profile');
                 continue;
             }
-            if(fseek($stream,unpack('N',$header)[1]+4,SEEK_CUR)!==0)break;
+            if($stream->fseek(unpack('N',$header)[1]+4,SEEK_CUR)!==0)break;
         }
     }finally{
         sb_webp_close($stream);
@@ -128,13 +125,12 @@ function sb_check_transparency($source,$out,$inMime,$outMime,$crop=null){
 }
 function sb_webp_rgb_copy($path,$icc,$size){
     if(substr($icc,16,4)!=='RGB ')throw new \RuntimeException('color_profile');
-    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Stream only the temporary WebP previously created by WordPress.
-    $source=fopen($path,'rb');
-    if(!$source)throw new \RuntimeException('color_profile');
+    try{$source=new \SplFileObject($path,'rb');}
+    catch(\RuntimeException $error){throw new \RuntimeException('color_profile');}
     $target='';
     $output=null;
     try{
-        $header=fread($source,20);
+        $header=$source->fread(20);
         $bytes=filesize($path);
         if(strlen($header)!==20||substr($header,0,4)!=='RIFF'||substr($header,8,4)!=='WEBP'
             ||!in_array(substr($header,12,4),['VP8 ','VP8L','VP8X'],true))throw new \RuntimeException('color_profile');
@@ -145,22 +141,20 @@ function sb_webp_rgb_copy($path,$icc,$size){
         $height=substr(pack('V',$size[1]-1),0,3);
         $flags=32;
         if($extended){
-            $extra=fread($source,10);
+            $extra=$source->fread(10);
             if($image_bytes!==10||strlen($extra)!==10||(ord($extra[0])&34))throw new \RuntimeException('color_profile');
             $flags|=ord($extra[0]);
         }elseif(substr($header,12,4)==='VP8L'){
-            $lossless=fread($source,5);
-            if(strlen($lossless)!==5||fseek($source,20)!==0)throw new \RuntimeException('color_profile');
+            $lossless=$source->fread(5);
+            if(strlen($lossless)!==5||$source->fseek(20)!==0)throw new \RuntimeException('color_profile');
             $flags|=ord($lossless[4])&16;
         }
         $chunks="VP8X".pack('V',10).chr($flags)."\0\0\0".$width.$height
             .'ICCP'.pack('V',strlen($icc)).$icc.(strlen($icc)%2?"\0":'');
         $prefix='RIFF'.pack('V',$bytes-8+strlen($chunks)-($extended?18:0)).'WEBP'.$chunks.($extended?'':substr($header,12));
         $target=dirname($path).'/sb-'.wp_generate_password(24,false).'.webp';
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Exclusive temporary output avoids touching the original JPEG or any existing WebP.
-        $output=fopen($target,'xb');
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Write the binary RIFF header to the exclusive temporary stream.
-        if(!$output||fwrite($output,$prefix)!==strlen($prefix)||stream_copy_to_stream($source,$output)!==$bytes-($extended?30:20)){
+        $output=sb_exclusive_file($target);
+        if(!$output||!sb_write_bytes($output,$prefix)||!sb_copy_stream($source,$output,$bytes-($extended?30:20))){
             throw new \RuntimeException('color_profile');
         }
     }catch(\Throwable $error){
@@ -172,4 +166,3 @@ function sb_webp_rgb_copy($path,$icc,$size){
     sb_webp_close($output);
     return $target;
 }
-// phpcs:enable WordPress.WP.AlternativeFunctions.file_system_operations_fread

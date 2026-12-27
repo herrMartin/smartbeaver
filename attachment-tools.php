@@ -5,7 +5,7 @@ defined('ABSPATH')||exit;
 add_action('admin_enqueue_scripts',static function($screen){
     global $post;
     if($screen!=='post.php'||!$post||$post->post_type!=='attachment'||!wp_attachment_is_image($post->ID)||!current_user_can('edit_post',$post->ID))return;
-    wp_enqueue_script(BASE.'-attachment',sb_asset_url('attachment-tools.js'),[],sb_version(),true);
+    wp_enqueue_script(BASE.'-attachment',sb_asset_url('attachment-tools.js'),[],sb_version().'-r6',true);
     wp_enqueue_style(BASE.'-attachment',sb_asset_url('attachment-tools.css'),[],sb_version());
 });
 
@@ -27,21 +27,21 @@ add_action('edit_form_after_title',static function($post){
             data-format="<?php echo esc_attr(substr($actual,6)); ?>"
             data-types="<?php echo esc_attr(implode(',',$formats)); ?>"
             data-filesize="<?php echo esc_attr(size_format(wp_filesize(get_attached_file($id,true)),1)); ?>"
-            data-quality="<?php echo (int)get_option('ps_webp_quality',82); ?>"
-            data-nonce="<?php echo esc_attr(wp_create_nonce('sb_replace_photo_'.$id)); ?>"
-            data-stamp="<?php echo esc_attr($stamp); ?>"><?php echo esc_html(sb_i('Zuschneiden & umwandeln','Crop & convert')); ?></button></p>
+            data-quality="<?php echo (int)get_option('smartbeaver_ps_webp_quality',82); ?>"
+            data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_sb_replace_photo_'.$id)); ?>"
+            data-stamp="<?php echo esc_attr($stamp); ?>"><?php echo esc_html(sb_i('Zuschneiden & umwandeln','Crop & convert',__('Crop & convert','smartbeaver'))); ?></button></p>
         <?php endif; ?>
-        <div class="sb-attachment-fields" data-hide-model="<?php echo get_post_meta($id,'_ps_model_display',true)==='hide'?'1':'0'; ?>">
-            <?php foreach(['model'=>sb_i('Modellname','Model name'),'series'=>sb_i('Serienname','Series name')] as $name=>$label): ?>
+        <div class="sb-attachment-fields" data-hide-model="<?php echo get_post_meta($id,'_smartbeaver_ps_model_display',true)==='hide'?'1':'0'; ?>">
+            <?php foreach(['model'=>sb_i('Modellname','Model name',__('Model name','smartbeaver')),'series'=>sb_i('Serienname','Series name',__('Series name','smartbeaver'))] as $name=>$label): ?>
                 <label><?php echo esc_html($label); ?>
-                    <input type="text" class="regular-text" data-label="<?php echo esc_attr($name); ?>" name="<?php echo esc_attr('attachments['.$id.'][ps_'.$name.'_label]'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_ps_'.$name.'_label',true)); ?>">
+                    <input type="text" class="regular-text" data-label="<?php echo esc_attr($name); ?>" name="<?php echo esc_attr('attachments['.$id.'][smartbeaver_ps_'.$name.'_label]'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_smartbeaver_ps_'.$name.'_label',true)); ?>">
                 </label>
             <?php endforeach; ?>
         </div>
-        <p class="description" id="sb-attachment-alt-help"><?php echo esc_html(sb_i('Verwende nur zur Veröffentlichung freigegebene Namen. Bei leerem Alternativtext kombiniert SmartBeaver Modell- und Serienname für seine Galerien. Ohne eingetragenen Seriennamen verwendet es den Galerienamen.','Use only names approved for publication. When alt text is empty, SmartBeaver combines the model and series names for its galleries. If no series name is entered, it uses the gallery name.')); ?></p>
+        <p class="description" id="sb-attachment-alt-help"><?php echo esc_html(sb_i('Verwende nur zur Veröffentlichung freigegebene Namen. Bei leerem Alternativtext kombiniert SmartBeaver Modell- und Serienname für seine Galerien. Ohne eingetragenen Seriennamen verwendet es den Galerienamen.','Use only names approved for publication. When alt text is empty, SmartBeaver combines the model and series names for its galleries. If no series name is entered, it uses the gallery name.',__('Use only names approved for publication. When alt text is empty, SmartBeaver combines the model and series names for its galleries. If no series name is entered, it uses the gallery name.','smartbeaver'))); ?></p>
         <?php if($can_optimize): ?>
-            <p><button class="button" type="button" data-optimize-photo="<?php echo esc_attr($id); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_image_check')); ?>"><?php echo esc_html(sb_i('Für SmartBeaver optimieren','Optimize for SmartBeaver')); ?></button></p>
-            <p class="description"><?php echo esc_html(sb_i('Ergänzt fehlende Bildgrößen. Das Original bleibt erhalten.','Generates missing image sizes and keeps the original.')); ?></p>
+            <p><button class="button" type="button" data-optimize-photo="<?php echo esc_attr($id); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_ps_image_check')); ?>"><?php echo esc_html(sb_i('Für SmartBeaver optimieren','Optimize for SmartBeaver',__('Optimize for SmartBeaver','smartbeaver'))); ?></button></p>
+            <p class="description"><?php echo esc_html(sb_i('Ergänzt fehlende Bildgrößen. Das Original bleibt erhalten.','Generates missing image sizes and keeps the original.',__('Generates missing image sizes and keeps the original.','smartbeaver'))); ?></p>
             <p role="status" data-photo-status></p>
         <?php endif; ?>
     </section>

@@ -8,7 +8,7 @@ function sb_link_text($value){
     return trim(preg_replace('/[\s\x{00a0}\x{200b}\x{feff}]+/u',' ',html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'))??'');
 }
 function sb_link_auto(){
-    return get_option('sb_auto_link_names','1')==='1';
+    return get_option('smartbeaver_sb_auto_link_names','1')==='1';
 }
 function sb_link_destination($url){
     if(!is_string($url)||strlen($url)>2048)return '';
@@ -143,6 +143,6 @@ function sb_link_output($html){
     catch(\Throwable $e){return $html;}
     finally{$running=false;}
 }
-foreach(['the_content','render_block','widget_text_content','wp_nav_menu_items','wp_template_enhancement_output_buffer'] as $sb_link_hook)
-    add_filter($sb_link_hook,__NAMESPACE__.'\\sb_link_output',PHP_INT_MAX);
-unset($sb_link_hook);
+foreach(['the_content','render_block','widget_text_content','wp_nav_menu_items','wp_template_enhancement_output_buffer'] as $smartbeaver_sb_link_hook)
+    add_filter($smartbeaver_sb_link_hook,__NAMESPACE__.'\\sb_link_output',PHP_INT_MAX);
+unset($smartbeaver_sb_link_hook);

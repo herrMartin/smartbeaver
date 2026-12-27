@@ -48,13 +48,13 @@ function sb_cache_plan(){
         'wp-optimize/wp-optimize.php'=>['wpo','WP-Optimize','wpo_cache_flush'],
         'wp-rocket/wp-rocket.php'=>['rocket','WP Rocket','rocket_clean_domain'],
         'wp-fastest-cache/wpFastestCache.php'=>['fastest','WP Fastest Cache','wpfc_clear_all_cache','wpfc_clear_all_cache'],
-        'cache-enabler/cache-enabler.php'=>['enabler','Cache Enabler','','cache_enabler_clear_site_cache'],
+        'cache-enabler/cache-enabler.php'=>['enabler','Cache Enabler','',SmartBeaver_Integrations::PURGES['enabler'][0]],
         SB_CACHE_PLUGIN=>['super','WP Super Cache','wp_cache_clear_cache'],
         'w3-total-cache/w3-total-cache.php'=>['w3','W3 Total Cache','w3tc_flush_all'],
-        'litespeed-cache/litespeed-cache.php'=>['litespeed','LiteSpeed Cache','','litespeed_purge_all'],
-        'breeze/breeze.php'=>['breeze','Breeze','','breeze_clear_all_cache'],
+        'litespeed-cache/litespeed-cache.php'=>['litespeed','LiteSpeed Cache','',SmartBeaver_Integrations::PURGES['litespeed'][0]],
+        'breeze/breeze.php'=>['breeze','Breeze','',SmartBeaver_Integrations::PURGES['breeze'][0]],
         'sg-cachepress/sg-cachepress.php'=>['sg','Speed Optimizer','sg_cachepress_purge_everything'],
-        'wp-cloudflare-page-cache/wp-cloudflare-super-page-cache.php'=>['spc','Super Page Cache','','swcfpc_purge_cache']
+        'wp-cloudflare-page-cache/wp-cloudflare-super-page-cache.php'=>['spc','Super Page Cache','',SmartBeaver_Integrations::PURGES['spc'][0]]
     ];
     foreach($drivers as $file=>$entry){
         if(!in_array($file,$active,true))continue;
@@ -67,14 +67,7 @@ function sb_cache_plan(){
         if($id==='sg'&&!get_option('siteground_optimizer_enable_cache')&&!get_option('siteground_optimizer_file_caching')&&!get_option('siteground_optimizer_enable_memcached'))continue;
         if($id==='super'&&isset($GLOBALS['cache_enabled'])&&!$GLOBALS['cache_enabled'])continue;
         $ready=(!$fn||function_exists($fn))&&(!isset($entry[3])||has_action($entry[3]));
-        if($id==='breeze'){
-            // SmartBeaver itself listens to this hook. Its presence does not identify Breeze.
-            $ready=false;
-            foreach(($GLOBALS['wp_filter']['breeze_clear_all_cache']->callbacks??[]) as $group)foreach($group as $listener){
-                $cb=$listener['function']??null;
-                if(is_array($cb)&&($cb[0]??null) instanceof \Breeze_Admin&&($cb[1]??'')==='breeze_clear_all_cache')$ready=true;
-            }
-        }
+        if($id==='breeze')$ready=SmartBeaver_Integrations::breezeReady();
         if($id==='fastest'&&defined('WPFC_DISABLE_HOOK_CLEAR_ALL_CACHE')&&WPFC_DISABLE_HOOK_CLEAR_ALL_CACHE)$ready=false;
         if($id==='w3'&&class_exists('\W3TC\Dispatcher')){
             try{
@@ -117,14 +110,12 @@ function sb_cache_purge_local($id){
         case 'w3':return w3tc_flush_all();
         case 'fastest':return wpfc_clear_all_cache(true);
         case 'sg':return sg_cachepress_purge_everything();
-        case 'enabler':do_action('cache_enabler_clear_site_cache');break;
-        case 'litespeed':do_action('litespeed_purge_all','SmartBeaver');break;
-        case 'spc':do_action('swcfpc_purge_cache',[]);break;
+        case 'enabler':case 'litespeed':case 'spc':return sb_signal_cache($id);
         case 'breeze':
             $callback=__NAMESPACE__.'\\sb_purge_super_cache';
-            $removed=remove_action('breeze_clear_all_cache',$callback);
-            try{do_action('breeze_clear_all_cache');}
-            finally{if($removed)add_action('breeze_clear_all_cache',$callback);}
+            $removed=remove_action(SmartBeaver_Integrations::PURGES['breeze'][0],$callback);
+            try{sb_clear_cache();}
+            finally{if($removed)add_action(SmartBeaver_Integrations::PURGES['breeze'][0],$callback);}
             break;
         default:return false;
     }
@@ -156,23 +147,18 @@ function sb_cache_purge_bunny($zone){
 // Keep the lease in SQL, independent of the object cache being flushed. Compare and
 // swap so two tabs cannot consume the same successful origin step and purge twice.
 function sb_cache_swap($from,$to){
-    global $wpdb;
-    $name='sb_manual_cache_lease';
-    $n=$wpdb->update($wpdb->options,['option_value'=>$to],['option_name'=>$name,'option_value'=>$from]);
-    wp_cache_delete($name,'options');
-    return $n===1;
+    return sb_storage()->advancePurge($from,$to);
 }
 function sb_cache_run($plan,$stage,$ticket,$confirmed){
-    global $wpdb;
     if(!sb_cache_can_purge()||!sb_cache_enabled($plan)||!in_array($stage,['start','cdn'],true))return ['code'=>'blocked'];
     if($plan['redis']==='database'&&!$confirmed)return ['code'=>'scope'];
     $binding=hash('sha256',serialize([$plan,get_current_user_id(),wp_get_session_token()]));
-    $name='sb_manual_cache_lease';
-    $old=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name=%s",$name));
-    if($old===null){
+    $name='smartbeaver_sb_manual_cache_lease';
+    $old=get_option($name,false);
+    if($old===false){
         // A concurrent first request must never overwrite a freshly acquired lease.
         if($stage==='cdn')return ['code'=>'expired'];
-        if(!$wpdb->insert($wpdb->options,['option_name'=>$name,'option_value'=>'idle','autoload'=>'no']))return ['code'=>'busy'];
+        if(!sb_claim_lease($name,'idle'))return ['code'=>'busy'];
         $old='idle';
     }
     if($stage==='cdn'){
@@ -209,13 +195,14 @@ function sb_cache_run($plan,$stage,$ticket,$confirmed){
     }finally{if($release)sb_cache_swap($lease,'idle');}
 }
 function sb_cache_action($plan){
-    return 'sb_purge_'.hash('sha256',serialize($plan));
+    return 'smartbeaver_sb_purge_'.hash('sha256',serialize($plan));
 }
-add_action('wp_ajax_sb_purge_caches',static function(){
-    if(!sb_cache_can_purge()||($_SERVER['REQUEST_METHOD']??'')!=='POST'||sb_post_text('confirm')!=='purge')wp_send_json_error('denied',403);
+add_action('wp_ajax_smartbeaver_sb_purge_caches',static function(){
+    if(!sb_cache_can_purge()||(isset($_SERVER['REQUEST_METHOD'])&&is_string($_SERVER['REQUEST_METHOD'])?sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])):'')!=='POST')wp_send_json_error('denied',403);
     $plan=sb_cache_plan();
-    if(!wp_verify_nonce(sb_post_text('nonce'),sb_cache_action($plan)))wp_send_json_error('expired',409);
-    $out=sb_cache_run($plan,sb_post_text('stage'),sb_post_text('ticket'),sb_post_text('dedicated')==='yes');
+    if(!wp_verify_nonce(sb_post_text($_POST,'nonce'),sb_cache_action($plan)))wp_send_json_error('expired',409);
+    if(sb_post_text($_POST,'confirm')!=='purge')wp_send_json_error('denied',403);
+    $out=sb_cache_run($plan,sb_post_text($_POST,'stage'),sb_post_text($_POST,'ticket'),sb_post_text($_POST,'dedicated')==='yes');
     if($out['code']==='next'){
         // W3TC and LiteSpeed can defer work to WordPress shutdown. Only return
         // the one-use receipt after these handlers have run, even with output buffering off.

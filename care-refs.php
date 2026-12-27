@@ -25,14 +25,20 @@ function sb_care_refs($id,&$plans=[]){
     $gallery=get_post_meta($id,'_product_image_gallery',true);
     if(is_string($gallery))$ids=array_merge($ids,array_map('intval',explode(',',$gallery)));
     foreach(array_unique(array_filter($ids)) as $media)if(get_post_type($media)!=='attachment')$row['links'][]=['field'=>'ID','url'=>'#'.$media,'reason'=>'missing'];
-    global $wpdb;
-    $fields=$wpdb->get_results($wpdb->prepare("SELECT meta_key,meta_value FROM %i WHERE post_id=%d AND meta_key NOT IN ('_sb_care_links','_edit_lock','_edit_last') AND (meta_value LIKE %s OR meta_value LIKE %s OR meta_value LIKE %s) LIMIT 101",
-        $wpdb->postmeta,$id,'%uploads%','%http%','%image%'),ARRAY_A);
-    if(count($fields)>100)$row['findings'][]='partial';
-    foreach(array_slice($fields,0,100) as $i=>$field)$sections[$field['meta_key'].' '.$i]=$field['meta_value'];
+    // A keyless read returns the raw, already-primed meta strings. Avoid
+    // unserializing builder fields or running a second query per post.
+    $count=0;
+    foreach(get_post_meta($id) as $key=>$values){
+        if(in_array($key,['_smartbeaver_sb_care_links','_sb_care_links','_edit_lock','_edit_last'],true))continue;
+        foreach($values as $text){
+            if(!is_string($text)||!preg_match('/uploads|http|image/i',$text))continue;
+            if($count>=100){$row['findings'][]='partial';break 2;}
+            $sections[$key.' '.$count++]=$text;
+        }
+    }
     $base=trailingslashit(wp_get_upload_dir()['baseurl']);
     $folder=wp_parse_url($base,PHP_URL_PATH);$host=wp_parse_url($base,PHP_URL_HOST);
-    $map=[];$existing=get_post_meta($id,'_sb_care_links',true);
+    $map=[];$existing=get_post_meta($id,'_smartbeaver_sb_care_links',true);
     $tags=new \WP_HTML_Tag_Processor($p->post_content);$safe=[];
     while($tags->next_tag()){
         if(!in_array($tags->get_tag(),['IMG','SOURCE'],true))continue;
@@ -61,7 +67,7 @@ function sb_care_refs($id,&$plans=[]){
             if(!$old&&!$http&&$valid&&rawurldecode($rel)===$local)continue;
             $next=$valid?$base.implode('/',array_map('rawurlencode',explode('/',$local))):'';
             if($next&&is_array($existing)&&($existing[$url]??null)===$next)continue;
-            $can=$next&&$field==='content'&&isset($safe[$url])&&!str_contains($url,'?')&&!metadata_exists('post',$id,'_sb_care_links');
+            $can=$next&&$field==='content'&&isset($safe[$url])&&!str_contains($url,'?')&&!metadata_exists('post',$id,'_smartbeaver_sb_care_links');
             if($can)$map[$url]=$next;
             $row['links'][]=['field'=>$field,'url'=>strtok($url,'?'),'reason'=>$old?'domain':($http?'http':($valid?'path':'missing')),'target'=>$can?$next:''];
         }

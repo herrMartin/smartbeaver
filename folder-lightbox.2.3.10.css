@@ -1,0 +1,437 @@
+/*! PhotoSwipe main CSS by Dmytro Semenov | photoswipe.com */
+
+.sb-swipe.pswp {
+  --pswp-bg: #000;
+  --pswp-placeholder-bg: #222;
+  
+
+  --pswp-root-z-index: 100000;
+  
+  --pswp-preloader-color: rgba(79, 79, 79, 0.4);
+  --pswp-preloader-color-secondary: rgba(255, 255, 255, 0.9);
+  
+  /* defined via js:
+  --pswp-transition-duration: 333ms; */
+  
+  --pswp-icon-color: #fff;
+  --pswp-icon-color-secondary: #4f4f4f;
+  --pswp-icon-stroke-color: #4f4f4f;
+  --pswp-icon-stroke-width: 2px;
+
+  --pswp-error-text-color: var(--pswp-icon-color);
+}
+
+
+/*
+	Styles for basic PhotoSwipe (pswp) functionality (sliding area, open/close transitions)
+*/
+
+.sb-swipe.pswp {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	z-index: var(--pswp-root-z-index);
+	display: none;
+	touch-action: none;
+	outline: 0;
+	opacity: 0.003;
+	contain: layout style size;
+	-webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+/* Prevents focus outline on the root element,
+  (it may be focused initially) */
+.sb-swipe.pswp:focus {
+  outline: 0;
+}
+
+.sb-swipe.pswp * {
+  box-sizing: border-box;
+}
+
+.sb-swipe.pswp img {
+  max-width: none;
+}
+
+.sb-swipe.pswp--open {
+	display: block;
+}
+
+.sb-swipe.pswp,
+.sb-swipe .pswp__bg {
+	transform: translateZ(0);
+	will-change: opacity;
+}
+
+.sb-swipe .pswp__bg {
+  opacity: 0.005;
+	background: var(--pswp-bg);
+}
+
+.sb-swipe.pswp,
+.sb-swipe .pswp__scroll-wrap {
+	overflow: hidden;
+}
+
+.sb-swipe .pswp__scroll-wrap,
+.sb-swipe .pswp__bg,
+.sb-swipe .pswp__container,
+.sb-swipe .pswp__item,
+.sb-swipe .pswp__content,
+.sb-swipe .pswp__img,
+.sb-swipe .pswp__zoom-wrap {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.sb-swipe .pswp__img,
+.sb-swipe .pswp__zoom-wrap {
+	width: auto;
+	height: auto;
+}
+
+.sb-swipe.pswp--click-to-zoom.pswp--zoom-allowed .pswp__img {
+	cursor: -webkit-zoom-in;
+	cursor: -moz-zoom-in;
+	cursor: zoom-in;
+}
+
+.sb-swipe.pswp--click-to-zoom.pswp--zoomed-in .pswp__img {
+	cursor: move;
+	cursor: -webkit-grab;
+	cursor: -moz-grab;
+	cursor: grab;
+}
+
+.sb-swipe.pswp--click-to-zoom.pswp--zoomed-in .pswp__img:active {
+  cursor: -webkit-grabbing;
+  cursor: -moz-grabbing;
+  cursor: grabbing;
+}
+
+/* :active to override grabbing cursor */
+.sb-swipe.pswp--no-mouse-drag.pswp--zoomed-in .pswp__img,
+.sb-swipe.pswp--no-mouse-drag.pswp--zoomed-in .pswp__img:active,
+.sb-swipe .pswp__img {
+	cursor: -webkit-zoom-out;
+	cursor: -moz-zoom-out;
+	cursor: zoom-out;
+}
+
+
+/* Prevent selection and tap highlights */
+.sb-swipe .pswp__container,
+.sb-swipe .pswp__img,
+.sb-swipe .pswp__button,
+.sb-swipe .pswp__counter {
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+}
+
+.sb-swipe .pswp__item {
+	/* z-index for fade transition */
+	z-index: 1;
+	overflow: hidden;
+}
+
+.sb-swipe .pswp__hidden {
+	display: none !important;
+}
+
+/* Allow to click through pswp__content element, but not its children */
+.sb-swipe .pswp__content {
+  pointer-events: none;
+}
+.sb-swipe .pswp__content > * {
+  pointer-events: auto;
+}
+
+
+/*
+
+  PhotoSwipe UI
+
+*/
+
+/*
+	Error message appears when image is not loaded
+	(JS option errorMsg controls markup)
+*/
+.sb-swipe .pswp__error-msg-container {
+  display: grid;
+}
+.sb-swipe .pswp__error-msg {
+	margin: auto;
+	font-size: 1em;
+	line-height: 1;
+	color: var(--pswp-error-text-color);
+}
+
+/*
+class pswp__hide-on-close is applied to elements that
+should hide (for example fade out) when PhotoSwipe is closed
+and show (for example fade in) when PhotoSwipe is opened
+ */
+.sb-swipe.pswp .pswp__hide-on-close {
+	opacity: 0.005;
+	will-change: opacity;
+	transition: opacity var(--pswp-transition-duration) cubic-bezier(0.4, 0, 0.22, 1);
+	z-index: 10; /* always overlap slide content */
+	pointer-events: none; /* hidden elements should not be clickable */
+}
+
+/* class pswp--ui-visible is added when opening or closing transition starts */
+.sb-swipe.pswp--ui-visible .pswp__hide-on-close {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* <button> styles, including css reset */
+.sb-swipe .pswp__button {
+	position: relative;
+	display: block;
+	width: 50px;
+	height: 60px;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	box-shadow: none;
+	opacity: 0.85;
+	-webkit-appearance: none;
+	-webkit-touch-callout: none;
+}
+
+.sb-swipe .pswp__button:hover,
+.sb-swipe .pswp__button:active,
+.sb-swipe .pswp__button:focus {
+  transition: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.sb-swipe .pswp__button:disabled {
+  opacity: 0.3;
+  cursor: auto;
+}
+
+.sb-swipe .pswp__icn {
+  fill: var(--pswp-icon-color);
+  color: var(--pswp-icon-color-secondary);
+}
+
+.sb-swipe .pswp__icn {
+  position: absolute;
+  top: 14px;
+  left: 9px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sb-swipe .pswp__icn-shadow {
+  stroke: var(--pswp-icon-stroke-color);
+  stroke-width: var(--pswp-icon-stroke-width);
+  fill: none;
+}
+
+.sb-swipe .pswp__icn:focus {
+	outline: 0;
+}
+
+/*
+	div element that matches size of large image,
+	large image loads on top of it,
+	used when msrc is not provided
+*/
+.sb-swipe div.pswp__img--placeholder,
+.sb-swipe .pswp__img--with-bg {
+	background: var(--pswp-placeholder-bg);
+}
+
+.sb-swipe .pswp__top-bar {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 60px;
+	display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+	z-index: 10;
+
+	/* allow events to pass through top bar itself */
+	pointer-events: none !important;
+}
+.sb-swipe .pswp__top-bar > * {
+  pointer-events: auto;
+  /* this makes transition significantly more smooth,
+     even though inner elements are not animated */
+  will-change: opacity;
+}
+
+
+/*
+
+  Close button
+
+*/
+.sb-swipe .pswp__button--close {
+  margin-right: 6px;
+}
+
+
+/*
+
+  Arrow buttons
+
+*/
+.sb-swipe .pswp__button--arrow {
+  position: absolute;
+  top: 0;
+  width: 75px;
+  height: 100px;
+  top: 50%;
+  margin-top: -50px;
+}
+
+.sb-swipe .pswp__button--arrow:disabled {
+  display: none;
+  cursor: default;
+}
+
+.sb-swipe .pswp__button--arrow .pswp__icn {
+  top: 50%;
+  margin-top: -30px;
+  width: 60px;
+  height: 60px;
+  background: none;
+  border-radius: 0;
+}
+
+.sb-swipe.pswp--one-slide .pswp__button--arrow {
+  display: none;
+}
+
+/* hide arrows on touch screens */
+.sb-swipe.pswp--touch .pswp__button--arrow {
+  visibility: hidden;
+}
+
+/* show arrows only after mouse was used */
+.sb-swipe.pswp--has_mouse .pswp__button--arrow {
+  visibility: visible;
+}
+
+.sb-swipe .pswp__button--arrow--prev {
+  right: auto;
+  left: 0px;
+}
+
+.sb-swipe .pswp__button--arrow--next {
+  right: 0px;
+}
+.sb-swipe .pswp__button--arrow--next .pswp__icn {
+  left: auto;
+  right: 14px;
+  /* flip horizontally */
+  transform: scale(-1, 1);
+}
+
+/*
+
+  Zoom button
+
+*/
+.sb-swipe .pswp__button--zoom {
+  display: none;
+}
+
+.sb-swipe.pswp--zoom-allowed .pswp__button--zoom {
+  display: block;
+}
+
+/* "+" => "-" */
+.sb-swipe.pswp--zoomed-in .pswp__zoom-icn-bar-v {
+  display: none;
+}
+
+
+/*
+
+  Loading indicator
+
+*/
+.sb-swipe .pswp__preloader {
+  position: relative;
+  overflow: hidden;
+  width: 50px;
+  height: 60px;
+  margin-right: auto;
+}
+
+.sb-swipe .pswp__preloader .pswp__icn {
+  opacity: 0;
+  transition: opacity 0.2s linear;
+  animation: smartbeaver-clockwise 600ms linear infinite;
+}
+
+.sb-swipe .pswp__preloader--active .pswp__icn {
+  opacity: 0.85;
+}
+
+@keyframes smartbeaver-clockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+
+/*
+
+  "1 of 10" counter
+
+*/
+.sb-swipe .pswp__counter {
+  height: 30px;
+  margin-top: 15px;
+  margin-inline-start: 20px;
+  font-size: 14px;
+  line-height: 30px;
+  color: var(--pswp-icon-color);
+  text-shadow: 1px 1px 3px var(--pswp-icon-color-secondary);
+  opacity: 0.85;
+}
+
+.sb-swipe.pswp--one-slide .pswp__counter {
+  display: none;
+}
+
+.sb-swipe .pswp__smartbeaver-caption {
+    position:absolute; inset:auto 0 0; padding:16px 7vw max(18px,env(safe-area-inset-bottom));
+    color:white; background:linear-gradient(transparent,rgba(0,0,0,.8));
+    text-align:center; white-space:pre-line; max-height:25vh; overflow:auto;
+}
+.sb-swipe .pswp__smartbeaver-links {
+    position:absolute; top:60px; right:12px; background:white;
+    padding:8px; border-radius:6px; z-index:20;
+}
+.sb-swipe .pswp__smartbeaver-links a { display:block; padding:8px 14px; color:#111; }
+.sb-swipe .pswp__button--smartbeaver-share,
+.sb-swipe .pswp__button--smartbeaver-fullscreen { color:white; font-size:26px; }
+.sb-swipe:not(.pswp--ui-visible) .pswp__smartbeaver-caption,
+.sb-swipe .pswp__smartbeaver-links[hidden] { display:none; }
+.sb-swipe :focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+

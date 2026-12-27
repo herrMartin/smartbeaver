@@ -16,7 +16,7 @@ wp_mkdir_p($folder);
 $_SERVER['DOCUMENT_ROOT']=wp_normalize_path(ABSPATH);
 define('SMARTBEAVER_PRIVATE_DIR',wp_get_upload_dir()['basedir']);
 update_option('thumbnail_size_w',150);update_option('thumbnail_size_h',150);update_option('thumbnail_crop',1);
-update_option('ps_heights',[195=>true,260=>false,1200=>true]);
+update_option('smartbeaver_ps_heights',[195=>true,260=>false,1200=>true]);
 function photo_fixture($name,$type='png',$meta=[]){
     global $folder;
     $path=$folder.$name.'.'.$type;
@@ -44,7 +44,7 @@ check_photo(empty(S\sb_webp_inspect($png)['error'])&&S\sb_health_row($png)['webp
 $backup=wp_generate_password(20,false);
 $path=get_attached_file($png,true);$hash=hash_file('sha256',$path);
 S\sb_webp_convert($png,80,$backup);
-check_photo(!file_exists($path)&&photo_alpha(get_attached_file($png,true),'webp'),'bulk PNG replacement retains alpha');
+check_photo(file_exists($path)&&photo_alpha(get_attached_file($png,true),'webp'),'bulk PNG replacement retains alpha');
 S\sb_restore_apply($backup,$png);
 check_photo(is_file($path)&&hash_file('sha256',$path)===$hash&&get_post_mime_type($png)==='image/png','PNG backup restored exactly');
 S\sb_webp_delete_backup($backup);
@@ -57,11 +57,11 @@ foreach(['webp','avif'] as $fmt){
     $result=photo_edit($id,$fmt);
     $next=get_attached_file($id,true);
     $data=wp_get_attachment_metadata($id,true);
-    check_photo($result['left']===0&&!file_exists($original)&&!file_exists($folder.$thumb)&&get_post_mime_type($id)==='image/'.$fmt,'retire main and derivatives '.$fmt);
+    check_photo($result['left']===0&&file_exists($original)&&file_exists($folder.$thumb)&&get_post_mime_type($id)==='image/'.$fmt,'preserve main and derivatives '.$fmt);
     check_photo(photo_alpha($next,$fmt)&&$data['credit']==='Test'&&get_post_meta($id,'_wp_attachment_image_alt',true)==='My alt','preserve alpha + metadata '.$fmt);
-    check_photo(isset($data['sizes']['thumbnail'],$data['sizes']['medium'],$data['sizes']['sb-height-195'],$data['sizes']['smartbeaver-preview-480'])&&!isset($data['sizes']['sb-height-260'],$data['sizes']['sb-height-1200']),'enabled sizes only '.$fmt);
+    check_photo(isset($data['sizes']['thumbnail'],$data['sizes']['medium'],$data['sizes']['smartbeaver-height-195'],$data['sizes']['smartbeaver-preview-480'])&&!isset($data['sizes']['smartbeaver-height-260'],$data['sizes']['smartbeaver-height-1200']),'enabled sizes only '.$fmt);
     foreach($data['sizes'] as $key=>$entry){
-        $dim=wp_getimagesize($folder.$entry['file']);
+        $dim=wp_getimagesize(dirname($next).'/'.$entry['file']);
         check_photo($dim[0]===$entry['width']&&$dim[1]===$entry['height']&&$dim['mime']==='image/'.$fmt&&$entry['mime-type']===$dim['mime'],'verified '.$key.' '.$fmt);
     }
     check_photo(wp_get_attachment_image_src($id,'thumbnail')[1]===150&&wp_get_attachment_image_srcset($id,'medium'),'WP thumbnail and srcset '.$fmt);
@@ -72,13 +72,13 @@ foreach(['webp','avif'] as $fmt){
     check_photo($meta['width']===350&&$meta['height']===400&&is_file($next)&&get_post_meta($id,'_wp_attachment_backup_sizes',true)['full-orig']['file']===basename($next),'crop and WP history '.$fmt);
     check_photo(S\sb_webp_links($url)===wp_get_attachment_url($id)&&S\sb_webp_links($before)===wp_get_attachment_url($id),'chained legacy URLs '.$fmt);
     $restored=wp_restore_image($id);
-    check_photo(empty($restored->error)&&wp_get_attachment_url($id)===$before&&S\sb_webp_links($url)===$before,'native WP restore and legacy URLs '.$fmt);
+    check_photo(empty($restored->error)&&wp_basename(wp_get_attachment_url($id))===wp_basename($before)&&hash_file('sha256',$next)===hash_file('sha256',get_attached_file($id,true))&&S\sb_webp_links($url)===$before,'native WP restore and legacy URLs '.$fmt);
 }
 $id=photo_fixture('withcrop');
 $before=get_attached_file($id,true);
 photo_edit($id,'webp',[500,15,250,375]);
 $img=imagecreatefromwebp(get_attached_file($id,true));
-check_photo(!file_exists($before)&&imagesx($img)===250&&imagesy($img)===375&&((imagecolorat($img,10,10)>>16)&255)>170,'combined crop and conversion uses selected pixels');
+check_photo(file_exists($before)&&imagesx($img)===250&&imagesy($img)===375&&((imagecolorat($img,10,10)>>16)&255)>170,'combined crop and conversion uses selected pixels');
 $id=photo_fixture('guard');
 $state=S\sb_restore_state($id);$original=get_attached_file($id,true);
 photo_error(fn()=>photo_edit($id,'webp',[-1,0,300,200]),'crop');
@@ -103,7 +103,7 @@ imagepng(imagecreatetruecolor(1000,750),$folder.'unscaled.png');
 $scaledResult=photo_edit($scaled,'avif');
 $newOriginal=wp_get_original_image_path($scaled);
 check_photo(($scaledResult['original']['name']??'')===basename($newOriginal)&&$scaledResult['original']['url']===wp_get_original_image_url($scaled),'scaled original link refreshed immediately');
-check_photo(wp_getimagesize($newOriginal)[0]===1000&&!file_exists($folder.'unscaled.png')&&!file_exists($folder.'scaled.png'),'scaled upload and original both replaced');
+check_photo(wp_getimagesize($newOriginal)[0]===1000&&file_exists($folder.'unscaled.png')&&file_exists($folder.'scaled.png'),'scaled upload and original both replaced');
 $id=photo_fixture('sample');
 $flat=$folder.'flat.webp';
 imagewebp(imagecreatetruecolor(800,600),$flat);
@@ -121,13 +121,13 @@ function photo_ajax($values){
     $json=ob_get_clean();
     return $json===''?null:json_decode($json,true,512,JSON_THROW_ON_ERROR);
 }
-$params=['action'=>'ps_webp','nonce'=>wp_create_nonce('ps_webp')];
+$params=['action'=>'smartbeaver_ps_webp','nonce'=>wp_create_nonce('smartbeaver_ps_webp')];
 check_photo(in_array($id,array_column(photo_ajax($params+['mode'=>'list'])['data']['items'],'id')),'PNG in conversion list');
 check_photo(str_starts_with(photo_ajax($params+['mode'=>'preview','id'=>$id,'quality'=>'80'])['data']['webp'],'data:image/webp;'),'PNG comparison');
-$params=['action'=>'sb_replace_photo','nonce'=>wp_create_nonce('sb_replace_photo_'.$id),'id'=>$id,'stamp'=>S\sb_photo_stamp($id),'quality'=>'80','format'=>'webp','crop'=>'[5,5,450,350]'];
+$params=['action'=>'smartbeaver_sb_replace_photo','nonce'=>wp_create_nonce('smartbeaver_sb_replace_photo_'.$id),'id'=>$id,'stamp'=>S\sb_photo_stamp($id),'quality'=>'80','format'=>'webp','crop'=>'[5,5,450,350]'];
 check_photo(!photo_ajax($params)['success']&&is_file($folder.'sample.png'),'require confirmation');
 check_photo(!photo_ajax(['nonce'=>'x','confirm'=>'replace']+$params)&&is_file($folder.'sample.png'),'reject invalid nonce');
-check_photo(photo_ajax($params+['confirm'=>'replace'])['data']['width']===450&&!is_file($folder.'sample.png'),'confirmed AJAX crop and conversion');
+check_photo(photo_ajax($params+['confirm'=>'replace'])['data']['width']===450&&is_file($folder.'sample.png'),'confirmed AJAX crop and conversion');
 $id=photo_fixture('logo');
 $upload=['file'=>$folder.'logo.png','type'=>'image/png','url'=>wp_get_attachment_url($id)];
 $import=S\sb_import_optimize_upload($upload,$original,$note,$profile,0,85,3);
@@ -144,7 +144,7 @@ $meta=wp_get_attachment_metadata($id,true);
 $meta['width']=3000;$meta['height']=2000;
 update_post_meta($id,'_wp_attachment_metadata',$meta);
 $result=photo_edit($id,'webp');
-check_photo($result['before']>15000000&&$result['after']<$result['before']&&!is_file($path)&&$result['sizes']>8,'large 3000 × 2000 PNG replaced with responsive WebP family');
+check_photo($result['before']>15000000&&$result['after']<$result['before']&&is_file($path)&&$result['sizes']>8,'large 3000 × 2000 PNG replaced with responsive WebP family');
 $id=photo_fixture('jpeg-test','jpeg');
 photo_edit($id,'avif',[25,25,640,500]);
 check_photo(get_post_mime_type($id)==='image/avif'&&wp_get_attachment_metadata($id,true)['width']===640,'JPEG to AVIF with crop');
@@ -152,7 +152,7 @@ $id=photo_fixture('missing-variant','png',['sizes'=>['medium'=>['file'=>'missing
 $offer=S\sb_webp_inspect($id);
 check_photo(!empty($offer['repair']['ticket']),'PNG repair offered');
 S\sb_webp_convert($id,86,'',$offer['repair']['ticket']);
-check_photo(is_file($folder.'missing-variant-300x225.webp')&&!is_file($folder.'missing-variant.png'),'PNG repair completes missing variant');
+check_photo(is_file(dirname(get_attached_file($id,true)).'/missing-variant-300x225.webp')&&is_file($folder.'missing-variant.png'),'PNG repair completes missing variant');
 $id=photo_fixture('palette');
 $palette=imagecreate(800,600);
 $clear=imagecolorallocate($palette,0,0,0);

@@ -3,9 +3,9 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 const SB_SVG_OPTION='smartbeaver_svg_v1';
-const SB_SVG_DEFAULTS=['access'=>'uploaders','preview'=>1,'kb'=>512];
+const SB_SVG_DEFAULTS=['access'=>'off','preview'=>1,'kb'=>512];
 function sb_svg_settings(){
-    $saved=get_option(SB_SVG_OPTION,SB_SVG_DEFAULTS);
+    $saved=get_option(SB_SVG_OPTION,sb_existing_defaults()?['access'=>'uploaders']+SB_SVG_DEFAULTS:SB_SVG_DEFAULTS);
     // Incomplete legacy settings must never grant a new upload permission.
     return (is_array($saved)?$saved:[])+['access'=>'off','preview'=>0,'kb'=>512];
 }
@@ -146,27 +146,27 @@ if(is_admin()){
         }]);
     });
     add_action('admin_menu',static function(){
-        add_options_page('SmartBeaver · SVG','SmartBeaver · SVG','manage_options','sb-svg',__NAMESPACE__.'\\sb_svg_panel');
+        add_options_page('SmartBeaver · SVG','SmartBeaver · SVG','manage_options','smartbeaver-svg',__NAMESPACE__.'\\sb_svg_panel');
     });
     function sb_svg_link(){
-        if(current_user_can('manage_options'))echo '<p><a class="button" href="'.esc_url(admin_url('options-general.php?page=sb-svg')).'">'.esc_html(sb_i('SVG-Upload und Vorschau','SVG uploads and previews')).'</a></p>';
+        if(current_user_can('manage_options'))echo '<p><a class="button" href="'.esc_url(admin_url('options-general.php?page=smartbeaver-svg')).'">'.esc_html(sb_i('SVG-Upload und Vorschau','SVG uploads and previews',__('SVG uploads and previews','smartbeaver'))).'</a></p>';
     }
     function sb_svg_panel(){
         if(!current_user_can('manage_options'))return;
         $o=sb_svg_settings();
         echo '<div class="wrap"><h1>SmartBeaver · SVG</h1>';
-        echo '<p>'.esc_html(sb_i('Statische SVGs über Medien → Mediendatei hinzufügen hochladen. Die Bereinigung ist immer aktiv, wenn SmartBeaver SVG-Uploads erlaubt.','Upload static SVGs in Media → Add New. Sanitizing is always required when SmartBeaver enables SVG uploads.')).'</p>';
-        if(!sb_svg_ready())echo '<p role="alert">'.esc_html(sb_i('SVG-Upload gesperrt. DOM und libxml prüfen.','SVG uploads blocked. Check DOM and libxml.')).'</p>';
+        echo '<p>'.esc_html(sb_i('Statische SVGs über Medien → Mediendatei hinzufügen hochladen. Die Bereinigung ist immer aktiv, wenn SmartBeaver SVG-Uploads erlaubt.','Upload static SVGs in Media → Add New. Sanitizing is always required when SmartBeaver enables SVG uploads.',__('Upload static SVGs in Media → Add New. Sanitizing is always required when SmartBeaver enables SVG uploads.','smartbeaver'))).'</p>';
+        if(!sb_svg_ready())echo '<p role="alert">'.esc_html(sb_i('SVG-Upload gesperrt. DOM und libxml prüfen.','SVG uploads blocked. Check DOM and libxml.',__('SVG uploads blocked. Check DOM and libxml.','smartbeaver'))).'</p>';
         echo '<form method="post" action="options.php">';
         settings_fields(SB_SVG_OPTION);
-        echo '<h2><label for="sb-svg-role">'.esc_html(sb_i('SVG-Uploads','SVG uploads')).'</label></h2><select id="sb-svg-role" name="smartbeaver_svg_v1[access]">';
-        foreach(['off'=>sb_i('Durch SmartBeaver deaktiviert','Disabled in SmartBeaver'),'admin'=>sb_i('Nur Administratoren','Administrators only'),'uploaders'=>sb_i('Alle mit Upload-Recht','All users with upload permission')] as $value=>$label){
+        echo '<h2><label for="sb-svg-role">'.esc_html(sb_i('SVG-Uploads','SVG uploads',__('SVG uploads','smartbeaver'))).'</label></h2><select id="sb-svg-role" name="smartbeaver_svg_v1[access]">';
+        foreach(['off'=>sb_i('Durch SmartBeaver deaktiviert','Disabled in SmartBeaver',__('Disabled in SmartBeaver','smartbeaver')),'admin'=>sb_i('Nur Administratoren','Administrators only',__('Administrators only','smartbeaver')),'uploaders'=>sb_i('Alle mit Upload-Recht','All users with upload permission',__('All users with upload permission','smartbeaver'))] as $value=>$label){
             echo '<option value="'.esc_attr($value).'" '.selected($o['access'],$value,false).'>'.esc_html($label).'</option>';
         }
-        echo '</select><p><label>'.esc_html(sb_i('Maximale Dateigröße in KiB','Maximum size in KiB')).' <input type="number" min="32" max="2048" required name="smartbeaver_svg_v1[kb]" value="'.(int)$o['kb'].'"></label></p>';
-        echo '<p>'.esc_html(sb_i('Nur UTF-8. CSS, externe Dateien, Animationen, SVGZ und komplexe Dokumente können abgewiesen werden. Bestehende Dateien werden nicht nachträglich bereinigt.','UTF-8 only. CSS, linked assets, animation, SVGZ and complex files may be rejected. Existing files are not retroactively sanitized.')).'</p>';
-        echo '<h2>'.esc_html(sb_i('Mediathek','Media library')).'</h2><label><input type="checkbox" name="smartbeaver_svg_v1[preview]" value="1" '.checked(1,$o['preview'],false).'> '.esc_html(sb_i('SVG-Vorschau in der Mediathek anzeigen','Show SVG previews in the media library')).'</label>';
+        echo '</select><p><label>'.esc_html(sb_i('Maximale Dateigröße in KiB','Maximum size in KiB',__('Maximum size in KiB','smartbeaver'))).' <input type="number" min="32" max="2048" required name="smartbeaver_svg_v1[kb]" value="'.(int)$o['kb'].'"></label></p>';
+        echo '<p>'.esc_html(sb_i('Nur UTF-8. CSS, externe Dateien, Animationen, SVGZ und komplexe Dokumente können abgewiesen werden. Bestehende Dateien werden nicht nachträglich bereinigt.','UTF-8 only. CSS, linked assets, animation, SVGZ and complex files may be rejected. Existing files are not retroactively sanitized.',__('UTF-8 only. CSS, linked assets, animation, SVGZ and complex files may be rejected. Existing files are not retroactively sanitized.','smartbeaver'))).'</p>';
+        echo '<h2>'.esc_html(sb_i('Mediathek','Media library',__('Media library','smartbeaver'))).'</h2><label><input type="checkbox" name="smartbeaver_svg_v1[preview]" value="1" '.checked(1,$o['preview'],false).'> '.esc_html(sb_i('SVG-Vorschau in der Mediathek anzeigen','Show SVG previews in the media library',__('Show SVG previews in the media library','smartbeaver'))).'</label>';
         submit_button();
-        echo '</form><a href="'.esc_url(admin_url('media-new.php')).'">'.esc_html(sb_i('Mediendatei hinzufügen','Add media file')).'</a></div>';
+        echo '</form><a href="'.esc_url(admin_url('media-new.php')).'">'.esc_html(sb_i('Mediendatei hinzufügen','Add media file',__('Add media file','smartbeaver'))).'</a></div>';
     }
 }

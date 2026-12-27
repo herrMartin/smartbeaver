@@ -1,0 +1,1 @@
+document.addEventListener("click",function(e){if(e.target.closest("a:not(.hs-shot)"))e.preventDefault()},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);

@@ -6,55 +6,73 @@ function sb_tools(){
     ?>
     <div class="hs-section" data-tab="design">
     <?php sb_library_panel(); ?>
-    <h2><?php echo esc_html(sb_i('Designvorlagen','Design presets')); ?></h2>
-    <?php if(sb_admin_query_flag('preset_saved'))echo '<p role="status">'.esc_html(sb_i('Design gespeichert.','Design saved.')).'</p>'; ?>
-    <p><?php echo esc_html(sb_i('Exportiert die aktuellen Werte für Hintergrund, Übergänge, Galerieschalter, Menüposition, Linkstile, allgemeine Galerieabstände und die vier Hauptschriftregeln. Bilder, Schriftdateien, Seiten, Menüeinträge und Formulare bleiben auf dieser Website.','Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.')); ?></p>
-    <p><button type="button" class="button" id="sb-export"><?php echo esc_html(sb_i('Vorlage exportieren','Export preset')); ?></button></p>
-    <p><?php echo esc_html(sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die Theme-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.')); ?></p>
+    <h2><?php echo esc_html(sb_i('Designvorlagen','Design presets',__('Design presets','smartbeaver'))); ?></h2>
+    <?php if(sb_admin_query_flag('preset_saved'))echo '<p role="status">'.esc_html(sb_i('Design gespeichert.','Design saved.',__('Design saved.','smartbeaver'))).'</p>'; ?>
+    <p><?php echo esc_html(sb_i('Exportiert die aktuellen Werte für Hintergrund, Übergänge, Galerieschalter, Menüposition, Linkstile, allgemeine Galerieabstände und die vier Hauptschriftregeln. Bilder, Schriftdateien, Seiten, Menüeinträge und Formulare bleiben auf dieser Website.','Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.',__('Exports current background, transitions, gallery controls, menu position, link styles, global gallery spacing and four main typography rules. Images, font files, pages, menu links and forms stay on this site.','smartbeaver'))); ?></p>
+    <p><button type="button" class="button" id="sb-export"><?php echo esc_html(sb_i('Vorlage exportieren','Export preset',__('Export preset','smartbeaver'))); ?></button></p>
+    <p><?php echo esc_html(sb_i('Eine JSON-Datei lädt die Werte in die entsprechenden Reiter. Prüfe das Ergebnis in der Live-Vorschau. Erst „Vorlage anwenden“ speichert das Design für das Portfolio. Die Theme-Einstellungen bleiben unverändert.','A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.',__('A JSON file fills the matching tabs. Check the live preview first. Apply preset saves the portfolio design only. Your theme settings stay unchanged.','smartbeaver'))); ?></p>
     <input type="file" id="sb-file" accept=".json,application/json">
     <p id="sb-file-status" role="status" hidden></p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="sb-apply">
-    <input type="hidden" name="action" value="ps_preset">
-    <?php wp_nonce_field('ps_preset'); ?>
+    <input type="hidden" name="action" value="smartbeaver_ps_preset">
+    <?php wp_nonce_field('smartbeaver_ps_preset'); ?>
     <input type="hidden" name="design">
-    <button class="button button-primary" disabled><?php echo esc_html(sb_i('Vorlage anwenden','Apply preset')); ?></button>
+    <button class="button button-primary" disabled><?php echo esc_html(sb_i('Vorlage anwenden','Apply preset',__('Apply preset','smartbeaver'))); ?></button>
     </form></div>
-    <dialog id="sb-live" aria-label="<?php echo esc_attr(sb_i('Live-Vorschau','Live preview')); ?>">
+    <dialog id="sb-live" aria-label="<?php echo esc_attr(sb_i('Live-Vorschau','Live preview',__('Live preview','smartbeaver'))); ?>">
     <div class="sb-tools">
-    <select aria-label="<?php echo esc_attr(sb_i('Seite','Page')); ?>">
+    <select aria-label="<?php echo esc_attr(sb_i('Seite','Page',__('Page','smartbeaver'))); ?>">
     <?php foreach(pages() as $k=>$id)if($id&&role($id)===$k&&url($k)&&current_user_can('edit_post',$id)): ?>
     <option data-id="<?php echo (int)$id; ?>" data-home="<?php echo $k==='home'?'1':'0'; ?>" data-series="<?php echo str_starts_with($k,'series-')?'1':''; ?>" value="<?php echo esc_url(url($k)); ?>"><?php echo esc_html(get_the_title($id)); ?></option>
     <?php endif; ?>
     </select>
     <button type="button" class="button" data-width="1440" aria-pressed="true">Desktop</button>
     <button type="button" class="button" data-width="820" aria-pressed="false">Tablet</button>
-    <button type="button" class="button" data-width="390" aria-pressed="false"><?php echo esc_html(sb_i('Handy','Phone')); ?></button>
-    <button type="button" class="button" id="sb-end"><?php echo esc_html(sb_i('Schließen','Close')); ?></button>
+    <button type="button" class="button" data-width="390" aria-pressed="false"><?php echo esc_html(sb_i('Handy','Phone',__('Phone','smartbeaver'))); ?></button>
+    <button type="button" class="button" id="sb-end"><?php echo esc_html(sb_i('Schließen','Close',__('Close','smartbeaver'))); ?></button>
     </div>
     <div class="sb-screen"><iframe name="sb-site-preview" title="SmartBeaver" sandbox="allow-scripts allow-same-origin"></iframe></div>
     <form target="sb-site-preview" method="post">
-    <input type="hidden" name="sb_nonce" value="<?php echo esc_attr(wp_create_nonce('ps_preview')); ?>">
+    <input type="hidden" name="smartbeaver_sb_nonce" value="<?php echo esc_attr(wp_create_nonce('smartbeaver_ps_preview')); ?>">
     <input type="hidden" name="design">
     <input type="hidden" name="scene">
     </form></dialog>
     <?php
 }
-function sb_data($key){
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The calling handlers verify the nonce and validate the decoded JSON schema.
-    $raw=isset($_POST[$key])&&is_string($_POST[$key])?wp_unslash($_POST[$key]):'';
+function sb_data(string $key,$raw): array {
+    if(!is_string($raw))wp_die('Invalid data','',['response'=>400]);
     $value=strlen($raw)<=250000?json_decode($raw,true,12):null;
     if(!is_array($value))wp_die('Invalid data', '', ['response'=>400]);
+    if($key==='design'){
+        if(!is_array($value['fields']??null))wp_die('Invalid fields');
+        foreach($value['fields'] as $k=>$v){
+            if(!is_string($k)||strlen($k)>200||!is_scalar($v))wp_die('Invalid field');
+            if(is_string($v))$value['fields'][$k]=sanitize_text_field($v);
+        }
+        if(isset($value['cover'])&&!is_scalar($value['cover']))wp_die('Invalid cover');
+    }elseif($key==='scene'){
+        foreach(['photos','menu','menu_names','overrides','picturePairs'] as $part){
+            if(isset($value[$part])&&!is_array($value[$part]))wp_die('Invalid preview');
+        }
+        if(isset($value['image'])&&!is_scalar($value['image']))wp_die('Invalid image');
+        foreach($value['overrides']??[] as $row)if(!is_array($row))wp_die('Invalid overrides');
+        foreach($value['photos']??[] as $ids){
+            if($ids===null)continue;
+            if(!is_array($ids))wp_die('Invalid photos');
+            foreach($ids as $id)if(!is_int($id)&&(!is_string($id)||!ctype_digit($id)))wp_die('Invalid ID');
+        }
+    }else wp_die('Invalid data');
     return $value;
 }
 function sb_library_cover($data){
     $id=absint($data['cover']??0);
     if($id&&(!wp_attachment_is_image($id)||!current_user_can('read_post',$id)||get_post_status($id)==='trash')){
-        wp_die(esc_html(sb_i('Hintergrundbild fehlt. Bitte die Vorlage prüfen.','Missing cover image. Check the preset.')));
+        wp_die(esc_html(sb_i('Hintergrundbild fehlt. Bitte die Vorlage prüfen.','Missing cover image. Check the preset.',__('Missing cover image. Check the preset.','smartbeaver'))));
     }
     return $id;
 }
-function sb_design($preview){
-    $data=sb_data('design');
+function sb_design(array $data,?array $scene=null){
+    $preview=$scene!==null;
     if(($data['format']??'')!=='SmartBeaver/1')wp_die('Invalid preset');
     $fields=$data['fields']??[];
     if(!is_array($fields))wp_die('Invalid preset');
@@ -93,7 +111,7 @@ function sb_design($preview){
     }
     $result=['background'=>$bg,'buttons'=>$buttons,'sticky_nav'=>empty($fields['sticky_nav'])?'0':'1'];
     $opts=sb_gp_options();
-    $type=get_option('ps_type',[]);
+    $type=get_option('smartbeaver_ps_type',[]);
     $allowed=font_catalog($opts);
     $rows=type_targets($opts);
     if(!empty($type['sync'])&&gp_dynamic()){
@@ -120,12 +138,11 @@ function sb_design($preview){
     $result['grid']=sb_layout_values($fields,'grid');
     if(isset($result['grid']['grid_home_primary']))$result['buttons']['start']=$result['grid']['grid_home_primary']==='clean'?'clean':'shuffle';
     if($preview){
-        $scene=sb_data('scene');
         if(!is_array($scene['photos']??null)||!is_array($scene['menu']??null))wp_die('Invalid preview');
         $id=get_queried_object_id();
         if(isset($scene['overrides'][$id])){
             $config=sb_custom($scene['overrides'][$id],$result['grid']);
-            add_filter('ps_layout_preview',static fn()=>$config);
+            add_filter('smartbeaver_ps_layout_preview',static fn()=>$config);
         }
         $cover['image']=absint($scene['image']??0);
         if($cover['image']&&!current_user_can('read_post',$cover['image']))$cover['image']=0;
@@ -140,7 +157,7 @@ function sb_design($preview){
         }
         $result['layout']=$layout;
         $result['menu_names']=sb_menu_names($scene['menu_names']??[],$layout);
-        $photos=get_option('ps_photos',[]);
+        $photos=get_option('smartbeaver_ps_photos',[]);
         foreach(array_merge(['home'],series_keys()) as $key){
             if(!array_key_exists($key,$scene['photos']??[]))continue;
             $ids=$scene['photos'][$key];
@@ -157,23 +174,26 @@ function sb_design($preview){
     $result['backdrop']=$cover;
     return $result;
 }
-add_action('admin_post_ps_preset',static function(){
+add_action('admin_post_smartbeaver_ps_preset',static function(){
     if(!current_user_can('manage_options')||!current_user_can('edit_theme_options'))wp_die('403');
-    check_admin_referer('ps_preset');
-    $settings=sb_design(false);
-    foreach($settings as $key=>$value)update_option('ps_'.$key,$value,false);
+    check_admin_referer('smartbeaver_ps_preset');
+    $data=sb_data('design',filter_var(wp_unslash($_POST['design']??''),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text']));
+    $settings=sb_design($data);
+    foreach($settings as $key=>$value)update_option('smartbeaver_ps_'.$key,$value,false);
     sb_clear_cache();
-    wp_safe_redirect(admin_url('admin.php?page=ps-studio&preset_saved=1#design'));
+    wp_safe_redirect(admin_url('admin.php?page=smartbeaver-studio&preset_saved=1#design'));
     exit;
 });
 function sb_render_studio_preview($nonce){
-    if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce($nonce,'ps_preview'))wp_die('403');
+    if(!current_user_can('manage_options')||!current_user_can('edit_post',get_queried_object_id())||!wp_verify_nonce($nonce,'smartbeaver_ps_preview'))wp_die('403');
     sb_skip_page_cache();
     show_admin_bar(false);
-    foreach(sb_design(true) as $key=>$value)add_filter('pre_option_ps_'.$key,static fn()=>$value);
+    $data=sb_data('design',filter_var(wp_unslash($_POST['design']??''),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text']));
+    $scene=sb_data('scene',filter_var(wp_unslash($_POST['scene']??''),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text']));
+    foreach(sb_design($data,$scene) as $key=>$value)add_filter('pre_option_smartbeaver_ps_'.$key,static fn()=>$value);
     sb_studio_preview(true);
-    add_action('wp_footer',static function(){
-        echo '<script>document.addEventListener("click",function(e){if(e.target.closest("a:not(.hs-shot)"))e.preventDefault()},true);document.addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);</script>';
+    add_action('wp_enqueue_scripts',static function(){
+        wp_enqueue_script(BASE.'-preview-guard',sb_asset_url('preview-guard.js'),[],sb_version(),true);
     });
 }
 

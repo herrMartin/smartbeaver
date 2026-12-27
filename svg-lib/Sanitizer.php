@@ -1700,7 +1700,7 @@ class Sanitizer
     {
         $result = preg_replace($pattern, $replacement, $subject);
         if ($result === null) {
-            throw new RegexException('Regular expression failed (PCRE error ' . preg_last_error() . ')');
+            throw new RegexException('Regular expression failed (PCRE error ' . (int) preg_last_error() . ')');
         }
 
         return $result;
@@ -1719,7 +1719,7 @@ class Sanitizer
     {
         $result = preg_replace_callback($pattern, $callback, $subject);
         if ($result === null) {
-            throw new RegexException('Regular expression failed (PCRE error ' . preg_last_error() . ')');
+            throw new RegexException('Regular expression failed (PCRE error ' . (int) preg_last_error() . ')');
         }
 
         return $result;
@@ -1739,7 +1739,7 @@ class Sanitizer
         $matches = array();
         $result = preg_match($pattern, $subject, $matches, 0, $offset);
         if ($result === false) {
-            throw new RegexException('Regular expression failed (PCRE error ' . preg_last_error() . ')');
+            throw new RegexException('Regular expression failed (PCRE error ' . (int) preg_last_error() . ')');
         }
 
         return $result === 1;

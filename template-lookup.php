@@ -5,8 +5,8 @@ defined('ABSPATH') || exit;
 
 function sb_use_direct_portfolio_template(): bool {
     if (
-        ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'
-        || !empty($_GET)
+        (isset($_SERVER['REQUEST_METHOD'])&&is_string($_SERVER['REQUEST_METHOD'])?sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])):'') !== 'GET'
+        || (isset($_SERVER['REQUEST_URI'])&&str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])),'?'))
         || is_user_logged_in()
         || is_preview()
         || is_customize_preview()
@@ -30,47 +30,42 @@ function sb_preserve_portfolio_skip_link_style(bool $required = false): bool {
     return $preserve = $preserve || $required;
 }
 
-function sb_skip_portfolio_block_template_lookup($templates, $query, $type) {
-    if ($templates !== null || $type !== 'wp_template' || array_keys($query) !== ['slug__in']) {
-        return $templates;
-    }
-
-    // Restrict the shortcut to the main WordPress template loader. Template
-    // parts and lookups made by other plugins still run through core.
-    $stack = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 8);
-    $expected = ['apply_filters', 'get_block_templates', 'resolve_block_template', 'locate_block_template', 'get_query_template'];
-    $functions = array_column($stack, 'function');
-    $start = array_search('get_block_templates', $functions, true);
-    if ($start === false || $start < 1 || array_slice($functions, $start - 1, count($expected)) !== $expected) {
-        return $templates;
-    }
-    if (
-        ($stack[$start + 3]['file'] ?? '') !== ABSPATH . WPINC . '/template.php'
-        || ($stack[$start + 4]['file'] ?? '') !== ABSPATH . WPINC . '/template-loader.php'
-    ) {
-        return $templates;
-    }
-    // On block themes WordPress normally enqueues this stylesheet after
-    // resolving a template, even when template_include selects our PHP file.
-    sb_preserve_portfolio_skip_link_style(
-        has_action('wp_enqueue_scripts', 'wp_enqueue_block_template_skip_link') !== false
-        && has_action('wp_footer', 'the_block_template_skip_link') !== false
-    );
-    return [];
-}
-
+// WordPress passes each template hierarchy immediately before resolving it.
+// Intercept only that lookup, never unrelated template parts or editor calls.
 function sb_enable_portfolio_template_shortcut(): void {
-    if (!sb_use_direct_portfolio_template()) {
-        return;
+    if(!sb_use_direct_portfolio_template())return;
+    $pending=[];
+    $before=static function($files)use(&$pending){
+        $pending=array_map(static fn($name)=>preg_replace('/\.(php|html)$/','',$name),$files);
+        return $files;
+    };
+    $done=static function($file)use(&$pending){$pending=[];return $file;};
+    $lookup=static function($templates,$query,$type)use(&$pending){
+        if($templates!==null||$type!=='wp_template'||!$pending||array_keys($query)!==['slug__in']
+            ||empty($query['slug__in'])||$query['slug__in']!==array_slice($pending,0,count($query['slug__in'])))return $templates;
+        $pending=[];
+        sb_preserve_portfolio_skip_link_style(
+            has_action('wp_enqueue_scripts','wp_enqueue_block_template_skip_link')!==false
+            &&has_action('wp_footer','the_block_template_skip_link')!==false
+        );
+        return [];
+    };
+    $types=['frontpage','single','page','singular','privacypolicy','index'];
+    foreach($types as $name){
+        add_filter($name.'_template_hierarchy',$before,PHP_INT_MAX);
+        add_filter($name.'_template',$done,PHP_INT_MIN);
     }
-    add_filter('pre_get_block_templates', __NAMESPACE__ . '\\sb_skip_portfolio_block_template_lookup', PHP_INT_MAX - 1, 3);
-    // Remove the shortcut before template_include callbacks enqueue assets or
-    // request other block templates.
-    add_filter('template_include', static function ($file) {
-        remove_filter('pre_get_block_templates', __NAMESPACE__ . '\\sb_skip_portfolio_block_template_lookup', PHP_INT_MAX - 1);
+    add_filter('pre_get_block_templates',$lookup,PHP_INT_MAX-1,3);
+    add_filter('template_include',static function($file)use($types,$before,$done,$lookup){
+        foreach($types as $name){
+            remove_filter($name.'_template_hierarchy',$before,PHP_INT_MAX);
+            remove_filter($name.'_template',$done,PHP_INT_MIN);
+        }
+        remove_filter('pre_get_block_templates',$lookup,PHP_INT_MAX-1);
         return $file;
-    }, PHP_INT_MIN);
+    },PHP_INT_MIN);
 }
+
 
 add_action('template_redirect', __NAMESPACE__ . '\\sb_enable_portfolio_template_shortcut', PHP_INT_MAX);
 add_action('wp_enqueue_scripts', static function () {

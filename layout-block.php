@@ -72,7 +72,7 @@ function sb_render_layout_block(array $attributes,$content='', $block=null): str
     }
     if(!is_array($items)||!$items)return '';
     $custom=sb_block_options($attributes);
-    $grid=$custom+get_option('ps_grid',[])+sb_grid_defaults();
+    $grid=$custom+get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $wrapper=[];
     if($paired){
         $wrapper['style']='--sb-pairgap:'.(int)$grid['grid_home_pairgap'].';--sb-pairsplit:'.(int)$grid['grid_home_pairsplit'].';width:'.(int)$grid['grid_home_pairwidth'].'%;margin-inline:auto';
@@ -99,7 +99,7 @@ add_action('init',static function(){
     wp_register_style($handle,sb_asset_url('layout-block.css'),['smartbeaver-pair-editor',BASE.'-editor-layout-view'],sb_version());
     $language=sb_languages()['admin'];
     $layouts=sb_home_layout_names($language);
-    $title=sb_i('SmartBeaver · Vollbildlayout','SmartBeaver · Fullscreen layout');
+    $title=sb_i('SmartBeaver · Vollbildlayout','SmartBeaver · Fullscreen layout',__('SmartBeaver · Fullscreen layout','smartbeaver'));
     $attributes=[
         // "layout" is reserved for WordPress container and child layout settings.
         'photoLayout'=>['type'=>'string','enum'=>array_merge([''],array_keys($layouts)),'default'=>''],
@@ -130,7 +130,7 @@ add_action('init',static function(){
 add_action('enqueue_block_editor_assets',static function(){
     wp_enqueue_media();
     wp_enqueue_style(BASE.'-layout-inspector',sb_asset_url('layout-inspector.css'),[],sb_version());
-    if((get_option('ps_grid',[])['grid_series_loop']??'1')==='1'&&sb_public_viewer_series()){
+    if((get_option('smartbeaver_ps_grid',[])['grid_series_loop']??'1')==='1'&&sb_public_viewer_series()){
         wp_add_inline_script(BASE.'-layout-block','window.smartBeaverLayoutBlock.settings.loopAvailable=true;','before');
     }
     wp_enqueue_script(BASE.'-layout-block');

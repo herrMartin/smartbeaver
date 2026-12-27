@@ -2,11 +2,6 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
-add_action('admin_init',static function(){
-    if(current_user_can('manage_options')&&add_option('ps_public_share_menu_removed','1','',false)){
-        sb_clear_cache();
-    }
-});
 
 function sb_front_photo_actions($key){
     return ($key==='home'||str_starts_with($key,'series-'))&&is_singular(['page','post'])
@@ -20,13 +15,13 @@ function sb_enqueue_share_preview(){
 }
 
 function sb_front_photo_menu($id,$key,$alt){
-    $crop=add_query_arg(['page'=>'ps-studio','sb_photo'=>$id,'sb_gallery'=>$key],admin_url('admin.php')).'#photos';
+    $crop=add_query_arg(['page'=>'smartbeaver-studio','smartbeaver_sb_photo'=>$id,'smartbeaver_sb_gallery'=>$key],admin_url('admin.php')).'#photos';
     ?>
     <details class="sb-front-photo-actions" name="sb-front-photo-actions">
-        <summary aria-label="<?php echo esc_attr(sb_i('Mehr','More').($alt!==''?' · '.$alt:'')); ?>"><?php echo esc_html(sb_i('Mehr','More')); ?></summary>
+        <summary aria-label="<?php echo esc_attr(sb_i('Mehr','More',__('More','smartbeaver')).($alt!==''?' · '.$alt:'')); ?>"><?php echo esc_html(sb_i('Mehr','More',__('More','smartbeaver'))); ?></summary>
         <div>
-            <a class="sb-front-photo-link" href="<?php echo esc_url($crop); ?>"><?php echo esc_html(sb_i('Bildausschnitt','Crop')); ?></a>
-            <button type="button" aria-haspopup="dialog" data-sb-share-photo="<?php echo absint($id); ?>"><?php echo esc_html(sb_i('Teilen …','Share …')); ?></button>
+            <a class="sb-front-photo-link" href="<?php echo esc_url($crop); ?>"><?php echo esc_html(sb_i('Bildausschnitt','Crop',__('Crop','smartbeaver'))); ?></a>
+            <button type="button" aria-haspopup="dialog" data-sb-share-photo="<?php echo absint($id); ?>"><?php echo esc_html(sb_i('Teilen …','Share …',__('Share …','smartbeaver'))); ?></button>
         </div>
     </details>
     <?php
@@ -54,7 +49,7 @@ function sb_studio_share_links($url,$profiles){
 }
 
 function sb_focus_share_dialog(){
-    $settings=get_option('ps_links',[])+sb_links_default();
+    $settings=get_option('smartbeaver_ps_links',[])+sb_links_default();
     $paper=sanitize_hex_color(backdrop()['color'])?:'#ffffff';
     [$r,$g,$b]=sscanf(strlen($paper)===4?'#'.$paper[1].$paper[1].$paper[2].$paper[2].$paper[3].$paper[3]:$paper,'#%02x%02x%02x');
     $ink=($r*54+$g*183+$b*19)<32768?'#ffffff':'#191919';
@@ -63,35 +58,35 @@ function sb_focus_share_dialog(){
         $style=sb_nav_surface_properties($settings).'--sb-share-paper:var(--sb-paper);--sb-share-ink:var(--sb-text);--sb-share-rule:var(--sb-rule);';
     }
     ?>
-    <dialog id="sb-share-preview" lang="<?php echo esc_attr(sb_languages()['admin']); ?>" aria-labelledby="sb-share-title" data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-action="ps_focus" data-nonce="<?php echo esc_attr(wp_create_nonce('ps_focus')); ?>" style="<?php echo esc_attr($style); ?>">
+    <dialog id="sb-share-preview" lang="<?php echo esc_attr(sb_languages()['admin']); ?>" aria-labelledby="sb-share-title" data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-action="smartbeaver_ps_focus" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_ps_focus')); ?>" style="<?php echo esc_attr($style); ?>">
         <header class="sb-share-head">
-            <h2 id="sb-share-title"><?php echo esc_html(sb_i('Teilen · Vorschau','Share preview')); ?></h2>
-            <button type="button" class="button" data-share-close aria-label="<?php echo esc_attr(sb_i('Vorschau schließen','Close preview')); ?>">×</button>
+            <h2 id="sb-share-title"><?php echo esc_html(sb_i('Teilen · Vorschau','Share preview',__('Share preview','smartbeaver'))); ?></h2>
+            <button type="button" class="button" data-share-close aria-label="<?php echo esc_attr(sb_i('Vorschau schließen','Close preview',__('Close preview','smartbeaver'))); ?>">×</button>
         </header>
         <p role="status" data-share-state></p>
         <div class="sb-share-body" data-share-options>
             <figure>
-                <img data-share-image alt="<?php echo esc_attr(sb_i('Ausgewähltes Foto','Selected photo')); ?>">
+                <img data-share-image alt="<?php echo esc_attr(sb_i('Ausgewähltes Foto','Selected photo',__('Selected photo','smartbeaver'))); ?>">
                 <figcaption class="sb-share-actions">
-                    <a class="button" data-share-download download target="_blank" rel="noopener noreferrer"><?php echo esc_html(sb_i('Bild speichern','Save image')); ?></a>
-                    <button class="button" type="button" data-share-file hidden><?php echo esc_html(sb_i('Bild teilen …','Share image …')); ?></button>
+                    <a class="button" data-share-download download target="_blank" rel="noopener noreferrer"><?php echo esc_html(sb_i('Bild speichern','Save image',__('Save image','smartbeaver'))); ?></a>
+                    <button class="button" type="button" data-share-file hidden><?php echo esc_html(sb_i('Bild teilen …','Share image …',__('Share image …','smartbeaver'))); ?></button>
                 </figcaption>
             </figure>
             <div class="sb-share-editor">
                 <div class="sb-share-selects">
-                    <label><?php echo esc_html(sb_i('Teilen als','Share as')); ?><select data-share-target></select></label>
-                    <label data-share-network-field><?php echo esc_html(sb_i('Netzwerk','Network')); ?><select data-share-network></select></label>
+                    <label><?php echo esc_html(sb_i('Teilen als','Share as',__('Share as','smartbeaver'))); ?><select data-share-target></select></label>
+                    <label data-share-network-field><?php echo esc_html(sb_i('Netzwerk','Network',__('Network','smartbeaver'))); ?><select data-share-network></select></label>
                 </div>
-                <label><?php echo esc_html(sb_i('Ziel-Link','Destination link')); ?><input type="url" readonly data-share-url></label>
-                <label><?php echo esc_html(sb_i('Beitragstext · Vorschlag','Post text · suggestion')); ?><textarea data-share-text rows="5"></textarea></label>
+                <label><?php echo esc_html(sb_i('Ziel-Link','Destination link',__('Destination link','smartbeaver'))); ?><input type="url" readonly data-share-url></label>
+                <label><?php echo esc_html(sb_i('Beitragstext · Vorschlag','Post text · suggestion',__('Post text · suggestion','smartbeaver'))); ?><textarea data-share-text rows="5"></textarea></label>
                 <output data-share-count></output>
                 <div class="sb-share-actions">
-                    <button class="button" type="button" data-share-copy-text><?php echo esc_html(sb_i('Text kopieren','Copy text')); ?></button>
-                    <button class="button" type="button" data-share-copy-link><?php echo esc_html(sb_i('Link kopieren','Copy link')); ?></button>
+                    <button class="button" type="button" data-share-copy-text><?php echo esc_html(sb_i('Text kopieren','Copy text',__('Copy text','smartbeaver'))); ?></button>
+                    <button class="button" type="button" data-share-copy-link><?php echo esc_html(sb_i('Link kopieren','Copy link',__('Copy link','smartbeaver'))); ?></button>
                     <a class="button button-primary" data-share-open target="_blank" rel="noopener noreferrer" hidden></a>
                 </div>
                 <p class="description" data-share-manual hidden></p>
-                <p class="description" data-share-profiles hidden><?php echo esc_html(sb_i('Füge unter „Social-Media-Profile“ ein Netzwerk hinzu.','Add a network under Social media profiles.')); ?></p>
+                <p class="description" data-share-profiles hidden><?php echo esc_html(sb_i('Füge unter „Social-Media-Profile“ ein Netzwerk hinzu.','Add a network under Social media profiles.',__('Add a network under Social media profiles.','smartbeaver'))); ?></p>
                 <p role="status" data-share-feedback></p>
             </div>
         </div>

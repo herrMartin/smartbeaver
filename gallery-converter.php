@@ -33,9 +33,11 @@ function sb_gc_match_url($src): int {
             $variants[]=$file;
         }
     }
-    $candidates=get_posts(['post_type'=>'attachment','post_status'=>['inherit','publish'],'posts_per_page'=>10,
-        'fields'=>'ids','meta_query'=>[['key'=>'_wp_attached_file','compare'=>'IN','value'=>array_unique($variants)]]]);
-    foreach($candidates as $id)if(sb_gc_media_path($id,$path))$found[$id]=$id;
+    foreach(sb_media_path_rows($variants,true) as $row){
+        $id=(int)$row['post_id'];
+        if(sb_gc_media_path($id,$path))$found[$id]=$id;
+        if(count($found)>1)return 0;
+    }
     return count($found)===1?(int)reset($found):0;
 }
 function sb_gc_text(array &$texts,int $id,string $html): bool {
@@ -192,7 +194,7 @@ function sb_gc_write(int $id,string $expected,bool $undo): string {
     if(wp_check_post_lock($id))return 'Wird gerade bearbeitet.';
     $old=$p->post_content;
     if(!hash_equals(sb_gc_hash($old),$expected))return 'Inhalt geändert. Bitte neu prüfen.';
-    $key='_sb_gallery_previous';
+    $key='_smartbeaver_sb_gallery_previous';
     $backup=get_post_meta($id,$key,true);
     if($undo){
         if(!is_array($backup)||!isset($backup['content'])||($backup['after']??'')!==$expected)return 'Keine passende Sicherung.';
@@ -213,13 +215,14 @@ function sb_gc_write(int $id,string $expected,bool $undo): string {
     if($undo)delete_post_meta($id,$key);
     return '';
 }
-add_action('wp_ajax_sb_gallery_convert',static function(){
-    check_ajax_referer('sb_gallery_convert','nonce');
-    $mode=sb_post_text('mode');$id=absint(sb_post_text('id'));
+add_action('wp_ajax_smartbeaver_sb_gallery_convert',static function(){
+    check_ajax_referer('smartbeaver_sb_gallery_convert','nonce');
+    $mode=sb_post_text($_POST,'mode');$id=absint(sb_post_text($_POST,'id'));
     if($mode==='editor'){
         $p=get_post($id);
         if(!$p||!in_array($p->post_type,['post','page'],true)||!current_user_can('edit_post',$id))sb_gc_fail('Keine Berechtigung.');
-        $raw=isset($_POST['block'])&&is_string($_POST['block'])?wp_unslash($_POST['block']):'';
+        $raw=isset($_POST['block'])&&is_string($_POST['block'])?(filter_var(wp_unslash($_POST['block']),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text'])?:''):'';
+        if(strlen($raw)>1000000||wp_check_invalid_utf8($raw)!==$raw)sb_gc_fail('Invalid block');
         $blocks=parse_blocks($raw);
         $attrs=count($blocks)===1?sb_gc_attrs($blocks[0],$id):[];
         if(!$attrs&&!empty($blocks[0]['attrs']['dynamicContent']))sb_gc_fail('Die dynamische Galerie liefert keine vollständig zugängliche Bildauswahl. Bitte prüfe die Bildquelle und die Zuordnung zum Beitrag.');
@@ -228,7 +231,7 @@ add_action('wp_ajax_sb_gallery_convert',static function(){
     }
     if(!current_user_can('manage_options'))sb_gc_fail('Keine Berechtigung.');
     if($mode==='scan'){
-        $page=max(1,absint(sb_post_text('page')));
+        $page=max(1,absint(sb_post_text($_POST,'page')));
         $links=$page===1?sb_gc_links():[];
         $q=new \WP_Query(['post_type'=>['post','page'],'post_status'=>'publish','has_password'=>false,
             'posts_per_page'=>20,'paged'=>$page,'orderby'=>'ID','order'=>'ASC','ignore_sticky_posts'=>true]);
@@ -236,7 +239,7 @@ add_action('wp_ajax_sb_gallery_convert',static function(){
         foreach($q->posts as $p){
             if(!sb_gc_public($p))continue;
             $content=$p->post_content;$hash=sb_gc_hash($content);
-            $backup=get_post_meta($p->ID,'_sb_gallery_previous',true);
+            $backup=get_post_meta($p->ID,'_smartbeaver_sb_gallery_previous',true);
             if(!$backup&&!str_contains($content,'wp:gallery')&&!str_contains($content,'[gallery'))continue;
             [, $count,$photos,$skip]=sb_gc_plan($content,$p->ID);
             if(!$count&&!$skip&&!$backup)continue;
@@ -247,7 +250,7 @@ add_action('wp_ajax_sb_gallery_convert',static function(){
         wp_send_json_success(['rows'=>$rows,'links'=>$links,'more'=>$q->max_num_pages>$page]);
     }
     if(!in_array($mode,['convert','undo'],true))sb_gc_fail('Unbekannte Aktion.');
-    $error=sb_gc_write($id,sb_post_text('hash'),$mode==='undo');
+    $error=sb_gc_write($id,sb_post_text($_POST,'hash'),$mode==='undo');
     if($error!=='')sb_gc_fail($error);
     wp_send_json_success(['hash'=>sb_gc_hash(get_post_field('post_content',$id,'raw'))]);
 });
@@ -256,8 +259,8 @@ function sb_gc_script(bool $editor){
     $handle='smartbeaver-gallery-converter';
     wp_enqueue_script($handle,sb_asset_url('gallery-converter.js'),$editor?
         ['wp-hooks','wp-element','wp-blocks','wp-block-editor','wp-components','wp-data','wp-compose','wp-editor']:[],sb_version(),true);
-    wp_add_inline_script($handle,'window.sbGalleryConvert='.wp_json_encode(['url'=>admin_url('admin-ajax.php'),
-        'nonce'=>wp_create_nonce('sb_gallery_convert'),'editor'=>$editor]).';','before');
+    wp_add_inline_script($handle,'window.smartbeaverGalleryConvert='.wp_json_encode(['url'=>admin_url('admin-ajax.php'),
+        'nonce'=>wp_create_nonce('smartbeaver_sb_gallery_convert'),'editor'=>$editor]).';','before');
 }
 add_action('enqueue_block_editor_assets',static function(){
     $screen=get_current_screen();

@@ -56,14 +56,14 @@ function sb_block_options(array $attrs): array {
     return $out;
 }
 function sb_block_config(): array {
-    $grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $grid=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $defaults=sb_inline_series_defaults($grid);
     foreach($grid as $key=>$value){
         if(!str_starts_with($key,'grid_home_')||!is_scalar($value))continue;
         $defaults[substr($key,10)]??=$value;
     }
     $sizes=[];
-    foreach(wp_get_registered_image_subsizes() as $key=>$spec){
+    foreach((wp_get_registered_image_subsizes()+sb_variants()+sb_preview_sizes()) as $key=>$spec){
         if($key==='full')continue;
         $sizes[$key]=$key.' · '.$spec['width'].' × '.$spec['height'];
     }

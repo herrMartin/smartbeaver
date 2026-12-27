@@ -3,6 +3,10 @@ namespace PortfolioStudio;
 
 defined('ABSPATH') || exit;
 
+function sb_uses_header_logo(): bool {
+    $settings=configuration();
+    return !empty($settings['logo'])||!empty($settings['pages']);
+}
 function sb_header_logo_id(): int {
     return (int)(configuration()['logo'] ?: get_theme_mod('custom_logo'));
 }
@@ -54,6 +58,7 @@ function sb_write_header_logo_webp(string $source, string $target, int $width, i
 }
 
 function sb_generate_header_logo_sizes($metadata, $id) {
+    if(!sb_uses_header_logo())return $metadata;
     if (!is_array($metadata) || (int)$id !== sb_header_logo_id()) {
         return $metadata;
     }
@@ -122,6 +127,7 @@ function sb_generate_header_logo_sizes($metadata, $id) {
 add_filter('wp_update_attachment_metadata', __NAMESPACE__ . '\\sb_generate_header_logo_sizes', 10, 2);
 
 function sb_prepare_header_logo(): bool {
+    if(!sb_uses_header_logo())return false;
     $id = sb_header_logo_id();
     $metadata = $id ? wp_get_attachment_metadata($id, true) : false;
     // The metadata filter creates variants for the existing selected logo.
@@ -129,22 +135,22 @@ function sb_prepare_header_logo(): bool {
 }
 
 add_action('admin_init', static function () {
-    if (wp_doing_ajax() || !current_user_can('manage_options') || get_option('ps_header_logo_migrated')) {
+    if (!sb_uses_header_logo() || wp_doing_ajax() || !current_user_can('manage_options') || get_option('smartbeaver_ps_header_logo_migrated')) {
         return;
     }
     $updated = sb_prepare_header_logo();
-    add_option('ps_header_logo_migrated', 1, '', false);
+    add_option('smartbeaver_ps_header_logo_migrated', 1, '', false);
     if ($updated) {
         sb_clear_cache();
     }
 });
 
-add_action('update_option_ps_configuration', static function ($old, $new) {
-    if ((int)($old['logo'] ?? 0) !== (int)($new['logo'] ?? 0)) {
+add_action('update_option_smartbeaver_ps_configuration', static function ($old, $new) {
+    if ((empty($old['pages']) && !empty($new['pages'])) || (int)($old['logo'] ?? 0) !== (int)($new['logo'] ?? 0)) {
         sb_prepare_header_logo();
     }
 }, 10, 2);
-add_action('add_option_ps_configuration', __NAMESPACE__ . '\\sb_prepare_header_logo', 10, 0);
+add_action('add_option_smartbeaver_ps_configuration', __NAMESPACE__ . '\\sb_prepare_header_logo', 10, 0);
 add_action('after_setup_theme', static function () {
     add_action('update_option_theme_mods_' . get_stylesheet(), static function ($old, $new) {
         if (empty(configuration()['logo']) && (int)($old['custom_logo'] ?? 0) !== (int)($new['custom_logo'] ?? 0)) {

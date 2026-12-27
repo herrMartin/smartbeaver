@@ -13,8 +13,13 @@ function sb_resp_path($src){
     $path=rawurldecode(substr($src,strlen($base)));
     return preg_match('~^[^\\\\:\x00-\x1f]+\\.(?:webp|jpe?g|avif|png)$~iD',$path)&&!str_contains($path,'../')?$path:'';
 }
+// WordPress invalidates the posts generation on attachment edits and metadata
+// changes. Cache only candidate IDs and relative paths, never permission decisions.
+function sb_media_path_rows($paths,$includePublished){
+    return sb_storage()->mediaPaths($paths,$includePublished);
+}
+
 function sb_resp_lookup($paths){
-    global $wpdb;
     $keys=[];
     foreach($paths as $path){
         if(!$path)continue;
@@ -22,10 +27,9 @@ function sb_resp_lookup($paths){
         foreach([$path,$stem,preg_replace('~(\.[^.]+)$~','-scaled$1',$stem)] as $key)$keys[$key]=true;
     }
     $map=[];
-    foreach(array_chunk(array_keys($keys),300) as $chunk){
-        $in=implode(',',array_fill(0,count($chunk),'%s'));
-        $rows=$wpdb->get_results($wpdb->prepare("SELECT m.post_id,m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID=m.post_id WHERE m.meta_key='_wp_attached_file' AND p.post_type='attachment' AND p.post_status='inherit' AND m.meta_value IN ($in)",$chunk));
-        foreach($rows as $r)$map[$r->meta_value]=isset($map[$r->meta_value])?0:(int)$r->post_id;
+    foreach(sb_media_path_rows(array_keys($keys),false) as $row){
+        $path=$row['meta_value'];
+        $map[$path]=isset($map[$path])?0:(int)$row['post_id'];
     }
     $ids=array_filter(array_values($map));
     if($ids)update_meta_cache('post',$ids);
@@ -148,15 +152,15 @@ function sb_resp_home_ids(){
     return array_values(array_unique(array_filter(array_map('absint',$ids))));
 }
 
-add_action('wp_ajax_sb_responsive',static function(){
-    check_ajax_referer('sb_responsive','nonce');
+add_action('wp_ajax_smartbeaver_sb_responsive',static function(){
+    check_ajax_referer('smartbeaver_sb_responsive','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('Keine Berechtigung.',403);
-    $mode=sb_post_text('mode');
-    $width=sb_post_text('width');
+    $mode=sb_post_text($_POST,'mode');
+    $width=sb_post_text($_POST,'width');
     if(!sb_resp_targets($width))wp_send_json_error('Ungültige Breite.',400);
     if($mode==='scan'){
-        $page=max(1,absint(sb_post_text('page')));
-        $scope=sb_post_text('scope');
+        $page=max(1,absint(sb_post_text($_POST,'page')));
+        $scope=sb_post_text($_POST,'scope');
         if($scope==='home'){
             $all=sb_resp_home_ids();
             $ids=array_slice($all,($page-1)*30,30);$more=count($all)>30*$page;
@@ -164,7 +168,7 @@ add_action('wp_ajax_sb_responsive',static function(){
             $args=['post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>'image','posts_per_page'=>30,
                 'orderby'=>'ID','order'=>'ASC','paged'=>$page,'fields'=>'ids','update_post_term_cache'=>false];
             if($scope==='search'){
-                $term=trim(sb_post_text('search'));
+                $term=trim(sb_post_text($_POST,'search'));
                 if($term==='')wp_send_json_error('Suchbegriff fehlt.',400);
                 $args['s']=$term;
                 add_filter('wp_allow_query_attachment_by_filename','__return_true');
@@ -184,14 +188,14 @@ add_action('wp_ajax_sb_responsive',static function(){
         }
         wp_send_json_success(['rows'=>$rows,'checked'=>count($ids),'more'=>$more,'skipped'=>count($skipped),'problem_ids'=>$skipped]);
     }
-    if($mode!=='create'||sb_post_text('confirm')!=='1')wp_send_json_error('Bestätigung fehlt.',400);
-    $id=absint(sb_post_text('id'));
+    if($mode!=='create'||sb_post_text($_POST,'confirm')!=='1')wp_send_json_error('Bestätigung fehlt.',400);
+    $id=absint(sb_post_text($_POST,'id'));
     if(!$id||!current_user_can('edit_post',$id))wp_send_json_error('Keine Berechtigung.',403);
-    $lock='sb_resp_lock_'.$id;
+    $lock='smartbeaver_sb_resp_lock_'.$id;
     $previous=(int)get_option($lock,0);
     if($previous&&$previous<time()-600)delete_option($lock);
     if(!add_option($lock,time(),'',false))wp_send_json_error('Bild wird bereits bearbeitet.',409);
-    try{$result=sb_resp_make($id,sb_post_text('token'),$width);}
+    try{$result=sb_resp_make($id,sb_post_text($_POST,'token'),$width);}
     finally{delete_option($lock);}
     if(is_wp_error($result))wp_send_json_error($result->get_error_message(),409);
     wp_send_json_success(['made'=>$result]);
@@ -199,37 +203,37 @@ add_action('wp_ajax_sb_responsive',static function(){
 
 function sb_responsive_ui($mobile=false){
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))return;
-    wp_enqueue_script('sb-responsive-widths',sb_asset_url('responsive-widths.js'),[],sb_version(),true);
+    wp_enqueue_script('smartbeaver-sb-responsive-widths',sb_asset_url('responsive-widths.js'),[],sb_version(),true);
     ?>
-    <section id="<?php echo $mobile?'sb-mobile-widths':'sb-responsive-widths'; ?>" data-width-audit data-endpoint="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_responsive')); ?>" style="margin-block:24px">
+    <section id="<?php echo $mobile?'sb-mobile-widths':'smartbeaver-sb-responsive-widths'; ?>" data-width-audit data-endpoint="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_sb_responsive')); ?>" style="margin-block:24px">
         <?php if($mobile): ?>
-        <h3><?php echo esc_html(sb_i('Welche Vorschauen fehlen?','Which previews are missing?')); ?></h3>
-        <p><?php echo esc_html(sb_i('Prüfe zuerst die Startseite. Vorhandene Kopien mit passenden Proportionen zählen mit. Eine Lücke bedeutet nur, dass diese Breite fehlt. Zusätzliche Kopien belegen Speicher.','Start with the homepage. Existing proportional copies count. A gap only means a width is missing. Extra copies use storage.')); ?></p>
+        <h3><?php echo esc_html(sb_i('Welche Vorschauen fehlen?','Which previews are missing?',__('Which previews are missing?','smartbeaver'))); ?></h3>
+        <p><?php echo esc_html(sb_i('Prüfe zuerst die Startseite. Vorhandene Kopien mit passenden Proportionen zählen mit. Eine Lücke bedeutet nur, dass diese Breite fehlt. Zusätzliche Kopien belegen Speicher.','Start with the homepage. Existing proportional copies count. A gap only means a width is missing. Extra copies use storage.',__('Start with the homepage. Existing proportional copies count. A gap only means a width is missing. Extra copies use storage.','smartbeaver'))); ?></p>
         <div class="sb-tools">
-        <label><?php echo esc_html(sb_i('Breite','Width')); ?> <select data-width-choice>
-            <option value="mobile"><?php echo esc_html(sb_i('Alle fünf Breiten','All five widths')); ?></option>
-            <?php foreach(sb_resp_targets('mobile') as $w)printf('<option value="%d">%d px</option>',$w,$w); ?>
+        <label><?php echo esc_html(sb_i('Breite','Width',__('Width','smartbeaver'))); ?> <select data-width-choice>
+            <option value="mobile"><?php echo esc_html(sb_i('Alle fünf Breiten','All five widths',__('All five widths','smartbeaver'))); ?></option>
+            <?php foreach(sb_resp_targets('mobile') as $w)printf('<option value="%d">%d px</option>',(int)$w,(int)$w); ?>
         </select></label>
         <?php else: ?>
         <h3>Responsive Bildgrößen</h3>
         <p>SmartBeaver erstellt beim Hochladen automatisch passende Vorschauen mit 640, 768 und 1024 Pixeln Breite. Für vorhandene Bilder kannst du fehlende Größen ohne Zuschnitt ergänzen. Originale bleiben erhalten.</p>
         <div class="sb-tools">
         <?php endif; ?>
-        <label><?php echo esc_html(sb_i('Auswahl','Scope')); ?> <select data-scope>
-            <option value="home"><?php echo esc_html(sb_i('Startseite','Homepage')); ?></option>
-            <option value="search"><?php echo esc_html(sb_i('Mediathek durchsuchen','Search media library')); ?></option>
-            <option value="all"><?php echo esc_html(sb_i('Gesamte Mediathek','Entire media library')); ?></option>
+        <label><?php echo esc_html(sb_i('Auswahl','Scope',__('Scope','smartbeaver'))); ?> <select data-scope>
+            <option value="home"><?php echo esc_html(sb_i('Startseite','Homepage',__('Homepage','smartbeaver'))); ?></option>
+            <option value="search"><?php echo esc_html(sb_i('Mediathek durchsuchen','Search media library',__('Search media library','smartbeaver'))); ?></option>
+            <option value="all"><?php echo esc_html(sb_i('Gesamte Mediathek','Entire media library',__('Entire media library','smartbeaver'))); ?></option>
         </select></label>
-        <input type="search" data-search aria-label="<?php echo esc_attr(sb_i('Titel oder Dateiname','Title or filename')); ?>" placeholder="<?php echo esc_attr(sb_i('Titel oder Dateiname','Title or filename')); ?>" hidden>
-        <button type="button" class="button" data-scan><?php echo esc_html(sb_i('Bildgrößen prüfen','Check image sizes')); ?></button>
-        <button type="button" class="button" data-cancel hidden><?php echo esc_html(sb_i('Anhalten','Stop')); ?></button>
+        <input type="search" data-search aria-label="<?php echo esc_attr(sb_i('Titel oder Dateiname','Title or filename',__('Title or filename','smartbeaver'))); ?>" placeholder="<?php echo esc_attr(sb_i('Titel oder Dateiname','Title or filename',__('Title or filename','smartbeaver'))); ?>" hidden>
+        <button type="button" class="button" data-scan><?php echo esc_html(sb_i('Bildgrößen prüfen','Check image sizes',__('Check image sizes','smartbeaver'))); ?></button>
+        <button type="button" class="button" data-cancel hidden><?php echo esc_html(sb_i('Anhalten','Stop',__('Stop','smartbeaver'))); ?></button>
         </div>
         <p role="status" aria-live="polite"></p>
         <div data-list hidden>
             <p data-gaps></p>
-            <label><input type="checkbox" data-select> <?php echo esc_html(sb_i('Alle auswählen','Select all')); ?></label>
+            <label><input type="checkbox" data-select> <?php echo esc_html(sb_i('Alle auswählen','Select all',__('Select all','smartbeaver'))); ?></label>
             <ul style="max-height:300px;overflow:auto"></ul>
-            <button type="button" class="button button-primary" data-create-widths disabled><?php echo esc_html(sb_i('Fehlende Größen erstellen','Generate missing sizes')); ?></button>
+            <button type="button" class="button button-primary" data-create-widths disabled><?php echo esc_html(sb_i('Fehlende Größen erstellen','Generate missing sizes',__('Generate missing sizes','smartbeaver'))); ?></button>
         </div>
         <div role="alert"></div>
     </section>

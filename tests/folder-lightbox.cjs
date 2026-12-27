@@ -33,14 +33,14 @@ const gallery=(n,lit)=>'<ul class="sb-folder-gallery '+(lit?'sb-folder-lightbox'
             await box.waitFor();
             const check=async i=>{
                 await box.locator('.pswp__counter').getByText(i+' / 3').waitFor();
-                const caption=box.locator('.pswp__caption:not(.pswp__caption--fake)');
+                const caption=box.locator('.pswp__smartbeaver-caption');
                 assert((await caption.textContent()).includes('Photo C'+i+' <em> &'));
                 assert((await caption.textContent()).includes('Caption '+i));
                 assert.equal(await caption.locator('em').count(),0);
             };
             await check(2);
-            await box.locator('.pswp__ui:not(.pswp__ui--hidden)').waitFor({state:'attached'});
-            await p.waitForFunction(()=>document.querySelector('.sb-swipe .pswp__bg')?.style.opacity==='1' && !document.querySelector('.sb-swipe.pswp--animate_opacity'));
+            await box.locator('.pswp__top-bar').waitFor({state:'attached'});
+            await p.waitForFunction(()=>Number(document.querySelector('.sb-swipe .pswp__bg')?.style.opacity) > 0.9 && document.querySelector('.sb-swipe.pswp--ui-visible'));
             await box.locator('.pswp__img:not(.pswp__img--placeholder)').first().waitFor();
             if(width===390){
                 const client=await p.context().newCDPSession(p);
@@ -49,7 +49,7 @@ const gallery=(n,lit)=>'<ul class="sb-folder-gallery '+(lit?'sb-folder-lightbox'
                 for(const x of [300,250,180,120,40])await touch('touchMove',x);
                 await touch('touchEnd');
             }else{
-                await box.locator('.pswp__button--arrow--right').click();
+                await box.locator('.pswp__button--arrow--next').click();
             }
             await check(3);
             await p.keyboard.press('ArrowLeft');

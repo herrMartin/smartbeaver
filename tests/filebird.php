@@ -8,7 +8,7 @@ function fb_expect($ok, $case) {
     echo "PASS $case\n";
 }
 global $wpdb;
-update_option('ps_menu_drafts','0');
+update_option('smartbeaver_ps_menu_drafts','0');
 $prefix = $wpdb->prefix;
 $wpdb->query("CREATE TABLE IF NOT EXISTS {$prefix}fbv (id INTEGER PRIMARY KEY, name TEXT, parent INTEGER, created_by INTEGER)");
 $wpdb->query("CREATE TABLE IF NOT EXISTS {$prefix}fbv_attachment_folder (folder_id INTEGER, attachment_id INTEGER)");
@@ -43,9 +43,9 @@ $preview = S\sb_fb_inspect($pid);
 if ($preview['state']!=='ready') print_r($preview);
 fb_expect($preview['state']==='ready' && $preview['count']===2 && $preview['images']===4 && $raw($pid)===$content,'read-only nested and multiple block preview');
 $token = $preview['token'];
-update_option('ps_menu_drafts','1');
+update_option('smartbeaver_ps_menu_drafts','1');
 fb_expect(S\sb_fb_inspect($pid)['state']==='review' && get_post_status($pid)==='publish','menu draft policy cannot unpublish migrated posts');
-update_option('ps_menu_drafts','0');
+update_option('smartbeaver_ps_menu_drafts','0');
 $locked = fb_fixture($source);
 $wpEditor = wp_create_user('editor_'.wp_rand(),wp_generate_password());
 update_post_meta($locked,'_edit_lock',time().':'.$wpEditor);
@@ -79,7 +79,7 @@ $wpdb->delete($prefix.'fbv_attachment_folder',['folder_id'=>$folder,'attachment_
 update_post_meta($ids[0],'_wp_attachment_image_alt','Changed');
 fb_expect(S\sb_fb_apply($pid,$token,false)['state']==='review' && $raw($pid)===$content,'stale media preview refused');
 update_post_meta($ids[0],'_wp_attachment_image_alt','A & B 2024');
-$deny=static fn($value,$id,$key)=>$key==='_sb_fb_snapshot'?false:$value;
+$deny=static fn($value,$id,$key)=>$key==='_smartbeaver_sb_fb_snapshot'?false:$value;
 add_filter('add_post_metadata',$deny,10,3);
 fb_expect(S\sb_fb_apply($pid,$token,false)['state']==='review' && $raw($pid)===$content,'failed backup stops writes');
 remove_filter('add_post_metadata',$deny,10);
@@ -91,7 +91,7 @@ preg_match_all('/wp-image-(\d+)/',$new,$m);
 fb_expect(array_map('intval',$m[1])===[$ids[1],$ids[0],$ids[0],$ids[1]],'independent date order for each gallery');
 fb_expect(str_contains($new,'<em>Caption</em> 2021') && str_contains($new,'A &amp; B 2024') && str_contains($new,'columns-2') && str_contains($new,'layout-grid') && substr_count($new,'<a href=')===2,'captions, links, layout and alt text survive');
 S\sb_fb_apply($pid,$token,false);
-fb_expect($raw($pid)===$new && count(get_post_meta($pid,'_sb_fb_snapshot'))===1,'retry is idempotent');
+fb_expect($raw($pid)===$new && count(get_post_meta($pid,'_smartbeaver_sb_fb_snapshot'))===1,'retry is idempotent');
 wp_update_post(wp_slash(['ID'=>$pid,'post_content'=>$new.'after']));
 fb_expect(S\sb_fb_apply($pid,$row['token'],true)['state']==='review' && $raw($pid)===$new.'after','undo never overwrites later changes');
 wp_update_post(wp_slash(['ID'=>$pid,'post_content'=>$new]));
@@ -99,7 +99,7 @@ fb_expect(S\sb_fb_apply($pid,$row['token'],true)['state']==='ready' && $raw($pid
 $race=fb_fixture($source,'page');
 $raceToken=S\sb_fb_inspect($race)['token'];
 $edit=static function($mid,$id,$key)use($wpdb,$race){
-    if($id===$race && $key==='_sb_fb_snapshot')$wpdb->update($wpdb->posts,['post_content'=>'concurrent edit'],['ID'=>$id]);
+    if($id===$race && $key==='_smartbeaver_sb_fb_snapshot')$wpdb->update($wpdb->posts,['post_content'=>'concurrent edit'],['ID'=>$id]);
 };
 add_action('added_post_meta',$edit,10,3);
 S\sb_fb_apply($race,$raceToken,false);

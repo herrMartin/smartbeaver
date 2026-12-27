@@ -9,7 +9,7 @@ $smartbeaver_canvas=$smartbeaver_home||$smartbeaver_views;
 $smartbeaver_pairs=$smartbeaver_views?$smartbeaver_views[0]==='pairs':($smartbeaver_home&&sb_home_pairs_open());
 $smartbeaver_clean=$smartbeaver_views?$smartbeaver_views[0]==='clean':sb_buttons()['start']==='clean';
 $smartbeaver_viewer=[];
-if(str_starts_with($smartbeaver_key,'series-')&&((get_option('ps_grid',[])['grid_series_loop']??'1')==='1')){
+if(str_starts_with($smartbeaver_key,'series-')&&((get_option('smartbeaver_ps_grid',[])['grid_series_loop']??'1')==='1')){
     $smartbeaver_viewer=array_keys(sb_public_viewer_series());
 }
 $smartbeaver_items=sb_primary_menu_id()?[]:nav_active('main');
@@ -33,12 +33,12 @@ $smartbeaver_logo=sb_header_logo_image();
 $smartbeaver_site_name=get_bloginfo('name');
 $smartbeaver_show_name=!$smartbeaver_logo['src']||configuration()['logo_show_name'];
 backdrop_element(); ?>
-<header class="hs-top" style="--sb-logo-width:<?php echo esc_attr(sb_logo_width(configuration()['logo_width'])); ?>px" data-sticky="<?php echo get_option('ps_sticky_nav','1')==='1'?'1':'0'; ?>">
+<header class="hs-top" style="--sb-logo-width:<?php echo esc_attr(sb_logo_width(configuration()['logo_width'])); ?>px" data-sticky="<?php echo get_option('smartbeaver_ps_sticky_nav','1')==='1'?'1':'0'; ?>">
 <a class="hs-logo" href="<?php echo esc_url(url('home') ?: home_url('/')); ?>">
 <?php if($smartbeaver_logo['src']): ?><img src="<?php echo esc_url($smartbeaver_logo['src']); ?>"<?php if($smartbeaver_logo['srcset']): ?> srcset="<?php echo esc_attr($smartbeaver_logo['srcset']); ?>" sizes="<?php echo esc_attr($smartbeaver_logo['sizes']); ?>"<?php endif; ?> alt="<?php echo esc_attr($smartbeaver_show_name?'':$smartbeaver_site_name); ?>" width="<?php echo esc_attr($smartbeaver_logo['width']); ?>" height="<?php echo esc_attr($smartbeaver_logo['height']); ?>"<?php if(configuration()['invert']): ?> data-logo-contrast<?php endif; ?>><?php endif; ?>
 <?php if($smartbeaver_show_name): ?><span class="hs-logo-name"><?php echo esc_html($smartbeaver_site_name); ?></span><?php endif; ?>
 </a>
-<?php $smartbeaver_appearance=get_option('ps_links',[])+sb_links_default();
+<?php $smartbeaver_appearance=get_option('smartbeaver_ps_links',[])+sb_links_default();
 $smartbeaver_wrap=static fn($name)=>$smartbeaver_appearance['menu_wrap']==='plain'?$name:'[ '.$name.' ]'; ?>
 <button class="hs-menu" aria-expanded="false" aria-controls="hs-nav" data-plain="<?php echo (int)($smartbeaver_appearance['menu_wrap']==='plain'); ?>"><?php echo esc_html($smartbeaver_wrap(sb_de()?'Menü':'Menu')); ?></button>
 <nav id="hs-nav" data-joined="<?php echo ($smartbeaver_appearance['menu_joined']??'0')==='1'?'1':'0'; ?>" data-align="<?php echo $smartbeaver_appearance['menu_align']==='right'?'right':'center'; ?>" data-surface="<?php echo $smartbeaver_appearance['menu_style']==='custom'?'custom':'auto'; ?>" aria-label="<?php echo sb_de()?'Hauptnavigation':'Main'; ?>">
@@ -56,7 +56,7 @@ endforeach; ?>
 <?php while (have_posts()) { the_post(); portfolio_content($smartbeaver_key); } ?>
 <?php if (!$smartbeaver_canvas&&(str_starts_with($smartbeaver_key,'series-') || $smartbeaver_key==='about')): ?><div class="hs-end"><?php link_to('contact'); ?></div><?php endif; ?>
 <?php if ($smartbeaver_canvas):
-    $smartbeaver_grid=get_option('ps_grid',[])+sb_grid_defaults();
+    $smartbeaver_grid=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $smartbeaver_formats=sb_clean_formats($smartbeaver_grid['grid_home_clean_formats']);
     $smartbeaver_default=sb_home_default_format($smartbeaver_grid['grid_home_default_format'],$smartbeaver_formats); ?>
     <div class="hs-actions" data-dock="<?php echo esc_attr(sb_dock_data()); ?>" data-clean-format="<?php echo esc_attr($smartbeaver_default); ?>" hidden>

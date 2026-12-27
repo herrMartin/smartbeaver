@@ -27,7 +27,7 @@ async function fixture(browser,options) {
     await page.addScriptTag({path:asset('folder-lightbox','js')});
     const link=page.locator('figure a').first(),box=page.locator('.sb-swipe');
     const key=k=>page.keyboard.press(k);
-    const ready=()=>page.locator('.sb-swipe.pswp--animated-in').waitFor();
+    const ready=()=>page.locator('.sb-swipe.smartbeaver-ready').waitFor();
     const slide=async n=>{
         assert.equal(await box.locator('.pswp__counter').innerText(),n+' / 3');
         await page.waitForFunction(i=>Array.from(document.querySelectorAll('.sb-swipe .pswp__img:not(.pswp__img--placeholder)')).some(img=>{
@@ -78,10 +78,10 @@ const cases=[
     }],
     ['switch from a toolbar action back to keys',async({link,key,ready,slide,box,closed})=>{
         await link.click();await ready();
-        await box.locator('.pswp__button--share').click();
-        await box.locator('.pswp__share-tooltip a').first().focus();
+        await box.locator('.pswp__button--smartbeaver-share').click();
+        await box.locator('.pswp__smartbeaver-links a').first().focus();
         await key('ArrowRight');await slide(2);
-        await box.locator('.pswp__share-modal').waitFor({state:'hidden'});
+        await box.locator('.pswp__smartbeaver-links').waitFor({state:'hidden'});
         await key('ArrowRight');await slide(3);
         await key('Escape');await closed();
     }],

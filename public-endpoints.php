@@ -42,9 +42,11 @@ function sb_portfolio_description($key){
 }
 function sb_portfolio_head($key){
     // Themes and SEO plugins can already output a viewport or description.
+    // Let WordPress output its own registered styles and scripts unchanged.
     ob_start();
     wp_head();
-    $head=ob_get_clean();
+    $head=ob_get_contents();
+    ob_end_flush();
     $metadata=new \WP_HTML_Tag_Processor($head);
     $viewport=$description=false;
     while($metadata->next_tag('META')){
@@ -55,6 +57,4 @@ function sb_portfolio_head($key){
     if(!$viewport)echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
     $summary=$description?'':sb_portfolio_description($key);
     if($summary!=='')echo '<meta name="description" content="'.esc_attr($summary).'">';
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Replay the captured wp_head() output verbatim, including enqueued scripts and styles.
-    echo $head;
 }

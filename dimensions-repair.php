@@ -7,7 +7,7 @@ defined('ABSPATH')||exit;
 function sb_dimensions_repair_plan(\WP_Post $post): array {
     $map=$stats=[];
     sb_image_dimensions(sb_webp_links($post->post_content),$stats,$map);
-    $previous=get_post_meta($post->ID,'_sb_image_dimensions',true);
+    $previous=get_post_meta($post->ID,'_smartbeaver_sb_image_dimensions',true);
     $pending=$map && $map!==$previous;
     $token=$pending?wp_hash(serialize([get_current_user_id(),$post->ID,$post->post_content,$previous,$map]),'nonce'):'';
     return [$map,$previous,[
@@ -22,7 +22,7 @@ function sb_dimensions_repair_save(int $id,string $token): string {
     if(wp_check_post_lock($id))return 'Inhalt wird gerade bearbeitet.';
     [$map,$previous,$row]=sb_dimensions_repair_plan($post);
     if(!$map||!$row['token']||!hash_equals($row['token'],$token))return 'Daten geändert. Bitte erneut prüfen.';
-    $key='_sb_image_dimensions';
+    $key='_smartbeaver_sb_image_dimensions';
     $saved=metadata_exists('post',$id,$key)
         ?update_post_meta($id,$key,wp_slash($map),$previous)
         :add_post_meta($id,$key,wp_slash($map),true);
@@ -30,12 +30,12 @@ function sb_dimensions_repair_save(int $id,string $token): string {
     return '';
 }
 
-add_action('wp_ajax_sb_dimensions_repair',static function(){
-    check_ajax_referer('sb_dimensions_repair','nonce');
+add_action('wp_ajax_smartbeaver_sb_dimensions_repair',static function(){
+    check_ajax_referer('smartbeaver_sb_dimensions_repair','nonce');
     if(!current_user_can('manage_options'))wp_send_json_error('Keine Berechtigung.',403);
-    $mode=sb_post_text('mode');
+    $mode=sb_post_text($_POST,'mode');
     if($mode==='scan'){
-        $page=max(1,absint(sb_post_text('page')));
+        $page=max(1,absint(sb_post_text($_POST,'page')));
         $query=new \WP_Query(['post_type'=>['post','page'],'post_status'=>'publish','has_password'=>false,
             'posts_per_page'=>10,'paged'=>$page,'orderby'=>'ID','order'=>'ASC','ignore_sticky_posts'=>true,
             'update_post_term_cache'=>false]);
@@ -50,8 +50,8 @@ add_action('wp_ajax_sb_dimensions_repair',static function(){
         }
         wp_send_json_success(compact('rows','checked','total')+['more'=>$page<$query->max_num_pages]);
     }
-    if($mode!=='save'||sb_post_text('confirm')!=='1')wp_send_json_error('Bestätigung fehlt.',400);
-    $error=sb_dimensions_repair_save(absint(sb_post_text('id')),sb_post_text('token'));
+    if($mode!=='save'||sb_post_text($_POST,'confirm')!=='1')wp_send_json_error('Bestätigung fehlt.',400);
+    $error=sb_dimensions_repair_save(absint(sb_post_text($_POST,'id')),sb_post_text($_POST,'token'));
     if($error!=='')wp_send_json_error($error,409);
     wp_send_json_success();
 });
@@ -61,7 +61,7 @@ function sb_dimensions_repair_ui(): void {
     wp_enqueue_script('smartbeaver-dimensions-repair',sb_asset_url('dimensions-repair.js'),[],sb_version(),true);
     ?>
     <section id="sb-dimensions-repair" data-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
-        data-nonce="<?php echo esc_attr(wp_create_nonce('sb_dimensions_repair')); ?>" style="border-top:1px solid #bbb;margin-top:24px;padding-top:16px">
+        data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_sb_dimensions_repair')); ?>" style="border-top:1px solid #bbb;margin-top:24px;padding-top:16px">
         <h3>Fehlende Bildmaße ergänzen</h3>
         <p>Prüft gespeicherte Bilder in veröffentlichten Seiten und Beiträgen ohne Passwort. Dynamisch erzeugte Bilder prüft SmartBeaver bei der Ausgabe.</p>
         <p>Die Vorschau speichert nichts. Nach Bestätigung hinterlegt SmartBeaver die ermittelten Maße als Zusatzdaten beim jeweiligen Inhalt und ergänzt Breite und Höhe bei der Ausgabe. Blöcke, Bilddateien und URLs bleiben unverändert.</p>

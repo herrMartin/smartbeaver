@@ -2,8 +2,8 @@
 // Loaded by edit-media.php in a disposable site.
 use PortfolioStudio as S;
 if(PHP_SAPI!=='cli'||!defined('SB_DISPOSABLE_TEST')||!SB_DISPOSABLE_TEST)exit;
-function optimizer_request($id,$action='sb_prepare_photo'){
-    return ['id'=>$id,'nonce'=>wp_create_nonce('sb_replace_photo_'.$id),'action'=>$action];
+function optimizer_request($id,$action='smartbeaver_sb_prepare_photo'){
+    return ['id'=>$id,'nonce'=>wp_create_nonce('smartbeaver_sb_replace_photo_'.$id),'action'=>$action];
 }
 function optimizer_switch($id,$other=false){
     $old=get_attached_file($id,true);
@@ -38,7 +38,7 @@ check_photo(apply_filters('ewww_image_optimizer_bypass',false,get_attached_file(
     &&apply_filters('ewww_image_optimizer_bypass',true,'unrelated'),'EWWW exact file and existing exclusions');
 $old=get_attached_file($a,true);
 $avif=optimizer_switch($a);
-$save=optimizer_request($a,'sb_replace_photo')+['stamp'=>$opened['data']['stamp'],'format'=>'webp','quality'=>'82','crop'=>'[5,5,630,420]','confirm'=>'replace'];
+$save=optimizer_request($a,'smartbeaver_sb_replace_photo')+['stamp'=>$opened['data']['stamp'],'format'=>'webp','quality'=>'82','crop'=>'[5,5,630,420]','confirm'=>'replace'];
 $retry=photo_ajax($save);
 check_photo(!empty($retry['data']['retry'])&&file_exists($avif)&&get_post_mime_type($a)==='image/png','wait for a stable snapshot before continuing');
 $done=photo_ajax($save+['stable'=>$retry['data']['retry']]);
@@ -51,7 +51,7 @@ $switch=static function($sizes,$meta,$id)use($mid){
     return $sizes;
 };
 add_filter('intermediate_image_sizes_advanced',$switch,20,3);
-$save=optimizer_request($mid,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
+$save=optimizer_request($mid,'smartbeaver_sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
 try{$step=photo_ajax($save);}finally{remove_filter('intermediate_image_sizes_advanced',$switch,20);}
 check_photo(($step['data']['retry']??'')==='recheck'&&is_file($folder.'mid-encode.png')&&is_file($folder.'mid-encode.avif'),'discard staging on a switch during resize');
 $step=photo_ajax($save+['stable'=>'recheck']);
@@ -63,7 +63,7 @@ foreach(['different','history','missing','same'] as $case){
     $other=optimizer_switch($id,$case==='different');
     if($case==='missing')unlink($folder.'switch-missing.png');
     if($case==='history')update_post_meta($id,'_wp_attachment_backup_sizes',['full-orig'=>['file'=>'switch-history.png','width'=>800,'height'=>600]]);
-    $save=optimizer_request($id,'sb_replace_photo')+['stamp'=>$op['stamp'],'format'=>'avif','quality'=>'85','crop'=>'null','confirm'=>'replace'];
+    $save=optimizer_request($id,'smartbeaver_sb_replace_photo')+['stamp'=>$op['stamp'],'format'=>'avif','quality'=>'85','crop'=>'null','confirm'=>'replace'];
     $probe=photo_ajax($save);
     $out=photo_ajax($save+['stable'=>$probe['data']['retry']??'']);
     check_photo($case==='same'?($out['success']&&$out['data']['reused']&&get_post_mime_type($id)==='image/avif'&&get_attached_file($id,true)===$other)
@@ -81,7 +81,7 @@ try{$result=photo_edit($id,'webp');}finally{remove_filter('image_editor_output_f
 check_photo($result['mime']==='image/webp'&&wp_getimagesize(get_attached_file($id,true))['mime']==='image/webp','format override isolated to SmartBeaver encoder');
 check_photo(!has_filter('image_editor_output_format','PortfolioStudio\sb_optimizer_keep_format'),'output format guard removed after editing');
 remove_filter('option_active_plugins',$fake);
-delete_transient('sb_image_hold_'.$a);
+delete_transient('smartbeaver_sb_image_hold_'.$a);
 check_photo(apply_filters('flying_press_optimization_image_ids',[$a,$b])===[$a,$b],'expired lease no longer affects queues');
 // An optimizer changed only the full-size original and the post's type.
 // The scaled PNG remains the file WordPress actually displays.
@@ -105,7 +105,7 @@ check_photo(str_ends_with($next['original']['name'],'.webp')&&is_file(wp_get_ori
 $mixed=optimizer_mixed('type-only');
 $opened=photo_ajax(optimizer_request($mixed))['data'];
 wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
-$save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'[5,5,630,420]','confirm'=>'replace'];
+$save=optimizer_request($mixed,'smartbeaver_sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'[5,5,630,420]','confirm'=>'replace'];
 $wait=photo_ajax($save);
 $result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
 check_photo($result['success']&&$result['data']['resumed']&&$result['data']['width']===630&&is_file($folder.'type-only-scaled.png')&&is_file($folder.'type-only.avif'),'resume exact image if only the post type changed');
@@ -113,7 +113,7 @@ $mixed=optimizer_mixed('reject-edit');
 $opened=photo_ajax(optimizer_request($mixed))['data'];
 wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
 imagepng(imagecreatetruecolor(800,600),$folder.'reject-edit-scaled.png');
-$save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
+$save=optimizer_request($mixed,'smartbeaver_sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
 $wait=photo_ajax($save);
 $result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
 check_photo(!$result['success']&&get_post_mime_type($mixed)==='image/avif','never treat changed pixels as a type-only change');
@@ -127,7 +127,7 @@ foreach(['same-source','other-source'] as $name){
     $meta['original_image']=$name.'.avif';
     update_post_meta($mixed,'_wp_attachment_metadata',$meta);
     wp_update_post(['ID'=>$mixed,'post_mime_type'=>'image/avif']);
-    $save=optimizer_request($mixed,'sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
+    $save=optimizer_request($mixed,'smartbeaver_sb_replace_photo')+['stamp'=>$opened['stamp'],'format'=>'webp','quality'=>'82','crop'=>'null','confirm'=>'replace'];
     $wait=photo_ajax($save);
     $result=photo_ajax($save+['stable'=>$wait['data']['retry']]);
     check_photo($result['success']===($name==='same-source')&&is_file($folder.$name.'.png')&&is_file($folder.$name.'.avif')&&is_file($folder.$name.'-scaled.png'),'verify changed full-size source before resuming '.$name);

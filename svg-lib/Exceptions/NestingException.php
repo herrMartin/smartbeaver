@@ -24,6 +24,14 @@ class NestingException extends \Exception
         parent::__construct($message, $code, $previous);
     }
 
+    // The node is used by Resolver for removal and is never part of the message.
+    public static function forElement(\DOMElement $element): self
+    {
+        $error = new self('Nesting level too high, aborting', 1570713498);
+        $error->element = $element;
+        return $error;
+    }
+
     /**
      * Get the element that caused the exception.
      *

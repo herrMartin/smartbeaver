@@ -8,8 +8,8 @@ const SB_MENU_MAIN='smartbeaver-main';
 const SB_MENU_EXTRA='smartbeaver-extra';
 add_action('after_setup_theme',static function(){
     register_nav_menus([
-        SB_MENU_MAIN=>sb_i('SmartBeaver · Hauptmenü','SmartBeaver · Main menu'),
-        SB_MENU_EXTRA=>sb_i('SmartBeaver · Zusatzmenü','SmartBeaver · Additional menu'),
+        SB_MENU_MAIN=>sb_i('SmartBeaver · Hauptmenü','SmartBeaver · Main menu',__('SmartBeaver · Main menu','smartbeaver')),
+        SB_MENU_EXTRA=>sb_i('SmartBeaver · Zusatzmenü','SmartBeaver · Additional menu',__('SmartBeaver · Additional menu','smartbeaver')),
     ]);
 });
 
@@ -20,16 +20,16 @@ function sb_additional_menu_id(){
     $locations=get_nav_menu_locations();
     if(isset($locations[SB_MENU_EXTRA]))return (int)$locations[SB_MENU_EXTRA];
     // Before the first admin visit, honour the pre-2.0.55 selection.
-    return get_option('ps_menu_locations_migrated')?0:(int)get_option('ps_additional_menu',0);
+    return get_option('smartbeaver_ps_menu_locations_migrated')?0:(int)get_option('smartbeaver_ps_additional_menu',0);
 }
 function sb_active_menus(){
     return array_values(array_unique(array_filter([sb_primary_menu_id(),sb_additional_menu_id()])));
 }
 
 function sb_migrate_menu_locations(){
-    if(!current_user_can('edit_theme_options')||get_option('ps_menu_locations_migrated'))return;
+    if(!current_user_can('edit_theme_options')||get_option('smartbeaver_ps_menu_locations_migrated'))return;
     $locations=get_nav_menu_locations();
-    $legacy=(int)get_option('ps_additional_menu',0);
+    $legacy=(int)get_option('smartbeaver_ps_additional_menu',0);
     if(!isset($locations[SB_MENU_EXTRA])&&$legacy&&is_nav_menu($legacy)){
         $locations[SB_MENU_EXTRA]=$legacy;
         // This is a storage migration, not a change to the live menu.
@@ -37,7 +37,7 @@ function sb_migrate_menu_locations(){
         if((int)(get_nav_menu_locations()[SB_MENU_EXTRA]??0)!==$legacy)return;
     }
     // Never resurrect a menu deliberately unassigned in WordPress.
-    update_option('ps_menu_locations_migrated',1);
+    update_option('smartbeaver_ps_menu_locations_migrated',1);
 }
 add_action('admin_init',__NAMESPACE__.'\sb_migrate_menu_locations');
 
@@ -47,16 +47,16 @@ function sb_menu_open_attributes($target){
 
 function sb_menu_open_field($name,$target,$label){
     ?>
-    <label><?php echo esc_html(sb_i('Öffnen in','Open in')); ?>
-    <select name="<?php echo esc_attr($name); ?>" aria-label="<?php echo esc_attr(sb_i('Öffnen in','Open in').' · '.$label); ?>">
-        <option value="_self" <?php selected($target!=='_blank'); ?>><?php echo esc_html(sb_i('Gleicher Tab','Same tab')); ?></option>
-        <option value="_blank" <?php selected($target,'_blank'); ?>><?php echo esc_html(sb_i('Neuer Tab','New tab')); ?></option>
+    <label><?php echo esc_html(sb_i('Öffnen in','Open in',__('Open in','smartbeaver'))); ?>
+    <select name="<?php echo esc_attr($name); ?>" aria-label="<?php echo esc_attr(sb_i('Öffnen in','Open in',__('Open in','smartbeaver')).' · '.$label); ?>">
+        <option value="_self" <?php selected($target!=='_blank'); ?>><?php echo esc_html(sb_i('Gleicher Tab','Same tab',__('Same tab','smartbeaver'))); ?></option>
+        <option value="_blank" <?php selected($target,'_blank'); ?>><?php echo esc_html(sb_i('Neuer Tab','New tab',__('New tab','smartbeaver'))); ?></option>
     </select></label>
     <?php
 }
 
 function sb_save_menu_targets($layout,$posted){
-    $current=get_option('ps_menu_open_targets',[]);
+    $current=get_option('smartbeaver_ps_menu_open_targets',[]);
     $targets=[];
     foreach($layout as $group=>$items){
         foreach($items as $key=>$enabled){
@@ -66,14 +66,14 @@ function sb_save_menu_targets($layout,$posted){
             if($target==='_blank')$targets[$group][$key]=$target;
         }
     }
-    update_option('ps_menu_open_targets',$targets,false);
+    update_option('smartbeaver_ps_menu_open_targets',$targets,false);
 }
 
 function sb_additional_menu_items($menu=null){
     $menu??=sb_additional_menu_id();
     if(!$menu)return [];
     return array_filter(wp_get_nav_menu_items($menu)?:[],static function($item){
-        return empty($item->_invalid)&&get_post_meta($item->ID,'_sb_menu_hidden',true)!=='1';
+        return empty($item->_invalid)&&get_post_meta($item->ID,'_smartbeaver_sb_menu_hidden',true)!=='1';
     });
 }
 
@@ -82,7 +82,7 @@ function sb_additional_menu_items($menu=null){
 function sb_menu_tree($menu,$public=false){
     // Reuse public reads for the template, viewer and navigation on the same page.
     static $trees=[];
-    $reuse=$public&&!is_admin()&&did_action('template_redirect')&&($_SERVER['REQUEST_METHOD']??'')==='GET';
+    $reuse=$public&&!is_admin()&&did_action('template_redirect')&&(isset($_SERVER['REQUEST_METHOD'])&&is_string($_SERVER['REQUEST_METHOD'])?sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])):'')==='GET';
     $key=get_current_blog_id().':'.$menu;
     if($reuse&&isset($trees[$key]))return $trees[$key];
     $groups=[];
@@ -132,7 +132,7 @@ function sb_native_menu_link($item,$label){
     }
     if($rel)$attrs.=' rel="'.esc_attr(implode(' ',array_unique($rel))).'"';
     $demo=sb_demo_link_key((string)$item->url);
-    $choice=sb_admin_query_text('sb_layout');
+    $choice=sb_admin_query_text('smartbeaver_sb_layout');
     if($demo!==''){
         $attrs.=' data-sb-layout-link="'.esc_attr($demo).'"';
         if($choice===$demo&&role(get_queried_object_id())==='home')$attrs.=' aria-current="page"';
@@ -168,18 +168,20 @@ function sb_render_additional_menu($wrap,$existing){
             $children=$branch($item->ID);
             $duplicate=$item->type==='post_type'&&in_array((int)$item->object_id,$existing,true);
             if($children===''||$text===''){
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link renderer escapes all menu item data.
-                if(!$duplicate&&$text!=='')echo sb_native_menu_link($item,$wrap($text));
+                if(!$duplicate&&$text!=='')echo wp_kses(sb_native_menu_link($item,$wrap($text)),sb_menu_html());
                 continue;
             }
             $label=$wrap($text);
             [$visual,$only]=sb_classic_visual($item);
-            $title=$only?' title="'.esc_attr($text).'"':'';
-            $labelHtml=esc_html($label);
-            echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'"'.$title.'>'.$visual.
-                ($only?sb_menu_visual_label($labelHtml):$labelHtml).'<span class="sb-fold" aria-hidden="true"></span></summary><div>';
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The branch and link renderers escape labels, URLs and attributes.
-            echo sb_native_menu_link($item,$text).$children;
+            echo '<details class="sb-series-menu"><summary data-label="'.esc_attr($label).'"';
+            if($only)echo ' title="'.esc_attr($text).'"';
+            echo '>';
+            echo wp_kses($visual,sb_menu_html());
+            if($only)echo '<span class="sb-menu-visual-label">';
+            echo esc_html($label);
+            if($only)echo '</span>';
+            echo '<span class="sb-fold" aria-hidden="true"></span></summary><div>';
+            echo wp_kses(sb_native_menu_link($item,$text).$children,sb_menu_html());
             echo '</div></details>';
         }
         unset($branch);
@@ -194,8 +196,8 @@ function sb_queue_menu_refresh(){
 function sb_refresh_additional_menu($menu){
     if(in_array((int)$menu,sb_active_menus(),true))sb_queue_menu_refresh();
 }
-foreach(['wp_update_nav_menu','wp_update_nav_menu_item','wp_delete_nav_menu'] as $hook){
-    add_action($hook,__NAMESPACE__.'\sb_refresh_additional_menu');
+foreach([SmartBeaver_Integrations::MENU_UPDATED,'wp_update_nav_menu_item','wp_delete_nav_menu'] as $smartbeaver_hook){
+    add_action($smartbeaver_hook,__NAMESPACE__.'\sb_refresh_additional_menu');
 }
 // WordPress also saves locations without editing a menu (Manage Locations).
 add_action('after_setup_theme',static function(){
@@ -204,7 +206,7 @@ add_action('after_setup_theme',static function(){
         foreach([SB_MENU_MAIN,SB_MENU_EXTRA] as $location){
             $previous=(int)($old['nav_menu_locations'][$location]??0);
             $next=(int)($new['nav_menu_locations'][$location]??0);
-            if($location===SB_MENU_EXTRA&&!$previous&&!get_option('ps_menu_locations_migrated')&&$next===(int)get_option('ps_additional_menu',0))continue;
+            if($location===SB_MENU_EXTRA&&!$previous&&!get_option('smartbeaver_ps_menu_locations_migrated')&&$next===(int)get_option('smartbeaver_ps_additional_menu',0))continue;
             if($previous!==$next){
                 sb_queue_menu_refresh();
                 break;

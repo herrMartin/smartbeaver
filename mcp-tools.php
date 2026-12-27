@@ -6,18 +6,18 @@ function sb_mcp_fields_map(){
     return [
         'site_title'=>['blogname',null,['type'=>'string','minLength'=>1,'maxLength'=>180]],
         'tagline'=>['blogdescription',null,['type'=>'string','maxLength'=>240]],
-        'comments_closed'=>['ps_discussion_closed',null,['type'=>'boolean']],
-        'start_view'=>['ps_buttons','start',['type'=>'string','enum'=>['clean','shuffle']]],
-        'desktop_layout'=>['ps_grid','grid_home_style',['type'=>'string','enum'=>['table','offset','line','exhibition','pairs']]],
-        'phone_layout'=>['ps_grid','grid_home_phone',['type'=>'string','enum'=>['auto','table','offset']]],
-        'tablet_layout'=>['ps_grid','grid_home_tablet',['type'=>'string','enum'=>['auto','table','offset']]],
-        'menu_style'=>['ps_links','menu_style',['type'=>'string','enum'=>['auto','custom']]],
-        'menu_labels'=>['ps_links','menu_wrap',['type'=>'string','enum'=>['plain','brackets']]],
-        'menu_alignment'=>['ps_links','menu_align',['type'=>'string','enum'=>['center','right']]],
-        'mobile_menu_size'=>['ps_mobile','tap_size',['type'=>'integer','enum'=>[44,48,56]]],
-        'mobile_viewer_size'=>['ps_mobile','viewer_size',['type'=>'integer','enum'=>[48,56]]],
-        'mobile_preview_width'=>['ps_mobile','preview_width',['type'=>'integer','enum'=>[0,640,768,1024]]],
-        'homepage_photo_link'=>['ps_mobile','photo_link',['type'=>'string','enum'=>['image','story']]],
+        'comments_closed'=>['smartbeaver_ps_discussion_closed',null,['type'=>'boolean']],
+        'start_view'=>['smartbeaver_ps_buttons','start',['type'=>'string','enum'=>['clean','shuffle']]],
+        'desktop_layout'=>['smartbeaver_ps_grid','grid_home_style',['type'=>'string','enum'=>['table','offset','line','exhibition','pairs']]],
+        'phone_layout'=>['smartbeaver_ps_grid','grid_home_phone',['type'=>'string','enum'=>['auto','table','offset']]],
+        'tablet_layout'=>['smartbeaver_ps_grid','grid_home_tablet',['type'=>'string','enum'=>['auto','table','offset']]],
+        'menu_style'=>['smartbeaver_ps_links','menu_style',['type'=>'string','enum'=>['auto','custom']]],
+        'menu_labels'=>['smartbeaver_ps_links','menu_wrap',['type'=>'string','enum'=>['plain','brackets']]],
+        'menu_alignment'=>['smartbeaver_ps_links','menu_align',['type'=>'string','enum'=>['center','right']]],
+        'mobile_menu_size'=>['smartbeaver_ps_mobile','tap_size',['type'=>'integer','enum'=>[44,48,56]]],
+        'mobile_viewer_size'=>['smartbeaver_ps_mobile','viewer_size',['type'=>'integer','enum'=>[48,56]]],
+        'mobile_preview_width'=>['smartbeaver_ps_mobile','preview_width',['type'=>'integer','enum'=>[0,640,768,1024]]],
+        'homepage_photo_link'=>['smartbeaver_ps_mobile','photo_link',['type'=>'string','enum'=>['image','story']]],
     ];
 }
 
@@ -58,10 +58,10 @@ function sb_mcp_tools(){
 
 function sb_mcp_setting_values(){
     $groups=[
-        'ps_buttons'=>sb_buttons(),
-        'ps_grid'=>get_option('ps_grid',[])+sb_grid_defaults(),
-        'ps_links'=>get_option('ps_links',[])+sb_links_default(),
-        'ps_mobile'=>sb_mobile_settings(),
+        'smartbeaver_ps_buttons'=>sb_buttons(),
+        'smartbeaver_ps_grid'=>get_option('smartbeaver_ps_grid',[])+sb_grid_defaults(),
+        'smartbeaver_ps_links'=>get_option('smartbeaver_ps_links',[])+sb_links_default(),
+        'smartbeaver_ps_mobile'=>sb_mobile_settings(),
     ];
     $result=[];
     foreach(sb_mcp_fields_map() as $field=>[$option,$key,$schema]){
@@ -82,9 +82,9 @@ function sb_mcp_get_settings(){
         'settings'=>$settings,
         'revision'=>hash('sha256',serialize($settings)),
         'media'=>['sizes'=>sb_core(),'revision'=>sb_core_rev()],
-        'social_profiles'=>get_option('ps_social_profiles',[]),
+        'social_profiles'=>get_option('smartbeaver_ps_social_profiles',[]),
         'services'=>[
-            'tracking_provider'=>get_option('ps_tracking',[])['provider']??'',
+            'tracking_provider'=>get_option('smartbeaver_ps_tracking',[])['provider']??'',
             'turnstile_active'=>(bool)sb_turnstile_settings()['enabled'],
             'page_cache_plugin'=>function_exists('wp_cache_clear_cache'),
         ],
@@ -93,17 +93,17 @@ function sb_mcp_get_settings(){
 
 function sb_mcp_update_settings($input){
     $before=sb_mcp_setting_values();
-    if($input['revision']!==hash('sha256',serialize($before)))return new \WP_Error('ps_mcp_stale','The settings changed. Read them again before writing.');
+    if($input['revision']!==hash('sha256',serialize($before)))return new \WP_Error('smartbeaver_ps_mcp_stale','The settings changed. Read them again before writing.');
     $changes=$input['changes'];
-    if(!$changes)return new \WP_Error('ps_mcp_empty','Provide at least one setting to change.');
+    if(!$changes)return new \WP_Error('smartbeaver_ps_mcp_empty','Provide at least one setting to change.');
     $map=sb_mcp_fields_map();
     $updates=[];
     foreach($changes as $field=>$value){
-        if(!isset($map[$field]))return new \WP_Error('ps_mcp_setting','Unknown SmartBeaver setting.');
+        if(!isset($map[$field]))return new \WP_Error('smartbeaver_ps_mcp_setting','Unknown SmartBeaver setting.');
         [$option,$key,$schema]=$map[$field];
         if($value===$before[$field])continue;
         if(in_array($field,['site_title','tagline'],true))$value=sanitize_text_field($value);
-        if($field==='site_title'&&$value==='')return new \WP_Error('ps_mcp_title','The site title cannot be empty.');
+        if($field==='site_title'&&$value==='')return new \WP_Error('smartbeaver_ps_mcp_title','The site title cannot be empty.');
         $changes[$field]=$value;
         if($key===null){
             $updates[$option]=$schema['type']==='boolean'?(int)$value:$value;
@@ -115,7 +115,7 @@ function sb_mcp_update_settings($input){
     // The legacy API exposes the opening view and free layout separately.
     // Reconcile explicit changes with a custom selection without adding a switch.
     if(isset($changes['desktop_layout'])||isset($changes['start_view'])){
-        $grid=$updates['ps_grid']??get_option('ps_grid',[]);
+        $grid=$updates['smartbeaver_ps_grid']??get_option('smartbeaver_ps_grid',[]);
         if(isset($grid['grid_home_primary'])&&
             (($changes['desktop_layout']??$before['desktop_layout'])!==$before['desktop_layout']||($changes['start_view']??$before['start_view'])!==$before['start_view'])){
             [$wasFirst,$second]=sb_home_views($grid);
@@ -123,13 +123,13 @@ function sb_mcp_update_settings($input){
             $first=($changes['start_view']??$before['start_view'])==='clean'?'clean':$style;
             if($second!=='none'&&$first==='clean')$second=$style;
             elseif($first===$second)$second=$wasFirst;
-            $updates['ps_grid']=sb_home_layout_settings($grid,$first,$second);
+            $updates['smartbeaver_ps_grid']=sb_home_layout_settings($grid,$first,$second);
         }
     }
     foreach($updates as $option=>$value)update_option($option,$value);
     if($updates)sb_clear_cache();
     $after=sb_mcp_setting_values();
-    foreach($changes as $field=>$value)if($after[$field]!==$value)return new \WP_Error('ps_mcp_save','One or more settings could not be saved.');
+    foreach($changes as $field=>$value)if($after[$field]!==$value)return new \WP_Error('smartbeaver_ps_mcp_save','One or more settings could not be saved.');
     return ['changed'=>array_keys(array_diff_assoc($after,$before)),'revision'=>hash('sha256',serialize($after))];
 }
 
@@ -154,14 +154,14 @@ function sb_mcp_list_galleries($input){
 
 function sb_mcp_get_gallery($input){
     $key=$input['gallery'];
-    if(!sb_mcp_public_gallery($key))return new \WP_Error('ps_mcp_gallery','The gallery is unavailable or not public.');
+    if(!sb_mcp_public_gallery($key))return new \WP_Error('smartbeaver_ps_mcp_gallery','The gallery is unavailable or not public.');
     $snapshot=sb_gallery_snapshot();
     return ['gallery'=>$key,'photo_ids'=>$snapshot[$key],'revision'=>sb_gallery_revision($snapshot)];
 }
 
 function sb_mcp_set_gallery($input){
     $key=$input['gallery'];
-    if(!sb_mcp_public_gallery($key))return new \WP_Error('ps_mcp_gallery','The gallery is unavailable or not public.');
+    if(!sb_mcp_public_gallery($key))return new \WP_Error('smartbeaver_ps_mcp_gallery','The gallery is unavailable or not public.');
     $ids=array_values(array_unique($input['photos']));
     sb_prime_photos($ids);
     foreach($ids as $id){
@@ -169,12 +169,12 @@ function sb_mcp_set_gallery($input){
         $parent=$file&&$file->post_parent?get_post($file->post_parent):null;
         if(!$file||$file->post_password!==''||!wp_attachment_is_image($id)||!current_user_can('read_post',$id)
             ||($file->post_parent&&(!$parent||$parent->post_status!=='publish'||$parent->post_password!==''||!is_post_publicly_viewable($parent)))){
-            return new \WP_Error('ps_mcp_photo','Use only existing public images.');
+            return new \WP_Error('smartbeaver_ps_mcp_photo','Use only existing public images.');
         }
     }
     $selection=sb_gallery_changes([$key=>implode(',',$ids)],[],$input['revision']);
     if(is_wp_error($selection))return $selection;
-    if(!save_galleries($selection))return new \WP_Error('ps_mcp_save','Could not save gallery photos.');
+    if(!save_galleries($selection))return new \WP_Error('smartbeaver_ps_mcp_save','Could not save gallery photos.');
     return sb_mcp_get_gallery(['gallery'=>$key]);
 }
 
@@ -182,13 +182,13 @@ function sb_mcp_set_social($input){
     $key=$input['platform'];
     $validated=sb_social_input([$key=>$input]);
     if(is_wp_error($validated))return $validated;
-    $profiles=get_option('ps_social_profiles',[]);
+    $profiles=get_option('smartbeaver_ps_social_profiles',[]);
     if(isset($validated[$key]))$profiles[$key]=$validated[$key];
     else unset($profiles[$key]);
-    if(update_option('ps_social_profiles',$profiles,false))sb_clear_cache();
-    return get_option('ps_social_profiles',[])===$profiles
+    if(update_option('smartbeaver_ps_social_profiles',$profiles,false))sb_clear_cache();
+    return get_option('smartbeaver_ps_social_profiles',[])===$profiles
         ?['platform'=>$key,'configured'=>isset($profiles[$key])]
-        :new \WP_Error('ps_mcp_save','Could not save the social profile.');
+        :new \WP_Error('smartbeaver_ps_mcp_save','Could not save the social profile.');
 }
 
 function sb_mcp_apply_media($input){

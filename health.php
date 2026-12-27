@@ -34,7 +34,7 @@ function sb_health_start($scope){
     $page=0;
     $site=['cache'=>defined('WP_CACHE')&&WP_CACHE&&is_file(WP_CONTENT_DIR.'/advanced-cache.php'),'empty'=>0,'pairs'=>0];
     if($scope==='library'){
-        $ids=get_posts(['post_type'=>'attachment','post_mime_type'=>'image','post_status'=>'inherit','numberposts'=>-1,'fields'=>'ids','orderby'=>'ID','order'=>'ASC','suppress_filters'=>true]);
+        $ids=get_posts(['post_type'=>'attachment','post_mime_type'=>'image','post_status'=>'inherit','numberposts'=>-1,'fields'=>'ids','orderby'=>'ID','order'=>'ASC','suppress_filters'=>false]);
         $groups=sb_gallery_snapshot();
         $ids=array_merge($ids,...array_values($groups));
         foreach(series_keys() as $key){
@@ -59,7 +59,7 @@ function sb_health_start($scope){
     for($i=1;$i<count($heights);$i++)if($heights[$i]<=$heights[$i-1]*1.05)$pairs[]=[$heights[$i-1],$heights[$i]];
     return ['ids'=>array_values(array_unique(array_filter(array_map('intval',$ids)))),'batch'=>wp_generate_password(20,false),
         'page'=>$page,'pairs'=>$pairs,'site'=>$site,'private'=>(bool)sb_webp_root(),'encoder'=>wp_image_editor_supports(['mime_type'=>'image/webp']),
-        'quality'=>max(1,min(100,(int)get_option('ps_webp_quality',82)))];
+        'quality'=>max(1,min(100,(int)get_option('smartbeaver_ps_webp_quality',82)))];
 }
 function sb_health_bytes($record){
     $bytes=0;
@@ -158,7 +158,7 @@ function sb_health_apply($id,$batch,$ticket,$convert,$preview,$quality,$fix=fals
         if(!sb_webp_root())throw new \RuntimeException('backup');
         $plan=$row['webp']==='repair'?sb_webp_inspect($id)['repair']['ticket']??'':'';
         if($row['webp']==='repair'&&!$plan)throw new \RuntimeException('changed');
-        set_transient('ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
+        set_transient('smartbeaver_ps_webp_active_'.$batch,1,2*MINUTE_IN_SECONDS);
         $result=sb_webp_convert($id,$quality,$batch,$plan,true);
         $out['kept']=!empty($result['kept']);
         $out['converted']=!$out['kept'];
@@ -193,12 +193,12 @@ function sb_health_probe($id){
     $url=$id?get_permalink($id):home_url('/');
     if(!$url||!sb_render_local($url))throw new \RuntimeException('scope');
     $key=wp_generate_password(24,false,false);
-    set_transient('sb_rt_'.get_current_user_id().'_'.$key,['id'=>$id,'options'=>sb_render_options(),'key'=>$key,'live'=>true],5*MINUTE_IN_SECONDS);
-    return ['url'=>add_query_arg('sb_render_test',$key.'-on',$url)];
+    set_transient('smartbeaver_sb_rt_'.get_current_user_id().'_'.$key,['id'=>$id,'options'=>sb_render_options(),'key'=>$key,'live'=>true],5*MINUTE_IN_SECONDS);
+    return ['url'=>add_query_arg('smartbeaver_sb_render_test',$key.'-on',$url)];
 }
 function sb_health_recent($batch=''){
     $user=get_current_user_id();
-    $key='sb_health_history_'.get_current_blog_id();
+    $key='smartbeaver_sb_health_history_'.get_current_blog_id();
     $recent=get_user_meta($user,$key,true);
     if(!is_array($recent))$recent=[];
     if($batch!==''){
@@ -206,22 +206,22 @@ function sb_health_recent($batch=''){
         if($count)$recent=[$batch=>['batch'=>$batch,'count'=>$count,'date'=>wp_date('d.m.Y H:i')]]+$recent;
         else{
             unset($recent[$batch]);
-            delete_option('sb_restore_batch_'.$batch);
+            delete_option('smartbeaver_sb_restore_batch_'.$batch);
         }
         update_user_meta($user,$key,array_slice($recent,0,20,true));
     }
     return array_values(array_filter($recent,static fn($r)=>is_array($r)&&is_string($r['batch']??null)&&preg_match('/^[a-zA-Z0-9]{20}$/D',$r['batch'])&&is_numeric($r['count']??null)&&is_string($r['date']??null)));
 }
-add_action('wp_ajax_sb_health',static function(){
-    check_ajax_referer('sb_health','nonce');
+add_action('wp_ajax_smartbeaver_sb_health',static function(){
+    check_ajax_referer('smartbeaver_sb_health','nonce');
     if(!current_user_can('manage_options')||!current_user_can('upload_files'))wp_send_json_error('protected',403);
-    $mode=sb_post_text('mode');$batch=sb_post_text('batch');$id=absint($_POST['id']??0);
+    $mode=sb_post_text($_POST,'mode');$batch=sb_post_text($_POST,'batch');$id=absint($_POST['id']??0);
     try{
-        if($mode==='start')$data=sb_health_start(sb_post_text('scope'));
+        if($mode==='start')$data=sb_health_start(sb_post_text($_POST,'scope'));
         elseif($mode==='probe')$data=sb_health_probe($id);
         elseif($mode==='recent')$data=['batches'=>sb_health_recent()];
         elseif($mode==='scan'){
-            $raw=sb_post_text('ids');
+            $raw=sb_post_text($_POST,'ids');
             if(!preg_match('/^[1-9]\d*(?:,[1-9]\d*){0,14}$/D',$raw))throw new \RuntimeException('invalid');
             $ids=array_map('intval',explode(',',$raw));$rows=[];
             _prime_post_caches($ids,false,true);
@@ -230,19 +230,19 @@ add_action('wp_ajax_sb_health',static function(){
             $data=['rows'=>$rows];
         }else{
             sb_restore_key($batch,1);
-            $receipt='sb_receipt_'.get_current_user_id().'_'.$batch;
+            $receipt='smartbeaver_sb_receipt_'.get_current_user_id().'_'.$batch;
             if($mode==='history')$data=['ids'=>sb_restore_ids($batch)];
             elseif($mode==='receipt'){
                 $saved=get_transient($receipt);
                 $data=['result'=>is_array($saved)&&$saved['id']===$id?$saved:null];
             }elseif($mode==='finish'){
-                delete_transient('ps_webp_active_'.$batch);
+                delete_transient('smartbeaver_ps_webp_active_'.$batch);
                 sb_clear_cache();$data=['batches'=>sb_health_recent($batch),'backup'=>sb_webp_backup_row($batch)];
-            }elseif($mode==='apply'&&$id&&sb_post_text('confirm')==='apply'){
-                if(!empty($_POST['webp'])&&isset($_POST['quality'])&&(int)$_POST['quality']!==max(1,min(100,(int)get_option('ps_webp_quality',82))))throw new \RuntimeException('changed');
-                $data=sb_health_apply($id,$batch,sb_post_text('ticket'),!empty($_POST['webp']),!empty($_POST['preview']),max(1,min(100,(int)get_option('ps_webp_quality',82))),!empty($_POST['fix']));
+            }elseif($mode==='apply'&&$id&&sb_post_text($_POST,'confirm')==='apply'){
+                if(!empty($_POST['webp'])&&isset($_POST['quality'])&&(int)$_POST['quality']!==max(1,min(100,(int)get_option('smartbeaver_ps_webp_quality',82))))throw new \RuntimeException('changed');
+                $data=sb_health_apply($id,$batch,sb_post_text($_POST,'ticket'),!empty($_POST['webp']),!empty($_POST['preview']),max(1,min(100,(int)get_option('smartbeaver_ps_webp_quality',82))),!empty($_POST['fix']));
                 set_transient($receipt,$data,DAY_IN_SECONDS);
-            }elseif($mode==='undo'&&$id&&sb_post_text('confirm')==='restore'){
+            }elseif($mode==='undo'&&$id&&sb_post_text($_POST,'confirm')==='restore'){
                 $data=['id'=>$id]+sb_restore_apply($batch,$id);
                 set_transient($receipt,$data,DAY_IN_SECONDS);
             }else throw new \RuntimeException('invalid');

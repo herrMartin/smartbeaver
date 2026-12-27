@@ -12,27 +12,30 @@ const SB_LIGHTBOX_FIELDS=[
     'litespeed.conf.optm-js_defer_exc'=>[''],
     'litespeed.conf.optm-gm_js_exc'=>['']
 ];
-const SB_LIGHTBOX_UNDO='sb_lightbox_exclusions_undo';
+const SB_LIGHTBOX_UNDO='smartbeaver_sb_lightbox_exclusions_undo';
 
 function sb_care_lightbox_auto(): bool {
-    return !is_multisite()&&get_user_meta(get_current_user_id(),'sb_lightbox_auto_'.get_current_blog_id(),true)==='1';
+    return !is_multisite()&&get_user_meta(get_current_user_id(),'smartbeaver_sb_lightbox_auto_'.get_current_blog_id(),true)==='1';
 }
 function sb_care_lightbox_auto_set($enabled): array {
     sb_care_permission();
     sb_care_guard(!is_multisite()&&in_array($enabled,['0','1'],true),'confirm');
-    update_user_meta(get_current_user_id(),'sb_lightbox_auto_'.get_current_blog_id(),$enabled);
+    update_user_meta(get_current_user_id(),'smartbeaver_sb_lightbox_auto_'.get_current_blog_id(),$enabled);
     sb_care_guard(sb_care_lightbox_auto()===($enabled==='1'),'write');
     return ['enabled'=>sb_care_lightbox_auto()];
 }
 
 function sb_lightbox_pages(): array {
     global $wpdb;
-    // Bound the report even on large sites. Never run post filters or shortcodes.
-    $ids=$wpdb->get_col($wpdb->prepare("SELECT ID FROM %i WHERE post_status='publish'
-        AND post_password='' AND post_type NOT IN ('attachment','revision') AND post_content LIKE %s ORDER BY ID LIMIT 51",
-        $wpdb->posts,'%'.$wpdb->esc_like('sb-folder-lightbox').'%'));
+    // Ask WordPress for a cacheable, bounded ID list; check rights on every request.
+    $types=array_values(array_diff(get_post_types(),['attachment','revision']));
+    $ids=get_posts(['post_type'=>$types,'post_status'=>'publish','has_password'=>false,
+        's'=>'sb-folder-lightbox','sentence'=>true,'search_columns'=>['post_content'],
+        'orderby'=>'ID','order'=>'ASC','numberposts'=>51,'fields'=>'ids','no_found_rows'=>true,
+        'update_post_meta_cache'=>false,'update_post_term_cache'=>false]);
     sb_care_guard(!$wpdb->last_error,'read');
     $pages=[];
+    _prime_post_caches(array_slice($ids,0,50),false,false);
     foreach(array_slice($ids,0,50) as $id){
         $p=get_post((int)$id);
         if($p&&current_user_can('edit_post',$p->ID)&&sb_folder_gallery_count($p))$pages[]=$p->ID;
@@ -82,7 +85,7 @@ function sb_lightbox_patch($old,$type,$paths,$powered=false): array {
 function sb_lightbox_plan($id,$paths): array {
     $jobs=[];
     $add=static function($option,$key,$old,$format,$method)use(&$jobs,$paths){
-        $entries=$format==='handles'?['sb-folder-photoswipe','sb-folder-lightbox']:$paths;
+        $entries=$format==='handles'?['sb-folder-photoswipe','sb-folder-lightbox','smartbeaver-sb-folder-photoswipe','smartbeaver-sb-folder-lightbox']:$paths;
         [$value,$n]=sb_lightbox_patch($old,$format,$entries,$option==='powered_cache_settings');
         $jobs[]=['option'=>$option,'field'=>$key,'value'=>$value,'count'=>$n,'method'=>$method,'prior'=>$old];
     };

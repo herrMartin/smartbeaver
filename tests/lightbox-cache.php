@@ -44,7 +44,7 @@ foreach(['powered_cache_delay_exclusions','powered_cache_fo_excluded_js_files','
     $actual=apply_filters($hook,$in);
     lc_ok($actual===['mine',$rules[1],$rules[0]]&&apply_filters($hook,$actual)===$actual&&apply_filters($hook,false)===false,"Runtime protection $hook");
 }
-lc_ok(apply_filters('sgo_javascript_combine_exclude',['abc'])===['abc','sb-folder-photoswipe','sb-folder-lightbox'],'SiteGround uses registered script handles');
+lc_ok(apply_filters('sgo_javascript_combine_exclude',['abc'])===['abc','sb-folder-photoswipe','sb-folder-lightbox','smartbeaver-sb-folder-photoswipe','smartbeaver-sb-folder-lightbox'],'SiteGround uses registered script handles');
 wp_set_current_user(0);
 lc_ok(lc_refused(fn()=>S\sb_care_lightbox_change('fix',$data['ticket']),'protected'),'Deny unauthorized changes');
 wp_set_current_user(1);
@@ -62,7 +62,7 @@ if(class_exists('PoweredCache\Optimizer\Helper')){
             &&!PoweredCache\Optimizer\Helper::matches_exclusion($lines,$prefix.'gallery.js'),"Powered Cache matcher $key");
     }
 }
-lc_ok(get_option($sg)===['some-handle','sb-folder-photoswipe','sb-folder-lightbox'],'SiteGround persists handles');
+lc_ok(get_option($sg)===['some-handle','sb-folder-photoswipe','sb-folder-lightbox','smartbeaver-sb-folder-photoswipe','smartbeaver-sb-folder-lightbox'],'SiteGround persists handles');
 lc_ok(get_option($wpo)['exclude_js']==="my-custom.js\n".implode("\n",$rules)&&!isset(get_option($wpo)['exclude_delay_js']),'WP-Optimize only modifies enabled options');
 lc_ok(json_decode(get_option($ls.'js_exc'),true)===array_merge(['custom.js'],$rules)&&json_decode(get_option($ls.'js_defer_exc'),true)===$rules,'LiteSpeed keeps JSON list format');
 lc_ok(empty($report['ticket'])&&!empty($report['undo'])&&empty(S\sb_care_lightbox()['ticket']),'Second scan is idempotent and offers rollback');
@@ -81,7 +81,7 @@ update_option($ls.'js_exc','{bad}');
 $bad=S\sb_care_lightbox();
 lc_ok(count(array_filter($bad['plugins'],fn($p)=>$p['state']==='review'))>=2,'Malformed plugins flagged for review');
 $res=S\sb_care_lightbox_change('fix',$bad['ticket']);
-lc_ok(is_array(get_option($pc)['js_delay_exclusions'])&&get_option($ls.'js_exc')==='{bad}'&&count(get_option($sg))===3,'Damaged configurations untouched while other plugins are fixed');
+lc_ok(is_array(get_option($pc)['js_delay_exclusions'])&&get_option($ls.'js_exc')==='{bad}'&&get_option($sg)===['some-handle','sb-folder-photoswipe','sb-folder-lightbox','smartbeaver-sb-folder-photoswipe','smartbeaver-sb-folder-lightbox'],'Damaged configurations untouched while other plugins are fixed');
 update_option($sg,['new-rule']);
 $undone=S\sb_care_lightbox_change('undo',$res['undo']);
 lc_ok(get_option($sg)===['new-rule']&&!empty($undone['failed']),'Rollback skips a list edited by someone else');
@@ -147,3 +147,5 @@ S\sb_care_save($job);
 lc_ok(!S\sb_care_lightbox_auto_set('0')['enabled']&&!S\sb_care_status()['lightboxAuto'],'Disabling automation is reflected immediately');
 $job=S\sb_care_lightbox_job('undo',$job['run'],$job['system']['lightbox']['undo']);
 lc_ok(get_option($pc)===$before,'Automatic changes can be rolled back');
+
+

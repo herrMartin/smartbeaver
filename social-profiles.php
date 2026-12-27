@@ -16,15 +16,15 @@ function sb_social_platforms(){
 
 function sb_social_placements(){
     return [
-        'menu'=>sb_i('Icon neben Hauptmenü','Icon next to the main menu'),
-        'footer'=>sb_i('Icon im Fußbereich','Icon in footer'),
-        'contact'=>sb_i('Kontaktseite','Contact page'),
+        'menu'=>sb_i('Icon neben Hauptmenü','Icon next to the main menu',__('Icon next to the main menu','smartbeaver')),
+        'footer'=>sb_i('Icon im Fußbereich','Icon in footer',__('Icon in footer','smartbeaver')),
+        'contact'=>sb_i('Kontaktseite','Contact page',__('Contact page','smartbeaver')),
     ];
 }
 
 function sb_social_profiles($placement){
     if(!is_user_logged_in()||!current_user_can('manage_options'))return [];
-    $profiles=get_option('ps_social_profiles',[]);
+    $profiles=get_option('smartbeaver_ps_social_profiles',[]);
     return array_filter(is_array($profiles)?$profiles:[],static function($profile)use($placement){
         return is_array($profile)&&!empty($profile['url'])&&in_array($placement,$profile['placements']??[],true);
     });
@@ -38,7 +38,7 @@ function sb_social_icon($platform){
 function sb_social_links($placement){
     $profiles=sb_social_profiles($placement);
     if(!$profiles)return;
-    $style=get_option('ps_links',[])+sb_links_default();
+    $style=get_option('smartbeaver_ps_links',[])+sb_links_default();
     $surface=$style['menu_style']==='custom'?'custom':'auto';
     ?>
     <div class="sb-social-links sb-social-<?php echo esc_attr($placement); ?>" data-surface="<?php echo esc_attr($surface); ?>" role="group" aria-label="<?php echo esc_attr(sb_de()?'Social-Media-Profile':'Social media profiles'); ?>">
@@ -97,17 +97,14 @@ function sb_social_input($input){
 }
 
 function sb_social_panel(){
-    $profiles=get_option('ps_social_profiles',[]);
+    $profiles=get_option('smartbeaver_ps_social_profiles',[]);
     ?>
-    <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles')); ?></h2>
-    <p><?php echo esc_html(sb_i(
-        'Trage die vollständige HTTPS-Adresse des Profils ein. Die gewählten Symbole neben dem Hauptmenü, am Seitenende oder auf der Kontaktseite sehen nur angemeldete Administratoren.',
-        'Enter the profile’s full HTTPS URL. Only signed-in administrators can see the selected icons next to the main menu, in the footer, or on the contact page.'
-    )); ?></p>
-    <?php if(sb_admin_query_flag('social_saved')): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.')); ?></p><?php endif; ?>
+    <h2><?php echo esc_html(sb_i('Social-Media-Profile','Social media profiles',__('Social media profiles','smartbeaver'))); ?></h2>
+    <p><?php echo esc_html(sb_i('Trage die vollständige HTTPS-Adresse des Profils ein. Die gewählten Symbole neben dem Hauptmenü, am Seitenende oder auf der Kontaktseite sehen nur angemeldete Administratoren.','Enter the profile’s full HTTPS URL. Only signed-in administrators can see the selected icons next to the main menu, in the footer, or on the contact page.',__('Enter the profile’s full HTTPS URL. Only signed-in administrators can see the selected icons next to the main menu, in the footer, or on the contact page.','smartbeaver'))); ?></p>
+    <?php if(sb_admin_query_flag('social_saved')): ?><p role="status"><?php echo esc_html(sb_i('Profile gespeichert.','Profiles saved.',__('Profiles saved.','smartbeaver'))); ?></p><?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <?php wp_nonce_field('ps_social_profiles'); ?>
-        <input type="hidden" name="action" value="ps_social_profiles">
+        <?php wp_nonce_field('smartbeaver_ps_social_profiles'); ?>
+        <input type="hidden" name="action" value="smartbeaver_ps_social_profiles">
         <div class="sb-profile-grid">
             <?php foreach(sb_social_platforms() as $key=>$label):
                 $profile=$profiles[$key]??[];
@@ -115,7 +112,7 @@ function sb_social_panel(){
                 $placements=$url===''?[]:($profile['placements']??[]); ?>
                 <fieldset class="sb-profile" data-social-profile>
                     <legend><?php sb_social_icon($key); ?> <?php echo esc_html($label); ?></legend>
-                    <label class="screen-reader-text" for="sb-profile-<?php echo esc_attr($key); ?>"><?php echo esc_html($label.' '.sb_i('Profiladresse','profile URL')); ?></label>
+                    <label class="screen-reader-text" for="sb-profile-<?php echo esc_attr($key); ?>"><?php echo esc_html($label.' '.sb_i('Profiladresse','profile URL',__('profile URL','smartbeaver'))); ?></label>
                     <input type="url" id="sb-profile-<?php echo esc_attr($key); ?>" name="profiles[<?php echo esc_attr($key); ?>][url]" placeholder="https://" value="<?php echo esc_attr($url); ?>">
                     <div class="sb-tools">
                         <?php foreach(sb_social_placements() as $placement=>$text): ?>
@@ -125,26 +122,21 @@ function sb_social_panel(){
                 </fieldset>
             <?php endforeach; ?>
         </div>
-        <?php submit_button(sb_i('Profile speichern','Save profiles')); ?>
+        <?php submit_button(sb_i('Profile speichern','Save profiles',__('Save profiles','smartbeaver'))); ?>
     </form>
     <?php
 }
 
-add_action('admin_post_ps_social_profiles',static function(){
+add_action('admin_post_smartbeaver_ps_social_profiles',static function(){
     if(!current_user_can('manage_options'))wp_die('403','',['response'=>403]);
-    check_admin_referer('ps_social_profiles');
-    $profiles=sb_social_input(sb_post_array('profiles'));
+    check_admin_referer('smartbeaver_ps_social_profiles');
+    $profiles=sb_social_input(sb_post_array($_POST,'profiles'));
     if(is_wp_error($profiles))wp_die(esc_html($profiles->get_error_message()),'',['back_link'=>true]);
-    update_option('ps_social_profiles',$profiles,false);
+    update_option('smartbeaver_ps_social_profiles',$profiles,false);
     sb_clear_cache();
-    sb_saved(admin_url('admin.php?page=ps-studio&social_saved=1#social'));
+    sb_saved(admin_url('admin.php?page=smartbeaver-studio&social_saved=1#social'));
 });
 
-add_action('admin_init',static function(){
-    if(current_user_can('manage_options')&&add_option('ps_social_admin_cache_cleared','1','',false)){
-        sb_clear_cache();
-    }
-});
 
 add_action('wp_enqueue_scripts',static function(){
     if(!is_user_logged_in())return;
@@ -152,7 +144,7 @@ add_action('wp_enqueue_scripts',static function(){
     if(!sb_social_profiles('footer')&&!($role&&sb_social_profiles('menu'))&&!($role==='contact'&&sb_social_profiles('contact')))return;
     $handle=BASE.'-social';
     wp_enqueue_style($handle,sb_asset_url('social-profiles.css'),[],sb_version());
-    $style=get_option('ps_links',[])+sb_links_default();
+    $style=get_option('smartbeaver_ps_links',[])+sb_links_default();
     $marks=sb_link_marks($style);
     $css='.sb-social-links a:is(:hover,:active) .sb-social-mark{'.($marks[$style['nav_hover']]??'').'}';
     if($style['nav_hover']==='line')$css.='.sb-social-links a:is(:hover,:active) svg{border-bottom:1px solid currentColor}';

@@ -3,10 +3,10 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 const SB_FB_BLOCK = 'filebird/block-filebird-gallery';
-const SB_FB_BACKUP = '_sb_fb_snapshot';
+const SB_FB_BACKUP = '_smartbeaver_sb_fb_snapshot';
 
 function sb_fb_require($ok, string $de, string $en): void {
-    if (!$ok) throw new \DomainException(sb_i($de, $en));
+    if (!$ok) throw new \DomainException(esc_html(sb_i($de, $en)));
 }
 
 // Keep the original byte offsets. Re-serializing an entire post can rewrite unrelated blocks.
@@ -15,14 +15,14 @@ function sb_fb_ranges(string $content): array {
     $parser = new \WP_Block_Parser();
     $parser->document = $content;
     $parser->offset = 0;
-    $invalid = sb_i('Unvollständige Blockstruktur. Beitrag im Editor prüfen.', 'Incomplete block structure. Review in the editor.');
+    $invalid = sb_i('Unvollständige Blockstruktur. Beitrag im Editor prüfen.','Incomplete block structure. Review in the editor.',__('Incomplete block structure. Review in the editor.','smartbeaver'));
     while (true) {
         [$kind, $name, $attrs, $start, $length] = $parser->next_token();
         if ($kind === 'no-more-tokens') break;
         $parser->offset = $start + $length;
         if ($kind === 'block-closer') {
             $open = array_pop($stack);
-            if (!$open || $open[0] !== $name) throw new \DomainException($invalid);
+            if (!$open || $open[0] !== $name) throw new \DomainException(esc_html($invalid));
             if ($name !== SB_FB_BLOCK) continue;
             [, $attrs, $begin, $inner] = $open;
             $fallback = trim(substr($content, $inner, $start - $inner));
@@ -31,36 +31,22 @@ function sb_fb_ranges(string $content): array {
                 'Gespeicherte Zusatzinhalte im Galerieblock prüfen.', 'Review extra content saved inside this gallery.');
             $ranges[] = [$begin, $parser->offset, $attrs];
         } elseif ($kind === 'block-opener') {
-            if (count($stack) > 200) throw new \DomainException($invalid);
+            if (count($stack) > 200) throw new \DomainException(esc_html($invalid));
             $stack[] = [$name, $attrs, $start, $parser->offset];
         } elseif ($name === SB_FB_BLOCK) {
             $ranges[] = [$start, $parser->offset, $attrs];
         }
     }
-    if ($stack) throw new \DomainException($invalid);
+    if ($stack) throw new \DomainException(esc_html($invalid));
     return $ranges;
 }
 
 // Read only the chosen folders, including missing relations. A successful partial render
 // is not evidence that every file is still available.
 function sb_fb_members(array $folders): array {
-    global $wpdb;
-    $table = $wpdb->prefix.'fbv';
-    sb_fb_require($folders && count($folders) <= 100 && preg_match('/^[a-zA-Z0-9_]+$/D', $table),
-        'Ordnerauswahl prüfen.', 'Review folder selection.');
-    $numbers = [];
-    foreach ($folders as $folder) {
-        sb_fb_require((is_int($folder) || is_string($folder)) && (int)$folder > 0 && (string)(int)$folder === (string)$folder,
-            'Ungültige Ordner-ID.', 'Invalid folder ID.');
-        $numbers[(int)$folder] = (int)$folder;
-    }
-    $list = implode(',', $numbers);
-    $links = $table.'_attachment_folder';
-    $rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT f.id, a.attachment_id FROM %i f LEFT JOIN %i a ON a.folder_id=f.id
-         WHERE f.id IN ($list) AND f.created_by IN (0,%d) LIMIT 1001", $table, $links, get_current_user_id()));
-    sb_fb_require(!$wpdb->last_error && $rows && count($rows) <= 1000,
-        'Ordnerzugriff und Größe prüfen (max. 1.000 Zuordnungen).', 'Check folder access and size (up to 1,000 assignments).');
+    [$numbers,$rows]=sb_storage()->folderMemberships($folders);
+    $mediaIds=array_filter(array_map('intval',wp_list_pluck($rows,'attachment_id')));
+    foreach(array_chunk(array_unique($mediaIds),200) as $chunk)_prime_post_caches($chunk,false,false);
     $ids = [];
     foreach ($rows as $row) {
         $id = (int)$row->attachment_id;
@@ -191,15 +177,7 @@ function sb_fb_reference(string $text): bool {
 // Keyset scan, including drafts, templates and reusable blocks. Never turn a DB error
 // into an empty result or report that all plugin dependencies have been removed.
 function sb_fb_scan(int $after): array {
-    global $wpdb;
-    $ids = $wpdb->get_col($wpdb->prepare(
-        "SELECT p.ID FROM {$wpdb->posts} p WHERE p.ID > %d AND p.post_type <> 'revision'
-        AND p.post_status NOT IN ('trash','auto-draft') AND
-        (LOWER(p.post_content) LIKE %s OR LOWER(p.post_content) LIKE %s OR EXISTS
-        (SELECT 1 FROM {$wpdb->postmeta} m WHERE m.post_id=p.ID AND m.meta_key=%s))
-        ORDER BY p.ID LIMIT 40", $after,'%filebird%','%fbv%',SB_FB_BACKUP));
-    sb_fb_require(!$wpdb->last_error && is_array($ids), 'Datenbankprüfung unvollständig.', 'Database check incomplete.');
-    return ['ids'=>array_map('intval',$ids),'more'=>count($ids)===40];
+    return sb_storage()->dependencyPage($after);
 }
 
 function sb_fb_allowed(int $id): bool {
@@ -216,16 +194,18 @@ function sb_fb_original(int $id): ?string {
     }
     return null;
 }
-add_action('admin_post_sb_fb_original',static function(){
+add_action('admin_post_smartbeaver_sb_fb_original',static function(){
     $id = absint(sb_admin_query_text('post'));
-    check_admin_referer('sb_fb_original_'.$id);
+    check_admin_referer('smartbeaver_sb_fb_original_'.$id);
     $original = sb_fb_original($id);
     if ($original === null) wp_die('403','',['response'=>403]);
     nocache_headers();
     header('Content-Type: text/plain; charset=UTF-8');
     header('X-Content-Type-Options: nosniff');
     header('Content-Disposition: attachment; filename="smartbeaver-original-'.$id.'.txt"');
-    echo $original; // Raw byte-for-byte download, never output in a page.
+    // Stream the verified text attachment verbatim, including original block delimiters.
+    $download=new \SplFileObject('php://output','wb');
+    if(!sb_write_bytes($download,$original))status_header(500);
     exit;
 });
 function sb_fb_plan(int $id, &$change): array {
@@ -256,7 +236,7 @@ function sb_fb_plan(int $id, &$change): array {
                     'count'=>$copy['count'],'images'=>$copy['images']];
             }
         }
-        throw new \DomainException(sb_i('Inhalt oder Sicherung geändert. Keine automatische Wiederherstellung.','Content or backup changed. Automatic restore disabled.'));
+        throw new \DomainException(esc_html(sb_i('Inhalt oder Sicherung geändert. Keine automatische Wiederherstellung.','Content or backup changed. Automatic restore disabled.',__('Content or backup changed. Automatic restore disabled.','smartbeaver'))));
     }
     [$new,$count,$images] = sb_fb_convert($old);
     sb_fb_require(strlen($new) <= 4194304,'Ergebnis zu groß. Beitrag aufteilen.', 'Result too large. Split this post.');
@@ -270,24 +250,23 @@ function sb_fb_inspect(int $id, &$change=null): array {
     } catch (\Throwable $e) {
         $change = null;
         $row = sb_fb_review($id,$e instanceof \DomainException ? $e->getMessage() :
-            sb_i('Quelldaten konnten nicht gelesen werden. Beitrag einzeln prüfen.', 'Could not read the source. Review this post.'));
+            sb_i('Quelldaten konnten nicht gelesen werden. Beitrag einzeln prüfen.','Could not read the source. Review this post.',__('Could not read the source. Review this post.','smartbeaver')));
         if ($id>0 && current_user_can('edit_post',$id)) {
             $row['title'] = wp_strip_all_tags((string)get_post_field('post_title',$id,'raw'));
             $row['edit'] = get_edit_post_link($id,'raw');
         }
     }
     if ($id>0 && sb_fb_original($id)!==null) {
-        $row['download'] = add_query_arg(['action'=>'sb_fb_original','post'=>$id,'_wpnonce'=>wp_create_nonce('sb_fb_original_'.$id)],admin_url('admin-post.php'));
+        $row['download'] = add_query_arg(['action'=>'smartbeaver_sb_fb_original','post'=>$id,'_wpnonce'=>wp_create_nonce('smartbeaver_sb_fb_original_'.$id)],admin_url('admin-post.php'));
     }
     return $row;
 }
 
 function sb_fb_apply(int $id, string $token, bool $undo): array {
-    global $wpdb;
-    if (!sb_fb_allowed($id)) return sb_fb_review($id,sb_i('Zugriff verweigert.', 'Access denied.'));
+    if (!sb_fb_allowed($id)) return sb_fb_review($id,sb_i('Zugriff verweigert.','Access denied.',__('Access denied.','smartbeaver')));
     require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
-    $lock = 'sb_fb_'.$id;
-    if (!\WP_Upgrader::create_lock($lock,300)) return sb_fb_review($id,sb_i('Übernahme läuft. Neu prüfen.', 'Migration in progress. Recheck.'));
+    $lock = 'smartbeaver_sb_fb_'.$id;
+    if (!\WP_Upgrader::create_lock($lock,300)) return sb_fb_review($id,sb_i('Übernahme läuft. Neu prüfen.','Migration in progress. Recheck.',__('Migration in progress. Recheck.','smartbeaver')));
     try {
         $row = sb_fb_inspect($id,$change);
         sb_fb_require($change && $row['state']===($undo?'converted':'ready') && hash_equals($row['token'],$token),
@@ -307,12 +286,7 @@ function sb_fb_apply(int $id, string $token, bool $undo): array {
             'Sicherung oder Bearbeitungssperre prüfen.', 'Check the backup or editing lock.');
         // An atomic compare-and-swap closes the gap between preview and write. HEX on
         // both sides prevents case-insensitive database collations accepting stale text.
-        $affected = $wpdb->query($wpdb->prepare(
-            "UPDATE {$wpdb->posts} SET post_content=%s,post_modified=%s,post_modified_gmt=%s
-             WHERE ID=%d AND post_type=%s AND post_status=%s AND post_password='' AND HEX(post_content)=HEX(%s)",
-            $new,current_time('mysql'),current_time('mysql',true),$id,$post->post_type,$post->post_status,$post->post_content));
-        clean_post_cache($id);
-        sb_fb_require($affected===1 && get_post_field('post_content',$id,'raw')===$new,
+        sb_fb_require(sb_storage()->replaceContent($post,$new) && get_post_field('post_content',$id,'raw')===$new,
             'Schreibkonflikt. Beitrag und Sicherung prüfen.', 'Write conflict. Check the post and backup.');
         wp_after_insert_post($id,true,$post);
         $result = sb_fb_inspect($id);
@@ -320,7 +294,7 @@ function sb_fb_apply(int $id, string $token, bool $undo): array {
         return $result;
     } catch (\Throwable $e) {
         return sb_fb_review($id,$e instanceof \DomainException ? $e->getMessage() :
-            sb_i('Speicherung nicht bestätigt. Beitrag und Sicherung prüfen.', 'Save not confirmed. Check the post and backup.'));
+            sb_i('Speicherung nicht bestätigt. Beitrag und Sicherung prüfen.','Save not confirmed. Check the post and backup.',__('Save not confirmed. Check the post and backup.','smartbeaver')));
     } finally {
         \WP_Upgrader::release_lock($lock);
     }
@@ -328,25 +302,17 @@ function sb_fb_apply(int $id, string $token, bool $undo): array {
 
 // Look for additional embeds in widget settings and builder metadata, never expose their contents.
 function sb_fb_external(): bool {
-    global $wpdb;
     foreach (['widget_block','widget_text','widget_custom_html'] as $key) {
         if (sb_fb_reference(serialize(get_option($key,[])))) return true;
     }
-    $data = $wpdb->get_var($wpdb->prepare(
-        "SELECT m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID=m.post_id
-         WHERE p.post_type <> 'revision' AND p.post_status NOT IN ('trash','auto-draft')
-         AND m.meta_key NOT IN (%s,'_sb_gallery_previous','_edit_lock','_edit_last')
-         AND (LOWER(m.meta_value) LIKE %s OR LOWER(m.meta_value) LIKE %s OR LOWER(m.meta_value) LIKE %s) LIMIT 1",
-        SB_FB_BACKUP,'%filebird/%','%[filebird%','%[fbv%'));
-    sb_fb_require(!$wpdb->last_error,'Zusatzfelder konnten nicht geprüft werden.', 'Could not check custom fields.');
-    return (bool)$data;
+    return sb_storage()->hasBuilderReferences();
 }
 
-add_action('wp_ajax_sb_fb_gallery',static function(){
-    check_ajax_referer('sb_fb_gallery','nonce');
+add_action('wp_ajax_smartbeaver_sb_fb_gallery',static function(){
+    check_ajax_referer('smartbeaver_sb_fb_gallery','nonce');
     if (!sb_migration_allowed()) wp_send_json_error(null,403);
-    $mode = sb_post_text('mode');
-    $id = absint(sb_post_text('id'));
+    $mode = sb_post_text($_POST,'mode');
+    $id = absint(sb_post_text($_POST,'id'));
     try {
         if ($mode==='scan') wp_send_json_success(sb_fb_scan($id));
         if ($mode==='external') wp_send_json_success(['found'=>sb_fb_external()]);
@@ -354,7 +320,7 @@ add_action('wp_ajax_sb_fb_gallery',static function(){
         if ($mode==='preview') wp_send_json_success(sb_fb_inspect($id));
         if (!sb_fb_allowed($id)) wp_send_json_error(null,403);
         if ($mode==='apply' || $mode==='restore') {
-            wp_send_json_success(sb_fb_apply($id,sb_post_text('token'),$mode==='restore'));
+            wp_send_json_success(sb_fb_apply($id,sb_post_text($_POST,'token'),$mode==='restore'));
         }
     } catch (\Throwable $e) {
         wp_send_json_error(null,500);
@@ -363,39 +329,35 @@ add_action('wp_ajax_sb_fb_gallery',static function(){
 });
 
 function sb_fb_panel(): void {
-    wp_enqueue_script('sb-fb-migration',sb_asset_url('filebird-migration.js'),[],sb_version(),true);
+    wp_enqueue_script('smartbeaver-sb-fb-migration',sb_asset_url('filebird-migration.js'),[],sb_version(),true);
     $strings = [
-        'ready'=>sb_i('Bereit','Ready'), 'converted'=>sb_i('Gesichert und übernommen','Backed up and migrated'),
-        'review'=>sb_i('Prüfen','Review'), 'apply'=>sb_i('Übernehmen','Migrate'), 'restore'=>sb_i('Original wiederherstellen','Restore original'),
-        'images'=>sb_i('Bilder','Images'),'galleries'=>sb_i('Galerien','Galleries'),
-        'busy'=>sb_i('Prüfe Inhalte …','Checking content…'),'saving'=>sb_i('Übernehme …','Migrating…'),
-        'external'=>sb_i('Weitere FileBird-Verweise in Widgets oder Zusatzfeldern prüfen.', 'Review other FileBird references in widgets or custom fields.'),
-        'keep'=>sb_i('FileBird aktiv lassen. Offene Einträge stehen unten.', 'Keep FileBird active. See pending items below.'),
-        'clear'=>sb_i('Keine offenen FileBird-Galerien in den geprüften Inhalten gefunden. Kontrolliere die Ansicht auf der Website vor dem Deaktivieren.',
-            'No outstanding FileBird galleries found in the checked content. Check the site before deactivating FileBird.'),
-        'error'=>sb_i('Prüfung unvollständig. FileBird aktiv lassen und erneut prüfen.', 'Incomplete check. Keep FileBird active and scan again.'),
-        'confirm'=>sb_i('Diese Beiträge und Seiten jetzt sichern und die geprüften Galerien direkt im Inhalt ersetzen?', 'Back up these posts and pages and replace the checked galleries in place now?'),
-        'undo'=>sb_i('Den gesicherten Inhalt wiederherstellen? Für die Originalgalerien muss FileBird aktiv sein.', 'Restore the saved content? FileBird must be active to display the original galleries.'),
-        'view'=>sb_i('Ansehen','View'),'edit'=>sb_i('Bearbeiten','Edit'),
-        'download'=>sb_i('Originaltext herunterladen','Download original content'),
+        'ready'=>sb_i('Bereit','Ready',__('Ready','smartbeaver')), 'converted'=>sb_i('Gesichert und übernommen','Backed up and migrated',__('Backed up and migrated','smartbeaver')),
+        'review'=>sb_i('Prüfen','Review',__('Review','smartbeaver')), 'apply'=>sb_i('Übernehmen','Migrate',__('Migrate','smartbeaver')), 'restore'=>sb_i('Original wiederherstellen','Restore original',__('Restore original','smartbeaver')),
+        'images'=>sb_i('Bilder','Images',__('Images','smartbeaver')),'galleries'=>sb_i('Galerien','Galleries',__('Galleries','smartbeaver')),
+        'busy'=>sb_i('Prüfe Inhalte …','Checking content…',__('Checking content…','smartbeaver')),'saving'=>sb_i('Übernehme …','Migrating…',__('Migrating…','smartbeaver')),
+        'external'=>sb_i('Weitere FileBird-Verweise in Widgets oder Zusatzfeldern prüfen.','Review other FileBird references in widgets or custom fields.',__('Review other FileBird references in widgets or custom fields.','smartbeaver')),
+        'keep'=>sb_i('FileBird aktiv lassen. Offene Einträge stehen unten.','Keep FileBird active. See pending items below.',__('Keep FileBird active. See pending items below.','smartbeaver')),
+        'clear'=>sb_i('Keine offenen FileBird-Galerien in den geprüften Inhalten gefunden. Kontrolliere die Ansicht auf der Website vor dem Deaktivieren.','No outstanding FileBird galleries found in the checked content. Check the site before deactivating FileBird.',__('No outstanding FileBird galleries found in the checked content. Check the site before deactivating FileBird.','smartbeaver')),
+        'error'=>sb_i('Prüfung unvollständig. FileBird aktiv lassen und erneut prüfen.','Incomplete check. Keep FileBird active and scan again.',__('Incomplete check. Keep FileBird active and scan again.','smartbeaver')),
+        'confirm'=>sb_i('Diese Beiträge und Seiten jetzt sichern und die geprüften Galerien direkt im Inhalt ersetzen?','Back up these posts and pages and replace the checked galleries in place now?',__('Back up these posts and pages and replace the checked galleries in place now?','smartbeaver')),
+        'undo'=>sb_i('Den gesicherten Inhalt wiederherstellen? Für die Originalgalerien muss FileBird aktiv sein.','Restore the saved content? FileBird must be active to display the original galleries.',__('Restore the saved content? FileBird must be active to display the original galleries.','smartbeaver')),
+        'view'=>sb_i('Ansehen','View',__('View','smartbeaver')),'edit'=>sb_i('Bearbeiten','Edit',__('Edit','smartbeaver')),
+        'download'=>sb_i('Originaltext herunterladen','Download original content',__('Download original content','smartbeaver')),
     ];
-    wp_localize_script('sb-fb-migration','sbFolderMigration',$strings);
+    wp_localize_script('smartbeaver-sb-fb-migration','smartbeaverFolderMigration',$strings);
     ?>
     <style>#sb-fb [hidden]{display:none!important}#sb-fb .button{white-space:normal;height:auto}#sb-fb [data-fb-list] article{border-top:1px solid #dcdcde;padding:12px 0;overflow-wrap:anywhere}#sb-fb [data-fb-list] a{margin-right:12px}</style>
-    <section id="sb-fb" class="card" style="max-width:980px" data-nonce="<?php echo esc_attr(wp_create_nonce('sb_fb_gallery')); ?>">
-        <h2><?php echo esc_html(sb_i('FileBird-Galerien in bestehenden Beiträgen und Seiten','FileBird galleries in existing posts and pages')); ?></h2>
-        <p><?php echo esc_html(sb_i('Lass FileBird aktiv. Die Prüfung ändert nichts. Nach deiner Bestätigung sichert SmartBeaver jeden Beitrag und ersetzt die Galerien an derselben Stelle durch feste Bildlisten. Spätere Änderungen im Ordner werden nicht synchronisiert.',
-            'Keep FileBird active. Scanning is read-only. After confirmation SmartBeaver backs up each post and replaces its galleries in place with fixed image lists. Later folder changes are not synced.')); ?></p>
-        <p><?php echo esc_html(sb_i('Bei Unklarheiten bleibt der ganze Beitrag unverändert. Eine Wiederherstellung ist bis zur nächsten Inhaltsänderung möglich. Halte zusätzlich ein Datenbank-Backup bereit.',
-            'Uncertain posts are left intact. Restore is available until the content changes. Keep a separate database backup.')); ?></p>
-        <p><button type="button" class="button" data-fb-scan><?php echo esc_html(sb_i('Galerien prüfen','Check galleries')); ?></button>
-        <button type="button" class="button button-primary" data-fb-apply hidden><?php echo esc_html(sb_i('Alle geprüften Galerien übernehmen','Migrate all ready galleries')); ?></button></p>
+    <section id="sb-fb" class="card" style="max-width:980px" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_sb_fb_gallery')); ?>">
+        <h2><?php echo esc_html(sb_i('FileBird-Galerien in bestehenden Beiträgen und Seiten','FileBird galleries in existing posts and pages',__('FileBird galleries in existing posts and pages','smartbeaver'))); ?></h2>
+        <p><?php echo esc_html(sb_i('Lass FileBird aktiv. Die Prüfung ändert nichts. Nach deiner Bestätigung sichert SmartBeaver jeden Beitrag und ersetzt die Galerien an derselben Stelle durch feste Bildlisten. Spätere Änderungen im Ordner werden nicht synchronisiert.','Keep FileBird active. Scanning is read-only. After confirmation SmartBeaver backs up each post and replaces its galleries in place with fixed image lists. Later folder changes are not synced.',__('Keep FileBird active. Scanning is read-only. After confirmation SmartBeaver backs up each post and replaces its galleries in place with fixed image lists. Later folder changes are not synced.','smartbeaver'))); ?></p>
+        <p><?php echo esc_html(sb_i('Bei Unklarheiten bleibt der ganze Beitrag unverändert. Eine Wiederherstellung ist bis zur nächsten Inhaltsänderung möglich. Halte zusätzlich ein Datenbank-Backup bereit.','Uncertain posts are left intact. Restore is available until the content changes. Keep a separate database backup.',__('Uncertain posts are left intact. Restore is available until the content changes. Keep a separate database backup.','smartbeaver'))); ?></p>
+        <p><button type="button" class="button" data-fb-scan><?php echo esc_html(sb_i('Galerien prüfen','Check galleries',__('Check galleries','smartbeaver'))); ?></button>
+        <button type="button" class="button button-primary" data-fb-apply hidden><?php echo esc_html(sb_i('Alle geprüften Galerien übernehmen','Migrate all ready galleries',__('Migrate all ready galleries','smartbeaver'))); ?></button></p>
         <p role="status" aria-live="polite"></p>
         <p data-fb-extra></p>
         <div data-fb-list></div>
-        <details><summary><?php echo esc_html(sb_i('Was wird geprüft?', 'What is checked?')); ?></summary>
-        <p><?php echo esc_html(sb_i('Aktuelle WordPress-Inhalte einschließlich Entwürfen und Vorlagen, Text-, HTML- und Block-Widgets sowie typische Verweise in Zusatzfeldern. Papierkorb, Revisionen, Theme-Code und fremde Tabellen sind ausgenommen. SmartBeaver übernimmt die Lightbox bei Links zur Mediendatei. Prüfe die Vollbildansicht und ob du die FileBird-Ordner noch brauchst.',
-            'Current WordPress content including drafts and templates, text, HTML and block widgets and common custom-field references. Excludes trash, revisions, theme code and third-party tables. SmartBeaver preserves the lightbox for media file links. Check full-screen viewing and whether you still need FileBird folders.')); ?></p></details>
+        <details><summary><?php echo esc_html(sb_i('Was wird geprüft?','What is checked?',__('What is checked?','smartbeaver'))); ?></summary>
+        <p><?php echo esc_html(sb_i('Aktuelle WordPress-Inhalte einschließlich Entwürfen und Vorlagen, Text-, HTML- und Block-Widgets sowie typische Verweise in Zusatzfeldern. Papierkorb, Revisionen, Theme-Code und fremde Tabellen sind ausgenommen. SmartBeaver übernimmt die Lightbox bei Links zur Mediendatei. Prüfe die Vollbildansicht und ob du die FileBird-Ordner noch brauchst.','Current WordPress content including drafts and templates, text, HTML and block widgets and common custom-field references. Excludes trash, revisions, theme code and third-party tables. SmartBeaver preserves the lightbox for media file links. Check full-screen viewing and whether you still need FileBird folders.',__('Current WordPress content including drafts and templates, text, HTML and block widgets and common custom-field references. Excludes trash, revisions, theme code and third-party tables. SmartBeaver preserves the lightbox for media file links. Check full-screen viewing and whether you still need FileBird folders.','smartbeaver'))); ?></p></details>
     </section>
     <?php
 }

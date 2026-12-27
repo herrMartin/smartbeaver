@@ -58,7 +58,7 @@ function sb_mcp_optimization_tools(){
 }
 
 function sb_opt_mcp_invalid($message){
-    return new \WP_Error('ps_optimization_invalid',$message,['status'=>400]);
+    return new \WP_Error('smartbeaver_ps_optimization_invalid',$message,['status'=>400]);
 }
 function sb_opt_mcp_read($args){
     $id=$args['post_id']??0;
@@ -71,8 +71,8 @@ function sb_opt_mcp_read($args){
             ||(sb_mcp_admin_eligible(wp_get_current_user())&&!current_user_can('edit_post',$id))){
             return sb_opt_mcp_invalid('Select an accessible public page or post without a password.');
         }
-        foreach(sb_lazy_modes() as $k=>$modes)$settings['lazy_'.$k]=get_post_meta($id,'_sb_lazy_'.$k,true)?:'inherit';
-        $settings['render_mode']=get_post_meta($id,'_sb_render_mode',true)?:'inherit';
+        foreach(sb_lazy_modes() as $k=>$modes)$settings['lazy_'.$k]=get_post_meta($id,'_smartbeaver_sb_lazy_'.$k,true)?:'inherit';
+        $settings['render_mode']=get_post_meta($id,'_smartbeaver_sb_render_mode',true)?:'inherit';
         $role=role($id);
         if(is_string($role)&&str_starts_with($role,'series-')&&(int)(pages()[$role]??0)===$id)$settings['series_files']=sb_page_config($id)['grid_files']??'inherit';
         $extra['effective_lazy']=sb_lazy_values($id);
@@ -83,9 +83,9 @@ function sb_opt_mcp_read($args){
         $render=sb_render_options();
         foreach(SB_RENDER_DEFAULTS as $k=>$v)$settings['render_'.$k]=$render[$k];
         $mobile=sb_mobile_settings();
-        $grid=get_option('ps_grid',[])+sb_grid_defaults();
+        $grid=get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
         $settings+=[
-            'webp_quality'=>(int)get_option('ps_webp_quality',82),
+            'webp_quality'=>(int)get_option('smartbeaver_ps_webp_quality',82),
             'mobile_menu_size'=>(int)$mobile['tap_size'],'homepage_photo_link'=>$mobile['photo_link'],
             'mobile_preview_width'=>(int)$mobile['preview_width'],'mobile_viewer_size'=>(int)$mobile['viewer_size'],
             'thumbnail_crop'=>(bool)get_option('thumbnail_crop'),
@@ -98,7 +98,7 @@ function sb_opt_mcp_read($args){
             foreach(['w','h'] as $axis)$settings[$k.'_'.$axis]=(int)$s[$axis];
         }
         $extra['fonts']=array_map(static fn($font)=>$font[0],sb_render_fonts());
-        $extra['image_sizes']=array_keys(wp_get_registered_image_subsizes());
+        $extra['image_sizes']=array_keys((wp_get_registered_image_subsizes()+sb_variants()+sb_preview_sizes()));
         $extra['wp_super_cache_available']=function_exists('wp_cache_clear_cache');
     }
     return ['post_id'=>$id,'settings'=>$settings,'revision'=>hash('sha256',serialize([get_current_blog_id(),$id,$settings])),
@@ -108,7 +108,7 @@ function sb_opt_mcp_read($args){
 function sb_opt_mcp_plan($args){
     $state=sb_opt_mcp_read($args);
     if(is_wp_error($state))return $state;
-    if(($args['revision']??'')!==$state['revision'])return new \WP_Error('ps_mcp_stale','Read the current settings for this target first.',['status'=>409]);
+    if(($args['revision']??'')!==$state['revision'])return new \WP_Error('smartbeaver_ps_mcp_stale','Read the current settings for this target first.',['status'=>409]);
     $id=$state['post_id'];$before=$state['settings'];$input=$args['changes']??null;
     if(!$input||!is_array($input)||array_diff_key($input,$before))return sb_opt_mcp_invalid('Select valid settings for this target.');
     $schema=sb_opt_mcp_schema((bool)$id);
@@ -138,8 +138,8 @@ function sb_opt_mcp_plan($args){
            ||count($list)!==count(array_unique($list))||(count($list)>1&&array_intersect(['thumbnail','auto'],$list))){
             return sb_opt_mcp_invalid('Invalid delivery size selection.');
         }
-        $available=array_merge(['auto','thumbnail','medium','large','medium_large'],array_keys(wp_get_registered_image_subsizes()),explode(',',$before[$key]));
-        if(isset($input['heights']))foreach($input['heights'] as $item)if($item['enabled'])$available[]='sb-height-'.$item['height'];
+        $available=array_merge(['auto','thumbnail','medium','large','medium_large'],array_keys((wp_get_registered_image_subsizes()+sb_variants()+sb_preview_sizes())),explode(',',$before[$key]));
+        if(isset($input['heights']))foreach($input['heights'] as $item)if($item['enabled'])$available[]='smartbeaver-height-'.$item['height'];
         $missing=array_diff($list,$available);
         if($missing){
             // Existing galleries may still offer historical media sizes.
@@ -178,57 +178,57 @@ function sb_opt_mcp_updates($plan){
     foreach(sb_lazy_modes() as $key=>$modes){
         if(!isset($changed['lazy_'.$key]))continue;
         $mode=$next['lazy_'.$key];
-        if($id)$updates['_sb_lazy_'.$key]=$mode==='inherit'?null:$mode;
+        if($id)$updates['_smartbeaver_sb_lazy_'.$key]=$mode==='inherit'?null:$mode;
         else{
-            $updates['ps_lazy_loading']??=sb_lazy_values();
-            $updates['ps_lazy_loading'][$key]=$mode;
+            $updates['smartbeaver_ps_lazy_loading']??=sb_lazy_values();
+            $updates['smartbeaver_ps_lazy_loading'][$key]=$mode;
         }
     }
     if($id){
-        if(isset($changed['render_mode']))$updates['_sb_render_mode']=$next['render_mode']==='inherit'?null:$next['render_mode'];
+        if(isset($changed['render_mode']))$updates['_smartbeaver_sb_render_mode']=$next['render_mode']==='inherit'?null:$next['render_mode'];
         if(isset($changed['series_files'])){
-            $custom=(array)get_post_meta($id,'_ps_grid_space',true);
+            $custom=(array)get_post_meta($id,'_smartbeaver_ps_grid_space',true);
             if($next['series_files']==='inherit')unset($custom['grid_files']);
             else $custom['grid_files']=$next['series_files'];
-            $updates['_ps_grid_space']=$custom?:null;
+            $updates['_smartbeaver_ps_grid_space']=$custom?:null;
         }
         return $updates;
     }
     foreach(SB_RENDER_DEFAULTS as $k=>$default){
         if(!isset($changed['render_'.$k]))continue;
-        $updates['ps_render_previous']??=sb_render_options();
-        $updates[SB_RENDER_KEY]??=$updates['ps_render_previous'];
+        $updates['smartbeaver_ps_render_previous']??=sb_render_options();
+        $updates[SB_RENDER_KEY]??=$updates['smartbeaver_ps_render_previous'];
         $updates[SB_RENDER_KEY][$k]=$next['render_'.$k];
     }
     foreach(['mobile_menu_size'=>'tap_size','homepage_photo_link'=>'photo_link','mobile_preview_width'=>'preview_width','mobile_viewer_size'=>'viewer_size'] as $field=>$key){
         if(!isset($changed[$field]))continue;
-        $updates['ps_mobile']??=sb_mobile_settings();
-        $updates['ps_mobile'][$key]=$next[$field];
+        $updates['smartbeaver_ps_mobile']??=sb_mobile_settings();
+        $updates['smartbeaver_ps_mobile'][$key]=$next[$field];
     }
     foreach(['home_files'=>'grid_home_files','series_files'=>'grid_files'] as $name=>$key){
         if(isset($changed[$name])){
-            $updates['ps_grid']??=get_option('ps_grid',[]);
-            $updates['ps_grid'][$key]=$next[$name];
+            $updates['smartbeaver_ps_grid']??=get_option('smartbeaver_ps_grid',[]);
+            $updates['smartbeaver_ps_grid'][$key]=$next[$name];
         }
     }
-    foreach(['webp_quality'=>'ps_webp_quality','thumbnail_crop'=>'thumbnail_crop','monthly_folders'=>'uploads_use_yearmonth_folders'] as $name=>$opt){
+    foreach(['webp_quality'=>'smartbeaver_ps_webp_quality','thumbnail_crop'=>'thumbnail_crop','monthly_folders'=>'uploads_use_yearmonth_folders'] as $name=>$opt){
         if(isset($changed[$name]))$updates[$opt]=(int)$next[$name];
     }
     if(isset($changed['heights'])){
         $sizes=[];
         foreach($next['heights'] as $item)$sizes[$item['height']]=$item['enabled'];
-        $retired=(array)get_option('ps_retired',[]);
+        $retired=(array)get_option('smartbeaver_ps_retired',[]);
         foreach(sb_heights() as $old=>$state)if(!isset($sizes[$old]))$retired[$old]=false;
-        $updates['ps_retired']=$retired;
-        $updates['ps_heights']=$sizes;
+        $updates['smartbeaver_ps_retired']=$retired;
+        $updates['smartbeaver_ps_heights']=$sizes;
     }
     foreach(['thumbnail','medium','large'] as $key){
         if(!isset($changed[$key.'_active'])&&!isset($changed[$key.'_w'])&&!isset($changed[$key.'_h']))continue;
-        $updates['ps_last_sizes']??=(array)get_option('ps_last_sizes',[]);
-        if(!is_array($updates['ps_last_sizes'][$key]??null))$updates['ps_last_sizes'][$key]=[];
+        $updates['smartbeaver_ps_last_sizes']??=(array)get_option('smartbeaver_ps_last_sizes',[]);
+        if(!is_array($updates['smartbeaver_ps_last_sizes'][$key]??null))$updates['smartbeaver_ps_last_sizes'][$key]=[];
         foreach(['w','h'] as $axis){
             $size=$next[$key.'_'.$axis];
-            $updates['ps_last_sizes'][$key][$axis]=$size;
+            $updates['smartbeaver_ps_last_sizes'][$key][$axis]=$size;
             $updates[$key.'_size_'.$axis]=$next[$key.'_active']?$size:0;
         }
     }
@@ -266,7 +266,7 @@ function sb_opt_mcp_update($args){
             if($same($read($key),$updates[$key]))$save($key,$old);
         }
         sb_clear_cache();
-        return new \WP_Error('ps_mcp_save','Could not save all settings. Read the current state before retrying.',['status'=>500]);
+        return new \WP_Error('smartbeaver_ps_mcp_save','Could not save all settings. Read the current state before retrying.',['status'=>500]);
     }
     if($id)clean_post_cache($id);
     sb_clear_cache();

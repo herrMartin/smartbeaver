@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.9**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.10**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -10,6 +10,10 @@ Du brauchst WordPress ab **7.1**, PHP ab **8.0** und die Berechtigung, Plugins z
 - [Screenshots zu Einstellungen, Bildausschnitt und Teilen-Vorschau](SETTINGS-SCREENSHOTS.md) (englische Oberfläche)
 - [120 Fotos in Twenty Twenty-Five · JPEG und SmartBeaver-WebP im Vergleich](https://mpp-service.de/performance/#de-bildvergleich)
 - [Performance-Messungen und Hinweise zur Optimierung](PERFORMANCE.md) (Englisch)
+
+Bei neuen Installationen bleiben SVG-Uploads, zusätzliche Galeriegrößen für allgemeine Uploads und Eingriffe ins Ladeverhalten zunächst ausgeschaltet. Bestehende Einstellungen haben Vorrang. Bestätige eine unklare Datenübernahme nur dann, wenn du SmartBeaver bereits verwendet hast.
+
+Beim Bearbeiten und Konvertieren vorhandener Bilder bleiben die früheren Dateien unter ihren bisherigen Adressen öffentlich erreichbar und benötigen zusätzlichen Speicherplatz. Die Mediathek verwendet die neue Version unter derselben Medien-ID. Diese früheren Dateien bleiben auch bei Löschung der neuen Version bestehen. Beim Neuimport über SmartBeaver kann eine hochgeladene JPEG- oder PNG-Datei direkt in WebP umgewandelt werden.
 
 ## Welche Plugins kann SmartBeaver ersetzen?
 
@@ -55,7 +59,7 @@ Auf einer leeren Website kannst du unter **Einrichtung → Mit einem Beispielpor
 
 ### SVG-Dateien in der Mediathek
 
-Standardmäßig können alle Konten mit Upload-Recht statische SVG-Dateien bis **512 KiB** hochladen. Die Mediathek zeigt Vorschauen. Gespeicherte Einstellungen bleiben beim Update erhalten. Unter **Einstellungen → SmartBeaver · SVG** kannst du Uploads abschalten, auf Administratoren beschränken, die Vorschau ändern oder ein Limit zwischen 32 und 2048 KiB festlegen. Eine Multisite muss SVG auch im Netzwerk erlauben.
+Bei Neuinstallationen ist die SVG-Freigabe ausgeschaltet. Bei aktivierter Freigabe beträgt die voreingestellte Höchstgröße **512 KiB**. Die Mediathek zeigt Vorschauen. Gespeicherte Einstellungen bleiben beim Update erhalten. Unter **Einstellungen → SmartBeaver · SVG** kannst du Uploads abschalten, auf Administratoren beschränken, die Vorschau ändern oder ein Limit zwischen 32 und 2048 KiB festlegen. Eine Multisite muss SVG auch im Netzwerk erlauben.
 
 Lade statische SVG-Dateien über **Medien → Mediendatei hinzufügen** hoch. Die Dateien werden als Vektorgrafiken gespeichert. Der Fotoimport und die WebP-Konvertierung bleiben getrennt. SmartBeaver verwendet enshrined/svg-sanitize 1.1.1 und akzeptiert zusätzlich nur eine eingeschränkte Auswahl statischer Elemente. Entfernte Inhalte können die Darstellung verändern. Prüfe deshalb nach dem Upload die Vorschau. Exportiere komplexe Logos mit Präsentationsattributen und ohne CSS, externe Referenzen, eingebettete Bilder, Animationen oder DTD. SVGZ wird nicht unterstützt.
 
@@ -264,7 +268,7 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 1. Öffne **Website verbessern → Ganze Website → Website prüfen**. In der vollständigen Navigation findest du dieselbe Prüfung unter **Optimierung → Gesundheitscheck**. Standardmäßig speichert die Prüfung nur Bericht und Fortschritt. Für die Lightbox kannst du das automatische Speichern von Cache-Ausnahmen einschalten.
 2. Lies zuerst die **empfohlenen Schritte**. Die Prozentangabe beschreibt den Anteil geprüfter Medieneinträge ohne Dateibefund. Die Speicherangaben können sich überschneiden. Prüfe unklare Bilder über die verlinkte Medien-ID.
 3. Sichere Datenbank und Uploads. Mit **Auswahl durchführen** bestätigst du die angehakten Maßnahmen. Dazu können die Rekonstruktion von Bilddaten, das Neuerstellen proportionaler JPEG- oder PNG-Vorschauen und die Ergänzung mobiler Vorschauen gehören. Unbekannte Zuschnitte werden übersprungen.
-4. Wähle WebP nur dann zusätzlich aus, wenn sich die Bildadressen ändern dürfen. SmartBeaver prüft reparierte JPEG- und PNG-Dateien erneut, sichert die Dateien in einem privaten Ordner und ersetzt nur kleinere Bildsätze. Nach unklaren Serverantworten wird ein begonnener Schreibvorgang zur Kontrolle vorgemerkt.
+4. Wähle WebP nur dann zusätzlich aus, wenn sich die Bildadressen ändern dürfen. SmartBeaver prüft reparierte JPEG- und PNG-Dateien erneut, sichert die Dateien in einem privaten Ordner und aktiviert nur kleinere WebP-Versionen. Nach unklaren Serverantworten wird ein begonnener Schreibvorgang zur Kontrolle vorgemerkt.
 5. Du kannst die Prüfung und bestätigte Sammelaufträge pausieren und mit demselben Konto in einem anderen Browser fortsetzen. WordPress-Cron kann bei Seitenaufrufen im Hintergrund weiterarbeiten. Ist Cron deaktiviert oder fehlen Aufrufe, öffne den Gesundheitscheck wieder. Mit **Lauf beenden** stoppst du die weiteren Schritte. Abgeschlossene Änderungen bleiben erhalten.
 6. Starte zur Kontrolle eine neue Prüfung. Unter **Reparaturen und Quarantäne rückgängig machen** findest du die zuvor gesicherten Korrekturen. Nimm bei kombinierten Änderungen zuerst die Umwandlung oder mobile Vorschau zurück, anschließend die Reparatur. Spätere Änderungen und Dateikonflikte können die Wiederherstellung blockieren.
 

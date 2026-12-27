@@ -4,16 +4,16 @@ defined('ABSPATH') || exit;
 
 function sb_imprint_fields(){
     return [
-        'provider'=>[sb_i('Vollständiger Name oder Firma einschließlich Rechtsform','Full name or company name and legal form'),'text',true,240],
-        'brand'=>[sb_i('Geschäftsbezeichnung (optional)','Trading name (optional)'),'text',false,240],
-        'address'=>[sb_i('Ladungsfähige Anschrift','Full business address'),'textarea',true,600],
-        'email'=>[sb_i('Öffentliche E-Mail-Adresse','Public email address'),'email',true,254],
-        'phone'=>[sb_i('Telefonnummer (optional)','Phone number (optional)'),'tel',false,80],
-        'representative'=>[sb_i('Vertretungsberechtigte Person (falls zutreffend)','Authorized representative (if applicable)'),'text',false,240],
-        'register'=>[sb_i('Register, Registergericht und Registernummer (falls zutreffend)','Register, registration authority and registration number (if applicable)'),'text',false,240],
-        'vat_id'=>[sb_i('Umsatzsteuer-Identifikationsnummer (falls vorhanden)','VAT identification number (if applicable)'),'text',false,80],
-        'business_id'=>[sb_i('Wirtschafts-Identifikationsnummer (falls vorhanden)','Business identification number (if applicable)'),'text',false,80],
-        'additional'=>[sb_i('Weitere Pflichtangaben (falls zutreffend)','Additional required information (if applicable)'),'textarea',false,2000],
+        'provider'=>[sb_i('Vollständiger Name oder Firma einschließlich Rechtsform','Full name or company name and legal form',__('Full name or company name and legal form','smartbeaver')),'text',true,240],
+        'brand'=>[sb_i('Geschäftsbezeichnung (optional)','Trading name (optional)',__('Trading name (optional)','smartbeaver')),'text',false,240],
+        'address'=>[sb_i('Ladungsfähige Anschrift','Full business address',__('Full business address','smartbeaver')),'textarea',true,600],
+        'email'=>[sb_i('Öffentliche E-Mail-Adresse','Public email address',__('Public email address','smartbeaver')),'email',true,254],
+        'phone'=>[sb_i('Telefonnummer (optional)','Phone number (optional)',__('Phone number (optional)','smartbeaver')),'tel',false,80],
+        'representative'=>[sb_i('Vertretungsberechtigte Person (falls zutreffend)','Authorized representative (if applicable)',__('Authorized representative (if applicable)','smartbeaver')),'text',false,240],
+        'register'=>[sb_i('Register, Registergericht und Registernummer (falls zutreffend)','Register, registration authority and registration number (if applicable)',__('Register, registration authority and registration number (if applicable)','smartbeaver')),'text',false,240],
+        'vat_id'=>[sb_i('Umsatzsteuer-Identifikationsnummer (falls vorhanden)','VAT identification number (if applicable)',__('VAT identification number (if applicable)','smartbeaver')),'text',false,80],
+        'business_id'=>[sb_i('Wirtschafts-Identifikationsnummer (falls vorhanden)','Business identification number (if applicable)',__('Business identification number (if applicable)','smartbeaver')),'text',false,80],
+        'additional'=>[sb_i('Weitere Pflichtangaben (falls zutreffend)','Additional required information (if applicable)',__('Additional required information (if applicable)','smartbeaver')),'textarea',false,2000],
     ];
 }
 
@@ -58,7 +58,7 @@ function sb_imprint_blocks($fields,$de){
 
 function sb_create_imprint_draft($submitted){
     if(!current_user_can('manage_options')||!current_user_can(get_post_type_object('page')->cap->create_posts)){
-        return new \WP_Error('access',sb_i('Keine Berechtigung.','You cannot create this page.'));
+        return new \WP_Error('access',sb_i('Keine Berechtigung.','You cannot create this page.',__('You cannot create this page.','smartbeaver')));
     }
 
     $fields=[];
@@ -70,7 +70,7 @@ function sb_create_imprint_draft($submitted){
         }
         $fields[$key]=$clean;
     }
-    if(!is_email($fields['email']))return new \WP_Error('email',sb_i('Bitte gib eine gültige öffentliche E-Mail-Adresse ein.','Enter a valid public email address.'));
+    if(!is_email($fields['email']))return new \WP_Error('email',sb_i('Bitte gib eine gültige öffentliche E-Mail-Adresse ein.','Enter a valid public email address.',__('Enter a valid public email address.','smartbeaver')));
 
     $de=($submitted['language']??(sb_de()?'de':'en'))!=='en';
     $title=$de?'Impressum':'Legal notice';
@@ -78,21 +78,15 @@ function sb_create_imprint_draft($submitted){
     $fingerprint=hash('sha256',$title."\n".$content);
 
     require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
-    if(!\WP_Upgrader::create_lock('ps_example_page',60)){
-        return new \WP_Error('busy',sb_i('Eine Seite wird gerade erstellt. Bitte versuche es erneut.','A page is being created. Try again.'));
+    if(!\WP_Upgrader::create_lock('smartbeaver_ps_example_page',60)){
+        return new \WP_Error('busy',sb_i('Eine Seite wird gerade erstellt. Bitte versuche es erneut.','A page is being created. Try again.',__('A page is being created. Try again.','smartbeaver')));
     }
     try{
-        $drafts=get_posts([
-            'post_type'=>'page','post_status'=>'draft','posts_per_page'=>1,'fields'=>'ids',
-            'author'=>get_current_user_id(),
-            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Match an existing draft for this author and form to prevent duplicates.
-            'meta_key'=>'_ps_imprint_assistant','meta_value'=>$fingerprint,
-        ]);
-        $id=(int)($drafts[0]??0);
+        $id=sb_own_draft('_smartbeaver_ps_imprint_assistant',$fingerprint);
         if(!$id){
             $id=wp_insert_post(wp_slash([
                 'post_type'=>'page','post_status'=>'draft','post_title'=>$title,'post_content'=>$content,
-                'comment_status'=>'closed','ping_status'=>'closed','meta_input'=>['_ps_imprint_assistant'=>$fingerprint],
+                'comment_status'=>'closed','ping_status'=>'closed','meta_input'=>['_smartbeaver_ps_imprint_assistant'=>$fingerprint],
             ]),true);
             if(is_wp_error($id))return $id;
         }
@@ -102,30 +96,30 @@ function sb_create_imprint_draft($submitted){
         if((!$assigned||!get_post($assigned))&&!in_array($id,array_map('intval',$config['pages']),true)
             &&$id!==(int)get_option('wp_page_for_privacy_policy')&&$id!==(int)get_option('page_for_posts')){
             $config['imprint']=$id;
-            update_option('ps_configuration',$config,false);
+            update_option('smartbeaver_ps_configuration',$config,false);
         }
         return $id;
     }finally{
-        \WP_Upgrader::release_lock('ps_example_page');
+        \WP_Upgrader::release_lock('smartbeaver_ps_example_page');
     }
 }
 
-add_action('admin_post_ps_create_imprint_draft',static function(){
-    check_admin_referer('ps_create_imprint_draft');
-    $id=sb_create_imprint_draft(wp_unslash($_POST));
+add_action('admin_post_smartbeaver_ps_create_imprint_draft',static function(){
+    check_admin_referer('smartbeaver_ps_create_imprint_draft');
+    $id=sb_create_imprint_draft(sb_form_fields($_POST,array_merge(['language'],array_keys(sb_imprint_fields()))));
     if(is_wp_error($id))wp_die(esc_html($id->get_error_message()),'',['back_link'=>true]);
-    sb_saved(admin_url('admin.php?page=ps-studio&imprint_draft='.$id.'#setup'));
+    sb_saved(admin_url('admin.php?page=smartbeaver-studio&imprint_draft='.$id.'#setup'));
 });
 
 function sb_imprint_assistant_fields($assigned){
     if(!current_user_can(get_post_type_object('page')->cap->create_posts))return;
-    $form='ps-imprint-assistant';
+    $form='smartbeaver-ps-imprint-assistant';
     ?>
     <details class="sb-imprint-assistant">
-        <summary><strong><?php echo esc_html(sb_i('Impressums-Assistent öffnen','Open legal notice assistant')); ?></strong></summary>
-        <p><?php echo esc_html(sb_i('Erstellt einen Gutenberg-Entwurf aus deinen Angaben. Prüfe den Text und veröffentliche ihn anschließend im Editor.','Creates a Gutenberg draft from your details. Review the text and publish it in the editor.')); ?></p>
+        <summary><strong><?php echo esc_html(sb_i('Impressums-Assistent öffnen','Open legal notice assistant',__('Open legal notice assistant','smartbeaver'))); ?></strong></summary>
+        <p><?php echo esc_html(sb_i('Erstellt einen Gutenberg-Entwurf aus deinen Angaben. Prüfe den Text und veröffentliche ihn anschließend im Editor.','Creates a Gutenberg draft from your details. Review the text and publish it in the editor.',__('Creates a Gutenberg draft from your details. Review the text and publish it in the editor.','smartbeaver'))); ?></p>
         <?php if($assigned&&get_post($assigned)): ?>
-            <p><?php echo esc_html(sb_i('Dein vorhandenes Impressum bleibt zugeordnet. Du kannst den neuen Entwurf anschließend oben auswählen.','Your current legal notice stays assigned. You can select the new draft above.')); ?></p>
+            <p><?php echo esc_html(sb_i('Dein vorhandenes Impressum bleibt zugeordnet. Du kannst den neuen Entwurf anschließend oben auswählen.','Your current legal notice stays assigned. You can select the new draft above.',__('Your current legal notice stays assigned. You can select the new draft above.','smartbeaver'))); ?></p>
         <?php endif; ?>
         <div class="sb-imprint-fields">
             <?php foreach(sb_imprint_fields() as $name=>[$label,$type,$required,$limit]): ?>
@@ -137,14 +131,14 @@ function sb_imprint_assistant_fields($assigned){
                     <?php endif; ?>
                 </label>
             <?php endforeach; ?>
-            <label><?php echo esc_html(sb_i('Sprache des Entwurfs','Draft language')); ?>
+            <label><?php echo esc_html(sb_i('Sprache des Entwurfs','Draft language',__('Draft language','smartbeaver'))); ?>
                 <select form="<?php echo esc_attr($form); ?>" name="language">
                     <option value="de" <?php selected(sb_de()); ?>>Deutsch</option>
                     <option value="en" <?php selected(!sb_de()); ?>>English</option>
                 </select>
             </label>
         </div>
-        <p><button form="<?php echo esc_attr($form); ?>" type="submit" class="button button-primary"><?php echo esc_html(sb_i('Impressumsentwurf erstellen','Create legal notice draft')); ?></button></p>
+        <p><button form="<?php echo esc_attr($form); ?>" type="submit" class="button button-primary"><?php echo esc_html(sb_i('Impressumsentwurf erstellen','Create legal notice draft',__('Create legal notice draft','smartbeaver'))); ?></button></p>
     </details>
     <?php
 }

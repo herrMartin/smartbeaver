@@ -3,7 +3,7 @@ namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
 function sb_menu_drafts_enabled(){
-    return get_option('ps_menu_drafts','0')==='1';
+    return get_option('smartbeaver_ps_menu_drafts','0')==='1';
 }
 
 function sb_menu_public_ids($layout){
@@ -27,11 +27,13 @@ function sb_menu_public_ids($layout){
 }
 
 function sb_menu_draft_candidates($layout){
-    return array_map('intval',get_posts([
+    $visible=sb_menu_public_ids($layout);
+    $published=array_map('intval',get_posts([
         'post_type'=>['page','post'],'post_status'=>['publish','future'],
-        'post__not_in'=>sb_menu_public_ids($layout),'numberposts'=>-1,'fields'=>'ids',
+        'numberposts'=>-1,'fields'=>'ids',
         'ignore_sticky_posts'=>true,'update_post_meta_cache'=>false,'update_post_term_cache'=>false,
     ]));
+    return array_values(array_diff($published,$visible));
 }
 
 function sb_menu_make_draft($id){
@@ -61,9 +63,9 @@ function sb_sync_menu_drafts(){
 function sb_queue_menu_drafts(){
     if(sb_menu_drafts_enabled())add_action('shutdown',__NAMESPACE__.'\\sb_sync_menu_drafts');
 }
-foreach(['ps_configuration','ps_layout','ps_navigation','ps_series','show_on_front','page_on_front','wp_page_for_privacy_policy'] as $option){
-    foreach(['add_option_','update_option_','delete_option_'] as $hook){
-        add_action($hook.$option,__NAMESPACE__.'\\sb_queue_menu_drafts',10,0);
+foreach(['smartbeaver_ps_configuration','smartbeaver_ps_layout','smartbeaver_ps_navigation','smartbeaver_ps_series','show_on_front','page_on_front','wp_page_for_privacy_policy'] as $smartbeaver_option){
+    foreach(['add_option_','update_option_','delete_option_'] as $smartbeaver_hook){
+        add_action($smartbeaver_hook.$smartbeaver_option,__NAMESPACE__.'\\sb_queue_menu_drafts',10,0);
     }
 }
 
@@ -82,10 +84,7 @@ add_filter('wp_insert_post_data',static function($data,$post){
 foreach(['page','post'] as $type){
     add_filter('rest_pre_insert_'.$type,static function($post,$request)use($type){
         if(!is_wp_error($post)&&sb_menu_blocks_publication($type,$post->post_status??'',(int)$request['id'])){
-            return new \WP_Error('sb_menu_draft',sb_i(
-                'Füge den Inhalt zuerst zum aktiven SmartBeaver-Menü hinzu, um ihn zu veröffentlichen.',
-                'Add this content to the active SmartBeaver menu before publishing it.'
-            ),['status'=>409]);
+            return new \WP_Error('smartbeaver_sb_menu_draft',sb_i('Füge den Inhalt zuerst zum aktiven SmartBeaver-Menü hinzu, um ihn zu veröffentlichen.','Add this content to the active SmartBeaver menu before publishing it.',__('Add this content to the active SmartBeaver menu before publishing it.','smartbeaver')),['status'=>409]);
         }
         return $post;
     },10,2);

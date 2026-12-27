@@ -3,10 +3,13 @@ namespace PortfolioStudio;
 defined('ABSPATH')||exit;
 
 // Store the exact pre- and post-conversion records outside the public directory.
-// The JPEG bytes themselves stay exclusively in the private backup folder.
+// Keep private backups independent of the retained source images.
+function sb_change_media_mime($id,$expected,$next){
+    return sb_storage()->updateMime($id,$expected,$next);
+}
 function sb_restore_key($batch,$id){
     if(!is_string($batch)||!preg_match('/^[A-Za-z0-9]{20}$/D',$batch)||$id<1)throw new \RuntimeException('invalid');
-    return 'sb_restore_'.$batch.'_'.(int)$id;
+    return 'smartbeaver_sb_restore_'.$batch.'_'.(int)$id;
 }
 function sb_restore_state($id){
     return ['path'=>get_post_meta($id,'_wp_attached_file',true),'meta'=>wp_get_attachment_metadata($id,true),
@@ -17,7 +20,7 @@ function sb_restore_read($batch,$id){
     $item=get_option($key,false);
     if(!$item)return null;
     if(!is_array($item)||!is_array($item['data']??null)||!is_string($item['proof']??null)
-        ||!hash_equals(wp_hash($key.serialize($item['data'])),$item['proof']))throw new \RuntimeException('changed');
+        ||!sb_restore_proof_valid($key,$item['data'],$item['proof']))throw new \RuntimeException('changed');
     return $item['data'];
 }
 function sb_restore_save($batch,$id,$data,$extend=false){
@@ -27,10 +30,8 @@ function sb_restore_save($batch,$id,$data,$extend=false){
     if(!$ok||get_option($key)!==$item)throw new \RuntimeException('backup');
 }
 function sb_restore_ids($batch){
-    global $wpdb;
     $prefix=substr(sb_restore_key($batch,1),0,-1);
-    $keys=$wpdb->get_col($wpdb->prepare("SELECT option_name FROM %i WHERE option_name LIKE %s",$wpdb->options,$wpdb->esc_like($prefix).'%'));
-    if($wpdb->last_error)throw new \RuntimeException('read');
+    $keys=sb_journal_keys($prefix);
     $ids=[];
     foreach($keys as $key){
         if(!str_starts_with($key,$prefix))continue;
@@ -50,7 +51,7 @@ function sb_restore_record($batch,$id,$old,$next,$renames,$created,$map,$urls){
     }
     foreach($map as $file=>$entry){
         $key=$folder.$file;
-        $links[$key]=[$urls[$key]??null,$folder.$entry['file']];
+        $links[$key]=[$urls[$key]??null,dirname($next['path']).'/'.$entry['file']];
     }
     sb_restore_save($batch,$id,compact('old','next','originals','generated','links'));
 }
@@ -82,29 +83,24 @@ function sb_restore_compare_meta($id,$expected,$target){
 // An editor may have linked a WebP directly after conversion. On a match
 // or an unconfirmed database read, leave that copy available to the link.
 function sb_restore_referenced($file,$id){
-    global $wpdb;
-    $name=wp_basename($file);
-    foreach(array_unique([$name,rawurlencode($name)]) as $needle){
-        $like='%'.$wpdb->esc_like($needle).'%';
-        $post=$wpdb->get_var($wpdb->prepare("SELECT ID FROM %i WHERE post_type<>'revision' AND (post_content LIKE %s OR post_excerpt LIKE %s) LIMIT 1",$wpdb->posts,$like,$like));
-        if($post!==null||$wpdb->last_error!=='')return true;
-        $meta=$wpdb->get_var($wpdb->prepare("SELECT meta_id FROM %i WHERE (post_id<>%d OR meta_key NOT IN ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes')) AND meta_value LIKE %s LIMIT 1",$wpdb->postmeta,$id,$like));
-        if($meta!==null||$wpdb->last_error!=='')return true;
-    }
-    return false;
+    return sb_storage()->referencesFile($file,$id);
 }
 function sb_restore_apply($batch,$id){
-    global $wpdb;
     if(!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id)||get_post_type($id)!=='attachment'
         ||get_post_field('post_status',$id,'raw')!=='inherit')throw new \RuntimeException('protected');
     $item=sb_restore_read($batch,$id);
     if(!$item||!sb_webp_unique_meta($id)||sb_restore_state($id)!==$item['next'])throw new \RuntimeException('changed');
     ['old'=>$old,'next'=>$next,'originals'=>$originals,'generated'=>$generated,'links'=>$links]=$item;
     $main=get_attached_file($id,true);
-    if(!sb_local_path($main)||dirname($old['path'])!==dirname($next['path']))throw new \RuntimeException('changed');
+    $owned=sb_media_version($next['path'],$id);
+    $sourcePath=$old['path'];
+    if(!is_string($sourcePath)||$sourcePath!==($old['meta']['file']??null)||wp_normalize_path($sourcePath)!==$sourcePath||
+        preg_match('~(^/|:|(?:^|/)\.\.?(?:/|$)|[\x00-\x1f])~',$sourcePath))throw new \RuntimeException('changed');
+    $priorDir=dirname(trailingslashit(wp_normalize_path(wp_get_upload_dir()['basedir'])).$sourcePath);
+    if(!sb_local_path($main)||(!$owned&&dirname($sourcePath)!==dirname($next['path'])))throw new \RuntimeException('changed');
     $dir=dirname($main);
-    $lock=$dir.'/.sb-'.md5($main).'.lock';
-    $handle=@fopen($lock,'x');
+    $lock=sb_media_lock($id);
+    $handle=sb_exclusive_file($lock);
     if(!$handle)throw new \RuntimeException('busy');
     $guard=null;$created=[];$remove=[];$backups=[];
     try{
@@ -113,16 +109,15 @@ function sb_restore_apply($batch,$id){
             if(!$hash||!sb_media_filename($name)||!sb_local_path($path)||hash_file('sha256',$path)!==$hash)throw new \RuntimeException('changed');
         }
         if($originals){
-            $root=sb_webp_root();
+            $root=sb_find_backup_root($batch);
             if(!$root||!is_dir($root)||!($guard=sb_webp_backup_lock($root,true)))throw new \RuntimeException('backup');
             $folder=$root.'/'.$batch.'/'.$id;
             if(is_link($root.'/'.$batch)||is_link($folder))throw new \RuntimeException('backup');
             foreach($originals as $name=>$hash){
                 if(!sb_media_filename($name)||!preg_match('/\.(?:jpe?g|png)$/iD',$name))throw new \RuntimeException('invalid');
-                $file=$dir.'/'.$name;
+                $file=$priorDir.'/'.$name;
                 $source=sb_local_path($folder.'/'.$name,$root);
                 if(!$source||hash_file('sha256',$source)!==$hash)throw new \RuntimeException('backup');
-                if(is_link($file)||(file_exists($file)&&(!sb_local_path($file)||hash_file('sha256',$file)!==$hash)))throw new \RuntimeException('conflict');
                 $backups[$file]=[$source,$hash];
             }
         }
@@ -133,15 +128,39 @@ function sb_restore_apply($batch,$id){
             $remove[$path]=$hash;
         }
         sb_webp_check_paths(array_merge(array_keys($backups),array_keys($remove)),$id);
-        $urls=get_option('ps_webp_urls',[]);
+        $urls=get_option('smartbeaver_ps_webp_urls',[]);
         if(!is_array($urls))throw new \RuntimeException('links');
         foreach($links as $key=>[$previous,$expected]){
             if(($urls[$key]??null)!==$expected)throw new \RuntimeException('changed');
             if($previous===null)unset($urls[$key]);else $urls[$key]=$previous;
         }
+        // An older version may have removed the source, or a later import
+        // may have reused the old name. Never write into a shared directory.
+        $relocate=false;
+        foreach($backups as $file=>[$source,$hash]){
+            if(!sb_local_path($file)||hash_file('sha256',$file)!==$hash)$relocate=true;
+        }
+        if($relocate){
+            [$restoreDir,$restorePrefix]=sb_media_new_dir($id);
+            $copies=[];
+            $oldPrefix=dirname($old['path'])==='.'?'':dirname($old['path']).'/';
+            foreach(sb_media_family($old['meta'],$old['history']) as $name){
+                $file=$priorDir.'/'.$name;
+                if(isset($backups[$file]))[$source,$hash]=$backups[$file];
+                else{
+                    $source=sb_local_path($dir.'/'.$name);
+                    if(!$source)throw new \RuntimeException('changed');
+                    $hash=hash_file('sha256',$source);
+                }
+                $copies[$restoreDir.'/'.$name]=[$source,$hash];
+                if(!file_exists($file))$urls[$oldPrefix.$name]=$restorePrefix.$name;
+            }
+            $old['path']=$old['meta']['file']=$restorePrefix.wp_basename($old['path']);
+            $backups=$copies;
+        }else $backups=[];
+
         foreach($backups as $path=>[$source,$hash]){
-            if(file_exists($path))continue;
-            $out=@fopen($path,'xb');
+            $out=sb_exclusive_file($path);
             if(!$out)throw new \RuntimeException('conflict');
             $created[$path]=$hash;
             try{if(!readfile_to_stream_sb($source,$out))throw new \RuntimeException('write');}finally{sb_webp_close($out);}
@@ -151,12 +170,12 @@ function sb_restore_apply($batch,$id){
         try{
             sb_restore_compare_meta($id,$next,$old);
             if($next['mime']!==$old['mime']){
-                if(1!==$wpdb->update($wpdb->posts,['post_mime_type'=>$old['mime']],['ID'=>$id,'post_mime_type'=>$next['mime']]))throw new \RuntimeException('changed');
+                if(!sb_change_media_mime($id,$next['mime'],$old['mime']))throw new \RuntimeException('changed');
                 $mime=true;
             }
-            if($links&&!update_option('ps_webp_urls',$urls,false)&&get_option('ps_webp_urls')!==$urls)throw new \RuntimeException('links');
+            if(($links||$relocate)&&!update_option('smartbeaver_ps_webp_urls',$urls,false)&&get_option('smartbeaver_ps_webp_urls')!==$urls)throw new \RuntimeException('links');
         }catch(\Throwable $error){
-            if($mime)$wpdb->update($wpdb->posts,['post_mime_type'=>$next['mime']],['ID'=>$id,'post_mime_type'=>$old['mime']]);
+            if($mime)sb_change_media_mime($id,$old['mime'],$next['mime']);
             foreach(['path'=>'_wp_attached_file','meta'=>'_wp_attachment_metadata','history'=>'_wp_attachment_backup_sizes'] as $field=>$key){
                 if($old[$field]!==$next[$field]&&get_post_meta($id,$key,true)===$old[$field])update_post_meta($id,$key,wp_slash($next[$field]),$old[$field]);
             }
@@ -169,13 +188,13 @@ function sb_restore_apply($batch,$id){
         if(sb_restore_state($id)!==$old)throw new \RuntimeException('changed');
         $left=0;
         foreach($remove as $path=>$hash){
-            if(sb_local_path($path)&&hash_file('sha256',$path)===$hash&&!sb_restore_referenced($path,$id))wp_delete_file_from_directory($path,$dir);
+            if($owned&&sb_local_path($path)&&hash_file('sha256',$path)===$hash&&!sb_restore_referenced($path,$id))wp_delete_file_from_directory($path,$dir);
             if(file_exists($path))$left++;
         }
         delete_option(sb_restore_key($batch,$id));
         return ['restored'=>true,'left'=>$left];
     }finally{
-        foreach($created as $path=>$hash)if(sb_local_path($path)&&hash_file('sha256',$path)===$hash)wp_delete_file_from_directory($path,$dir);
+        foreach($created as $path=>$hash)if(sb_local_path($path)&&hash_file('sha256',$path)===$hash)wp_delete_file_from_directory($path,dirname($path));
         if($guard)sb_webp_close($guard);
         sb_webp_close($handle);wp_delete_file($lock);
     }

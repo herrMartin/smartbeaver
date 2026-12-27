@@ -6,6 +6,12 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
+## New in 2.3.10
+
+Gallery assignments and saved choices are copied without removing legacy records. If an earlier installation cannot be identified, confirm the import only for your own SmartBeaver settings. New installations start without SVG upload permission, extra sizes for regular uploads or global lazy-loading changes. Click-to-play uses a local title card.
+
+When converting existing attachments, the editor and WebP tool use a new public version. Older files remain available at their former addresses and consume storage. Download your backups before removing an installation. The direct release includes the signed updater. The WordPress.org build is distributed separately without that updater.
+
 ## New in 2.3.9
 
 **Mixed image formats.** If FlyingPress converts the full-size original to AVIF while WordPress still uses a scaled PNG, SmartBeaver now identifies the main file correctly and keeps the separate original accessible. A change to the format label alone no longer interrupts a verified crop.
@@ -20,7 +26,7 @@ If a JPEG or PNG becomes WebP or AVIF while you edit, SmartBeaver checks the att
 
 **Crop and convert directly in Edit Media.** In the WordPress Media Library open an image, choose **Edit more details → Crop & convert**, then drag a free selection, pick a ratio or enter exact pixels. Move with arrow keys, use Shift for ten-pixel steps and check the preview. Keep the current format to crop with WordPress restore history. Choose WebP or AVIF on supported servers to replace the saved file, with or without a crop.
 
-WordPress keeps the attachment ID, caption and alt text. SmartBeaver generates the applicable WordPress and SmartBeaver sizes and checks them before switching the attachment. **Confirming a format change permanently removes the replaced local files**, including the previous PNG and its registered copies. Keep an offline copy if you need one. Local content links are remapped while SmartBeaver is active. Check static links and CDN caches separately.
+WordPress keeps the attachment ID, caption and alt text. SmartBeaver generates the applicable WordPress and SmartBeaver sizes and checks them before switching the attachment. **Confirming a format change keeps previous public files** and uses a separate active copy. Keep an offline copy if you need one. Local content links are remapped while SmartBeaver is active. Check static links and CDN caches separately.
 
 The WebP converter and health check also support static PNGs. Animated PNGs are skipped. The editor checks transparency on a sample grid before replacement. The health check keeps its backup and file-size safeguards.
 
@@ -121,7 +127,7 @@ SmartBeaver handles these tasks in WordPress for a photography portfolio. Select
 
 **Clearing caches.** Choose **Optimization → Cache & media library** to review the detected services. A confirmed purge calls connected Redis Object Cache first, supported cache plugins next and the official bunny.net plugin last. Only confirm a whole Redis database flush if it contains cache data for this installation alone. Shared Redis requires a unique prefix and selective flushing. A Bunny purge affects the entire verified zone. Check the site as a visitor after the requests finish.
 
-**SVG defaults.** Accounts with upload permission can upload sanitized static SVGs up to 512 KiB. Media previews are enabled by default. Existing preferences and network restrictions are respected.
+**SVG defaults.** New installations do not grant SVG upload permission. Administrators may enable sanitized static SVGs up to 512 KiB by default. Media previews are enabled by default. Existing preferences and network restrictions are respected.
 
 Before deactivating a plugin, check whether other pages still use its blocks, forms or shortcodes.
 
@@ -255,7 +261,7 @@ On an empty site open **Setup**. Check the publication box and select **Publish 
 
 ## Import and review a shoot
 
-When you upload photos, SmartBeaver automatically converts eligible JPEG and PNG files to WebP. WordPress generates the configured image sizes for phones, tablets and desktops. Smaller downloads can help galleries load faster. No extra image optimization plugin is needed.
+When you upload photos through the SmartBeaver importer, SmartBeaver automatically converts eligible JPEG and PNG files to WebP. WordPress generates the configured image sizes for phones, tablets and desktops. Smaller downloads can help galleries load faster. No extra image optimization plugin is needed.
 
 The sizes created depend on the resolution of the original and your settings under **Optimization → Image sizes**. WebP conversion requires server support. If conversion cannot be completed safely, the file keeps its original format. Selecting existing photos from the Media Library does not convert them again. Keep your own originals. After a successful conversion, the WebP file can replace the uploaded JPEG or PNG on the server.
 
@@ -344,11 +350,11 @@ For development, clone the repository into `wp-content/plugins/smartbeaver` on a
 
 ## License and credits
 
-Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photoswipe/v/4.1.3) by Dmitry Semenov under the [MIT license](PhotoSwipe-LICENSE.txt). To rebuild the isolated viewer and scoped styles, run `node tools/build-photoswipe.cjs /path/to/extracted/package` with that npm package.
+Migrated lightboxes use local PhotoSwipe 5.4.4. See credits.txt for source and build steps. Media conversions now retain previous public files and create a separate active version.
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.9.css` and `studio.2.3.9.min.js` correspond to version 2.3.9. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.9.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.10.css` and `studio.2.3.10.min.js` correspond to version 2.3.10. From a clean checkout, run pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.10.zip with an absolute output path. Publish this ZIP together with its signed manifest. Use the -WordPressOrg switch to build the separate directory package from the checked-in templates in tools/wordpress-org without the independent updater or legacy asset copies.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

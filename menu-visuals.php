@@ -2,7 +2,7 @@
 namespace PortfolioStudio;
 defined('ABSPATH') || exit;
 
-const SB_MENU_VISUAL_META='_sb_menu_visual';
+const SB_MENU_VISUAL_META='_smartbeaver_sb_menu_visual';
 const SB_MENU_VISUAL_BLOCK='smartbeaverVisual';
 
 function sb_menu_icons(): array {
@@ -73,13 +73,14 @@ function sb_menu_visual_edit(array $row,?array $old){
     if(($value!==''&&$type==='')
         ||($value!==$before&&(!empty($old['locked'])||
             ($type==='image'&&($oldType!==$type||$oldKey!==$key)&&!sb_menu_visual_image((int)$key,true))))){
-        return new \WP_Error('sb_menu_visual',sb_i('Wähle ein verfügbares Symbol oder ein öffentliches Bild.','Choose an available icon or a public image.'));
+        return new \WP_Error('smartbeaver_sb_menu_visual',sb_i('Wähle ein verfügbares Symbol oder ein öffentliches Bild.','Choose an available icon or a public image.',__('Choose an available icon or a public image.','smartbeaver')));
     }
     return $value;
 }
 
 function sb_menu_visual_render($stored): array {
     [$type,$key,$only,$size]=sb_menu_visual_parts($stored);
+    if(!is_admin()&&in_array($type,['icon','image'],true))wp_enqueue_style(BASE.'-menu-visuals',sb_asset_url('menu-visuals.css'),[],sb_version());
     $class='sb-menu-visual'.($only?' sb-menu-visual--only':'');
     $dimensions=$size?:18;
     $attributes=' class="'.$class.'" aria-hidden="true" width="'.$dimensions.'" height="'.$dimensions.'"';
@@ -149,6 +150,4 @@ function sb_block_visual_render($html,$block){
 add_filter('render_block_core/navigation-link',__NAMESPACE__.'\sb_block_visual_render',5,2);
 add_filter('render_block_core/navigation-submenu',__NAMESPACE__.'\sb_block_visual_render',5,2);
 
-add_action('wp_enqueue_scripts',static function(){
-    wp_enqueue_style(BASE.'-menu-visuals',sb_asset_url('menu-visuals.css'),[],sb_version());
-});
+

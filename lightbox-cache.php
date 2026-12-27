@@ -22,16 +22,16 @@ function sb_lightbox_append($list,$entries){
 }
 foreach(['powered_cache_delay_exclusions','powered_cache_fo_excluded_js_files',
          'litespeed_optm_js_defer_exc','litespeed_optm_gm_js_exc','litespeed_optimize_js_excludes',
-         'rocket_delay_js_exclusions','rocket_exclude_js'] as $sb_hook){
-    add_filter($sb_hook,static function($list)use($sb_hook){
+         'rocket_delay_js_exclusions','rocket_exclude_js'] as $smartbeaver_sb_hook){
+    add_filter($smartbeaver_sb_hook,static function($list)use($smartbeaver_sb_hook){
         if(!is_array($list))return $list;
         try{
-            if($sb_hook==='litespeed_optm_js_defer_exc'&&!in_array(get_option('litespeed.conf.optm-js_defer'),[2,'2'],true))return $list;
+            if($smartbeaver_sb_hook==='litespeed_optm_js_defer_exc'&&!in_array(get_option('litespeed.conf.optm-js_defer'),[2,'2'],true))return $list;
             return sb_lightbox_append($list,sb_lightbox_paths());
         }catch(\Throwable $error){return $list;}
     },20);
 }
-unset($sb_hook);
+unset($smartbeaver_sb_hook);
 add_filter('sgo_javascript_combine_exclude',static function($list){
-    return sb_lightbox_append($list,['sb-folder-photoswipe','sb-folder-lightbox']);
+    return sb_lightbox_append($list,['sb-folder-photoswipe','sb-folder-lightbox','smartbeaver-sb-folder-photoswipe','smartbeaver-sb-folder-lightbox']);
 },20);

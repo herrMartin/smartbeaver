@@ -9,7 +9,7 @@ add_action('init',static function(){
 // Older sites store one free layout and the position of Clean Up in separate options.
 // Keep that behaviour (including device overrides) until the editor chooses new views.
 function sb_home_views(?array $grid=null): array {
-    $grid??=get_option('ps_grid',[]);
+    $grid??=get_option('smartbeaver_ps_grid',[]);
     $first=$grid['grid_home_primary']??null;
     $second=$grid['grid_home_secondary']??null;
     if(is_string($first)&&is_string($second)&&sb_valid_series_views($first,$second))return [$first,$second];
@@ -27,7 +27,7 @@ function sb_home_layout_settings(array $grid,string $first,string $second): arra
 }
 
 function sb_home_screens(): array {
-    $grid=get_option('ps_grid',[]);
+    $grid=get_option('smartbeaver_ps_grid',[]);
     if(!isset($grid['grid_home_primary'],$grid['grid_home_secondary']))return [];
     $views=array_values(array_diff(sb_home_views($grid),['none']));
     if(!in_array('pairs',$views,true))return $views;
@@ -58,10 +58,7 @@ function sb_home_pair_panel(): string {
     $open=sb_home_pairs_open();
     $view=sb_pair_view(sb_picture_pairs(),true,false,$open);
     if($view===''&&sb_studio_preview()){
-        $view='<p class="sb-empty-preview">'.esc_html(sb_i(
-            'Lege unter „Galerien & Reihenfolge → Bilderpaare bearbeiten“ zuerst ein Paar aus zwei Fotos an.',
-            'Add two photos to your first pair under Galleries & order → Edit picture pairs.'
-        )).'</p>';
+        $view='<p class="sb-empty-preview">'.esc_html(sb_i('Lege unter „Galerien & Reihenfolge → Bilderpaare bearbeiten“ zuerst ein Paar aus zwei Fotos an.','Add two photos to your first pair under Galleries & order → Edit picture pairs.',__('Add two photos to your first pair under Galleries & order → Edit picture pairs.','smartbeaver'))).'</p>';
     }
     if($view==='')return '';
     return '<div data-sb-home-pairs'.($open?'':' hidden').'>'.$view.'</div>';
@@ -76,7 +73,7 @@ function sb_layout_demo_links(): array {
     if(!$href)return [];
     $items=[];
     foreach(sb_home_layout_names(sb_languages()['site']) as $layout=>$name){
-        $items[$layout]=['label'=>$name,'url'=>add_query_arg('sb_layout',$layout,$href)];
+        $items[$layout]=['label'=>$name,'url'=>add_query_arg('smartbeaver_sb_layout',$layout,$href)];
     }
     return ['id'=>(int)$id,'home'=>$href,'items'=>$items];
 }
@@ -100,7 +97,7 @@ function sb_public_layout_link(string $href): bool {
 }
 
 function sb_demo_link_key(string $url): string {
-    if(!str_contains($url,'sb_layout='))return '';
+    if(!str_contains($url,'smartbeaver_sb_layout='))return '';
     foreach(sb_layout_demo_links()['items']??[] as $name=>$item){
         if($item['url']===$url)return $name;
     }
@@ -108,7 +105,7 @@ function sb_demo_link_key(string $url): string {
 }
 
 add_action('template_redirect',static function(){
-    $choice=sb_admin_query_text('sb_layout');
+    $choice=sb_admin_query_text('smartbeaver_sb_layout');
     if($choice===''||!is_singular('page')||is_preview()||sb_studio_preview()
         ||get_queried_object_id()!==(int)(pages()['home']??0)||post_password_required())return;
     $links=sb_layout_demo_links();
@@ -116,7 +113,7 @@ add_action('template_redirect',static function(){
     // Unpublished work in the pairs editor is not made public by guessing a parameter.
     if(!$href||!sb_public_layout_link($href))return;
     sb_skip_page_cache();
-    add_filter('option_ps_grid', $override=static function($saved)use($choice){
+    add_filter('option_smartbeaver_ps_grid', $override=static function($saved)use($choice){
         $grid=(array)$saved;
         // A public demo link explicitly requests a layout, without changing the saved selection.
         if(isset($grid['grid_home_primary'],$grid['grid_home_secondary'])){
@@ -129,9 +126,9 @@ add_action('template_redirect',static function(){
         $grid['grid_home_phone']=$grid['grid_home_tablet']=$mobile;
         return $grid;
     });
-    add_filter('default_option_ps_grid',$override);
-    add_filter('option_ps_buttons',$opening=static fn($saved)=>['start'=>$choice==='clean'?'clean':'shuffle']+(array)$saved);
-    add_filter('default_option_ps_buttons',$opening);
+    add_filter('default_option_smartbeaver_ps_grid',$override);
+    add_filter('option_smartbeaver_ps_buttons',$opening=static fn($saved)=>['start'=>$choice==='clean'?'clean':'shuffle']+(array)$saved);
+    add_filter('default_option_smartbeaver_ps_buttons',$opening);
     add_filter('document_title_parts',static function($parts)use($links,$choice){
         $parts['title']=$links['items'][$choice]['label'].' · '.get_bloginfo('name');
         return $parts;
@@ -152,7 +149,7 @@ function sb_embedded_layout(string $layout,array $ids,array $texts=[],array $cus
     sb_prime_photos($ids);
     $photos='';
     $de=sb_de();
-    $grid=$custom+get_option('ps_grid',[])+sb_grid_defaults();
+    $grid=$custom+get_option('smartbeaver_ps_grid',[])+sb_grid_defaults();
     $background=sb_block_background($custom['grid_home_background']??'');
     $layouts=sb_home_layout_names(sb_languages()['site']);
     $series=($custom['grid_home_mode']??'home')==='series';
@@ -187,7 +184,7 @@ function sb_embedded_layout(string $layout,array $ids,array $texts=[],array $cus
         if(!$image)$image=sb_grid_image($id,['alt'=>$alt,'sizes'=>$sizes,'loading'=>'lazy','decoding'=>'async']);
         if(!$image)continue;
         $image=sb_mobile_preview($image,$phone_limit);
-        $focus=get_post_meta($id,'_ps_focus',true);
+        $focus=get_post_meta($id,'_smartbeaver_ps_focus',true);
         $style='';
         if(is_array($focus)&&is_numeric($focus[0]??null)&&is_numeric($focus[1]??null)){
             $style=' style="--sbl-x:'.max(0,min(100,(int)$focus[0])).'%;--sbl-y:'.max(0,min(100,(int)$focus[1])).'%"';
@@ -214,7 +211,7 @@ function sb_embedded_layout(string $layout,array $ids,array $texts=[],array $cus
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
-        <div class="sbl-track"<?php if($background!==''): ?> style="background:<?php echo esc_attr($background); ?>"<?php endif; ?>><?php echo $photos; // Escaped WordPress images and links. ?></div>
+        <div class="sbl-track"<?php if($background!==''): ?> style="background:<?php echo esc_attr($background); ?>"<?php endif; ?>><?php echo wp_kses_post($photos); ?></div>
         <div class="sbl-controls" hidden>
             <button type="button" aria-label="<?php echo esc_attr($prev); ?>" data-pan="-1">←</button>
             <button type="button" aria-label="<?php echo esc_attr($next); ?>" data-pan="1">→</button>

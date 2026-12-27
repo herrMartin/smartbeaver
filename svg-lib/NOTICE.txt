@@ -1,2 +1,5 @@
 enshrined/svg-sanitize 1.1.1 (GPL-2.0-or-later) https://github.com/darylldoyle/svg-sanitizer/tree/1976ff93c8d8a234cdd3ff99626bd43ecf11bf49
 Namespace prefixed for SmartBeaver. CLI excluded.
+
+SmartBeaver 2.3.10: PCRE error numbers explicitly cast to integer; documented DOMElement parameter of NestingException. No change to sanitization logic.
+R3: Added the typed NestingException::forElement factory. The resolver still receives the original DOM node.

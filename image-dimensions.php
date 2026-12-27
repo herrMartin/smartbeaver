@@ -56,7 +56,7 @@ function sb_dimension_source(string $src,int $post_id): array {
     $key=$file.'|'.$mtime.'|'.$bytes;
     if(isset($cache[$key]))return $cache[$key];
     if($post_id>0){
-        $saved=get_post_meta($post_id,'_sb_image_dimensions',true);
+        $saved=get_post_meta($post_id,'_smartbeaver_sb_image_dimensions',true);
         $entry=$saved[$src]??null;
         if(is_array($entry)&&($entry[2]??null)===$mtime&&($entry[3]??null)===$bytes
             &&is_int($entry[0]??null)&&is_int($entry[1]??null)&&$entry[0]>0&&$entry[1]>0){
@@ -103,7 +103,7 @@ function sb_frontend_dimensions($html){
     if(current_filter()==='render_block'&&doing_filter('the_content'))return $html;
     return sb_image_dimensions($html,$stats,$map,(int)get_the_ID());
 }
-foreach(['the_content','render_block','widget_text_content','post_thumbnail_html'] as $sb_dimension_hook){
-    add_filter($sb_dimension_hook,__NAMESPACE__.'\\sb_frontend_dimensions',PHP_INT_MAX);
+foreach(['the_content','render_block','widget_text_content','post_thumbnail_html'] as $smartbeaver_sb_dimension_hook){
+    add_filter($smartbeaver_sb_dimension_hook,__NAMESPACE__.'\\sb_frontend_dimensions',PHP_INT_MAX);
 }
-unset($sb_dimension_hook);
+unset($smartbeaver_sb_dimension_hook);

@@ -4,9 +4,9 @@ defined('ABSPATH') || exit;
 
 function sb_privacy_scopes(){
     return [
-        'portfolio'=>sb_i('Nur auf SmartBeaver-Portfolioseiten','Only on SmartBeaver portfolio pages'),
-        'off'=>sb_i('Aus – das Theme zeigt den Link','Off – my theme handles the link'),
-        'site'=>sb_i('Auf der ganzen Website','Across the entire website'),
+        'portfolio'=>sb_i('Nur auf SmartBeaver-Portfolioseiten','Only on SmartBeaver portfolio pages',__('Only on SmartBeaver portfolio pages','smartbeaver')),
+        'off'=>sb_i('Aus – das Theme zeigt den Link','Off – my theme handles the link',__('Off – my theme handles the link','smartbeaver')),
+        'site'=>sb_i('Auf der ganzen Website','Across the entire website',__('Across the entire website','smartbeaver')),
     ];
 }
 function sb_privacy_scope($config){
@@ -35,7 +35,7 @@ add_action('wp_enqueue_scripts',static function(){
     if(!sb_legal_links())return;
     $handle=BASE.'-legal-links';
     wp_enqueue_style($handle,sb_asset_url('legal-links.css'),[],sb_version());
-    $settings=get_option('ps_links',[])+sb_links_default();
+    $settings=get_option('smartbeaver_ps_links',[])+sb_links_default();
     $marks=sb_link_marks($settings);
     $css='.sb-legal-links a[aria-current="page"] .sb-legal-label{'.($marks[$settings['nav_current']]??'').'}';
     $css.='.sb-legal-links a:is(:hover,:active) .sb-legal-label{'.($marks[$settings['nav_hover']]??'').'}';
@@ -52,7 +52,7 @@ add_filter('body_class',static function($classes){
 add_action('wp_footer',static function(){
     $links=sb_legal_links();
     if(!$links)return;
-    $settings=get_option('ps_links',[])+sb_nav_defaults();
+    $settings=get_option('smartbeaver_ps_links',[])+sb_nav_defaults();
     $surface=$settings['menu_style']==='custom'?'custom':'auto';
     echo '<nav class="sb-legal-links" data-surface="'.esc_attr($surface).'" data-joined="'.(int)($settings['menu_joined']==='1').'" aria-label="'.esc_attr(sb_de()?'Rechtliche Informationen':'Legal information').'"><div class="sb-legal-menu">';
     $current=is_singular()?get_permalink(get_queried_object_id()):null;

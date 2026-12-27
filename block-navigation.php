@@ -12,7 +12,7 @@ function sb_block_access(int $id){
         if($post&&$post->post_type==='wp_navigation'&&current_user_can('edit_post',$id)
             &&in_array($post->post_status,['publish','draft','pending','private','future'],true))return $post;
     }
-    return new \WP_Error('sb_block_access',sb_i('Dieses Blockmenü kann nicht bearbeitet werden.','You cannot edit this block menu.'));
+    return new \WP_Error('smartbeaver_sb_block_access',sb_i('Dieses Blockmenü kann nicht bearbeitet werden.','You cannot edit this block menu.',__('You cannot edit this block menu.','smartbeaver')));
 }
 
 function sb_block_revision($post){
@@ -21,7 +21,7 @@ function sb_block_revision($post){
 }
 
 function sb_block_invalid(){
-    return new \WP_Error('sb_block_invalid',sb_i('Bitte die Einträge und Ziele des Blockmenüs prüfen.','Please check the block menu items and their destinations.'));
+    return new \WP_Error('smartbeaver_sb_block_invalid',sb_i('Bitte die Einträge und Ziele des Blockmenüs prüfen.','Please check the block menu items and their destinations.',__('Please check the block menu items and their destinations.','smartbeaver')));
 }
 
 // Walk the spans already identified by parse_blocks(). Retain the original bytes of opaque
@@ -71,7 +71,7 @@ function sb_block_index($block,$parent,&$items,&$nodes){
     $row=['key'=>$key,'parent'=>$parent,'kind'=>'other','objectId'=>0,'label'=>'','url'=>'','blank'=>false,'hidden'=>false];
     if($locked){
         $type=$name?\WP_Block_Type_Registry::get_instance()->get_registered($name):null;
-        $row['typeLabel']=sb_i('Geschützter Block','Protected block');
+        $row['typeLabel']=sb_i('Geschützter Block','Protected block',__('Protected block','smartbeaver'));
         $row['label']=$type->title??$name??'HTML';
         $row['locked']=$row['fixed']=true;
     }else{
@@ -85,12 +85,12 @@ function sb_block_index($block,$parent,&$items,&$nodes){
             $row['kind']='post';
             $row['objectId']=(int)$a['id'];
             $object=is_string($type)?get_post_type_object($type):null;
-            $row['typeLabel']=$object->labels->singular_name??sb_i('Verknüpfter Inhalt','Linked content');
+            $row['typeLabel']=$object->labels->singular_name??sb_i('Verknüpfter Inhalt','Linked content',__('Linked content','smartbeaver'));
         }elseif(empty($a['id'])&&in_array($kind,['','custom'],true)&&in_array($type,['','custom'],true)){
             $row['kind']=$row['url']===''?'group':'custom';
-            $row['typeLabel']=$row['kind']==='group'?sb_i('Gruppe','Group'):sb_i('Individueller Link','Custom link');
+            $row['typeLabel']=$row['kind']==='group'?sb_i('Gruppe','Group',__('Group','smartbeaver')):sb_i('Individueller Link','Custom link',__('Custom link','smartbeaver'));
         }else{
-            $row['typeLabel']=sb_i('WordPress-Link','WordPress link');
+            $row['typeLabel']=sb_i('WordPress-Link','WordPress link',__('WordPress link','smartbeaver'));
         }
     }
     $items[]=$row;
@@ -243,13 +243,13 @@ function sb_block_save(int $id,array $data){
     if(is_wp_error($post))return $post;
     $state=sb_block_snapshot($post,$nodes);
     if(is_wp_error($state))return $state;
-    $conflict=new \WP_Error('sb_block_conflict',sb_i('Das Blockmenü wurde inzwischen geändert. Bitte neu laden.','The block menu changed elsewhere. Please reload.'));
+    $conflict=new \WP_Error('smartbeaver_sb_block_conflict',sb_i('Das Blockmenü wurde inzwischen geändert. Bitte neu laden.','The block menu changed elsewhere. Please reload.',__('The block menu changed elsewhere. Please reload.','smartbeaver')));
     if(($data['revision']??null)!==$state['revision'])return $conflict;
     $content=sb_block_content($post->post_content??'',$nodes,$state['items'],$data);
     if(is_wp_error($content))return $content;
     if($id){
         if(!function_exists('wp_check_post_lock'))require_once ABSPATH.'wp-admin/includes/post.php';
-        $locked=new \WP_Error('sb_block_lock',sb_i('Jemand bearbeitet dieses Blockmenü. Versuche es später erneut.','Someone is editing this block menu. Try again later.'));
+        $locked=new \WP_Error('smartbeaver_sb_block_lock',sb_i('Jemand bearbeitet dieses Blockmenü. Versuche es später erneut.','Someone is editing this block menu. Try again later.',__('Someone is editing this block menu. Try again later.','smartbeaver')));
         if(wp_check_post_lock($id))return $locked;
         if($post->post_content===$content)return $state;
         // A newly created navigation may have no prior revision yet.
@@ -280,7 +280,7 @@ function sb_block_save(int $id,array $data){
         remove_filter('wp_insert_post_empty_content',$guard,PHP_INT_MAX);
     }
     if(is_wp_error($saved)||!$saved||get_post_field('post_content',$saved,'raw')!==$content){
-        return new \WP_Error('sb_block_save',sb_i('WordPress konnte das Blockmenü nicht unverändert speichern. Bitte die aktuelle Fassung prüfen.','WordPress could not save the block menu as supplied. Please review the current version.'));
+        return new \WP_Error('smartbeaver_sb_block_save',sb_i('WordPress konnte das Blockmenü nicht unverändert speichern. Bitte die aktuelle Fassung prüfen.','WordPress could not save the block menu as supplied. Please review the current version.',__('WordPress could not save the block menu as supplied. Please review the current version.','smartbeaver')));
     }
     return sb_block_read($saved);
 }

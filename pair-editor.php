@@ -8,7 +8,7 @@ add_action('init',static function(){
 },5);
 
 add_action('admin_enqueue_scripts',static function(){
-    if(!wp_script_is('ps-curate','enqueued')||sb_in_media_settings())return;
+    if(!wp_script_is('smartbeaver-ps-curate','enqueued')||sb_in_media_settings())return;
     wp_enqueue_media();
     wp_enqueue_script('smartbeaver-pair-editor');
     wp_enqueue_style('smartbeaver-pair-editor');
@@ -21,7 +21,7 @@ add_action('enqueue_block_assets',static function(){
 
 // Keep unfinished pairs editable. A zero is an empty slot, never a request for the current post.
 function sb_picture_pairs(): array {
-    $stored=get_option('ps_picture_pairs',[]);
+    $stored=get_option('smartbeaver_ps_picture_pairs',[]);
     $pairs=[];
     foreach(is_array($stored)?$stored:[] as $pair){
         if(!is_array($pair))continue;
@@ -45,7 +45,7 @@ function sb_pair_photo_available(int $id): bool {
 function sb_pairs_decode(string $json){
     // Decode rows as objects so a broken request such as {} cannot clear the list.
     $rows=json_decode($json,false,8);
-    $invalid=new \WP_Error('invalid',sb_i('Bitte prüfe die Bilderpaare.','Please check the photo pairs.'));
+    $invalid=new \WP_Error('invalid',sb_i('Bitte prüfe die Bilderpaare.','Please check the photo pairs.',__('Please check the photo pairs.','smartbeaver')));
     if(!is_array($rows))return $invalid;
     $pairs=$ids=[];
     foreach($rows as $row){
@@ -66,24 +66,23 @@ function sb_pairs_decode(string $json){
     return $pairs;
 }
 
-add_action('admin_post_ps_pairs',static function(){
+add_action('admin_post_smartbeaver_ps_pairs',static function(){
     if(!current_user_can('manage_options'))wp_die(esc_html(sb_text('Keine Berechtigung.')),'',['response'=>403]);
-    check_admin_referer('ps_pairs');
+    check_admin_referer('smartbeaver_ps_pairs');
     $previous=sb_picture_pairs();
-    if(sb_post_text('revision')!==sb_pairs_revision($previous)){
-        wp_die(esc_html(sb_i('Die Bilderpaare wurden inzwischen geändert. Bitte lade die Seite neu.','The photo pairs have changed. Please reload the page.')),'',['response'=>409]);
+    if(sb_post_text($_POST,'revision')!==sb_pairs_revision($previous)){
+        wp_die(esc_html(sb_i('Die Bilderpaare wurden inzwischen geändert. Bitte lade die Seite neu.','The photo pairs have changed. Please reload the page.',__('The photo pairs have changed. Please reload the page.','smartbeaver'))),'',['response'=>409]);
     }
-    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate the JSON structure, IDs and individual titles in sb_pairs_decode.
-    $pairs=sb_pairs_decode(is_string($_POST['pairs']??null)?wp_unslash($_POST['pairs']):'');
+    $pairs=sb_pairs_decode(is_string($_POST['pairs']??null)?(filter_var(wp_unslash($_POST['pairs']),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text'])?:''):'');
     if(is_wp_error($pairs))wp_die(esc_html($pairs->get_error_message()),'',['response'=>400]);
     if($pairs!==$previous){
-        if(!update_option('ps_picture_pairs',$pairs,false)&&sb_picture_pairs()!==$pairs){
+        if(!update_option('smartbeaver_ps_picture_pairs',$pairs,false)&&sb_picture_pairs()!==$pairs){
             wp_die(esc_html(sb_text('Speichern fehlgeschlagen. Bitte neu laden.')),'',['response'=>500]);
         }
         if(isset(pages()['home']))clean_post_cache(pages()['home']);
         sb_clear_cache();
     }
-    sb_saved(admin_url('admin.php?page=ps-studio&pairs_saved=1#pairs'),['revision'=>sb_pairs_revision($pairs)]);
+    sb_saved(admin_url('admin.php?page=smartbeaver-studio&pairs_saved=1#pairs'),['revision'=>sb_pairs_revision($pairs)]);
 });
 
 // Only suggest the original starter photographs if all six are already on this homepage.
@@ -99,9 +98,9 @@ function sb_pairs_examples(array $home): array {
     }
     if(count($samples)!==6)return [];
     return [
-        ['left'=>$samples[4],'right'=>$samples[6],'title'=>sb_i('In Bewegung','In motion')],
-        ['left'=>$samples[1],'right'=>$samples[9],'title'=>sb_i('Im Wind','In the wind')],
-        ['left'=>$samples[2],'right'=>$samples[5],'title'=>sb_i('Feine Linien','Fine lines')],
+        ['left'=>$samples[4],'right'=>$samples[6],'title'=>sb_i('In Bewegung','In motion',__('In motion','smartbeaver'))],
+        ['left'=>$samples[1],'right'=>$samples[9],'title'=>sb_i('Im Wind','In the wind',__('In the wind','smartbeaver'))],
+        ['left'=>$samples[2],'right'=>$samples[5],'title'=>sb_i('Feine Linien','Fine lines',__('Fine lines','smartbeaver'))],
     ];
 }
 
@@ -119,28 +118,28 @@ function sb_pairs_panel(){
     $home=array_values(array_intersect($home,array_keys($previews)));
     $examples=$pairs?[]:sb_pairs_examples($home);
     ?>
-    <p><a href="#photos">← <?php echo esc_html(sb_i('Galerien & Reihenfolge','Galleries & order')); ?></a></p>
+    <p><a href="#photos">← <?php echo esc_html(sb_i('Galerien & Reihenfolge','Galleries & order',__('Galleries & order','smartbeaver'))); ?></a></p>
     <h2 class="sb-pairs-heading">
         <svg viewBox="0 0 96 48" width="48" height="24" fill="currentColor" aria-hidden="true"><path d="M6 4h35v34H6zM6 42h24v3H6z"/><path opacity=".55" d="M45 4h45v34H45zM34 42h10v3H34z"/></svg>
-        <?php echo esc_html(sb_i('Bilderpaare','Picture pairs')); ?>
+        <?php echo esc_html(sb_i('Bilderpaare','Picture pairs',__('Picture pairs','smartbeaver'))); ?>
     </h2>
-    <p><?php echo esc_html(sb_i('Wähle für jedes Paar ein linkes und ein rechtes Foto. Die Startgalerie bleibt unverändert. Im Layout „Bilderpaare“ erscheinen nur vollständige Paare.','Choose a left and a right photo for each pair. The homepage gallery stays unchanged. Only complete pairs appear in the Photo pairs layout.')); ?></p>
+    <p><?php echo esc_html(sb_i('Wähle für jedes Paar ein linkes und ein rechtes Foto. Die Startgalerie bleibt unverändert. Im Layout „Bilderpaare“ erscheinen nur vollständige Paare.','Choose a left and a right photo for each pair. The homepage gallery stays unchanged. Only complete pairs appear in the Photo pairs layout.',__('Choose a left and a right photo for each pair. The homepage gallery stays unchanged. Only complete pairs appear in the Photo pairs layout.','smartbeaver'))); ?></p>
     <form method="post" id="sb-pairs" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <input type="hidden" name="action" value="ps_pairs">
-        <?php wp_nonce_field('ps_pairs'); ?>
+        <input type="hidden" name="action" value="smartbeaver_ps_pairs">
+        <?php wp_nonce_field('smartbeaver_ps_pairs'); ?>
         <input type="hidden" name="revision" value="<?php echo esc_attr(sb_pairs_revision($pairs)); ?>">
         <input type="hidden" name="pairs" value="<?php echo esc_attr(wp_json_encode($pairs,JSON_HEX_AMP)); ?>">
         <?php if(sb_admin_query_flag('pairs_saved')): ?>
-            <p role="status" data-pairs-saved><?php echo esc_html(sb_i('Bilderpaare gespeichert.','Photo pairs saved.')); ?></p>
+            <p role="status" data-pairs-saved><?php echo esc_html(sb_i('Bilderpaare gespeichert.','Photo pairs saved.',__('Photo pairs saved.','smartbeaver'))); ?></p>
         <?php endif; ?>
         <div data-pair-editor data-home="<?php echo esc_attr(wp_json_encode($home)); ?>"
             data-examples="<?php echo esc_attr(wp_json_encode($examples,JSON_HEX_AMP)); ?>"
             data-previews="<?php echo esc_attr(wp_json_encode($previews,JSON_HEX_AMP)); ?>">
-            <noscript><?php echo esc_html(sb_i('Bitte aktiviere JavaScript, um Bilderpaare zu bearbeiten.','Enable JavaScript to edit photo pairs.')); ?></noscript>
+            <noscript><?php echo esc_html(sb_i('Bitte aktiviere JavaScript, um Bilderpaare zu bearbeiten.','Enable JavaScript to edit photo pairs.',__('Enable JavaScript to edit photo pairs.','smartbeaver'))); ?></noscript>
         </div>
         <div class="sb-save">
-            <a href="#grid"><?php echo esc_html(sb_i('Zu den Vollbildlayouts','Go to fullscreen layouts')); ?></a>
-            <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Bilderpaare speichern','Save photo pairs')); ?></button>
+            <a href="#grid"><?php echo esc_html(sb_i('Zu den Vollbildlayouts','Go to fullscreen layouts',__('Go to fullscreen layouts','smartbeaver'))); ?></a>
+            <button type="submit" class="button button-primary"><?php echo esc_html(sb_i('Bilderpaare speichern','Save photo pairs',__('Save photo pairs','smartbeaver'))); ?></button>
         </div>
     </form>
     <?php

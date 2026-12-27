@@ -8,12 +8,10 @@ function sb_care_snapshot($id){
         'history'=>get_post_meta($id,'_wp_attachment_backup_sizes',true)];
 }
 function sb_care_set($id,$old,$next){
-    global $wpdb;
     wp_cache_delete($id,'post_meta');
     sb_care_guard(sb_webp_unique_meta($id)&&sb_care_snapshot($id)===$old);
     if($old['mime']!==$next['mime']){
-        sb_care_guard(1===$wpdb->update($wpdb->posts,['post_mime_type'=>$next['mime']],['ID'=>$id,'post_mime_type'=>$old['mime']]));
-        clean_post_cache($id);
+        sb_care_guard(sb_change_media_mime($id,$old['mime'],$next['mime']));
     }
     $m='_wp_attachment_metadata';$p='_wp_attached_file';
     if($old['rel']!==$next['rel'])sb_care_guard(update_post_meta($id,$p,wp_slash($next['rel']),$old['rel']));
@@ -23,9 +21,7 @@ function sb_care_set($id,$old,$next){
         elseif($old['meta']!==$next['meta']){
             // WordPress treats an empty previous value as an unconditional update.
             if(empty($old['meta'])){
-                sb_care_guard(1===$wpdb->update($wpdb->postmeta,['meta_value'=>maybe_serialize($next['meta'])],
-                    ['post_id'=>$id,'meta_key'=>$m,'meta_value'=>maybe_serialize($old['meta'])]));
-                wp_cache_delete($id,'post_meta');
+                sb_care_guard(sb_storage()->fillEmptyMetadata($id,$old['meta'],$next['meta']));
             }else sb_care_guard(update_post_meta($id,$m,wp_slash($next['meta']),$old['meta']));
         }
     }catch(\Throwable $error){
@@ -37,7 +33,7 @@ function sb_care_set($id,$old,$next){
 }
 function sb_care_key($key=''){
     sb_care_guard($key===''||preg_match('/^[a-zA-Z0-9]{24}$/D',$key),'invalid');
-    return 'sb_care_log_'.get_current_user_id().'_'.$key;
+    return 'smartbeaver_sb_care_log_'.get_current_user_id().'_'.$key;
 }
 function sb_care_remember($key,$data){
     $name=sb_care_key($key);
@@ -45,9 +41,9 @@ function sb_care_remember($key,$data){
     sb_care_guard(add_option($name,$item,'',false)&&get_option($name)===$item,'backup');
 }
 function sb_care_history($offset=0){
-    global $wpdb;
     $prefix=sb_care_key();$out=[];
-    $names=$wpdb->get_col($wpdb->prepare("SELECT option_name FROM %i WHERE option_name LIKE %s ORDER BY option_id DESC LIMIT 50 OFFSET %d",$wpdb->options,$wpdb->esc_like($prefix).'%',$offset));
+    $names=sb_journal_keys($prefix,$offset);
+    wp_prime_option_caches($names);
     foreach($names as $name){
         $entry=get_option($name,[])['data']??[];
         if(!is_array($entry)||!is_int($entry['id']??null)||!is_int($entry['at']??null)||!is_string($entry['kind']??null)
@@ -59,12 +55,9 @@ function sb_care_history($offset=0){
 }
 function sb_care_copy($source,$target,$hash){
     sb_care_guard($hash&&is_file($source)&&!is_link($source)&&!file_exists($target)&&!is_link($target),'conflict');
-    $in=@fopen($source,'rb');sb_care_guard($in,'read');
-    try{
-        $out=@fopen($target,'xb');sb_care_guard($out,'write');
-        try{sb_care_guard(stream_copy_to_stream($in,$out)!==false,'write');}
-        finally{fclose($out);}
-    }finally{fclose($in);}
+    $out=sb_exclusive_file($target);sb_care_guard($out,'write');
+    try{sb_care_guard(readfile_to_stream_sb($source,$out),'write');}
+    finally{sb_webp_close($out);}
     sb_care_guard(hash_file('sha256',$target)===$hash&&hash_file('sha256',$source)===$hash,'backup');
 }
 function sb_care_folder($key){
@@ -105,7 +98,7 @@ function sb_care_duplicate($id,$token,$target,$targetToken){
     $key=wp_generate_password(24,false);
     $alias=['to'=>$target,'from'=>$from,'target'=>$to,'size'=>$a['bytes'],'hash'=>$a['hash']];
     sb_care_remember($key,['id'=>$id,'kind'=>'duplicate','name'=>$a['name'],'at'=>time(),'plan'=>['map'=>$alias]]);
-    sb_care_guard(add_post_meta($id,'_sb_care_twin',$alias,true));sb_clear_cache();return $key;
+    sb_care_guard(add_post_meta($id,'_smartbeaver_sb_care_twin',$alias,true));sb_clear_cache();return $key;
 }
 function sb_care_relink($id,$token,$rel,$fileToken){
     $row=sb_care_media($id);
@@ -125,7 +118,7 @@ function sb_care_relink($id,$token,$rel,$fileToken){
 function sb_care_purge($key){
     sb_care_permission();
     $name=sb_care_key($key);$item=get_option($name);
-    sb_care_guard(is_array($item)&&isset($item['data'],$item['proof'])&&hash_equals(wp_hash($name.serialize($item['data'])),$item['proof']));
+    sb_care_guard(is_array($item)&&isset($item['data'],$item['proof'])&&sb_restore_proof_valid($name,$item['data'],$item['proof']));
     $entry=$item['data'];$id=$entry['id'];$plan=$entry['plan'];sb_care_permission($id);
     sb_care_guard(current_user_can('delete_post',$id)&&$entry['kind']==='quarantine'&&$entry['at']<=time()-30*DAY_IN_SECONDS,'protected');
     $main=sb_care_local($plan['source']);
@@ -148,14 +141,14 @@ function sb_care_apply($id,$kind,$token){
     $entry=['id'=>$id,'at'=>time(),'kind'=>$kind,'name'=>$row['name']];
     if($kind==='links'){
         sb_care_remember($key,$entry+['plan'=>$plan]);
-        sb_care_guard(add_post_meta($id,'_sb_care_links',wp_slash($plan['map']),true));
-        sb_care_guard(get_post_meta($id,'_sb_care_links',true)===$plan['map']);
+        sb_care_guard(add_post_meta($id,'_smartbeaver_sb_care_links',wp_slash($plan['map']),true));
+        sb_care_guard(get_post_meta($id,'_smartbeaver_sb_care_links',true)===$plan['map']);
         sb_clear_cache();return $key;
     }
     $main=sb_care_local($plan['source']);
     sb_care_guard($main&&current_user_can('delete_post',$id),'protected');
     $lock=dirname($main).'/.sb-'.md5(wp_normalize_path($main)).'.lock';
-    $handle=@fopen($lock,'x');sb_care_guard($handle,'busy');
+    $handle=sb_exclusive_file($lock);sb_care_guard($handle,'busy');
     try{
         sb_webp_check_paths([$main],$id);
         sb_care_guard(hash_file('sha256',$main)===$plan['hash']);
@@ -188,17 +181,17 @@ function sb_care_apply($id,$kind,$token){
                 sb_care_guard(wp_delete_file_from_directory($source,dirname($main)),'write');
             }
         }
-    }finally{fclose($handle);wp_delete_file($lock);}
+    }finally{sb_webp_close($handle);wp_delete_file($lock);}
     sb_clear_cache();
     return $key;
 }
 function sb_care_undo($key){
     sb_care_permission();
     $name=sb_care_key($key);$item=get_option($name);
-    sb_care_guard(is_array($item)&&isset($item['data'],$item['proof'])&&hash_equals(wp_hash($name.serialize($item['data'])),$item['proof']));
+    sb_care_guard(is_array($item)&&isset($item['data'],$item['proof'])&&sb_restore_proof_valid($name,$item['data'],$item['proof']));
     $entry=$item['data'];$id=$entry['id'];$plan=$entry['plan'];sb_care_permission($id);
     if(in_array($entry['kind'],['links','duplicate'],true)){
-        $field=$entry['kind']==='links'?'_sb_care_links':'_sb_care_twin';
+        $field=$entry['kind']==='links'?'_smartbeaver_sb_care_links':'_smartbeaver_sb_care_twin';
         sb_care_guard(get_post_meta($id,$field,true)===$plan['map']&&delete_post_meta($id,$field,wp_slash($plan['map'])));
     }else{
         $main=sb_care_local($plan['source']);
@@ -211,7 +204,9 @@ function sb_care_undo($key){
         }
         foreach($plan['copies']??[] as $copy){
             $target=dirname($main).'/'.wp_basename($copy['rel']);
-            $source=sb_care_folder($key).'/'.wp_basename($target);
+            $old=sb_old_vault();
+            $folder=$old&&!is_link($old.'/quarantine')&&!is_link($old.'/quarantine/'.$key)&&is_dir($old.'/quarantine/'.$key)?$old.'/quarantine/'.$key:sb_care_folder($key);
+            $source=$folder.'/'.wp_basename($target);
             sb_webp_check_paths([$target],$id);
             if(!file_exists($target))sb_care_copy($source,$target,$copy['hash']);
             sb_care_guard(!is_link($target)&&hash_file('sha256',$target)===$copy['hash']);

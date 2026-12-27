@@ -23,7 +23,7 @@ function sb_care_permission($id=0){
     if(!current_user_can('manage_options')||!current_user_can('upload_files')||($id&&!current_user_can('edit_post',$id)))throw new \RuntimeException('protected');
 }
 function sb_care_guard($ok,$code='changed'){
-    if(!$ok)throw new \RuntimeException($code);
+    if(!$ok)throw new \RuntimeException(sanitize_key($code));
 }
 function sb_care_fits($info,$factor=12){
     $limit=wp_convert_hr_to_bytes(ini_get('memory_limit'));
@@ -265,7 +265,7 @@ function sb_care_media($id,&$plans=[],$rules=null){
     }
     if(!$row['actions']&&!$issues&&$record['issues'])$issues[]='metadataConflict';
     if(!$issues||$issues===['rotate']){
-        if(!$issues&&!metadata_exists('post',$id,'_sb_care_twin')&&preg_match('~^[a-zA-Z0-9_./-]+$~D',$rel)&&!str_contains($rel,'..')){
+        if(!$issues&&!metadata_exists('post',$id,'_smartbeaver_sb_care_twin')&&preg_match('~^[a-zA-Z0-9_./-]+$~D',$rel)&&!str_contains($rel,'..')){
             $row['duplicateToken']=sb_care_proof($id,'twin',$base);
             $row['folder']=wp_hash(dirname($rel));
         }

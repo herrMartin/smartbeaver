@@ -136,7 +136,8 @@ class Subject
     protected function findLoop(array &$onPath, $level)
     {
         if ($level > $this->useNestingLimit) {
-            throw new \PortfolioStudio\SVGVendor\svgSanitize\Exceptions\NestingException('Nesting level too high, aborting', 1570713498, null, $this->getElement());
+            $error = \PortfolioStudio\SVGVendor\svgSanitize\Exceptions\NestingException::forElement($this->getElement());
+            throw $error;
         }
 
         $key = spl_object_hash($this);

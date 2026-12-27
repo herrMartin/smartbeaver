@@ -1,3 +1,16 @@
+## 2.3.10
+
+* Keep sources of existing media accessible, use isolated working directories and recover old backups without overwriting uploads.
+* Make site-wide options opt-in on new installations. Keep historical gallery sizes usable and recover partial Turnstile settings.
+* Bundle readable PhotoSwipe 5.4.4, use local click-to-play cards and integrate WordPress translations.
+
+* Preserve existing galleries and settings when upgrading to distinct SmartBeaver keys.
+* Leave global media, discussion, permalink, site icon and third-party crop settings unchanged on activation.
+* Enqueue Studio styles and preview scripts through WordPress. Move the Studio menu down.
+* Validate form fields and preview data. Keep originals when creating 2,880-pixel gallery copies.
+* Store new backups in a protected, randomized uploads directory.
+* Prime related options and gallery metadata together.
+
 # SmartBeaver · Portable
 
 ## 2.3.9

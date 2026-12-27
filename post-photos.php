@@ -26,11 +26,11 @@ function merge_selection($home,$before,$after) {
 }
 add_action('add_meta_boxes_post',static function($post){
     if (!can_select($post->ID)) return;
-    add_meta_box('ps-post-photos',sb_text('SmartBeaver · Startseite und Vollbild'),__NAMESPACE__.'\\post_box','post','normal','high');
+    add_meta_box('smartbeaver-ps-post-photos',sb_text('SmartBeaver · Startseite und Vollbild'),__NAMESPACE__.'\\post_box','post','normal','high');
 });
 add_action('admin_enqueue_scripts',static function($hook){
     if (in_array($hook,['post.php','post-new.php'],true) && get_current_screen()->post_type==='post') {
-        wp_enqueue_script('ps-post-photos',sb_frontend_script('post-photos'),[],sb_version(),true);
+        wp_enqueue_script('smartbeaver-ps-post-photos',sb_frontend_script('post-photos'),[],sb_version(),true);
     }
 });
 function post_box($post) {
@@ -47,7 +47,7 @@ function post_box_inner($post) {
     if (!$ids){echo '<p>Keine gespeicherten Fotos gefunden. Bitte den Beitrag mit Bildern aus der Mediathek speichern und neu laden.</p>';return;}
     $home=gallery_ids('home');
     post_labels_panel($post,$ids);
-    echo '<div class="hs-picker" lang="'.esc_attr(sb_languages()['admin']).'" data-id="'.absint($post->ID).'" data-token="'.esc_attr(wp_create_nonce('ps-photos-'.$post->ID)).'">';
+    echo '<div class="hs-picker" lang="'.esc_attr(sb_languages()['admin']).'" data-id="'.absint($post->ID).'" data-token="'.esc_attr(wp_create_nonce('smartbeaver-ps-photos-'.$post->ID)).'">';
     echo '<p>Auswahl aus dem gespeicherten Beitrag. Änderungen werden erst mit „Startseitenbilder speichern“ öffentlich. Neue Fotos zuerst im Beitrag speichern und den Editor neu laden.</p>';
     echo '<p><button type="button" class="button" data-choice="all">Alle auswählen</button> <button type="button" class="button" data-choice="none">Auswahl aufheben</button> <strong data-total>'.count(array_intersect($ids,$home)).' von '.count($ids).' ausgewählt</strong></p>';
     echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px">';
@@ -57,9 +57,9 @@ function post_box_inner($post) {
     echo '</div><p><button class="button button-primary" type="button" data-choice="save">Startseitenbilder speichern</button> <span role="status"></span></p>';
     echo '<p><a href="'.esc_url(url('home')).'" target="_blank" rel="noopener">Startseite ansehen ↗</a></p></div>';
 }
-add_action('wp_ajax_ps_select_photos',static function(){
+add_action('wp_ajax_smartbeaver_ps_select_photos',static function(){
     $id=absint($_POST['post_id']??0);
-    check_ajax_referer('ps-photos-'.$id,'token');
+    check_ajax_referer('smartbeaver-ps-photos-'.$id,'token');
     if (!$id || !can_select($id)) wp_send_json_error(sb_text('Keine Berechtigung.'),403);
     $post=get_post($id);
     if ($post->post_status!=='publish'||$post->post_password!=='') wp_send_json_error(sb_text('Nur für öffentliche Beiträge.'),403);
@@ -67,7 +67,7 @@ add_action('wp_ajax_ps_select_photos',static function(){
     $before=array_filter(wp_parse_id_list(wp_unslash($_POST['before']??'')));
     $after=array_filter(wp_parse_id_list(wp_unslash($_POST['after']??'')));
     if (array_diff(array_merge($before,$after),$valid)) wp_send_json_error(sb_text('Die Bilder haben sich geändert. Bitte neu laden.'),409);
-    $all=get_option('ps_photos',[]);
+    $all=get_option('smartbeaver_ps_photos',[]);
     $home=gallery_ids('home');
     $new=merge_selection($home,$before,$after);
     if (!$new) wp_send_json_error(sb_text('Mindestens ein Foto muss auf der Startseite bleiben.'));
@@ -83,7 +83,7 @@ function post_labels_panel($post,$ids) {
     $defaults=caption_settings();
     $titles=caption_series('home');
     ?>
-    <details class="hs-labels" lang="<?php echo esc_attr(sb_languages()['admin']); ?>" style="padding:12px;background:#f6f7f7;margin:12px 0" data-id="<?php echo (int)$post->ID; ?>" data-token="<?php echo esc_attr(wp_create_nonce('ps-labels-'.$post->ID)); ?>">
+    <details class="hs-labels" lang="<?php echo esc_attr(sb_languages()['admin']); ?>" style="padding:12px;background:#f6f7f7;margin:12px 0" data-id="<?php echo (int)$post->ID; ?>" data-token="<?php echo esc_attr(wp_create_nonce('smartbeaver-ps-labels-'.$post->ID)); ?>">
     <summary style="cursor:pointer;font-weight:600">Vollbild · Serienname und Modelname</summary>
     <p>Die Angaben gelten überall für dasselbe Foto, auch in der Mediathek. „Standard“ folgt SmartBeaver. Leere Seriennamen werden automatisch zugeordnet. Nur freigegebene Namen eintragen.</p>
     <div style="max-height:42vh;overflow:auto">
@@ -92,9 +92,9 @@ function post_labels_panel($post,$ids) {
         <div data-photo="<?php echo (int)$id; ?>" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid #ddd">
         <div style="width:76px"><?php echo wp_get_attachment_image($id,[64,64]); ?><br>Bild <?php echo esc_html($i)+1; ?></div>
         <?php foreach(['series'=>'Serienname','model'=>'Modelname'] as $key=>$name):
-            $mode=get_post_meta($id,'_ps_'.$key.'_display',true); ?>
+            $mode=get_post_meta($id,'_smartbeaver_ps_'.$key.'_display',true); ?>
             <div style="flex:1;min-width:min(100%,260px)">
-            <label><?php echo esc_html($name); ?><br><input type="text" style="width:52%" data-field="<?php echo esc_attr($key); ?>_label" placeholder="<?php echo esc_attr($key==='series'?($titles[$id]??'Automatisch'):'Optional'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_ps_'.$key.'_label',true)); ?>"></label>
+            <label><?php echo esc_html($name); ?><br><input type="text" style="width:52%" data-field="<?php echo esc_attr($key); ?>_label" placeholder="<?php echo esc_attr($key==='series'?($titles[$id]??'Automatisch'):'Optional'); ?>" value="<?php echo esc_attr(get_post_meta($id,'_smartbeaver_ps_'.$key.'_label',true)); ?>"></label>
             <select aria-label="<?php echo esc_attr($name).' Bild '.(esc_html($i)+1); ?> anzeigen" data-field="<?php echo esc_attr($key); ?>_display">
             <option value="">Standard (<?php echo $defaults[$key]?'an':'aus'; ?>)</option>
             <option value="show" <?php selected($mode,'show'); ?>>Anzeigen</option>
@@ -110,23 +110,24 @@ function post_labels_panel($post,$ids) {
     </details>
     <?php
 }
-add_action('wp_ajax_ps_save_labels',static function(){
+add_action('wp_ajax_smartbeaver_ps_save_labels',static function(){
     $id=absint($_POST['post_id']??0);
-    check_ajax_referer('ps-labels-'.$id,'token');
+    check_ajax_referer('smartbeaver-ps-labels-'.$id,'token');
     if (!$id || !can_select($id)) wp_send_json_error(sb_text('Keine Berechtigung.'),403);
     $post=get_post($id);
     if ($post->post_status!=='publish'||$post->post_password!=='') wp_send_json_error(sb_text('Nur für öffentliche Beiträge.'),403);
     $ids=post_images($post);
-    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validate each decoded row and sanitize each changed caption below.
-    $changes=isset($_POST['changes'])&&is_string($_POST['changes'])?json_decode(wp_unslash($_POST['changes']),true,12):null;
+    $raw=isset($_POST['changes'])&&is_string($_POST['changes'])?(filter_var(wp_unslash($_POST['changes']),FILTER_CALLBACK,['options'=>__NAMESPACE__.'\\sb_transport_text'])?:''):'';
+    $changes=strlen($raw)<=500000?json_decode($raw,true,5):null;
     if (!is_array($changes)||!$changes) wp_send_json_error(sb_text('Keine Änderungen.'));
     $updates=[];
     foreach ($changes as $change) {
-        [$photo,$field,$old,$value]=array_pad((array)$change,4,null);
+        if(!is_array($change)||array_keys($change)!==[0,1,2,3]||!is_int($change[0])||$change[0]<=0||!is_string($change[1])||!is_string($change[2])||!is_string($change[3]))wp_send_json_error('Invalid row',400);
+        [$photo,$field,$old,$value]=$change;
         if (!in_array($photo,$ids,true)||!current_user_can('edit_post',$photo)) wp_send_json_error(sb_text('Foto nicht freigegeben.'),403);
         if (!in_array($field,['series_label','series_display','model_label','model_display'],true)||!is_string($value)) wp_send_json_error(sb_text('Ungültiges Feld.'));
         if (str_ends_with($field,'_display')&&!in_array($value,['','show','hide'],true)) wp_send_json_error(sb_text('Ungültige Anzeige.'));
-        $key='_ps_'.$field;
+        $key='_smartbeaver_ps_'.$field;
         if ($old!==get_post_meta($photo,$key,true)) wp_send_json_error(sb_text('Foto wurde zwischenzeitlich geändert. Bitte neu laden.'),409);
         $updates[]=[$photo,$key,sanitize_text_field($value)];
     }

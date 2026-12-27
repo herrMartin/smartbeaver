@@ -13,23 +13,23 @@ function footer_page($id){
     footer_check(is_singular('page')&&get_queried_object_id()===$id,'Correct page context');
 }
 function footer_submit($choice=null){
-    $data=['action'=>'ps_setup','_wpnonce'=>wp_create_nonce('ps_setup'),'mapping'=>S\configuration()['pages']];
+    $data=['action'=>'smartbeaver_ps_setup','_wpnonce'=>wp_create_nonce('smartbeaver_ps_setup'),'mapping'=>S\configuration()['pages']];
     if($choice!==null)$data['privacy_link_scope']=$choice;
     $_POST=$_REQUEST=$data;
     $redirect=static function(){throw new RuntimeException('redirect');};
     add_filter('wp_redirect',$redirect);
-    try{do_action('admin_post_ps_setup');}
+    try{do_action('admin_post_smartbeaver_ps_setup');}
     catch(RuntimeException $e){if($e->getMessage()!=='redirect')throw $e;}
     finally{remove_filter('wp_redirect',$redirect);}
 }
 $create=static fn($name)=>wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>$name]);
 $theme=$create('Theme');$home=$create('Home');$privacy=$create('Privacy');$notice=$create('Legal notice');
 update_option('wp_page_for_privacy_policy',$privacy);
-update_option('ps_configuration',['pages'=>[]]);
+update_option('smartbeaver_ps_configuration',['pages'=>[]]);
 footer_page($theme);
 footer_check(S\contact_privacy_url()===get_permalink($privacy),'WordPress privacy URL is available');
 footer_check(S\sb_legal_links()===[]&&!in_array('sb-has-legal-links',get_body_class(),true),'Do not inject an extra privacy link or spacing on a theme page');
-update_option('ps_configuration',['pages'=>['home'=>$home]]);
+update_option('smartbeaver_ps_configuration',['pages'=>['home'=>$home]]);
 footer_check(S\sb_legal_links()===[],'An unrelated theme page stays untouched alongside a portfolio');
 footer_page($home);
 footer_check(array_column(S\sb_legal_links(),'url')===[get_permalink($privacy)],'Keep portfolio privacy link by default');
@@ -44,7 +44,7 @@ footer_submit();
 footer_check(S\sb_legal_links()===[],'A previous setup form cannot reset the choice');
 footer_submit('unexpected');
 footer_check(S\sb_legal_links()===[],'Ignore unknown modes');
-$config=S\configuration();$config['imprint']=$notice;update_option('ps_configuration',$config);
+$config=S\configuration();$config['imprint']=$notice;update_option('smartbeaver_ps_configuration',$config);
 footer_check(array_column(S\sb_legal_links(),'url')===[get_permalink($notice)],'Hiding Privacy leaves the legal notice available');
 footer_submit('site');
 footer_page($theme);

@@ -22,20 +22,20 @@ function sb_image_optimizers(){
     return $report;
 }
 function sb_optimizer_file_key($file){
-    return 'sb_image_path_'.md5(wp_normalize_path($file));
+    return 'smartbeaver_sb_image_path_'.md5(wp_normalize_path($file));
 }
 // One lease per attachment. Simultaneous editors cannot replace one another's exclusions.
 function sb_optimizer_hold($id){
     if($id<1)return;
     $ttl=15*MINUTE_IN_SECONDS;
-    set_transient('sb_image_hold_'.(int)$id,1,$ttl);
+    set_transient('smartbeaver_sb_image_hold_'.(int)$id,1,$ttl);
     if(!in_array('EWWW Image Optimizer',sb_image_optimizers()['direct'],true))return;
     foreach(sb_media_record($id)['files'] as $path=>$kind){
         if($kind!=='backup'&&sb_local_path($path))set_transient(sb_optimizer_file_key($path),1,$ttl);
     }
 }
 function sb_optimizer_held($id){
-    return (is_int($id)||is_string($id))&&ctype_digit((string)$id)&&(int)$id>0&&get_transient('sb_image_hold_'.(int)$id);
+    return (is_int($id)||is_string($id))&&ctype_digit((string)$id)&&(int)$id>0&&get_transient('smartbeaver_sb_image_hold_'.(int)$id);
 }
 add_filter('flying_press_optimization_image_ids',static function($ids){
     if(!is_array($ids)||!$ids)return $ids;

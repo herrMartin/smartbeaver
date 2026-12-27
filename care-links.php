@@ -6,7 +6,7 @@ defined('ABSPATH')||exit;
 // Both attachment IDs, captions, originals and intermediate sizes stay independent.
 add_filter('wp_get_attachment_url',static function($url,$id){
     if(is_admin()||!is_string($url))return $url;
-    $alias=get_post_meta($id,'_sb_care_twin',true);
+    $alias=get_post_meta($id,'_smartbeaver_sb_care_twin',true);
     if(!is_array($alias)||!is_int($alias['to']??null)||!is_string($alias['hash']??null))return $url;
     $other=$alias['to'];$from=get_post_meta($id,'_wp_attached_file',true);$to=get_post_meta($other,'_wp_attached_file',true);
     if(!is_string($from)||!is_string($to)||$from!==($alias['from']??null)||$to!==($alias['target']??null)
@@ -26,7 +26,7 @@ add_filter('wp_get_attachment_url',static function($url,$id){
 // Use exact, per-post aliases instead of rewriting serialized builder data or stored block markup.
 function sb_care_content($html,$id){
     if(!$id||!is_string($html)||!str_contains($html,'<'))return $html;
-    $map=get_post_meta($id,'_sb_care_links',true);
+    $map=get_post_meta($id,'_smartbeaver_sb_care_links',true);
     if(!is_array($map)||!$map)return $html;
     $tags=new \WP_HTML_Tag_Processor($html);
     while($tags->next_tag()){

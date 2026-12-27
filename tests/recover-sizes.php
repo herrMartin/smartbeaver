@@ -215,8 +215,8 @@ size_check(S\sb_care_snapshot($only)===$prior,'Revert changes if the newly assig
 if(!defined('DOING_AJAX'))define('DOING_AJAX',true);
 add_filter('wp_die_ajax_handler',static fn()=>static function(){throw new Exception('AJAX');});
 function size_ajax($values){
-    $_REQUEST=$_POST=$values+['action'=>'sb_care','mode'=>'start','nonce'=>wp_create_nonce('sb_health')];
-    ob_start();try{do_action('wp_ajax_sb_care');}catch(Exception $e){if($e->getMessage()!=='AJAX'){ob_end_clean();throw $e;}}
+    $_REQUEST=$_POST=$values+['action'=>'smartbeaver_sb_care','mode'=>'start','nonce'=>wp_create_nonce('smartbeaver_sb_health')];
+    ob_start();try{do_action('wp_ajax_smartbeaver_sb_care');}catch(Exception $e){if($e->getMessage()!=='AJAX'){ob_end_clean();throw $e;}}
     return json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR);
 }
 size_check(size_ajax(['restore_sizes'=>'1'])['data']==='confirm','Server requires opt-in for automatic image changes');

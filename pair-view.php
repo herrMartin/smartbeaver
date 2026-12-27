@@ -77,7 +77,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
             $img=sb_gallery_image($id,$settings,$sizes,$alt,$slot,$home&&$visible?2:0);
             if(!$img&&$files!==null)$img=sb_gallery_image($id,null,$sizes,$alt,$slot,0);
             if(!$img)continue 2;
-            $focus=get_post_meta($id,'_ps_focus',true);
+            $focus=get_post_meta($id,'_smartbeaver_ps_focus',true);
             $style='';
             if(is_array($focus)&&is_numeric($focus[0]??null)&&is_numeric($focus[1]??null)){
                 $x=max(0,min(100,(int)$focus[0]));
@@ -102,8 +102,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
     <section class="sb-pair-view" lang="<?php echo $de?'de':'en'; ?>" aria-label="<?php echo $de?'Bilderpaare':'Photo pairs'; ?>">
         <div class="bp-stage"<?php if($background!==''): ?> style="background:<?php echo esc_attr($background); ?>"<?php endif; ?>>
             <?php
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped attachment markup from the gallery renderer above.
-            echo implode('',$slides);
+            echo wp_kses(implode('',$slides),sb_gallery_html());
             ?>
             <button type="button" class="bp-single" hidden aria-label="<?php echo esc_attr($back); ?>"></button>
             <div class="bp-index" hidden></div>
@@ -111,7 +110,7 @@ function sb_pair_view(array $pairs, bool $home=false, bool $series=false, bool $
         <div class="bp-caption" data-view="pair">
             <div class="bp-copy" aria-live="polite" aria-atomic="true">
                 <div class="bp-overline"><?php echo esc_html($label.sprintf(' 01 / %02d',$count)); ?></div>
-                <<?php echo $heading; ?> class="bp-title"><?php echo sb_pair_heading($first); ?></<?php echo $heading; ?>>
+                <<?php echo esc_attr($heading); ?> class="bp-title"><?php echo wp_kses(sb_pair_heading($first),['em'=>[]]); ?></<?php echo esc_attr($heading); ?>>
             </div>
             <div class="bp-tools" hidden>
                 <button class="bp-text" type="button">
