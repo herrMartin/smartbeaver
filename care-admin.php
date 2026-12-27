@@ -104,7 +104,9 @@ add_action('wp_ajax_sb_care',static function(){
         elseif($mode==='start'){
             $restore=sb_post_text('restore_sizes')==='1';
             if($restore)sb_care_guard(sb_post_text('confirm')==='restore_sizes','confirm');
-            $out=sb_care_start($restore);
+            $fixTypes=sb_post_text('fix_types')==='1';
+            if($fixTypes)sb_care_guard($restore&&sb_post_text('confirm_types')==='fix_types','confirm');
+            $out=sb_care_start($restore,$fixTypes);
         }
         elseif($mode==='lightbox')$out=sb_care_lightbox_job($kind,$run,$ticket);
         elseif($mode==='tick')$out=sb_care_tick(get_current_user_id(),$run);

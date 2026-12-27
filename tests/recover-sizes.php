@@ -55,7 +55,7 @@ function size_files($folder){
     return $out;
 }
 function size_run($auto){
-    $job=S\sb_care_start($auto);
+    $job=S\sb_care_start($auto,$auto);
     for($i=0;$i<120&&$job['stage']!=='done';$i++)$job=S\sb_care_tick(get_current_user_id(),$job['run']);
     size_check($job['stage']==='done','Site check finishes despite conflicting records');
     $rows=[];
@@ -93,15 +93,25 @@ size_photo($folder.'stale-200x300.webp',200,300,true);
 size_reject(fn()=>S\sb_care_apply($stale,'sizes',$proof),'Changed candidate invalidates the plan');
 size_check(S\sb_care_snapshot($stale)===$prior,'Rejected plan changed nothing');
 $ok=size_small('works');
+$modern=$folder.'external.webp';
+size_photo($modern,400,600);
+$external=size_attach($modern);
+wp_update_post(['ID'=>$external,'post_mime_type'=>'image/png']);
+$beforeExternal=S\sb_care_snapshot($external);
+$beforeHash=hash_file('sha256',$modern);
 [$job,$report]=size_run(false);
-$initial=['status'=>S\sb_care_status(),'rows'=>[$report[$id],$report[$wrong]]];
+size_check(!empty($report[$external]['optimizerType'])&&S\sb_care_snapshot($external)===$beforeExternal,'Detect type conflict without modifying it on ordinary checks');
+$initial=['status'=>S\sb_care_status(),'rows'=>[$report[$id],$report[$wrong],$report[$external]]];
 size_check(isset($report[$ok]['actions']['sizes'])&&S\sb_care_snapshot($ok)['meta']['sizes']===[],'Ordinary site checks only propose repairs');
 [$job,$report]=size_run(true);
 if(isset($fixture)){
     ob_start();S\sb_health_panel();$html=ob_get_clean();
-    $auto=['status'=>S\sb_care_status(),'rows'=>[$report[$id],$report[$wrong]]];
+    $auto=['status'=>S\sb_care_status(),'rows'=>[$report[$id],$report[$wrong],$report[$external]]];
     file_put_contents($fixture,wp_json_encode(compact('html','initial','auto')));
 }
+size_check(!empty($report[$external]['correctedType'])&&get_post_mime_type($external)==='image/webp'&&hash_file('sha256',$modern)===$beforeHash,'Correct externally converted type without rewriting bytes');
+$externalEntry=array_values(array_filter(S\sb_care_history(),static fn($r)=>$r['id']===$external&&$r['kind']==='mime'))[0];
+size_check(S\sb_care_undo($externalEntry['key'])&&S\sb_care_snapshot($external)===$beforeExternal,'Undo automatic type correction');
 size_check(isset($report[$ok]['restoredSizes'])&&wp_get_attachment_metadata($ok)['sizes']['medium']['file']==='works-200x300.webp','Automatic check repairs a later valid image');
 size_check(wp_get_attachment_metadata($wrong)['sizes']===[]&&wp_get_attachment_metadata($clash)['sizes']===[],'Unsafe matches remain untouched');
 size_check(!array_diff_assoc($hashes,size_files($folder))&&isset(wp_get_attachment_metadata($id)['sizes']['2048x2048']),'Automatic repair also works after undo');
@@ -210,5 +220,6 @@ function size_ajax($values){
     return json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR);
 }
 size_check(size_ajax(['restore_sizes'=>'1'])['data']==='confirm','Server requires opt-in for automatic image changes');
+size_check(size_ajax(['fix_types'=>'1','restore_sizes'=>'1','confirm'=>'restore_sizes'])['data']==='confirm','Old clients cannot silently request type changes');
 size_check(size_ajax(['restore_sizes'=>'1','confirm'=>'restore_sizes'])['data']['restoreSizes']===true,'The website job remembers confirmed automatic size repair');
 size_check(size_ajax([])['data']['restoreSizes']===false,'Automatic repairs do not carry over to another scan');

@@ -48,15 +48,15 @@ function sb_care_locked($callback){
         wp_cache_delete($key,'options');
     }
 }
-function sb_care_start($restoreSizes=false){
-    return sb_care_locked(static function()use($restoreSizes){
+function sb_care_start($restoreSizes=false,$fixTypes=false){
+    return sb_care_locked(static function()use($restoreSizes,$fixTypes){
         global $wpdb;
         $last=sb_care_state();
         sb_care_guard(($last['stage']??'')!=='apply','busy');
         $system=sb_care_system();
         $job=['run'=>wp_generate_password(20,false),'stage'=>'scan','chunks'=>0,'cursor'=>0,'count'=>0,'files'=>0,
             'limit'=>12,'offset'=>0,'folders'=>[''],'paused'=>false,'system'=>$system,'ok'=>0,'skipped'=>0,'worked'=>0,
-            'restoreSizes'=>$restoreSizes===true,
+            'restoreSizes'=>$restoreSizes===true,'fixTypes'=>$fixTypes===true,
             'max'=>(int)$wpdb->get_var("SELECT MAX(ID) FROM {$wpdb->posts}"),'inflight'=>0];
         sb_care_guard(!$wpdb->last_error,'read');
         sb_care_save($job);sb_care_schedule($job,15);
@@ -80,7 +80,7 @@ function sb_care_control($mode,$run,$kinds=[]){
         $job=sb_care_state();sb_care_guard($job&&$run===$job['run']);
         if($mode==='apply'){
             sb_care_guard($job['stage']==='done');
-            $job['kinds']=array_values(array_intersect(['sizes','metadata','rebuild','preview','webp'],$kinds));
+            $job['kinds']=array_values(array_intersect(['mime','sizes','metadata','rebuild','preview','webp'],$kinds));
             if(in_array('webp',$job['kinds'],true))sb_care_guard($job['system']['private']&&$job['system']['webp'],'backup');
             sb_care_guard($job['kinds']);
             $job['stage']='apply';$job['index']=$job['position']=0;
@@ -97,6 +97,9 @@ function sb_care_control($mode,$run,$kinds=[]){
 }
 function sb_care_do_row($row,$job){
     $id=$row['id'];$kinds=$job['kinds'];$result=[];
+    if(!empty($row['optimizerType'])&&in_array('mime',$kinds,true)){
+        return ['fixed'=>'mime','undo'=>sb_photo_fix_type($id,$row,sb_photo_stamp($id))];
+    }
     foreach(['sizes','metadata','rebuild'] as $kind){
         if(!empty($row['actions'][$kind])&&in_array($kind,$kinds,true)){
             $result['undo']=sb_care_apply($id,$kind,$row['actions'][$kind]);
@@ -185,8 +188,21 @@ function sb_care_tick($user,$run){
                             $rel=get_post_meta($id,'_wp_attached_file',true);
                             if(in_array($mime,['image/png','image/jpeg','image/webp','image/gif','image/avif'],true)||sb_care_relative($rel)){
                                 $plans=[];$row=sb_care_media($id,$plans,$rules);
+                                if(($job['fixTypes']??false)===true&&!empty($row['optimizerType'])){
+                                    $from=$row['optimizerType'];
+                                    try{
+                                        sb_photo_fix_type($id,$row,sb_photo_stamp($id));
+                                        $plans=[];$row=sb_care_media($id,$plans,$rules);
+                                        $row['correctedType']=$from.' → '.get_post_mime_type($id);
+                                    }catch(\Throwable $error){
+                                        unset($row['optimizerType'],$row['actions']['mime']);
+                                        $row['findings'][]=in_array($error->getMessage(),['changed','busy','shared','ambiguous','memory'],true)?$error->getMessage():'review';
+                                    }
+                                }
                                 if(($job['restoreSizes']??false)===true&&!empty($row['actions']['sizes'])){
+                                    $corrected=$row['correctedType']??'';
                                     $row=sb_care_sizes_auto($row,$rules);
+                                    if($corrected)$row['correctedType']=$corrected;
                                 }
                                 $rows[]=$row;
                             }

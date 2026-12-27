@@ -310,6 +310,7 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
     $tmp=dirname($path).'/sb-'.wp_generate_password(24,false).'.webp';
     $filter=static fn($quality,$mime)=>$mime==='image/webp'?$q:$quality;
     add_filter('wp_editor_set_quality',$filter,999,2);
+    add_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX,3);
     try{
         $result=$editor->save($tmp,'image/webp');
         unset($editor);
@@ -323,7 +324,10 @@ function sb_webp_encode($path,$q,$max_height=0,$mime='image/jpeg',$effort=null){
         }
         return ['file'=>basename($tmp),'width'=>$size[0],'height'=>$size[1],'mime-type'=>'image/webp','filesize'=>filesize($tmp),'path'=>$tmp,'color'=>$icc!==''?'preserved':'untagged'];
     }catch(\Throwable $e){if(is_file($tmp))wp_delete_file($tmp);throw $e;}
-    finally{remove_filter('wp_editor_set_quality',$filter,999);}
+    finally{
+        remove_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX);
+        remove_filter('wp_editor_set_quality',$filter,999);
+    }
 }
 function sb_conversion_mime($path){
     return preg_match('/\.png$/iD',$path)?'image/png':'image/jpeg';
@@ -499,6 +503,7 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
     $keepFiles=false;
     $guard=null;
     try{
+        sb_optimizer_hold($id);
         // Find conflicts before spending time encoding any of the image sizes.
         $paths=$missing=[];
         if($ticket!==''){
@@ -564,6 +569,7 @@ function sb_webp_convert($id,$q,$batch,$ticket='',$smaller=false){
         $next['sizes']=$rewrite($meta['sizes']??[]);
         $oldSizes=$history?$rewrite($history):$history;
         $out=sb_media_commit($id,$mime,'image/webp',$relative,$meta,$history,$next,$oldSizes,$pending,$renames,$missing,$map,$batch,$created,$keepFiles);
+        sb_optimizer_hold($id);
         return $out+['before'=>$bytes,'after'=>$after,'zip'=>$batch?sb_webp_download($batch):'','repaired'=>$ticket!==''];
     }finally{
         foreach($pending as $tmp)if(is_file($tmp))wp_delete_file($tmp);

@@ -171,8 +171,11 @@ function sb_care_media($id,&$plans=[],$rules=null){
     if(($mime!==wp_check_filetype($rel)['type'])||$old['mime']!==$mime){
         $issues[]='format';$row['format']=$mime;
         if(sb_care_fits($info))$row['recover'][]=['rel'=>$rel,'hash'=>$hash,'token'=>sb_care_proof($id,'recover',[$rel,$hash])];
-        if($mime===wp_check_filetype($rel)['type']&&$raw===$rel&&$old['mime']!==$mime&&($m['file']??'')===$rel)
+        if($mime===wp_check_filetype($rel)['type']&&$raw===$rel&&$old['mime']!==$mime&&($m['file']??'')===$rel){
             sb_care_offer($row,$plans,'mime',$base+['next'=>array_replace($old,['mime'=>$mime])]);
+            if(in_array($old['mime'],['image/png','image/jpeg'],true)&&in_array($mime,['image/avif','image/webp'],true)
+                &&sb_care_fits($info)&&sb_media_complete($id))$row['optimizerType']=$old['mime'];
+        }
         return $row;
     }
     if($raw!==$rel){

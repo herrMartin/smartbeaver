@@ -13,7 +13,8 @@ add_action('edit_form_after_title',static function($post){
     $id=(int)$post->ID;
     if($post->post_type!=='attachment'||!wp_attachment_is_image($id)||!current_user_can('edit_post',$id))return;
     $can_optimize=current_user_can('manage_options')&&current_user_can('upload_files')&&in_array($post->post_mime_type,['image/jpeg','image/webp','image/avif','image/png'],true);
-    $formats=$can_optimize&&current_user_can('delete_post',$id)?sb_photo_formats($post->post_mime_type):[];
+    $actual=$can_optimize&&current_user_can('delete_post',$id)?sb_photo_type($id):'';
+    $formats=$actual?sb_photo_formats($actual):[];
     $stamp=$formats?sb_photo_stamp($id):'';
     $meta=$stamp?wp_get_attachment_metadata($id,true):[];
     ?>
@@ -23,7 +24,7 @@ add_action('edit_form_after_title',static function($post){
         <p><button class="button button-primary" type="button" data-edit-photo="<?php echo (int)$id; ?>"
             data-url="<?php echo esc_url(wp_get_attachment_url($id)); ?>"
             data-width="<?php echo (int)$meta['width']; ?>" data-height="<?php echo (int)$meta['height']; ?>"
-            data-format="<?php echo esc_attr(substr($post->post_mime_type,6)); ?>"
+            data-format="<?php echo esc_attr(substr($actual,6)); ?>"
             data-types="<?php echo esc_attr(implode(',',$formats)); ?>"
             data-filesize="<?php echo esc_attr(size_format(wp_filesize(get_attached_file($id,true)),1)); ?>"
             data-quality="<?php echo (int)get_option('ps_webp_quality',82); ?>"

@@ -273,7 +273,60 @@
         message.textContent='';
         fit();render();
     };
-    function open() {
+    function refreshFields(data) {
+        const thumb=document.querySelector('#thumbnail-head-'+id+' img');
+        if (thumb && thumb.src!==data.url) {
+            thumb.removeAttribute('srcset');
+            thumb.src=data.url;
+        }
+        const url=document.getElementById('attachment_url');
+        if (url) url.value=data.url;
+        const download=document.querySelector('.misc-pub-download a');
+        if (download) download.href=data.url;
+        const row=document.querySelector('.misc-pub-original-image');
+        if (row && !data.original) row.remove();
+        if (row && data.original) {
+            const link=row.querySelector('a');
+            if (link) {
+                link.href=data.original.url;
+                (link.querySelector('strong')||link).textContent=data.original.name;
+            }
+        }
+        for (const [sel,value] of [['.misc-pub-filename strong',data.filename],['.misc-pub-filetype strong',fmt(data.mime.slice(6))],
+            ['.misc-pub-filesize strong',data.filesize],['#media-dims-'+id,data.width+' × '+data.height+' px']]) {
+            const field=document.querySelector(sel);
+            if (field && value) field.textContent=value;
+        }
+    }
+    function sync(data) {
+        refreshFields(data);
+        format=data.mime.slice(6);
+        Object.assign(d,{url:data.url,stamp:data.stamp,format,filesize:data.filesize});
+        W=data.width;H=data.height;
+        full.splice(2,2,W,H);
+        find('.sb-formats').replaceChildren();
+        formats=formatButtons(data.types);
+    }
+    async function send(body) {
+        for (let attempt=0;attempt<4;attempt++) {
+            const response=await fetch(window.ajaxurl,{method:'POST',credentials:'same-origin',body});
+            const result=await response.json();
+            if (response.ok && result.success && result.data?.mime && result.data.url) return result.data;
+            // Only retry an explicit pre-commit conflict. Never replay a timeout or unknown response.
+            if (response.status===409 && (result.data?.retry || result.data==='busy')) {
+                if (result.data.retry) body.set('stable',result.data.retry);
+                if (attempt===3) break;
+                message.textContent=t('Bild wird noch bearbeitet. SmartBeaver prüft es erneut …','Image processing in progress. Checking again …');
+                await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+                continue;
+            }
+            message.textContent=Object.hasOwn(errors,result.data)?errors[result.data]:t('Bild konnte nicht verarbeitet werden. Bitte die Mediathek prüfen.','Could not process this image. Check the media library.');
+            return null;
+        }
+        message.textContent=t('Bilddaten noch unvollständig oder in Bearbeitung. Bitte den Gesundheitscheck starten.','Image data is incomplete or still changing. Run the health check.');
+        return null;
+    }
+    async function open() {
         if (done || busy) return;
         if (wpEditor?.getClientRects().length) {
             const cancel=wpEditor.querySelector('.imgedit-cancel-btn');
@@ -289,22 +342,44 @@
             }
             cancel.click();
         }
-        aspect=0;format=d.format;rect=full;
-        undo.length=redo.length=0;
-        quality.value=d.quality;
-        const missing = ['webp','avif'].filter(v=>!formats.some(([,type])=>v===type)).map(fmt);
-        find('[data-support]').textContent = missing.length ? missing.join(', ') + t(' auf diesem Server nicht verfügbar.',' unavailable on this server.') : '';
-        find('[data-original]').textContent = [fmt(d.format), W+' × '+H+' px', d.filesize].join('  ·  ');
-        message.textContent=ready?'':t('Bild wird geladen …','Loading image …');
+        busy=true;
+        ready=false;
+        img.removeAttribute('src');
+        find('.sb-edit-layout').inert=true;
+        submit.disabled=true;
+        message.textContent=t('Bild und Dateityp werden geprüft …','Checking the image and file type …');
         dialog.showModal();
-        fit();render();
-        if (!ready) img.src=d.url;
+        try {
+            const data=await send(new URLSearchParams({action:'sb_prepare_photo',id,nonce:d.nonce}));
+            if (!data) return;
+            sync(data);
+            aspect=0;rect=full;
+            undo.length=redo.length=0;
+            quality.value=d.quality;
+            const missing=['webp','avif'].filter(v=>!formats.some(([,type])=>v===type)).map(fmt);
+            const hints=[];
+            if (data.corrected) hints.push(t('Dateityp berichtigt.','File type corrected.'));
+            if (data.optimizers?.direct?.length) hints.push(t('Vorübergehende Ausnahme für dieses Bild','Temporary exclusion for this image')+' · '+data.optimizers.direct.join(', '));
+            if (missing.length) hints.push(missing.join(', ')+t(' auf diesem Server nicht verfügbar.',' unavailable on this server.'));
+            find('[data-support]').textContent=hints.join(' ');
+            find('[data-original]').textContent=[fmt(d.format), W+' × '+H+' px', d.filesize].join('  ·  ');
+            message.textContent=t('Bild wird geladen …','Loading image …');
+            fit();
+            img.src=d.url;
+        } catch {
+            message.textContent=t('Die Bilddaten konnten nicht geprüft werden. Bitte erneut öffnen.','Could not verify the image. Please reopen it.');
+        } finally {
+            busy=false;
+            find('.sb-edit-layout').inert=false;
+            render();
+        }
     }
     entry.onclick=launch.onclick=open;
     const errors={
         alpha:t('Der Server konnte die Transparenz nicht erhalten. Das Original bleibt erhalten.','The server could not preserve transparency. The original is unchanged.'),
         shared:t('Eine weitere Medien-ID benutzt dieselbe Datei. Bitte zuerst die Zuordnung prüfen.','Another attachment uses this file. Check its assignment first.'),
-        changed:t('Das Bild hat sich geändert. Bitte neu laden.','The image changed. Reload the page.'),
+        changed:t('Das Bild hat sich geändert. SmartBeaver konnte das ursprüngliche Motiv nicht sicher bestätigen. Bitte den Editor erneut öffnen.','The image changed and SmartBeaver could not verify the original. Reopen the editor to review it.'),
+        sizeDecode:t('Der Server konnte die Bildversionen nicht sicher vergleichen. Bitte den Editor erneut öffnen.','The server could not compare the two versions safely. Reopen the editor to review the image.'),
         busy:t('Das Bild wird gerade bearbeitet. Bitte später erneut versuchen.','This image is busy. Please retry later.'),
         animated:t('Animierte Bilder bleiben im Originalformat.','Animated images keep their original format.'),
         memory:t('Der Arbeitsspeicher reicht für dieses Bild nicht aus.','This image needs more server memory.'),
@@ -328,36 +403,20 @@
         try {
             const body=new URLSearchParams({action:'sb_replace_photo',id,nonce:d.nonce,stamp:d.stamp,format,
                 quality:quality.value,crop:JSON.stringify(dirty()?rect:null),confirm:convert?'replace':'crop'});
-            const response=await fetch(window.ajaxurl,{method:'POST',credentials:'same-origin',body});
-            const result=await response.json();
-            if (!result.success) {
-                message.textContent=Object.hasOwn(errors,result.data)?errors[result.data]:t('Bild konnte nicht gespeichert werden. Bitte die Mediathek prüfen.','Could not save this image. Check the media library.');
-                return;
-            }
-            const data=result.data;
+            const data=await send(body);
+            if (!data) return;
             done=true;
-            const thumb=document.querySelector('#thumbnail-head-'+id+' img');
-            if (thumb) thumb.src=data.url;
-            const url=document.getElementById('attachment_url');
-            if (url) url.value=data.url;
-            const download=document.querySelector('.misc-pub-download a');
-            if (download) download.href=data.url;
-            for (const [sel,value] of [['.misc-pub-filename strong',data.filename],['.misc-pub-filetype strong',fmt(format)],
-                ['.misc-pub-filesize strong',data.filesize],['#media-dims-'+id,data.width+' × '+data.height+' px']]) {
-                const field=document.querySelector(sel);
-                if (field && value) field.textContent=value;
-            }
+            const previous=d.filesize;
+            sync(data);
             const status=root.querySelector('[data-photo-status]');
-            status.textContent=fmt(format)+' · '+data.width+' × '+data.height+' px · '+d.filesize+' → '+data.filesize+
-                ' · '+data.sizes+t(' Bildgrößen erstellt. ',' sizes created. ')+
+            status.textContent=fmt(format)+' · '+data.width+' × '+data.height+' px · '+previous+' → '+data.filesize+
+                (data.reused?t(' · Zielformat bereits vorhanden. Keine erneute Komprimierung.',' · Target format already available. No further compression.'):
+                ' · '+data.sizes+t(' Bildgrößen erstellt. ',' sizes created. '))+
+                (data.resumed&&!data.reused?t('Nach externer Optimierung fortgesetzt. Vorherige Dateien behalten. ','Resumed after external optimization. Previous files kept. '):'')+
                 (data.left?data.left+t(' alte Dateien konnten nicht gelöscht werden.',' old files could not be removed.'):'');
             dialog.close();
             if (data.stamp && data.types?.length) {
-                Object.assign(d,{url:data.url,stamp:data.stamp,format,filesize:data.filesize,quality:quality.value});
-                W=data.width;H=data.height;
-                full.splice(2,2,W,H);
-                find('.sb-formats').replaceChildren();
-                formats=formatButtons(data.types);
+                d.quality=quality.value;
                 ready=false;
                 done=false;
             } else {

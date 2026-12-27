@@ -10,18 +10,29 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
   for(const [width,height,lang] of [[1280,800,'de'],[360,720,'en']]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<500});
    const errors=[],calls=[];
+   let prepared=0;
    page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(4000);
    await page.route('**/*',r=>{
     if(r.request().url().endsWith('sample.png'))return r.fulfill({contentType:'image/png',body:Buffer.from(fixture.png,'base64')});
     if(r.request().url().endsWith('/ajax')){
      const data=Object.fromEntries(new URLSearchParams(r.request().postData()));
+     if(data.action==='sb_prepare_photo'){
+      prepared++;
+      const current=prepared>1;
+      return r.fulfill({json:{success:true,data:{width:current?400:800,height:current?400:600,filename:'sample.png',
+       url:'https://test.test/sample.png',mime:current?'image/avif':'image/png',types:current?['avif','webp']:['png','webp','avif'],
+       filesize:'7 KB',stamp:current?'new':'open',optimizers:{direct:['FlyingPress']},original:{name:'unscaled.png',url:'https://test.test/unscaled.png'}}}});
+     }
      calls.push(data);
-     return r.fulfill({json:{success:true,data:{width:400,height:400,sizes:4,url:'https://test.test/done.avif',left:0,types:['avif','webp'],filesize:'2 KB',stamp:'new'}}});
+     if(!data.stable)return r.fulfill({status:409,json:{success:false,data:{retry:'stable'}}});
+     return r.fulfill({json:{success:true,data:{width:400,height:400,sizes:4,url:'https://test.test/done.avif',mime:'image/avif',filename:'done.avif',
+      original:width>500?{name:'surviving.avif',url:'https://test.test/surviving.avif'}:null,resumed:true,left:0,types:['avif','webp'],filesize:'2 KB',stamp:'new'}}});
     }
     return r.abort();
    });
    await page.setContent('<!doctype html><body class="wp-admin wp-core-ui"><form><input id="imgedit-open-btn-'+fixture.id+'" type="button" value="Edit Image">'+fixture.form.replace('lang="en"','lang="'+lang+'"')+'<div class="attachment-alt-text"><input id="attachment_alt"></div></form></body>');
+   await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<div class="misc-pub-original-image"><a href="old.png"><strong>old.png</strong></a></div>'));
    if(process.env.WP_CSS){
     for(const file of ['dashicons','buttons','common','forms','edit','media']){
      const css=path.join(process.env.WP_CSS,'wp-admin/css',file+'.css');
@@ -38,6 +49,7 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
    const box=el('.sb-crop-area'),result=el('[data-result]');
    await el('.sb-photo-launch').click();
    await page.waitForFunction(()=>document.querySelector('dialog img')?.naturalWidth===800);
+   assert.match(await el('[data-support]').textContent(),/FlyingPress/);
    if(width<500)await ratio('1:1').tap();else await ratio('1:1').click();
    assert.equal(await result.textContent(),'600 × 600 px');
    await box.focus();
@@ -64,12 +76,18 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
    assert.equal(calls[0].format,'avif');assert.equal(calls[0].confirm,'replace');
    assert.equal(calls[0].action,'sb_replace_photo');
    assert.deepEqual(JSON.parse(calls[0].crop),[90,0,400,400]);
+   assert.deepEqual(calls[1],{...calls[0],stable:'stable'});
+   assert.equal(calls[0].stamp,'open');
+   if(width>500){
+    assert.equal(await el('.misc-pub-original-image a').getAttribute('href'),'https://test.test/surviving.avif');
+    assert.equal(await el('.misc-pub-original-image strong').textContent(),'surviving.avif');
+   }else assert.equal(await el('.misc-pub-original-image a').count(),0);
    assert.ok((await el('[data-photo-status]').textContent()).includes('400 × 400'));
    await el('.sb-photo-launch').click();
    assert.equal(await result.textContent(),'400 × 400 px');
    assert.equal(await el('.sb-formats [aria-pressed=true]').textContent(),'AVIF');
    await page.keyboard.press('Escape');
-   assert.equal(calls.length,1);
+   assert.equal(calls.length,2);
    assert.deepEqual(errors,[]);
    console.log('PASS',width,lang,'ratio + keyboard + drag + numbers + cancel + replace');
    await page.close();

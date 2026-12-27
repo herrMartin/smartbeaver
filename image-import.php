@@ -240,12 +240,17 @@ function sb_import_upload($height,$quality,$effort){
     $sizes=static function($sizes,$meta,$id)use(&$protected){
         return $protected!==''&&get_attached_file($id,true)===$protected?[]:$sizes;
     };
+    $claim=static function($id)use(&$original){
+        if($original!==''&&get_post_mime_type($id)==='image/webp')sb_optimizer_hold($id);
+    };
+    add_action('add_attachment',$claim,1);
     add_filter('wp_handle_upload',$prepare,20,2);
     add_filter('big_image_size_threshold',$size_limit,20);
     add_filter('intermediate_image_sizes_advanced',$sizes,20,3);
     try{
         $id=media_handle_upload('image',0,[],['test_form'=>false,'mimes'=>$mimes]);
     }finally{
+        remove_action('add_attachment',$claim,1);
         remove_filter('wp_handle_upload',$prepare,20);
         remove_filter('big_image_size_threshold',$size_limit,20);
         remove_filter('intermediate_image_sizes_advanced',$sizes,20);

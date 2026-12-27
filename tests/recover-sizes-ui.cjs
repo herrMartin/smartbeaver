@@ -33,6 +33,8 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
    await start.click();
    await page.locator('[data-care-apply]').waitFor();
    assert(!starts[0].restore_sizes,'An ordinary check cannot request writes');
+   assert(!starts[0].fix_types);
+   assert.equal(await page.locator('input[value="mime"]').count(),1);
    await page.locator('summary').filter({hasText:lang==='de'?'Vorgeschlagene Reparaturen':'Suggested repairs'}).click();
    // This fixture was previously undone. The one extra preview is still present.
    await page.getByText(/7 .*0 /).filter({visible:true}).first().waitFor();
@@ -41,6 +43,9 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
    await page.locator('[data-sizes-saved]').waitFor();
    assert.equal(starts[1].confirm,'restore_sizes');
    assert.equal(starts[1].restore_sizes,'1');
+   assert.equal(starts[1].confirm_types,'fix_types');
+   assert.equal(starts[1].fix_types,'1');
+   await page.getByText(/Dateityp automatisch berichtigt|File type corrected automatically/).first().waitFor();
    assert(!await toggle.isChecked(),'One review only');
    assert.match(await page.locator('[data-sizes-saved]').innerText(),/7 .*0 /);
    assert((await page.locator('[data-care-undo]').count())>0,'Repaired images have undo controls');

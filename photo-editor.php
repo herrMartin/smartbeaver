@@ -4,9 +4,103 @@ defined('ABSPATH')||exit;
 
 // Bind the selection to the pixels and attachment the administrator actually opened.
 function sb_photo_stamp($id){
-    $path=sb_local_path(get_attached_file($id,true));
+    $snapshot=sb_restore_state($id);
+    $path=sb_care_local($snapshot['path']);
     if(!$path||!($hash=@hash_file('sha256',$path)))return '';
-    return wp_hash(serialize(['edit-photo',get_current_user_id(),get_current_blog_id(),$id,sb_restore_state($id),$hash]));
+    $original=$snapshot['meta']['original_image']??'';
+    $extra='';
+    if($original!==''){
+        if(!sb_media_filename($original)||!($source=sb_local_path(dirname($path).'/'.$original))||!($extra=@hash_file('sha256',$source)))return '';
+    }
+    return wp_hash(serialize(['edit-photo',get_current_user_id(),get_current_blog_id(),$id,$snapshot,$hash,$extra]));
+}
+function sb_photo_type($id){
+    $path=sb_care_local(get_post_meta($id,'_wp_attached_file',true));
+    $type=sb_care_picture($path)['mime']??'';
+    return in_array($type,['image/png','image/jpeg','image/webp','image/avif'],true)&&wp_check_filetype($path)['type']===$type?$type:'';
+}
+function sb_photo_permission($id){
+    sb_care_guard($id&&current_user_can('manage_options')&&current_user_can('upload_files')&&current_user_can('edit_post',$id)
+        &&current_user_can('delete_post',$id)&&get_post_type($id)==='attachment'&&get_post_field('post_status',$id,'raw')==='inherit'
+        &&in_array(get_post_mime_type($id),['image/jpeg','image/png','image/avif','image/webp'],true),'protected');
+}
+function sb_photo_info($id){
+    $m=wp_get_attachment_metadata($id,true);
+    $file=get_attached_file($id,true);
+    $mime=sb_photo_type($id);
+    $original=!empty($m['original_image'])?['name'=>$m['original_image'],'url'=>wp_get_original_image_url($id)]:null;
+    return ['url'=>wp_get_attachment_url($id),'mime'=>$mime,'filename'=>wp_basename($file),'filesize'=>size_format(wp_filesize($file),1),
+        'width'=>(int)$m['width'],'height'=>(int)$m['height'],'sizes'=>count($m['sizes']??[]),'original'=>$original,
+        'stamp'=>sb_photo_stamp($id),'types'=>sb_photo_formats($mime)];
+}
+// Only correct a stale JPEG/PNG label on an unambiguous, decodable modern image.
+// The health check supplies its normal compare-and-swap, journal and undo path.
+function sb_photo_fix_type($id,$row,$stamp){
+    sb_photo_permission($id);
+    $mime=sb_photo_type($id);
+    sb_care_guard(in_array(get_post_mime_type($id),['image/jpeg','image/png'],true)&&in_array($mime,['image/avif','image/webp'],true)
+        &&!empty($row['actions']['mime'])&&$stamp!==''&&sb_media_complete($id),'metadata');
+    $m=wp_get_attachment_metadata($id,true);
+    $path=sb_care_local($m['file']);
+    sb_care_guard(sb_care_fits(wp_getimagesize($path)),'memory');
+    sb_photo_static($path,$mime);
+    sb_photo_checked($path,$mime,(int)$m['width'],(int)$m['height']);
+    sb_care_guard(hash_equals($stamp,sb_photo_stamp($id)));
+    sb_optimizer_hold($id);
+    return sb_care_apply($id,'mime',$row['actions']['mime']);
+}
+function sb_photo_session_key($id,$stamp){
+    return 'sb_photo_'.wp_hash(serialize([get_current_blog_id(),get_current_user_id(),$id,$stamp]));
+}
+// Preserve the identity of the source independently of the optimizer's extension and sizes.
+function sb_photo_identity($id){
+    $snapshot=sb_restore_state($id);
+    $m=$snapshot['meta'];
+    $rel=$snapshot['path'];
+    $source=empty($m['original_image'])?$rel:(dirname($rel)==='.'?'':dirname($rel).'/').$m['original_image'];
+    unset($m['sizes'],$m['file'],$m['filesize']);
+    return ['source'=>$source,'shape'=>wp_hash(serialize([dirname($rel),pathinfo($rel,PATHINFO_FILENAME),$m,$snapshot['history']]))];
+}
+function sb_photo_remember($id,$info){
+    if(!in_array($info['mime'],['image/png','image/jpeg'],true))return;
+    $identity=sb_photo_identity($id);
+    $file=sb_care_local($identity['source']);
+    if(!$file||!($digest=@hash_file('sha256',$file)))return;
+    $previous=get_post_meta($id,'_wp_attached_file',true);
+    $main=sb_care_local($previous);
+    if(!$main)return;
+    $mainHash=$main===$file?$digest:sb_care_size_hash($main);
+    sb_care_guard(hash_equals($info['stamp'],sb_photo_stamp($id)));
+    set_transient(sb_photo_session_key($id,$info['stamp']),$identity+compact('digest','previous','mainHash')+['mime'=>$info['mime']],15*MINUTE_IN_SECONDS);
+}
+function sb_photo_resume($id,$prior,$current){
+    $saved=get_transient(sb_photo_session_key($id,$prior));
+    sb_care_guard(is_array($saved)&&isset($saved['source'],$saved['shape'],$saved['digest'],$saved['mime'],$saved['previous'],$saved['mainHash'])
+        &&in_array($current,['image/webp','image/avif'],true)&&in_array(get_post_mime_type($id),[$saved['mime'],$current],true)
+        &&sb_photo_identity($id)['shape']===$saved['shape']);
+    // A similar name or dimensions alone never authorize a retry. Require the exact
+    // previous source on disk AND a matching visual sample including transparency.
+    $source=sb_care_local($saved['source']);
+    $target=sb_care_local(get_post_meta($id,'_wp_attached_file',true));
+    sb_care_guard($source&&$target&&hash_equals($saved['digest'],sb_care_size_hash($source)));
+    // Prefer the actual image shown by the editor. A scaled copy may have been
+    // removed by the optimizer, in which case the unscaled original is still required.
+    $previous=sb_care_local($saved['previous']);
+    if($previous){
+        sb_care_guard(hash_equals($saved['mainHash'],sb_care_size_hash($previous)));
+        $source=$previous;
+    }
+    $info=sb_care_picture($source);
+    $other=sb_care_picture($target);
+    sb_care_guard($info&&$other&&$info['mime']===$saved['mime']&&sb_care_fits($info,16)&&sb_care_fits($other,16)
+        &&abs($info[0]*$other[1]-$info[1]*$other[0])<=max($info[0],$info[1]));
+    sb_photo_static($source,$info['mime']);
+    sb_photo_static($target,$current);
+    $decode='imagecreatefrom'.substr($info['mime'],6);
+    sb_care_guard(function_exists($decode)&&($original=@$decode($source)));
+    $optimized=sb_care_size_decode($target,$current);
+    sb_care_guard(sb_care_size_compare($original,$optimized,[0,0,0,0,0,0,$info[0],$info[1]]));
+    return $saved;
 }
 function sb_photo_formats($mime){
     $formats=[];
@@ -103,9 +197,9 @@ function sb_photo_sizes($id,$file,$meta,$mime,$icc){
     return $sizes;
 }
 function sb_photo_replace($id,$quality,$edit){
-    sb_care_guard(current_user_can('manage_options')&&current_user_can('upload_files')&&current_user_can('edit_post',$id)
-        &&current_user_can('delete_post',$id)&&get_post_type($id)==='attachment'&&get_post_field('post_status',$id,'raw')==='inherit','protected');
-    $mime=get_post_mime_type($id);
+    sb_photo_permission($id);
+    $stored=get_post_mime_type($id);
+    $mime=sb_photo_type($id);
     sb_care_guard(in_array($mime,['image/png','image/jpeg','image/webp','image/avif'],true)
         &&in_array($edit['format'],sb_photo_formats($mime),true),'format');
     $output='image/'.$edit['format'];
@@ -131,6 +225,7 @@ function sb_photo_replace($id,$quality,$edit){
     add_filter('wp_editor_set_quality',$qualityFilter,999);
     try{
         sb_care_guard($edit['stamp']!==''&&hash_equals(sb_photo_stamp($id),$edit['stamp']));
+        sb_optimizer_hold($id);
         sb_webp_check_paths(array_keys($record['files']),$id);
         $renames=$pending=$map=[];
         $before=$after=0;
@@ -156,7 +251,19 @@ function sb_photo_replace($id,$quality,$edit){
         $stem.='-sb-'.$token;
         $ext=$output==='image/jpeg'?'jpg':$edit['format'];
         $file=$stage.'/'.$stem.'.'.$ext;
-        [$first,$icc]=sb_photo_export($main,$file,$output,$crop,$quality);
+        add_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX,3);
+        $input=$main;
+        if(!empty($edit['resumed'])){
+            $saved=$edit['resumed'];
+            $previous=sb_care_local($saved['previous']);
+            if($previous&&$convert){
+                // Avoid a second lossy encode from the optimizer's compressed copy.
+                sb_care_guard(hash_equals($saved['mainHash'],sb_care_size_hash($previous)));
+                $input=$previous;
+                $renames[$previous]=[null,$saved['mainHash']];
+            }
+        }
+        [$first,$icc]=sb_photo_export($input,$file,$output,$crop,$quality);
         $next=$meta;
         $next['file']=(dirname($relative)==='.'?'':dirname($relative).'/').$first['file'];
         foreach(['width','height','filesize'] as $key)$next[$key]=$first[$key];
@@ -192,16 +299,19 @@ function sb_photo_replace($id,$quality,$edit){
                 if($kind!=='variants')$item=$copy;
             }
             if($convert||in_array($kind,['main','variants'],true))$map[$name]=$item;
-            if($convert)$renames[$path][0]=$dir.'/'.$item['file'];
+            if($convert&&empty($edit['resumed']))$renames[$path][0]=$dir.'/'.$item['file'];
         }
         foreach($outputs as $entry)$pending[$dir.'/'.$entry['file']]=$stage.'/'.$entry['file'];
         foreach($pending as $path)$after+=filesize($path);
-        sb_care_guard(hash_equals(sb_photo_stamp($id),$edit['stamp']));
-        $result=sb_media_commit($id,$mime,$output,$relative,$meta,$history,$next,$oldSizes,$pending,$renames,[],$map,'',$created,$keep);
-        return $result+['before'=>$before,'after'=>$after,'sizes'=>count($next['sizes']),'width'=>$next['width'],'height'=>$next['height'],
-            'url'=>wp_get_attachment_url($id),'mime'=>$output,'filename'=>$first['file'],'filesize'=>size_format($first['filesize'],1),
-            'stamp'=>sb_photo_stamp($id),'types'=>sb_photo_formats($output)];
+        if(!empty($edit['resumed']))$map[wp_basename($edit['resumed']['previous'])]=$first;
+        clean_post_cache($id);
+        sb_care_guard(hash_equals(sb_photo_stamp($id),$edit['stamp']),'source_moved');
+        remove_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX);
+        $result=sb_media_commit($id,$stored,$output,$relative,$meta,$history,$next,$oldSizes,$pending,$renames,[],$map,'',$created,$keep);
+        sb_optimizer_hold($id);
+        return $result+['before'=>$before,'after'=>$after,'resumed'=>!empty($edit['resumed'])]+sb_photo_info($id);
     }finally{
+        remove_filter('image_editor_output_format',__NAMESPACE__.'\sb_optimizer_keep_format',PHP_INT_MAX);
         remove_filter('wp_editor_set_quality',$qualityFilter,999);
         if(!$keep)foreach($created as $path)wp_delete_file_from_directory($path,$dir);
         if($stage!==''&&!is_link($stage)&&is_dir($stage)){
@@ -213,21 +323,67 @@ function sb_photo_replace($id,$quality,$edit){
         sb_webp_close($handle);wp_delete_file($lock);
     }
 }
-add_action('wp_ajax_sb_replace_photo',static function(){
-    $id=absint($_POST['id']??0);
-    check_ajax_referer('sb_replace_photo_'.$id,'nonce');
+function sb_photo_request($id,$prepare){
+    sb_photo_permission($id);
+    sb_optimizer_hold($id);
+    $stamp=sb_photo_stamp($id);
+    $mime=sb_photo_type($id);
+    $prior=sb_post_text('stamp');
+    $changed=!$prepare&&!hash_equals($stamp,$prior);
+    $mismatch=$mime!==get_post_mime_type($id);
+    if(!$prepare)sb_care_guard($prior!=='');
+    // Wait for two matching snapshots. The retry token is not an edit authorization.
+    $complete=$stamp&&$mime&&sb_media_complete($id);
+    if($changed||$mismatch||!$complete){
+        $token=wp_hash(serialize(['stable',$id,$stamp,$prior,$prepare]));
+        if(!$complete||!hash_equals($token,sb_post_text('stable')))return ['retry'=>$token];
+    }
+    sb_care_guard(sb_webp_unique_meta($id),'metadata');
+    if($prepare){
+        if($mismatch)sb_photo_fix_type($id,sb_care_media($id),$stamp);
+        $info=sb_photo_info($id);
+        sb_care_guard($info['stamp']!==''&&$info['mime']===$mime&&get_post_mime_type($id)===$mime);
+        sb_photo_remember($id,$info);
+        return $info+['corrected'=>$mismatch,'optimizers'=>sb_image_optimizers()];
+    }
     $format=sb_post_text('format');
     $confirm=sb_post_text('confirm');
-    if(!$id||$confirm!==('image/'.$format===get_post_mime_type($id)?'crop':'replace'))wp_send_json_error('invalid',400);
-    $params=['format'=>$format,'stamp'=>sb_post_text('stamp'),'crop'=>json_decode(sb_post_text('crop'),true)];
-    if($params['crop']===null&&sb_post_text('crop')!=='null')wp_send_json_error('crop',400);
+    $crop=json_decode(sb_post_text('crop'),true);
+    sb_care_guard(is_array($crop)||sb_post_text('crop')==='null','crop');
     $quality=filter_var(sb_post_text('quality'),FILTER_VALIDATE_INT);
-    if(!$quality||$quality<1||$quality>100)wp_send_json_error('quality',400);
-    try{$result=sb_photo_replace($id,$quality,$params);}
-    catch(\Throwable $error){
-        $code=$error->getMessage();
-        wp_send_json_error(in_array($code,['format','invalid','protected','metadata','shared','ambiguous','changed','crop','animated','memory','busy','write','editor','resize','encode','color_profile','rotation','links','history','alpha'],true)?$code:'error',409);
+    sb_care_guard($quality&&$quality>=1&&$quality<=100,'quality');
+    $resumed=$changed?sb_photo_resume($id,$prior,$mime):null;
+    $input=$resumed['mime']??$mime;
+    sb_care_guard($confirm===('image/'.$format===$input?'crop':'replace'),'invalid');
+    if($changed){
+        sb_care_guard(hash_equals($stamp,sb_photo_stamp($id)));
+        if($confirm==='crop')$format=substr($mime,6);
+        if($crop===null&&$confirm==='replace'&&'image/'.$format===$mime){
+            if($mismatch)sb_photo_fix_type($id,sb_care_media($id),$stamp);
+            return sb_photo_info($id)+['reused'=>true,'resumed'=>true,'corrected'=>$mismatch];
+        }
+    }
+    try{$result=sb_photo_replace($id,$quality,compact('format','stamp','crop','resumed'));}
+    catch(\RuntimeException $error){
+        if($error->getMessage()!=='source_moved')throw $error;
+        // The staging directory was discarded before publishing a single file.
+        return ['retry'=>'recheck'];
     }
     sb_clear_cache();
-    wp_send_json_success($result);
-});
+    return $result;
+}
+foreach(['sb_prepare_photo','sb_replace_photo'] as $sb_photo_action){
+    add_action('wp_ajax_'.$sb_photo_action,static function()use($sb_photo_action){
+        $id=absint($_POST['id']??0);
+        check_ajax_referer('sb_replace_photo_'.$id,'nonce');
+        try{$result=sb_photo_request($id,$sb_photo_action==='sb_prepare_photo');}
+        catch(\Throwable $error){
+            $code=$error->getMessage();
+            wp_send_json_error(in_array($code,['format','invalid','protected','metadata','shared','ambiguous','changed','crop','animated','memory','busy','write','editor','resize','encode','color_profile','rotation','links','history','alpha','quality','sizeDecode'],true)?$code:'error',409);
+        }
+        if(isset($result['retry']))wp_send_json_error($result,409);
+        if($sb_photo_action==='sb_replace_photo')delete_transient(sb_photo_session_key($id,sb_post_text('stamp')));
+        wp_send_json_success($result);
+    });
+}
+unset($sb_photo_action);

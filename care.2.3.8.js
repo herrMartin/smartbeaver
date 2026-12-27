@@ -203,7 +203,7 @@ add(guestLabel,'span',guestSupported?
 autoLabel.after(guestLabel);
 const sizesLabel=el('label','','sb-h-toggle'),sizesAuto=add(sizesLabel,'input');
 sizesAuto.type='checkbox';sizesAuto.dataset.restoreSizes='';sizesAuto.checked=false;
-add(sizesLabel,'span',t('Bei dieser Prüfung eindeutige Bildgrößen automatisch zuordnen und fehlende Vorschauen ergänzen. SmartBeaver sichert die Zuordnungen und behält alle Dateien.','On this check, automatically reconnect verified image sizes and fill missing previews. SmartBeaver backs up the size map and keeps all files.'));
+add(sizesLabel,'span',t('Bei dieser Prüfung veraltete Dateitypen nach WebP- oder AVIF-Umwandlungen berichtigen, Bildgrößen zuordnen und fehlende Vorschauen ergänzen. Alle Dateien bleiben erhalten. Die Änderungen lassen sich zurücknehmen.','On this check, correct outdated file types after WebP or AVIF conversion, reconnect verified sizes and add missing previews. All files are kept and changes can be undone.'));
 guestLabel.after(sizesLabel);
 let guestRequest=false,guestRun=null,releaseState={};
 const guestMessages={
@@ -424,7 +424,9 @@ function systemView(s){
   if(s.cacheSteps?.length)line(d,t('Cache-Reihenfolge','Cache order'),s.cacheSteps.join(' → '));
   link(d,s.cacheReview?t('Cache-Einrichtung prüfen','Review cache configuration'):t('Cache leeren','Clear cache'),'#optimize');
  }else line(d,t('Seiten-Cache','Page cache'),s.cache?t('Lokale Integration erkannt. Als Gast testen.','Local integration found. Test as a guest.'):t('Keine lokale Integration erkannt. Hosting oder CDN prüfen.','No local integration found. Check hosting or CDN.'));
- for(const [k,list] of Object.entries(s.plugins))if(list.length>1)line(d,t('Mögliche Überschneidung','Possible overlap')+' · '+k,list.join(', '));
+ for(const [k,list] of Object.entries(s.plugins))if(list.length>1&&!(k==='images'&&s.optimizers))line(d,t('Mögliche Überschneidung','Possible overlap')+' · '+k,list.join(', '));
+ if(s.optimizers?.direct?.length)line(d,t('Temporäre Ausnahmen für bearbeitete Bilder','Temporary exclusions for images being edited'),s.optimizers.direct.join(', '));
+ if(s.optimizers?.other?.length)line(d,t('Datei wird geprüft, keine direkte Warteschlangensteuerung','File checks only, no direct queue control'),s.optimizers.other.join(', '));
  for(const name of s.links)line(d,t('Widget oder Websitebild prüfen','Review widget or site image'),name);
  const names={revisions:t('Revisionen','Revisions'),expired:t('Abgelaufene Zwischenspeicher','Expired transients'),orphanMeta:t('Metadaten ohne Beitrag','Metadata without a post'),autoload:t('Automatisch geladene Optionen','Autoloaded options'),late:t('Überfällige Aufgaben','Overdue tasks'),unbound:t('Aufgaben ohne aktuell geladenen Handler','Tasks without a currently loaded callback')};
  for(const [key,n] of Object.entries(s.counts))line(d,names[key],key==='autoload'?size(n):fmt(n));
@@ -449,8 +451,10 @@ function dashboard(){
  partial=items.some(r=>r.findings?.includes('partial'));
  const shared=group(media,'path'),identical=group(media,'hash').map(g=>[...new Map(g.map(r=>[r.path,r])).values()]).filter(g=>g.length>1);
  const similar=group(media,'visual').filter(g=>new Set(g.map(r=>r.hash)).size>1);
- const problems=media.filter(r=>r.findings?.length),canRepair=r=>r.actions?.metadata||r.actions?.rebuild||r.actions?.sizes;
+ const problems=media.filter(r=>r.findings?.length),canRepair=r=>r.optimizerType||r.actions?.metadata||r.actions?.rebuild||r.actions?.sizes;
  const manual=problems.filter(r=>!canRepair(r)),repair=problems.filter(canRepair);
+ const corrected=media.filter(r=>r.correctedType);
+ if(corrected.length)paged(plan,t('Dateityp automatisch berichtigt','File type corrected automatically'),corrected,(box,row)=>edit(line(box,row.name,row.correctedType),row.id));
  const restored=media.filter(r=>r.restoredSizes);
  if(restored.length){
   const summary=add(plan,'section','','sb-h-plan');summary.dataset.sizesSaved='';
@@ -505,6 +509,7 @@ function dashboard(){
    const label=add(actions,'label','','sb-h-toggle'),input=add(label,'input');input.type='checkbox';input.checked=checked;input.value=key;
    add(label,'span',kinds[key]+' · '+fmt(n));options.push(input);
   }
+  choice('mime',media.filter(r=>r.optimizerType).length,true);
   choice('sizes',media.filter(r=>r.actions?.sizes).length,true);
   choice('metadata',media.filter(r=>r.actions?.metadata).length,true);
   choice('rebuild',media.filter(r=>r.actions?.rebuild).length,true);
@@ -683,7 +688,7 @@ get('[data-care-names]').onchange=async e=>{
  finally{field.disabled=false}
 };
 sizesAuto.onchange=controls;
-start.onclick=()=>control('start',sizesAuto.checked?{restore_sizes:'1',confirm:'restore_sizes'}:{});
+start.onclick=()=>control('start',sizesAuto.checked?{restore_sizes:'1',confirm:'restore_sizes',fix_types:'1',confirm_types:'fix_types'}:{});
 pause.onclick=()=>control(job.paused?'resume':'pause');
 stop.onclick=()=>{if(confirm(t('Nach dem aktuellen Schritt beenden? Abgeschlossene Änderungen bleiben erhalten.','End after the current step? Completed changes are kept.')))control('stop',{confirm:'stop'})};
 get('[data-care-devices]').onclick=async e=>{

@@ -1,5 +1,12 @@
 # SmartBeaver · Portable
 
+## 2.3.8
+
+- Request temporary per-image exclusions in FlyingPress, Imagify, Smush, ShortPixel and EWWW. Keep explicit output formats during conversion.
+- Check the current file before editing, wait for a stable version after a format change and resume verified edits with the selection intact. Retain the previous files on automatic retries.
+- Correct stale JPEG and PNG labels after external WebP or AVIF conversion. Include the repair in the optional website check and record it for undo.
+- Update the original image name and URL in Edit Media immediately and remove obsolete links after cropping.
+
 ## 2.3.7
 
 - Add a crop and conversion editor to Edit Media with presets, keyboard movement, numeric controls and undo. Replace the attachment with WebP or AVIF and generate the configured sizes before retiring the previous files.

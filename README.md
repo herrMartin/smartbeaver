@@ -6,7 +6,15 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
-## New in 2.3.7
+## New in 2.3.8
+
+**Keep editing while an image optimizer is active.** SmartBeaver requests a 15-minute exclusion for the individual image in FlyingPress queues, Imagify uploads and bulk optimization, EWWW file processing, and automatic uploads in Smush and ShortPixel. Site-wide plugin settings stay intact. Other optimizers still benefit from file checks. Exclusions cannot cancel jobs already running.
+
+If a JPEG or PNG becomes WebP or AVIF while you edit, SmartBeaver checks the attachment again. It resumes only when it can verify a retained source, dimensions, edit history and matching image content. A resumed operation keeps the earlier files. If the requested format already exists and no crop is needed, SmartBeaver reuses it. If the match is uncertain, reopen the editor to review the current image.
+
+**Fix an outdated file type.** Opening Crop & convert can correct an old JPEG or PNG label on a verified WebP or AVIF attachment. The website check can also fix these entries across the library when you opt into automatic image repairs. The undo history records the change. The original image name and link in Edit Media now update as soon as you save.
+
+## Crop and convert
 
 **Crop and convert directly in Edit Media.** In the WordPress Media Library open an image, choose **Edit more details → Crop & convert**, then drag a free selection, pick a ratio or enter exact pixels. Move with arrow keys, use Shift for ten-pixel steps and check the preview. Keep the current format to crop with WordPress restore history. Choose WebP or AVIF on supported servers to replace the saved file, with or without a crop.
 
@@ -60,7 +68,7 @@ SmartBeaver can also give an empty internal link, linked image or button an acce
 
 ### Recover image sizes
 
-1. Back up your database and uploads. Choose **Improve website → Entire site**. For automatic repair, select **On this check, automatically reconnect verified image sizes and fill missing previews** before starting. This choice applies to one run, including any background work.
+1. Back up your database and uploads. Choose **Improve website → Entire site**. For automatic repair, select the option to correct file types, reconnect sizes and add missing previews before starting. This choice applies to one run, including any background work.
 2. Leave the option off to review **Suggested repairs** first. Apply one repair or choose **Apply selection**. Check the counts for existing and new previews. Errors on one attachment do not stop the rest of the scan.
 3. Use **Undo repairs and restore quarantined sizes** to restore the previous metadata. A later edit or changed file can block undo. Newly created files remain on disk and can be reused on the next scan.
 
@@ -338,7 +346,7 @@ Migrated lightboxes use [PhotoSwipe 4.1.3](https://www.npmjs.com/package/photosw
 
 SmartBeaver is free software under the [GNU General Public License, version 2 or later](LICENSE) (`GPL-2.0-or-later`). You may redistribute and modify it under those terms. It comes without warranty.
 
-For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.7.css` and `studio.2.3.7.min.js` correspond to version 2.3.7. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.7.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
+For each release, use the plugin header version in the local CSS and JavaScript filenames, including the minified variants. For example, `health.2.3.8.css` and `studio.2.3.8.min.js` correspond to version 2.3.8. From a clean checkout, run `pwsh -File tools/package.ps1 -Destination /path/to/smartbeaver-2.3.8.zip` with an absolute output path. The packager checks the filenames and includes compatibility copies for older cached HTML. Publish this ZIP together with its signed manifest.
 
 The project includes the [SmartBeaver logo](smartbeaver-logo.png), a [landscape preview](preview-landscape.svg) and the [layout illustrations](gallery-layouts.svg).
 

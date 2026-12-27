@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.7**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.8**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -273,7 +273,7 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 Wenn WordPress nur noch das große Bild kennt, können die kleineren Dateien trotzdem im Upload-Ordner liegen. Sichere zuerst Datenbank und Uploads. Öffne **Website verbessern → Ganze Website**.
 
 - **Erst prüfen** – Starte die Website-Prüfung ohne Häkchen für Bildgrößen. Unter **Vorgeschlagene Reparaturen** siehst du die gefundenen Dateien und welche Größen fehlen. Bestätige eine einzelne Reparatur oder nutze **Auswahl durchführen**.
-- **Automatisch reparieren** – Aktiviere **Bei dieser Prüfung eindeutige Bildgrößen automatisch zuordnen und fehlende Vorschauen ergänzen**. Starte die Prüfung. Die Auswahl gilt für diesen Lauf und bleibt beim Pausieren und Fortsetzen erhalten. Im Bericht siehst du je Bild, was SmartBeaver zugeordnet und neu angelegt hat.
+- **Automatisch reparieren** – Aktiviere die Option für Dateitypen, Bildgrößen und fehlende Vorschauen. Sie gilt für einen Prüflauf und bleibt beim Pausieren erhalten. SmartBeaver kann dabei veraltete JPEG- und PNG-Einträge auf WebP oder AVIF berichtigen. Im Bericht siehst du die Änderungen. Unter **Reparaturen und Quarantäne** kannst du sie einzeln zurücknehmen.
 - **Rückgängig machen** – Öffne **Reparaturen und Quarantäne rückgängig machen** und wähle beim betroffenen Bild **Wiederherstellen**. Spätere Änderungen an Dateien oder Metadaten können die Rücknahme verhindern. Die Bilddateien bleiben erhalten. Bei der nächsten Prüfung kann SmartBeaver sie erneut verwenden.
 
 SmartBeaver vergleicht Dateiname, Maße, Zuschnitt und Bildinhalt und prüft, ob eine andere Medien-ID die Datei beansprucht. Es kann vorhandene WordPress-Größen und eigene Vorschauen wieder zuordnen. Fehlende Standardgrößen und bei geeigneten Fotos eine mobile Vorschau entstehen unter eigenen Dateinamen. Vor dem Ändern der Mediathek sichert SmartBeaver die Zuordnung in der Datenbank. Es prüft das Ergebnis und nimmt eine fehlgeschlagene Änderung zurück, sofern zwischenzeitlich niemand die Daten bearbeitet hat.
@@ -356,6 +356,14 @@ Warte auf die Rückmeldung. Bei einem gemeldeten Fehler stoppt SmartBeaver die K
 4. Wähle **WebP** oder **AVIF**, sofern dein Server das Format unterstützt. Kontrolliere den Ausschnitt und die Qualität. **Beim Bestätigen des Formatwechsels werden die ersetzten Dateien nach erfolgreicher Prüfung dauerhaft entfernt.** Dazu gehören das PNG und die zugehörigen registrierten Kopien. Für eine spätere Rückkehr zum PNG brauchst du eine eigene Sicherung.
 
 Die Medien-ID, der Alternativtext und die Beschriftung bleiben erhalten. SmartBeaver erstellt die passenden kleineren WordPress- und SmartBeaver-Größen und prüft die Transparenz stichprobenartig. Animierte PNGs und von mehreren Medien genutzte Dateien werden übersprungen. SmartBeaver ordnet frühere lokale Bildadressen in Beiträgen und Blöcken beim Anzeigen zu. Externe Links, fest eingetragene Pfade und CDN-Caches separat prüfen.
+
+#### Wenn gleichzeitig ein Bildoptimierer arbeitet
+
+Beim Öffnen des Editors prüft SmartBeaver den tatsächlichen Dateityp und korrigiert eindeutige Abweichungen nach einer WebP- oder AVIF-Umwandlung. Der Link zum Originalbild und der Dateiname aktualisieren sich nach dem Speichern sofort.
+
+Für das bearbeitete Bild fordert SmartBeaver für 15 Minuten eine Ausnahme an. Das gilt für die Warteschlangen von FlyingPress, automatische und gesammelt gestartete Optimierungen in Imagify, die Dateiverarbeitung von EWWW und automatische Uploads in Smush und ShortPixel. Die allgemeinen Einstellungen der Plugins bleiben erhalten. Bereits laufende Aufträge können noch fertig werden.
+
+Bei einem Formatwechsel während der Bearbeitung wartet SmartBeaver auf stabile Bilddaten. Stimmen die aufbewahrte Quelle, das Motiv, die Maße und der Bearbeitungsverlauf überein, setzt SmartBeaver den Vorgang mit deinem Ausschnitt fort. In diesem Sonderfall bleiben die früheren Dateien erhalten. Ist das Zielformat schon vorhanden und kein Zuschnitt nötig, entfällt die erneute Komprimierung. Bei unklarer Zuordnung öffnest du den Editor erneut und prüfst das aktuelle Bild.
 
 #### JPEG und PNG aus älteren Beständen umwandeln
 
