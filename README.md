@@ -6,6 +6,10 @@ Build a portfolio from a folder of photographs, add a gallery to a story or find
 
 **[Download the plugin](https://github.com/herrMartin/smartbeaver/releases/latest)** · [Install](#install) · [See the six layouts](#choose-how-to-show-your-work) · [Deutsche Anleitung](Anleitung.md) · [Changelog](CHANGELOG.md)
 
+## New in 2.3.12
+
+Open **Old image sizes** to check the Media Library without running the site health check. Select sizes by name and review the number of copies and their disk usage. **Move to quarantine** keeps backups until you remove them manually. **Delete now** requires a separate confirmation and cannot be undone. Back up your files and database first. External links and dynamic theme use can escape detection.
+
 ## New in 2.3.11
 
 Fix a fatal error when saving or rendering posts with remapped image URLs in the block editor, REST API and frontend.

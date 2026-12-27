@@ -1,6 +1,6 @@
 # SmartBeaver · Anleitung
 
-Diese Anleitung gilt für **SmartBeaver 2.3.11**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
+Diese Anleitung gilt für **SmartBeaver 2.3.12**. Das WordPress-Plugin richtet ein Fotografie-Portfolio ein. Du kannst Fotos importieren, zu Serien zusammenstellen und als Galerien oder Bilderpaare präsentieren.
 
 Die Ansicht **Einfach** zeigt die häufigsten Aufgaben. Wähle **Website verbessern**, um Bilder und Verweise zu prüfen. Unter **Alle Einstellungen** findest du die vollständige Navigation mit den in dieser Anleitung genannten Bereichen. Die Auswahl wird für dein Benutzerkonto auf dieser Website gespeichert.
 
@@ -272,6 +272,16 @@ Wenn die obige Skriptadresse und der Empfangs-Endpunkt https://stats.example.com
 5. Du kannst die Prüfung und bestätigte Sammelaufträge pausieren und mit demselben Konto in einem anderen Browser fortsetzen. WordPress-Cron kann bei Seitenaufrufen im Hintergrund weiterarbeiten. Ist Cron deaktiviert oder fehlen Aufrufe, öffne den Gesundheitscheck wieder. Mit **Lauf beenden** stoppst du die weiteren Schritte. Abgeschlossene Änderungen bleiben erhalten.
 6. Starte zur Kontrolle eine neue Prüfung. Unter **Reparaturen und Quarantäne rückgängig machen** findest du die zuvor gesicherten Korrekturen. Nimm bei kombinierten Änderungen zuerst die Umwandlung oder mobile Vorschau zurück, anschließend die Reparatur. Spätere Änderungen und Dateikonflikte können die Wiederherstellung blockieren.
 
+#### Alte Bildgrößen bereinigen
+
+1. Öffne **SmartBeaver → Alte Bildgrößen**. Bei **Alle Einstellungen** findest du die Funktion unter **Optimierung**.
+2. Klicke auf **Bildgrößen prüfen**. Die Prüfung erfasst lokale Kopien in der Mediathek. Sie lässt Originale, aktive Größen, gemeinsam genutzte Dateien und erkannte Direktverweise aus. Auch die Größen 1536 und 2048 bleiben geschützt, solange sie registriert sind.
+3. Wähle eine oder mehrere Größen oder **Alle auswählen**. Die Summe zeigt die Größe der ausgewählten Dateien. Ein externer Link oder eine Verwendung im Theme kann unerkannt bleiben. Sichere deshalb vor dem Löschen die Uploads und die Datenbank.
+4. Mit **In Quarantäne verschieben** sicherst du die Kopien privat auf dem Server. Die Schutzfrist beträgt wahlweise 7, 30 oder 90 Tage. Danach kannst du die Sicherungen manuell löschen. Es gibt keine automatische Löschung. Mit **Jetzt löschen** entfernst du die ausgewählten Kopien nach gesonderter Bestätigung dauerhaft.
+5. Über **Quarantäne öffnen** kannst du deine Sicherungen gruppenweise wiederherstellen oder freigegebene Sicherungen löschen. Für einzelne Bilder öffne den Verlauf im Gesundheitscheck. Spätere Änderungen können das Wiederherstellen verhindern.
+
+Die Bearbeitung läuft in kurzen Schritten. WP-Cron kann sie nach dem Schließen des Tabs fortsetzen. Bei deaktiviertem WP-Cron öffne den Bereich erneut. Ein Abbruch lässt bereits abgeschlossene Änderungen bestehen.
+
 #### Verlorene Bildgrößen wieder zuordnen
 
 Wenn WordPress nur noch das große Bild kennt, können die kleineren Dateien trotzdem im Upload-Ordner liegen. Sichere zuerst Datenbank und Uploads. Öffne **Website verbessern → Ganze Website**.
@@ -308,7 +318,7 @@ Solange SmartBeaver aktiv ist, übergibt es passende Ausnahmen auch direkt an Po
 - **Fehlende Hauptdatei** · Prüfe zuerst Cloud und Sicherungen. Eine verbliebene Variante kann als eigenständige Kopie in die Mediathek aufgenommen werden. Ihre Auflösung bleibt erhalten. Bei einem möglichen Umzug reichen Name und Maße für eine eindeutige Zuordnung des Motivs nicht aus. Prüfe die Datei vor dem Verknüpfen.
 - **Alte Domain** · Prüfe die Zieladressen einzeln. Nach Bestätigung ersetzt SmartBeaver passende Adressen in den Bild-Tags des Beitrags bei der Ausgabe. Der gespeicherte Inhalt bleibt intakt. Nach Deaktivierung des Plugins erscheinen wieder die gespeicherten Adressen.
 - **Doppelte Bilder** · Identische Inhalte und optische Ähnlichkeiten werden getrennt angezeigt. Bei bytegleichen Originalen im selben Ordner kannst du in der vollständigen Ansicht die WordPress-Bildadresse auf der Website gemeinsam nutzen. Beide Dateien und Medien-IDs bleiben bestehen. Diese Option spart keinen Speicherplatz.
-- **Quarantäne** · Verschiebe nur geprüfte frühere Größen. Ein privates Verzeichnis ist erforderlich. Die Kopien belegen weiter Speicher. Erst nach mindestens 30 Tagen kannst du sie in der vollständigen Ansicht ausdrücklich und endgültig löschen. Damit entfällt die Wiederherstellung. Es gibt keine automatische Löschung.
+- **Quarantäne im Gesundheitscheck** · Für hier verschobene Kopien gilt die Schutzfrist von 30 Tagen. Die Dateien belegen bis zur manuellen Löschung weiter Speicher. Unter **Alte Bildgrößen → Quarantäne öffnen** findest du auch diese Sicherungen.
 - **Server und WordPress** · Die Hinweise auf alte Aufgaben, Optionen und Plugin-Überschneidungen sind Prüfaufträge. SmartBeaver löscht keine fremden Plugin-Tabellen. Ein externes CDN, Theme-Code und individuelle Datenstrukturen können der Prüfung entgehen.
 - **Vorschau** · Die Messung öffnet die Startseite bei 320, 390, 430, 768, 1.440 und 1.920 Pixeln mit der Pixeldichte deines Browsers. Dabei können eingebundene Dienste laden. Prüfe Vorschläge unter **Rendering** vor dem Speichern. Teste Menüs, Galerien und Formulare auch von Hand.
 

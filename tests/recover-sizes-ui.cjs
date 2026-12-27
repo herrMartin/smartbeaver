@@ -22,7 +22,7 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
     const data=params.mode==='rows'?{end:report.status.job.chunks,rows:report.rows}:params.mode==='start'?report.status.job:report.status;
     return r.fulfill({json:{success:true,data}});
    });
-   await page.setContent('<style>body{margin:8px}*{box-sizing:border-box}</style><div id="ps-studio" lang="'+lang+'">'+fixture.html+'</div><script>window.ajaxurl="https://studio.test/ajax"</script>');
+   await page.setContent('<style>body{margin:8px}*{box-sizing:border-box}</style><div id="smartbeaver-studio" lang="'+lang+'">'+fixture.html+'</div><script>window.ajaxurl="https://studio.test/ajax"</script>');
    await page.addStyleTag({path:path.join(dir,'health.'+ver+'.css')});
    await page.addScriptTag({path:path.join(dir,'care.'+ver+'.js')});
    const start=page.locator('[data-care-start]');

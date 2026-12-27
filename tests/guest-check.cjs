@@ -38,7 +38,7 @@ function html(which){
    const reply=(body,type='text/html',status=200)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});res.end(body)};
    if(p==='/studio'){
     adminCookie=req.headers.cookie?.includes('admin_test');
-    return reply('<!doctype html><meta charset="utf-8"><div id="ps-studio" lang="en">'+fixture.html+'</div><script>window.ajaxurl="/ajax"</script>');
+    return reply('<!doctype html><meta charset="utf-8"><div id="smartbeaver-studio" lang="en">'+fixture.html+'</div><script>window.ajaxurl="/ajax"</script>');
    }
    if(p==='/favicon.ico')return reply('','text/plain',404);
    if(p==='/ajax'){

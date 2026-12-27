@@ -58,6 +58,8 @@ add_action('admin_menu',static function(){
             wp_enqueue_style(BASE.'-navigation',sb_asset_url('navigation-tree.css'),[BASE.'-admin'],sb_version());
         }
         wp_enqueue_script('smartbeaver-ps-optimize',sb_asset_url('optimization.js'),['jquery'],sb_version().'-r6',true);
+        wp_enqueue_script(BASE.'-cleanup',sb_asset_url('cleanup.js'),['smartbeaver-ps-curate'],sb_version(),true);
+        wp_enqueue_style(BASE.'-cleanup',sb_asset_url('cleanup.css'),[BASE.'-admin'],sb_version());
         wp_enqueue_script(BASE.'-health',sb_asset_url('health.js'),[BASE.'-webp'],sb_version().'-r6',true);
         wp_enqueue_script(BASE.'-care',sb_asset_url('care.js'),[BASE.'-health','smartbeaver-ps-curate'],sb_version(),true);
         wp_enqueue_style(BASE.'-health',sb_asset_url('health.css'),[BASE.'-admin'],sb_version());
@@ -511,6 +513,7 @@ function panel(){
     sb_manager_panel();
     sb_image_panel();
     sb_health_panel();
+    sb_cleanup_panel();
     sb_opt_panel();
     sb_lazy_panel();
     sb_render_panel();

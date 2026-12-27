@@ -198,6 +198,63 @@ final class SB_Site_Storage {
         return (int)$limit;
     }
 
+    // Keyset paging keeps the cost of the final page independent of its offset.
+    public function cleanupStats(): array {
+        $db=$this->connection;
+        $stats=$db->get_row($db->prepare(
+            "SELECT COUNT(*) AS total,COALESCE(MAX(ID),0) AS last_id FROM %i
+             WHERE post_type='attachment' AND post_status='inherit' AND post_mime_type LIKE %s",$db->posts,'image/%'
+        ));
+        if($db->last_error||!$stats)throw new \RuntimeException('read');
+        return [(int)$stats->total,(int)$stats->last_id];
+    }
+
+    public function cleanupImages(int $cursor,int $end,int $limit): array {
+        if($cursor<0||$end<$cursor||$limit<1||$limit>250)throw new \RuntimeException('read');
+        $db=$this->connection;
+        $ids=$db->get_col($db->prepare(
+            "SELECT ID FROM %i WHERE ID>%d AND ID<=%d AND post_type='attachment'
+             AND post_status='inherit' AND post_mime_type LIKE %s ORDER BY ID LIMIT %d",
+            $db->posts,$cursor,$end,'image/%',$limit
+        ));
+        if($db->last_error||!is_array($ids))throw new \RuntimeException('read');
+        return array_map('intval',$ids);
+    }
+
+    // Match several files in one round trip. Only the owner's standard file
+    // map and private maintenance records are exempt. Other owners count as use.
+    public function cleanupLinks(array $files): array {
+        $db=$this->connection;$blocked=[];
+        foreach(array_chunk($files,24,true) as $group){
+            $parts=[];$args=[];
+            foreach($group as $i=>[$owner,$name]){
+                if(!is_int($i)||$owner<1||!sb_media_filename($name))throw new \RuntimeException('invalid');
+                foreach(array_unique([$name,rawurlencode($name)]) as $needle){
+                    $parts[]='SELECT %d AS num, %d AS owner_id, %s AS pattern';
+                    array_push($args,$i,$owner,'%'.$db->esc_like($needle).'%');
+                }
+            }
+            $skip=[];
+            foreach(['_transient_','_site_transient_','smartbeaver_sb_care_log_','smartbeaver_sb_care_rows_','smartbeaver_sb_cleanup_'] as $prefix)
+                $skip[]=$db->esc_like($prefix).'%';
+            $matches=$db->get_col($db->prepare(
+                "SELECT DISTINCT n.num FROM (".implode(' UNION ALL ',$parts).") n WHERE
+                 EXISTS (SELECT 1 FROM %i WHERE post_type<>'revision' AND (post_content LIKE n.pattern OR post_excerpt LIKE n.pattern))
+                 OR EXISTS (SELECT 1 FROM %i WHERE (post_id<>n.owner_id OR meta_key NOT IN
+                    ('_wp_attached_file','_wp_attachment_metadata','_wp_attachment_backup_sizes')) AND meta_value LIKE n.pattern)
+                 OR EXISTS (SELECT 1 FROM %i WHERE option_name NOT LIKE %s AND option_name NOT LIKE %s
+                    AND option_name NOT LIKE %s AND option_name NOT LIKE %s AND option_name NOT LIKE %s AND option_value LIKE n.pattern)
+                 OR EXISTS (SELECT 1 FROM %i WHERE meta_value LIKE n.pattern)
+                 OR EXISTS (SELECT 1 FROM %i WHERE meta_value LIKE n.pattern)
+                 OR EXISTS (SELECT 1 FROM %i WHERE comment_content LIKE n.pattern)",
+                array_merge($args,[$db->posts,$db->postmeta,$db->options],$skip,[$db->termmeta,$db->usermeta,$db->comments])
+            ));
+            if($db->last_error||!is_array($matches))throw new \RuntimeException('read');
+            foreach($matches as $i)$blocked[(int)$i]=true;
+        }
+        return $blocked;
+    }
+
     public function scanPosts(int $cursor,int $end,int $limit): array {
         if($cursor<0||$end<$cursor||$limit<1||$limit>500)throw new \RuntimeException('read');
         $ids=$this->connection->get_col($this->connection->prepare(

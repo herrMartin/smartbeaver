@@ -121,10 +121,10 @@ fb_expect($saved['state']==='converted' && S\sb_fb_original($album)===$lit.$seco
 fb_expect(S\sb_fb_apply($album,$saved['token'],true)['state']==='ready' && $raw($album)===$lit.$second,'exact lightbox restore');
 unregister_block_type($name);
 fb_expect($lastRow['state']==='converted' && substr_count(do_blocks($raw($last)),'<img ')===2,'page displays both images without FileBird');
-fb_expect(wp_style_is('sb-folder-gallery','enqueued'),'migrated galleries retain layout styles without FileBird');
-fb_expect(!wp_script_is('sb-folder-lightbox','enqueued'),'ordinary galleries avoid lightbox assets');
+fb_expect(wp_style_is('smartbeaver-sb-folder-gallery','enqueued'),'migrated galleries retain layout styles without FileBird');
+fb_expect(!wp_script_is('smartbeaver-sb-folder-lightbox','enqueued'),'ordinary galleries avoid lightbox assets');
 do_blocks($markup);
-fb_expect(wp_script_is('sb-folder-lightbox','enqueued') && wp_style_is('sb-folder-lightbox','enqueued'),'lightbox loads independently of FileBird');
+fb_expect(wp_script_is('smartbeaver-sb-folder-lightbox','enqueued') && wp_style_is('smartbeaver-sb-folder-lightbox','enqueued'),'lightbox loads independently of FileBird');
 update_option('widget_block',[['content'=>$source]]);
 fb_expect(S\sb_fb_external(),'FileBird widget prevents a clean final check');
 update_option('widget_block',[]);
@@ -135,7 +135,7 @@ fb_expect(!S\sb_fb_external(),'saved post backups do not count as active depende
 ob_start();
 S\sb_migration_panel();
 $panel=ob_get_clean();
-fb_expect(str_contains($panel,'data-fb-scan') && str_contains($panel,'data-fb-apply') && wp_script_is('sb-fb-migration','enqueued'),'administrator can launch the wizard independently of folder import');
+fb_expect(str_contains($panel,'data-fb-scan') && str_contains($panel,'data-fb-apply') && wp_script_is('smartbeaver-sb-fb-migration','enqueued'),'administrator can launch the wizard independently of folder import');
 fb_expect(S\sb_fb_inspect($pid)['state']==='review','inactive source blocks new conversions');
 fb_expect(S\sb_fb_apply($last,$lastRow['token'],true)['state']==='review' && !str_contains($raw($last),'filebird'),'inactive FileBird cannot restore a blank gallery');
 wp_set_current_user(0);

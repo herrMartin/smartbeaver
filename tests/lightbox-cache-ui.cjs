@@ -24,12 +24,12 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
      return r.fulfill({json:{success:true,data:{enabled:req.enabled==='1'}}});
     const key=req.kind==='fix'?'ticket':'undo';
     const current=fixture[state].job;
-    if(req.action!=='sb_care'||req.mode!=='lightbox'||req.confirm!=='lightbox'||!req.nonce||
+    if(req.action!=='smartbeaver_sb_care'||req.mode!=='lightbox'||req.confirm!=='lightbox'||!req.nonce||
        current.run!==req.run||req.ticket!==current.system.lightbox[key])return r.fulfill({json:{success:false,data:'changed'}});
     state=req.kind==='fix'?'fixed':'undo';
     return r.fulfill({json:{success:true,data:fixture[state].job}});
    });
-   await page.setContent('<style>body{margin:8px}*{box-sizing:border-box}</style><div id="ps-studio" lang="'+lang+'">'+fixture.html+'</div><script>window.ajaxurl="https://studio.test/ajax"</script>');
+   await page.setContent('<style>body{margin:8px}*{box-sizing:border-box}</style><div id="smartbeaver-studio" lang="'+lang+'">'+fixture.html+'</div><script>window.ajaxurl="https://studio.test/ajax"</script>');
    await page.addStyleTag({path:path.join(dir,'health.'+ver+'.css')});
    await page.addScriptTag({path:path.join(dir,'care.'+ver+'.js')});
    const box=page.locator('[data-lightbox-cache]');

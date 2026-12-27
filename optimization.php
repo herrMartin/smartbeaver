@@ -124,7 +124,7 @@ function sb_opt_panel(){
     ?>
     <div class="hs-section" data-tab="optimize" id="sb-opt" data-action="smartbeaver_ps_opt" data-nonce="<?php echo esc_attr(wp_create_nonce('smartbeaver_ps_opt')); ?>">
     <h2><?php echo esc_html(sb_i('Cache & Mediathek','Cache & media library',__('Cache & media library','smartbeaver'))); ?></h2>
-    <?php sb_page_cache_panel(); ?>
+    <?php sb_cleanup_link(); sb_page_cache_panel(); ?>
     <h3><?php echo esc_html(sb_i('Speicherbelegung','Storage usage',__('Storage usage','smartbeaver'))); ?></h3>
     <p><?php echo esc_html(sb_i('Prüft lokal erreichbare Dateien der Mediathek. Ein Scan verändert keine Dateien. Cloud-Speicher, Caches und nicht registrierte Dateien sind in der Summe nicht enthalten.','Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.',__('Checks local media library files without modifying them. Totals exclude cloud storage, caches and unregistered files.','smartbeaver'))); ?></p>
     <div class="sb-tools sb-storage-actions">

@@ -17,7 +17,7 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
     if(r.request().url().endsWith('sample.png'))return r.fulfill({contentType:'image/png',body:Buffer.from(fixture.png,'base64')});
     if(r.request().url().endsWith('/ajax')){
      const data=Object.fromEntries(new URLSearchParams(r.request().postData()));
-     if(data.action==='sb_prepare_photo'){
+     if(data.action==='smartbeaver_sb_prepare_photo'){
       prepared++;
       const current=prepared>1;
       return r.fulfill({json:{success:true,data:{width:current?400:800,height:current?400:600,filename:'sample.png',
@@ -74,7 +74,7 @@ const ver=fs.readFileSync(path.join(dir,'smartbeaver.php'),'utf8').match(/\* Ver
    await el('[data-apply]').click();
    await el('dialog').waitFor({state:'hidden'});
    assert.equal(calls[0].format,'avif');assert.equal(calls[0].confirm,'replace');
-   assert.equal(calls[0].action,'sb_replace_photo');
+   assert.equal(calls[0].action,'smartbeaver_sb_replace_photo');
    assert.deepEqual(JSON.parse(calls[0].crop),[90,0,400,400]);
    assert.deepEqual(calls[1],{...calls[0],stable:'stable'});
    assert.equal(calls[0].stamp,'open');

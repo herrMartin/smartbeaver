@@ -218,6 +218,7 @@ function sb_image_panel(){
     <p><?php echo esc_html(sb_i('Lege fest, welche Kopien bei neuen Uploads entstehen. Ergänze bei älteren Fotos nur benötigte Größen. Unter „Auslieferung“ wählst du, welche davon deine Galerien anbieten.','Choose which copies to create on upload. Fill gaps in older photos as needed. Under Delivery, choose which sizes your galleries offer.',__('Choose which copies to create on upload. Fill gaps in older photos as needed. Under Delivery, choose which sizes your galleries offer.','smartbeaver'))); ?></p>
     <p class="sb-height-advice" data-height-advice role="status" hidden></p>
     <div class="sb-tools">
+        <?php sb_cleanup_link(); ?>
         <a class="button" href="#optimize"><?php echo esc_html(sb_i('Speicher je Größe prüfen','Review storage by size',__('Review storage by size','smartbeaver'))); ?></a>
         <a class="button" href="#mobile"><?php echo esc_html(sb_i('Mobile Vorschauen prüfen','Check mobile previews',__('Check mobile previews','smartbeaver'))); ?></a>
     </div>

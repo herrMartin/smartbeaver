@@ -18,7 +18,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
             if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:fs.readFileSync(process.argv[2],'utf8')});
             if(url.pathname!=='/ajax')return route.abort();
             const input=new URLSearchParams(req.postData()),mode=input.get('mode'),id=Number(input.get('id'));
-            assert.equal(input.get('action'),'sb_fb_gallery');
+            assert.equal(input.get('action'),'smartbeaver_sb_fb_gallery');
             assert(input.get('nonce'));
             const send=data=>route.fulfill({json:{success:true,data}});
             if(mode==='scan')return send(id?{ids:[3],more:false}:{ids:[1,2],more:true});

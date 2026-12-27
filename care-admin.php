@@ -8,6 +8,7 @@ function sb_care_guide(){
     $items=['setup'=>sb_i('Einrichten','Set up',__('Set up','smartbeaver')),'photos'=>sb_i('Fotos ordnen','Arrange photos',__('Arrange photos','smartbeaver')),'series'=>sb_i('Serien verwalten','Manage series',__('Manage series','smartbeaver')),
         'grid'=>sb_i('Layout wählen','Choose layout',__('Choose layout','smartbeaver')),'health'=>sb_i('Website verbessern','Improve website',__('Improve website','smartbeaver')),'updates'=>sb_i('Updates prüfen','Check updates',__('Check updates','smartbeaver'))];
     if(function_exists(__NAMESPACE__.'\\sb_cache_plan')&&sb_cache_enabled(sb_cache_plan()))$items['optimize']=sb_i('Cache leeren','Clear cache',__('Clear cache','smartbeaver'));
+    $items['cleanup']=sb_i('Alte Bildgrößen','Old image sizes',__('Old image sizes','smartbeaver'));
     ?>
     <div data-guide hidden>
         <div class="sb-choice">
@@ -25,6 +26,7 @@ function sb_care_panel(){
     <div data-care hidden>
         <div class="sb-h-head">
             <button type="button" class="button button-primary" data-care-start><?php echo esc_html(sb_i('Website prüfen','Check website',__('Check website','smartbeaver'))); ?></button>
+            <?php sb_cleanup_link(); ?>
             <button type="button" class="button" data-care-pause hidden></button>
             <button type="button" class="button" data-care-stop hidden><?php echo esc_html(sb_i('Lauf beenden','End run',__('End run','smartbeaver'))); ?></button>
         </div>

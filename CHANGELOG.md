@@ -1,3 +1,8 @@
+## 2.3.12
+
+* Add a targeted media scan with size selection, byte counts and background processing.
+* Quarantine selected copies for 7, 30 or 90 days before manual deletion. Support bulk restore and separately confirmed immediate deletion. Recheck access, metadata, files and references before changes.
+
 ## 2.3.11
 
 * Fix a fatal error when saving or rendering posts with remapped image URLs in the block editor, REST API and frontend.
